@@ -39,10 +39,11 @@
         }
 
         // Clases pensadas para fondo azul marino (#00296B): alto contraste.
-        var activeClasses = ['bg-white/10', 'text-[#FDC500]!', 'border-[#FDC500]!'];
+        var activeClasses = ['bg-white/5', 'text-[#FDC500]!', 'border-[#FDC500]!'];
         // La sección padre (H2) de un subtítulo activo queda marcada de forma más tenue.
-        var parentClasses = ['border-[#FDC500]/40!', 'bg-white/5'];
-        var baseClass = 'block border-l-2 border-transparent rounded-r-md py-2 pr-3 leading-relaxed font-body transition-colors duration-200 hover:bg-white/5 hover:text-[#FDC500] focus-visible:outline-2 focus-visible:outline-[#FDC500] ';
+        var parentClasses = ['border-[#FDC500]/40!'];
+        var baseClass = 'flex items-start gap-3 -ml-px border-l-2 border-transparent rounded-r-md py-1.5 pr-2 text-sm leading-snug font-body transition-colors duration-200 hover:text-[#FDC500] focus-visible:outline-2 focus-visible:outline-[#FDC500] ';
+        var numberClass = 'shrink-0 w-5 pt-px text-[11px] font-bold tabular-nums text-[#FDC500]/70';
 
         headings.forEach(function (h, idx) {
             // El renderizador de bloques genera ids deterministas; se conservan
@@ -54,12 +55,26 @@
 
         tocs.forEach(function (toc) {
             toc.innerHTML = '';
+            var sectionNumber = 0;
             headings.forEach(function (h) {
                 var link = document.createElement('a');
                 link.href = '#' + h.id;
-                link.innerText = h.innerText;
+                var isSub = h.tagName === 'H3';
                 link.className = baseClass +
-                    (h.tagName === 'H3' ? 'pl-6 text-[15px] font-medium text-blue-50' : 'pl-3 text-[17px] font-semibold text-white');
+                    (isSub ? 'pl-12 text-[13px] font-medium text-blue-100' : 'pl-4 font-semibold text-white');
+                // Las secciones principales (H2) llevan número 01, 02…; los subtítulos van sangrados.
+                if (!isSub) {
+                    sectionNumber++;
+                    var number = document.createElement('span');
+                    number.className = numberClass;
+                    number.setAttribute('aria-hidden', 'true');
+                    number.textContent = (sectionNumber < 10 ? '0' : '') + sectionNumber;
+                    link.appendChild(number);
+                }
+                var text = document.createElement('span');
+                text.className = 'min-w-0';
+                text.textContent = h.innerText;
+                link.appendChild(text);
                 link.addEventListener('click', function () {
                     var details = toc.closest('details');
                     if (details) details.open = false;
