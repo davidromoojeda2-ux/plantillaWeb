@@ -11,20 +11,61 @@
     'use strict';
 
     const BLOCK_TYPES = [
-        { type: 'paragraph', label: 'Párrafo' },
-        { type: 'heading', label: 'Encabezado' },
-        { type: 'document', label: 'Documento' },
-        { type: 'ordered-list', label: 'Lista numerada' },
-        { type: 'bullet-list', label: 'Lista con viñetas' },
-        { type: 'quote', label: 'Cita' },
-        { type: 'callout', label: 'Callout' },
-        { type: 'image', label: 'Imagen' },
-        { type: 'table', label: 'Tabla' },
-        { type: 'code', label: 'Código' },
-        { type: 'divider', label: 'Separador' }
+        { type: 'paragraph', label: 'Párrafo', group: 'text', description: 'Texto corrido con formato' },
+        { type: 'heading', label: 'Encabezado', group: 'text', description: 'Título de sección' },
+        { type: 'document', label: 'Documento', group: 'media', description: 'Archivo descargable de la biblioteca' },
+        { type: 'ordered-list', label: 'Lista numerada', group: 'lists', description: 'Pasos o elementos en orden' },
+        { type: 'bullet-list', label: 'Lista con viñetas', group: 'lists', description: 'Elementos sin orden' },
+        { type: 'quote', label: 'Cita', group: 'text', description: 'Declaración destacada con autor' },
+        { type: 'callout', label: 'Callout', group: 'text', description: 'Aviso, consejo o nota destacada' },
+        { type: 'image', label: 'Imagen', group: 'media', description: 'Foto con texto alternativo y pie' },
+        { type: 'table', label: 'Tabla', group: 'structure', description: 'Datos en filas y columnas' },
+        { type: 'code', label: 'Código', group: 'structure', description: 'Fragmento de código o texto fijo' },
+        { type: 'divider', label: 'Separador', group: 'structure', description: 'Línea para separar secciones' }
+    ];
+
+    const BLOCK_GROUPS = [
+        { id: 'text', label: 'Texto' },
+        { id: 'lists', label: 'Listas' },
+        { id: 'media', label: 'Multimedia' },
+        { id: 'structure', label: 'Estructura' }
     ];
 
     const TYPE_LABEL = Object.fromEntries(BLOCK_TYPES.map(item => [item.type, item.label]));
+    const TYPE_INFO = Object.fromEntries(BLOCK_TYPES.map(item => [item.type, item]));
+    const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
+    const MOD_KEY = IS_MAC ? '⌘' : 'Ctrl';
+    const ALT_KEY = IS_MAC ? '⌥' : 'Alt';
+    const HISTORY_LIMIT = 60;
+    // Tipos cuyo contenido no sobrevive completo al convertirlos en otro tipo.
+    const LOSSY_SOURCE_TYPES = new Set(['table', 'image', 'document']);
+
+    const SHORTCUTS = [
+        { keys: [MOD_KEY, 'Z'], label: 'Deshacer cambios de bloques (fuera de un campo de texto)' },
+        { keys: [MOD_KEY, 'Y'], label: 'Rehacer cambios de bloques' },
+        { keys: ['/'], label: 'En un párrafo vacío: insertar un bloque' },
+        { keys: [ALT_KEY, 'Shift', '↑'], label: 'Mover el bloque arriba' },
+        { keys: [ALT_KEY, 'Shift', '↓'], label: 'Mover el bloque abajo' },
+        { keys: [ALT_KEY, 'Shift', 'D'], label: 'Duplicar el bloque' },
+        { keys: [ALT_KEY, 'Shift', 'Supr'], label: 'Eliminar el bloque' },
+        { keys: [MOD_KEY, 'B'], label: 'Negrita' },
+        { keys: [MOD_KEY, 'I'], label: 'Cursiva' },
+        { keys: [MOD_KEY, 'U'], label: 'Subrayado' },
+        { keys: [MOD_KEY, 'Shift', 'H'], label: 'Resaltar texto' },
+        { keys: [MOD_KEY, 'K'], label: 'Insertar o editar enlace' }
+    ];
+
+    function keyHint(...keys) {
+        return keys.join('+');
+    }
+
+    function isTextField(node) {
+        if (!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+        if (node.isContentEditable) return true;
+        if (node.tagName === 'TEXTAREA') return true;
+        if (node.tagName !== 'INPUT') return false;
+        return !['hidden', 'file', 'button', 'submit', 'checkbox', 'radio'].includes(node.type);
+    }
     const ALLOWED_INLINE_TAGS = new Set(['strong', 'b', 'em', 'i', 'u', 's', 'mark', 'a', 'code', 'br']);
     const DANGEROUS_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template', 'noscript']);
     const LINK_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
@@ -44,7 +85,12 @@
         link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>',
         image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>',
         document: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>',
-        upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>'
+        upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>',
+        undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14L4 9l5-5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>',
+        redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 14l5-5-5-5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg>',
+        copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15V6a2 2 0 012-2h9"/></svg>',
+        keyboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2" stroke-width="2"/><path stroke-linecap="round" stroke-width="2" d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/></svg>',
+        search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke-width="2"/><path stroke-linecap="round" stroke-width="2" d="M20 20l-4.2-4.2"/></svg>'
     };
 
     function element(tag, className, html) {
@@ -240,6 +286,12 @@
             this.ignoreSelectionUntil = 0;
             this.dirty = false;
             this.initialized = false;
+            this.undoStack = [];
+            this.redoStack = [];
+            this.toolbar = null;
+            this.snackbar = null;
+            this.snackbarTimer = null;
+            this.confirmOpen = false;
 
             this.allowedImageHosts = (root.dataset.allowedImageHosts || '')
                 .split(',').map(host => host.trim().toLowerCase()).filter(Boolean);
@@ -257,13 +309,20 @@
         init() {
             if (!this.canvas) return;
 
+            this.toolbar = this.createEditorToolbar();
+            this.root.insertBefore(this.toolbar, this.canvas);
+
             this.status = element('div', 'cbe-status');
             this.status.setAttribute('role', 'status');
             this.status.setAttribute('aria-live', 'polite');
-            this.root.appendChild(this.status);
+            this.root.insertBefore(this.status, this.canvas);
 
             this.inlineToolbar = this.createInlineToolbar();
             this.root.appendChild(this.inlineToolbar);
+
+            // El lienzo recibe el foco tras borrar un bloque, para que los atajos
+            // (Ctrl+Z) sigan funcionando aunque el campo editado ya no exista.
+            this.canvas.tabIndex = -1;
 
             const initial = this.parseInitial();
             if (initial.length === 0) {
@@ -274,7 +333,11 @@
 
             this.sync();
             this.initialized = true;
+            this.updateToolbarState();
+            this.alignStickyToolbar();
+            window.addEventListener('resize', () => this.alignStickyToolbar());
             this.loadDocumentCatalog();
+            document.addEventListener('keydown', event => this.handleShortcut(event));
 
             const form = this.input.closest('form');
             form?.addEventListener('submit', () => {
@@ -315,6 +378,11 @@
             this.canvas.addEventListener('input', event => {
                 const card = event.target.closest?.('.cbe-block');
                 if (card) this.clearBlockIssue(card);
+                // Escribir después de deshacer invalida lo que se podía rehacer.
+                if (this.redoStack.length) {
+                    this.redoStack = [];
+                    this.updateToolbarState();
+                }
             });
 
             document.addEventListener('scroll', () => {
@@ -324,22 +392,136 @@
             }, { passive: true, capture: true });
         }
 
+        /**
+         * Barra fija sobre el lienzo: concentra las acciones globales (añadir,
+         * deshacer, rehacer), el contador de bloques y la ayuda de atajos, para
+         * que no dependan de descubrir los controles ocultos de cada bloque.
+         */
+        createEditorToolbar() {
+            const bar = element('div', 'cbe-toolbar');
+            bar.setAttribute('role', 'toolbar');
+            bar.setAttribute('aria-label', 'Acciones del editor');
+
+            const add = element('button', 'cbe-toolbar-btn cbe-toolbar-btn-primary',
+                `${ICONS.plus}<span>Añadir bloque</span>`);
+            add.type = 'button';
+            add.title = 'Insertar un bloque después del bloque seleccionado';
+            add.addEventListener('click', () => {
+                const index = this.selectedBlock
+                    ? this.blocks.indexOf(this.selectedBlock) + 1
+                    : this.blocks.length;
+                this.openInserterMenu(add, index);
+            });
+
+            const undo = this.toolbarIconButton(
+                `Deshacer (${keyHint(MOD_KEY, 'Z')})`, ICONS.undo, () => this.undo());
+            const redo = this.toolbarIconButton(
+                `Rehacer (${keyHint(MOD_KEY, 'Y')})`, ICONS.redo, () => this.redo());
+
+            const counter = element('span', 'cbe-toolbar-counter');
+            counter.setAttribute('aria-live', 'polite');
+
+            const help = this.toolbarIconButton('Atajos de teclado', ICONS.keyboard,
+                () => this.openShortcutsPanel(help));
+
+            const history = element('div', 'cbe-toolbar-group');
+            history.append(undo, redo);
+
+            bar.append(add, element('span', 'cbe-toolbar-separator'), history,
+                element('span', 'cbe-toolbar-spacer'), counter, help);
+
+            this.toolbarAdd = add;
+            this.toolbarUndo = undo;
+            this.toolbarRedo = redo;
+            this.toolbarCounter = counter;
+            return bar;
+        }
+
+        toolbarIconButton(label, icon, handler) {
+            const button = element('button', 'cbe-toolbar-btn cbe-toolbar-icon', icon);
+            button.type = 'button';
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            button.addEventListener('click', handler);
+            return button;
+        }
+
+        updateToolbarState() {
+            if (!this.toolbar) return;
+            this.toolbarUndo.disabled = this.undoStack.length === 0;
+            this.toolbarRedo.disabled = this.redoStack.length === 0;
+
+            const count = this.blocks.length;
+            const atLimit = count >= this.maxBlocks;
+            this.toolbarCounter.textContent =
+                `${count} / ${this.maxBlocks} bloque${this.maxBlocks === 1 ? '' : 's'}`;
+            this.toolbarCounter.title = atLimit
+                ? 'Has alcanzado el máximo de bloques'
+                : `Quedan ${this.maxBlocks - count} bloques disponibles`;
+            this.toolbarCounter.classList.toggle('is-near-limit',
+                !atLimit && count >= Math.ceil(this.maxBlocks * 0.9));
+            this.toolbarCounter.classList.toggle('is-at-limit', atLimit);
+            this.toolbarAdd.disabled = atLimit;
+        }
+
+        /** Coloca la barra justo debajo de la cabecera fija del panel. */
+        alignStickyToolbar() {
+            if (!this.toolbar) return;
+            const header = this.root.closest('main')?.querySelector(':scope > header');
+            const offset = header && getComputedStyle(header).position === 'sticky'
+                ? header.offsetHeight : 0;
+            this.toolbar.style.top = `${offset}px`;
+        }
+
+        openShortcutsPanel(anchor) {
+            this.closeInserterMenu();
+            const panel = element('div', 'cbe-inserter-menu cbe-shortcuts-panel');
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', 'Atajos de teclado');
+
+            const header = element('div', 'cbe-shortcuts-header');
+            header.appendChild(element('p', 'cbe-menu-heading', 'Atajos de teclado'));
+            const close = element('button', 'cbe-icon-btn', '×');
+            close.type = 'button';
+            close.setAttribute('aria-label', 'Cerrar');
+            close.addEventListener('click', () => {
+                this.closeInserterMenu();
+                anchor.focus();
+            });
+            header.appendChild(close);
+
+            const list = element('dl', 'cbe-shortcuts-list');
+            SHORTCUTS.forEach(item => {
+                const keys = element('dt', 'cbe-shortcut-keys',
+                    item.keys.map(key => `<kbd>${escapeHtml(key)}</kbd>`).join('<span>+</span>'));
+                const label = element('dd', 'cbe-shortcut-label', escapeHtml(item.label));
+                list.append(keys, label);
+            });
+
+            panel.append(header, list);
+            this.presentMenu(anchor, panel);
+        }
+
         createInlineToolbar() {
             const bar = element('div', 'cbe-inline-toolbar');
             bar.hidden = true;
             bar.setAttribute('role', 'toolbar');
             bar.setAttribute('aria-label', 'Formato de texto');
+            const formatButton = (cmd, icon, label, keys, extra = '') => {
+                const hint = keys ? ` (${keyHint(...keys)})` : '';
+                return `<button type="button" class="cbe-format-btn${extra}" data-cmd="${cmd}" title="${label}${hint}" aria-label="${label}" aria-pressed="false">${icon}</button>`;
+            };
             bar.innerHTML = `
                 <div class="cbe-inline-group">
-                    <button type="button" class="cbe-format-btn" data-cmd="bold" title="Negrita" aria-label="Negrita" aria-pressed="false">${ICONS.bold}</button>
-                    <button type="button" class="cbe-format-btn" data-cmd="italic" title="Cursiva" aria-label="Cursiva" aria-pressed="false">${ICONS.italic}</button>
-                    <button type="button" class="cbe-format-btn" data-cmd="underline" title="Subrayado" aria-label="Subrayado" aria-pressed="false">${ICONS.underline}</button>
-                    <button type="button" class="cbe-format-btn" data-cmd="strikeThrough" title="Tachado" aria-label="Tachado" aria-pressed="false">${ICONS.strike}</button>
+                    ${formatButton('bold', ICONS.bold, 'Negrita', [MOD_KEY, 'B'])}
+                    ${formatButton('italic', ICONS.italic, 'Cursiva', [MOD_KEY, 'I'])}
+                    ${formatButton('underline', ICONS.underline, 'Subrayado', [MOD_KEY, 'U'])}
+                    ${formatButton('strikeThrough', ICONS.strike, 'Tachado', null)}
                 </div>
                 <span class="cbe-inline-separator" aria-hidden="true"></span>
                 <div class="cbe-inline-group">
-                    <button type="button" class="cbe-format-btn cbe-format-btn-highlight" data-cmd="mark" title="Resaltar" aria-label="Resaltar texto" aria-pressed="false">${ICONS.highlight}</button>
-                    <button type="button" class="cbe-format-btn" data-cmd="createLink" title="Insertar o editar enlace" aria-label="Insertar o editar enlace" aria-pressed="false">${ICONS.link}</button>
+                    ${formatButton('mark', ICONS.highlight, 'Resaltar texto', [MOD_KEY, 'Shift', 'H'], ' cbe-format-btn-highlight')}
+                    ${formatButton('createLink', ICONS.link, 'Insertar o editar enlace', [MOD_KEY, 'K'])}
                 </div>
             `;
 
@@ -390,6 +572,7 @@
                 return null;
             }
 
+            if (runSync) this.checkpoint();
             const block = this.createBlock(type, data);
             const target = Math.max(0, Math.min(index, this.blocks.length));
             this.blocks.splice(target, 0, block);
@@ -410,37 +593,134 @@
                 .forEach(item => {
                     if (item.type === 'heading') {
                         [2, 3].forEach(level => {
-                            options.push({ type: 'heading', level, label: `Encabezado H${level}` });
+                            options.push({
+                                type: 'heading',
+                                level,
+                                label: `Encabezado H${level}`,
+                                group: item.group,
+                                description: level === 2 ? 'Título de sección principal' : 'Subtítulo dentro de una sección'
+                            });
                         });
                     } else {
-                        options.push({ type: item.type, level: null, label: item.label });
+                        options.push({
+                            type: item.type,
+                            level: null,
+                            label: item.label,
+                            group: item.group,
+                            description: item.description
+                        });
                     }
                 });
             return options;
         }
 
-        openInserterMenu(anchor, index) {
+        /**
+         * Menú para insertar un bloque: agrupado por categoría, con icono y
+         * descripción, buscador y navegación con flechas.
+         * Con `replaceBlock` el bloque elegido sustituye a ese bloque (se usa al
+         * pulsar «/» en un párrafo vacío) en lugar de insertarse a continuación.
+         */
+        openInserterMenu(anchor, index, { replaceBlock = null } = {}) {
             this.closeInserterMenu();
 
-            const menu = element('div', 'cbe-inserter-menu');
+            const menu = element('div', 'cbe-inserter-menu cbe-inserter-menu-rich');
             menu.setAttribute('role', 'menu');
             menu.setAttribute('aria-label', 'Insertar bloque');
 
-            this.blockTypeOptions().forEach(option => {
-                const button = element('button', 'cbe-inserter-item', escapeHtml(option.label));
-                button.type = 'button';
-                button.setAttribute('role', 'menuitem');
-                button.addEventListener('click', () => {
-                    this.closeInserterMenu();
-                    const data = option.type === 'heading'
-                        ? Object.assign(defaultsFor('heading'), { level: option.level })
-                        : defaultsFor(option.type);
-                    this.insertBlockAt(index, option.type, data);
+            const searchWrap = element('label', 'cbe-inserter-search', ICONS.search);
+            const search = document.createElement('input');
+            search.type = 'search';
+            search.placeholder = 'Buscar tipo de bloque...';
+            search.setAttribute('aria-label', 'Buscar tipo de bloque');
+            search.autocomplete = 'off';
+            searchWrap.appendChild(search);
+            menu.appendChild(searchWrap);
+
+            const empty = element('p', 'cbe-inserter-empty', 'Ningún bloque coincide con la búsqueda.');
+            empty.hidden = true;
+
+            const options = this.blockTypeOptions();
+            const sections = [];
+            BLOCK_GROUPS.forEach(group => {
+                const groupOptions = options.filter(option => option.group === group.id);
+                if (groupOptions.length === 0) return;
+
+                const section = element('div', 'cbe-inserter-group');
+                section.setAttribute('role', 'group');
+                section.setAttribute('aria-label', group.label);
+                section.appendChild(element('p', 'cbe-menu-heading', escapeHtml(group.label)));
+
+                groupOptions.forEach(option => {
+                    const button = element('button', 'cbe-inserter-item cbe-inserter-option',
+                        `<span class="cbe-inserter-icon">${this.typeIconMarkup(option.type, { level: option.level })}</span>`
+                        + `<span class="cbe-inserter-copy"><span class="cbe-inserter-label">${escapeHtml(option.label)}</span>`
+                        + `<span class="cbe-inserter-desc">${escapeHtml(option.description || '')}</span></span>`);
+                    button.type = 'button';
+                    button.setAttribute('role', 'menuitem');
+                    button.dataset.search = `${option.label} ${option.description || ''} ${option.type}`
+                        .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+                    button.addEventListener('click', () => {
+                        this.closeInserterMenu();
+                        const data = option.type === 'heading'
+                            ? Object.assign(defaultsFor('heading'), { level: option.level })
+                            : defaultsFor(option.type);
+                        if (replaceBlock && this.blocks.includes(replaceBlock)) {
+                            this.replaceBlockWith(replaceBlock, option.type, data);
+                        } else {
+                            this.insertBlockAt(index, option.type, data);
+                        }
+                    });
+                    section.appendChild(button);
                 });
-                menu.appendChild(button);
+
+                sections.push(section);
+                menu.appendChild(section);
+            });
+            menu.appendChild(empty);
+
+            search.addEventListener('input', () => {
+                const term = search.value.normalize('NFD').replace(/[̀-ͯ]/g, '')
+                    .toLowerCase().trim();
+                let visible = 0;
+                sections.forEach(section => {
+                    let sectionVisible = 0;
+                    section.querySelectorAll('.cbe-inserter-option').forEach(button => {
+                        const match = !term || button.dataset.search.includes(term);
+                        button.hidden = !match;
+                        if (match) sectionVisible += 1;
+                    });
+                    section.hidden = sectionVisible === 0;
+                    visible += sectionVisible;
+                });
+                empty.hidden = visible > 0;
             });
 
-            this.presentMenu(anchor, menu);
+            search.addEventListener('keydown', event => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    menu.querySelector('.cbe-inserter-option:not([hidden])')?.click();
+                } else if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    menu.querySelector('.cbe-inserter-option:not([hidden])')?.focus();
+                }
+            });
+
+            this.presentMenu(anchor, menu, { focusTarget: search });
+        }
+
+        /** Sustituye un bloque por otro de un tipo nuevo (con sus valores por defecto). */
+        replaceBlockWith(block, type, data) {
+            const index = this.blocks.indexOf(block);
+            if (index < 0) return;
+
+            this.checkpoint();
+            const newBlock = this.createBlock(type, data);
+            this.blocks[index] = newBlock;
+            if (this.selectedBlock === block) this.selectedBlock = null;
+            this.renderCanvas();
+            this.sync();
+            this.selectBlock(newBlock);
+            this.focusFirstField(newBlock.el);
         }
 
         openBlockMenu(anchor, block) {
@@ -470,10 +750,10 @@
                     this.closeInserterMenu();
                     if (option.type === 'heading') {
                         if (block.type === 'heading' && currentLevel === option.level) return;
-                        this.changeType(block, 'heading', { level: option.level });
+                        this.requestChangeType(block, 'heading', { level: option.level });
                         return;
                     }
-                    if (option.type !== block.type) this.changeType(block, option.type);
+                    if (option.type !== block.type) this.requestChangeType(block, option.type);
                 });
                 menu.appendChild(button);
             });
@@ -485,27 +765,38 @@
                 {
                     label: 'Mover arriba',
                     icon: ICONS.up,
+                    hint: keyHint(ALT_KEY, 'Shift', '↑'),
                     disabled: blockIndex <= 0,
                     run: () => this.moveBlock(block, -1)
                 },
                 {
                     label: 'Mover abajo',
                     icon: ICONS.down,
+                    hint: keyHint(ALT_KEY, 'Shift', '↓'),
                     disabled: blockIndex >= this.blocks.length - 1,
                     run: () => this.moveBlock(block, 1)
                 },
                 {
+                    label: 'Duplicar bloque',
+                    icon: ICONS.copy,
+                    hint: keyHint(ALT_KEY, 'Shift', 'D'),
+                    disabled: this.blocks.length >= this.maxBlocks,
+                    run: () => this.duplicateBlock(block)
+                },
+                {
                     label: 'Eliminar bloque',
                     icon: ICONS.trash,
+                    hint: keyHint(ALT_KEY, 'Shift', 'Supr'),
                     danger: true,
-                    run: () => this.removeBlock(block)
+                    run: () => this.requestRemoveBlock(block)
                 }
             ];
 
             actions.forEach(action => {
                 const button = element('button',
                     `cbe-inserter-item cbe-menu-action${action.danger ? ' is-danger' : ''}`,
-                    `${action.icon}<span>${action.label}</span>`);
+                    `${action.icon}<span>${action.label}</span>`
+                    + (action.hint ? `<kbd class="cbe-menu-kbd">${escapeHtml(action.hint)}</kbd>` : ''));
                 button.type = 'button';
                 button.setAttribute('role', 'menuitem');
                 button.disabled = !!action.disabled;
@@ -519,15 +810,18 @@
             this.presentMenu(anchor, menu);
         }
 
-        presentMenu(anchor, menu) {
+        presentMenu(anchor, menu, { focusTarget = null } = {}) {
             document.body.appendChild(menu);
 
             const rect = anchor.getBoundingClientRect();
             const viewportWidth = window.visualViewport?.width || window.innerWidth;
             const viewportHeight = window.visualViewport?.height || window.innerHeight;
             const width = menu.offsetWidth;
+            // Junto a un botón pequeño se centra en él; junto a un campo ancho
+            // (al pulsar «/») se alinea con su borde izquierdo.
+            const preferred = rect.width > 120 ? rect.left : rect.left - width / 2;
             const left = Math.min(
-                Math.max(8, rect.left - width / 2),
+                Math.max(8, preferred),
                 Math.max(8, viewportWidth - width - 8));
             menu.style.left = `${left}px`;
 
@@ -544,9 +838,14 @@
                 this.closeInserterMenu();
             };
             const onKeyDown = event => {
-                if (event.key !== 'Escape') return;
-                this.closeInserterMenu();
-                anchor.focus();
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    this.closeInserterMenu();
+                    anchor.focus();
+                    return;
+                }
+                if (!menu.contains(document.activeElement)) return;
+                this.navigateMenu(menu, event);
             };
 
             document.addEventListener('pointerdown', onPointerDown, true);
@@ -556,7 +855,36 @@
                 document.removeEventListener('keydown', onKeyDown);
             };
             this.inserterMenu = menu;
-            menu.querySelector('button')?.focus();
+            (focusTarget || menu.querySelector('button:not([disabled])'))?.focus();
+        }
+
+        /** Navegación con flechas, Inicio y Fin entre las opciones visibles del menú. */
+        navigateMenu(menu, event) {
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+            // El buscador gestiona sus propias teclas (incluida la flecha abajo).
+            if (event.target.tagName === 'INPUT') return;
+
+            const items = Array.from(menu.querySelectorAll('button[role^="menuitem"]'))
+                .filter(button => !button.disabled && button.offsetParent !== null);
+            if (items.length === 0) return;
+
+            event.preventDefault();
+            const current = items.indexOf(document.activeElement);
+            let next;
+            if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = items.length - 1;
+            else if (event.key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % items.length;
+            else if (current <= 0) {
+                // Desde la primera opción, la flecha arriba vuelve al buscador si existe.
+                const search = menu.querySelector('input[type="search"]');
+                if (search && current === 0) {
+                    search.focus();
+                    return;
+                }
+                next = items.length - 1;
+            } else next = current - 1;
+
+            items[next].focus();
         }
 
         closeInserterMenu() {
@@ -577,6 +905,7 @@
             });
 
             this.refreshIndices();
+            this.updateToolbarState();
         }
 
         /**
@@ -608,14 +937,14 @@
         replaceBlocks(blocks) {
             if (!Array.isArray(blocks)) return;
 
-            this.clearSelectedBlock();
-            this.blocks = [];
-            if (this.canvas) this.canvas.innerHTML = '';
-
             const items = blocks.filter(item =>
                 item && typeof item === 'object' && TYPE_LABEL[item.type]);
             const source = items.length > 0 ? items : [{ type: 'paragraph' }];
 
+            // La corrección con IA puede deshacerse como cualquier otro cambio.
+            this.checkpoint();
+            this.clearSelectedBlock();
+            this.blocks = [];
             source.forEach(item => {
                 if (this.blocks.length >= this.maxBlocks) return;
                 this.blocks.push(this.createBlock(item.type, item));
@@ -624,6 +953,10 @@
             this.renderCanvas();
             this.sync();
             this.dirty = true;
+            this.showSnackbar('Cuerpo reemplazado por la corrección.', {
+                actionLabel: 'Deshacer',
+                action: () => this.undo()
+            });
         }
 
         /**
@@ -725,7 +1058,10 @@
 
             const side = this.buildBlockSideControls(block, type, normalized);
             const body = this.buildBlockBody(block, type, normalized);
-            card.append(side, body);
+            // Etiqueta visible del tipo de bloque (antes solo estaba en un tooltip).
+            const typeTag = element('span', 'cbe-block-type', escapeHtml(this.typeDisplayLabel(type, normalized)));
+            typeTag.setAttribute('aria-hidden', 'true');
+            card.append(side, typeTag, body);
             block.el = card;
 
             card.addEventListener('pointerdown', () => this.selectBlock(block));
@@ -744,7 +1080,7 @@
                 'cbe-side-btn cbe-side-add');
 
             const handle = element('span', 'cbe-drag-handle', '<span></span>'.repeat(6));
-            handle.title = 'Arrastrar bloque';
+            handle.title = `Arrastrar para mover (o ${keyHint(ALT_KEY, 'Shift', '↑/↓')})`;
             handle.setAttribute('aria-hidden', 'true');
             handle.draggable = true;
 
@@ -802,6 +1138,7 @@
                 this.finishBlockDrag();
                 if (from < 0 || to < 0 || from === to) return;
 
+                this.checkpoint();
                 this.blocks.splice(from, 1);
                 this.blocks.splice(to, 0, dragged);
                 this.renderCanvas();
@@ -879,9 +1216,18 @@
 
         buildParagraphBody(data) {
             const body = element('div', 'cbe-block-body');
-            body.appendChild(this.createRich(data.text, 'Escribe un párrafo...', () => {
+            const rich = this.createRich(data.text, 'Escribe un párrafo o pulsa «/» para insertar un bloque...', () => {
                 document.execCommand('insertLineBreak');
-            }));
+            });
+            rich.addEventListener('keydown', event => {
+                if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+                if (plainTextFromHtml(rich.innerHTML)) return;
+                const block = this.blocks.find(item => item.el.contains(rich));
+                if (!block) return;
+                event.preventDefault();
+                this.openInserterMenu(rich, this.blocks.indexOf(block) + 1, { replaceBlock: block });
+            });
+            body.appendChild(rich);
             return body;
         }
 
@@ -956,14 +1302,10 @@
 
             const remove = element('button', 'cbe-btn cbe-btn-small cbe-btn-muted', 'Quitar último');
             remove.type = 'button';
+            remove.title = 'Quitar el último elemento de la lista';
             remove.addEventListener('click', () => {
-                if (list.children.length > 1) {
-                    list.lastElementChild.remove();
-                } else if (list.firstElementChild) {
-                    const rich = list.firstElementChild.querySelector('.cbe-rich');
-                    if (rich) rich.innerHTML = '';
-                }
-                this.sync();
+                const last = list.lastElementChild;
+                if (last) this.requestRemoveListItem(list, last);
             });
 
             controls.append(add, remove);
@@ -986,14 +1328,9 @@
             decorateListLead(rich);
             rich.addEventListener('blur', () => decorateListLead(rich));
 
-            const remove = this.iconButton('Eliminar elemento', ICONS.trash, () => {
-                if (list.children.length > 1) {
-                    item.remove();
-                } else {
-                    rich.innerHTML = '';
-                }
-                this.sync();
-            }, 'cbe-icon-btn-danger cbe-list-remove');
+            const remove = this.iconButton('Eliminar elemento',
+                ICONS.trash, () => this.requestRemoveListItem(list, item),
+                'cbe-icon-btn-danger cbe-list-remove');
             remove.type = 'button';
 
             item.append(rich, remove);
@@ -1480,11 +1817,25 @@
                 tr.querySelector('input')?.focus();
             });
 
-            removeRow.addEventListener('click', () => {
-                if (tbody.rows.length > 0) {
-                    tbody.deleteRow(-1);
-                    this.sync();
+            removeRow.title = 'Quitar la última fila';
+            removeColumn.title = 'Quitar la última columna';
+
+            const cellsHaveText = cells => cells.some(cell =>
+                (cell.querySelector('input')?.value || '').trim().length > 0);
+
+            removeRow.addEventListener('click', async () => {
+                const row = tbody.rows[tbody.rows.length - 1];
+                if (!row) return;
+                if (cellsHaveText(Array.from(row.cells))) {
+                    const ok = await this.confirmAction(
+                        'La última fila contiene datos. ¿Quieres quitarla?',
+                        { title: 'Quitar fila', acceptLabel: 'Quitar fila' });
+                    if (!ok || !row.isConnected) return;
                 }
+                this.checkpoint();
+                row.remove();
+                this.sync();
+                this.offerUndo('Fila eliminada.');
             });
 
             addColumn.addEventListener('click', () => {
@@ -1499,11 +1850,25 @@
                 this.sync();
             });
 
-            removeColumn.addEventListener('click', () => {
-                if (headerRow.children.length <= 1) return;
+            removeColumn.addEventListener('click', async () => {
+                if (headerRow.children.length <= 1) {
+                    this.notify('La tabla necesita al menos una columna.');
+                    return;
+                }
+                const lastCells = Array.from(tbody.rows)
+                    .map(row => row.lastElementChild).filter(Boolean);
+                if (cellsHaveText(lastCells)) {
+                    const header = headerRow.lastElementChild?.querySelector('input')?.value.trim();
+                    const ok = await this.confirmAction(
+                        `La columna ${header ? `«${header}»` : 'final'} contiene datos. ¿Quieres quitarla?`,
+                        { title: 'Quitar columna', acceptLabel: 'Quitar columna' });
+                    if (!ok || headerRow.children.length <= 1) return;
+                }
+                this.checkpoint();
                 headerRow.lastElementChild?.remove();
                 Array.from(tbody.rows).forEach(row => row.lastElementChild?.remove());
                 this.sync();
+                this.offerUndo('Columna eliminada.');
             });
 
             body.append(controls, wrapper, this.fieldGroup('Pie de tabla', caption));
@@ -1565,10 +1930,15 @@
             rich.addEventListener('blur', () => this.scheduleHideInlineToolbar());
             rich.addEventListener('keydown', event => {
                 const modifier = event.ctrlKey || event.metaKey;
-                if (!modifier || event.altKey || !event.shiftKey) return;
-                if (event.key.toLowerCase() !== 'h') return;
-                event.preventDefault();
-                this.applyInlineCommand('mark', rich, true);
+                if (!modifier || event.altKey) return;
+                const key = event.key.toLowerCase();
+                if (event.shiftKey && key === 'h') {
+                    event.preventDefault();
+                    this.applyInlineCommand('mark', rich, true);
+                } else if (!event.shiftKey && key === 'k') {
+                    event.preventDefault();
+                    this.applyInlineCommand('createLink', rich, true);
+                }
             });
             rich.addEventListener('paste', event => {
                 const html = event.clipboardData?.getData('text/html');
@@ -1922,21 +2292,64 @@
             if (showBubble) this.showInlineToolbar(field);
         }
 
-        moveBlock(block, delta) {
+        moveBlock(block, delta, { keepFocus = false } = {}) {
             const from = this.blocks.indexOf(block);
             const to = from + delta;
             if (from < 0 || to < 0 || to >= this.blocks.length) return;
 
+            // Al reordenar, el nodo se reinserta y pierde el foco y el cursor:
+            // se guardan para que mover con el teclado no interrumpa la escritura.
+            const active = document.activeElement;
+            const restoreCaret = keepFocus && block.el.contains(active)
+                ? this.captureCaret(active) : null;
+
+            this.checkpoint();
             this.blocks.splice(from, 1);
             this.blocks.splice(to, 0, block);
             this.renderCanvas();
             this.sync();
+            this.selectBlock(block);
+            restoreCaret?.();
+            block.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+
+        captureCaret(active) {
+            if (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT') {
+                const { selectionStart, selectionEnd } = active;
+                return () => {
+                    active.focus({ preventScroll: true });
+                    try { active.setSelectionRange(selectionStart, selectionEnd); } catch { /* tipos sin selección */ }
+                };
+            }
+
+            const selection = document.getSelection();
+            const range = selection && selection.rangeCount > 0 && active.contains(selection.anchorNode)
+                ? selection.getRangeAt(0) : null;
+            const saved = range ? {
+                startContainer: range.startContainer,
+                startOffset: range.startOffset,
+                endContainer: range.endContainer,
+                endOffset: range.endOffset
+            } : null;
+
+            return () => {
+                active.focus({ preventScroll: true });
+                if (!saved) return;
+                try {
+                    const restored = document.createRange();
+                    restored.setStart(saved.startContainer, saved.startOffset);
+                    restored.setEnd(saved.endContainer, saved.endOffset);
+                    selection.removeAllRanges();
+                    selection.addRange(restored);
+                } catch { /* el cursor queda al inicio del campo */ }
+            };
         }
 
         removeBlock(block) {
             const index = this.blocks.indexOf(block);
             if (index < 0) return;
 
+            this.checkpoint();
             if (this.selectedBlock === block) this.clearSelectedBlock();
             this.blocks.splice(index, 1);
             if (this.blocks.length === 0) {
@@ -1945,12 +2358,340 @@
                 this.renderCanvas();
             }
             this.sync();
+
+            // Se selecciona el bloque vecino y el foco pasa al lienzo para que los
+            // atajos (deshacer, eliminar otro bloque) sigan disponibles.
+            const neighbour = this.blocks[Math.min(index, this.blocks.length - 1)];
+            if (neighbour) this.selectBlock(neighbour);
+            this.canvas.focus({ preventScroll: true });
+        }
+
+        /**
+         * Elimina un bloque pidiendo confirmación cuando tiene contenido. Los
+         * bloques vacíos se quitan directamente. En ambos casos se ofrece deshacer.
+         */
+        async requestRemoveBlock(block) {
+            if (!this.blocks.includes(block)) return;
+
+            const data = this.readBlock(block);
+            const label = this.typeDisplayLabel(block.type, data);
+            if (this.blockHasContent(data)) {
+                const snippet = this.blockSnippet(data);
+                const ok = await this.confirmAction(
+                    `Se eliminará el bloque «${label}»${snippet ? `: “${snippet}”` : ''}. `
+                    + 'Podrás deshacerlo justo después.',
+                    { title: 'Eliminar bloque', acceptLabel: 'Eliminar bloque' });
+                if (!ok || !this.blocks.includes(block)) return;
+            }
+
+            this.removeBlock(block);
+            this.offerUndo(`Bloque «${label}» eliminado.`);
+        }
+
+        async requestRemoveListItem(list, item) {
+            const rich = item.querySelector('.cbe-rich');
+            const text = plainTextFromHtml(rich?.innerHTML || '');
+            if (text) {
+                const ok = await this.confirmAction(
+                    `Se quitará el elemento “${this.truncate(text, 80)}” de la lista.`,
+                    { title: 'Quitar elemento', acceptLabel: 'Quitar elemento' });
+                if (!ok || !item.isConnected) return;
+            }
+
+            this.checkpoint();
+            if (list.children.length > 1) {
+                item.remove();
+            } else if (rich) {
+                rich.innerHTML = '';
+            }
+            this.sync();
+            if (text) this.offerUndo('Elemento de la lista quitado.');
+        }
+
+        duplicateBlock(block) {
+            const index = this.blocks.indexOf(block);
+            if (index < 0) return;
+
+            const copy = this.insertBlockAt(index + 1, block.type, this.readBlock(block));
+            if (!copy) return;
+            copy.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            this.offerUndo('Bloque duplicado.');
+        }
+
+        /**
+         * Cambia el tipo de un bloque avisando antes cuando la conversión
+         * descarta contenido (tablas, imágenes, documentos o paso a separador).
+         */
+        async requestChangeType(block, newType, overrides = {}) {
+            if (!this.blocks.includes(block)) return;
+
+            const data = this.readBlock(block);
+            const lossy = this.blockHasContent(data)
+                && newType !== block.type
+                && (LOSSY_SOURCE_TYPES.has(block.type) || newType === 'divider');
+            const from = this.typeDisplayLabel(block.type, data);
+            const to = this.typeDisplayLabel(newType, { level: overrides.level });
+
+            if (lossy) {
+                const lost = newType === 'divider'
+                    ? 'se perderá todo su contenido'
+                    : {
+                        table: 'se perderán sus filas y columnas',
+                        image: 'se perderán la imagen y sus datos',
+                        document: 'se perderá el documento adjunto'
+                    }[block.type] || 'se perderá parte de su contenido';
+                const ok = await this.confirmAction(
+                    `Al convertir «${from}» en «${to}» ${lost}. Podrás deshacerlo justo después.`,
+                    { title: 'Convertir bloque', acceptLabel: 'Convertir', type: 'warning' });
+                if (!ok || !this.blocks.includes(block)) return;
+            }
+
+            this.changeType(block, newType, overrides);
+            if (lossy) this.offerUndo(`Bloque convertido en «${to}».`);
+        }
+
+        blockHasContent(data) {
+            switch (data.type) {
+                case 'heading':
+                    return !!String(data.text || '').trim();
+                case 'ordered-list':
+                case 'bullet-list':
+                    return Array.isArray(data.items) && data.items.length > 0;
+                case 'quote':
+                    return !!plainTextFromHtml(data.text) || !!data.attribution;
+                case 'callout':
+                    return !!plainTextFromHtml(data.text) || !!data.title;
+                case 'image':
+                    return !!(data.url || data.imageId);
+                case 'document':
+                    return !!data.documentId;
+                case 'table':
+                    return !!data.caption
+                        || (data.rows || []).some(row => row.some(cell => cell))
+                        || (data.headers || []).some(header => header && !/^Columna \d+$/i.test(header));
+                case 'code':
+                    return !!String(data.code || '').trim();
+                case 'divider':
+                    return false;
+                default:
+                    return !!plainTextFromHtml(data.text);
+            }
+        }
+
+        blockSnippet(data) {
+            let text = '';
+            switch (data.type) {
+                case 'ordered-list':
+                case 'bullet-list':
+                    text = plainTextFromHtml((data.items || []).join(' · '));
+                    break;
+                case 'image':
+                    text = data.alt || data.caption || '';
+                    break;
+                case 'document':
+                    text = this.documentsById.get(String(data.documentId))?.title || data.title || '';
+                    break;
+                case 'table':
+                    text = data.caption || (data.headers || []).filter(Boolean).join(' · ');
+                    break;
+                case 'code':
+                    text = data.code || '';
+                    break;
+                case 'heading':
+                    text = data.text || '';
+                    break;
+                default:
+                    text = plainTextFromHtml(data.text) || data.title || '';
+            }
+            return this.truncate(text.replace(/\s+/g, ' ').trim(), 90);
+        }
+
+        truncate(text, max) {
+            const value = String(text || '');
+            return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
+        }
+
+        async confirmAction(message, options = {}) {
+            if (this.confirmOpen) return false;
+            this.confirmOpen = true;
+            try {
+                if (typeof window.appConfirm === 'function') {
+                    return !!(await window.appConfirm(message, {
+                        type: options.type || 'danger',
+                        title: options.title || 'Confirmar',
+                        acceptLabel: options.acceptLabel || 'Aceptar',
+                        cancelLabel: 'Cancelar'
+                    }));
+                }
+                return window.confirm(message);
+            } finally {
+                this.confirmOpen = false;
+            }
+        }
+
+        /* ── Historial (deshacer / rehacer) ────────────────────────────────
+           Se guarda una instantánea del JSON del cuerpo antes de cada cambio
+           estructural (insertar, borrar, mover, convertir, duplicar, IA).
+           La edición de texto dentro de un campo usa el deshacer nativo. */
+
+        checkpoint() {
+            if (!this.initialized || !this.input) return;
+            this.sync();
+            const state = this.input.value;
+            if (this.undoStack[this.undoStack.length - 1] !== state) {
+                this.undoStack.push(state);
+                if (this.undoStack.length > HISTORY_LIMIT) this.undoStack.shift();
+            }
+            this.redoStack = [];
+            this.updateToolbarState();
+        }
+
+        undo() {
+            if (this.undoStack.length === 0) return false;
+            this.sync();
+            this.redoStack.push(this.input.value);
+            this.restoreState(this.undoStack.pop());
+            this.showSnackbar('Cambio deshecho.', { actionLabel: 'Rehacer', action: () => this.redo() });
+            return true;
+        }
+
+        redo() {
+            if (this.redoStack.length === 0) return false;
+            this.sync();
+            this.undoStack.push(this.input.value);
+            this.restoreState(this.redoStack.pop());
+            this.showSnackbar('Cambio rehecho.', { actionLabel: 'Deshacer', action: () => this.undo() });
+            return true;
+        }
+
+        restoreState(json) {
+            let items;
+            try {
+                items = JSON.parse(json);
+            } catch {
+                return;
+            }
+            if (!Array.isArray(items)) return;
+
+            const selectedIndex = this.selectedBlock ? this.blocks.indexOf(this.selectedBlock) : -1;
+            this.closeInserterMenu();
+            this.hideInlineToolbarNow();
+            this.selectedBlock = null;
+
+            this.blocks = items
+                .filter(item => item && typeof item === 'object' && TYPE_LABEL[item.type])
+                .slice(0, this.maxBlocks)
+                .map(item => this.createBlock(item.type, item));
+            if (this.blocks.length === 0) {
+                this.blocks.push(this.createBlock('paragraph', defaultsFor('paragraph')));
+            }
+
+            this.renderCanvas();
+            this.sync();
+            this.dirty = true;
+
+            if (selectedIndex >= 0) {
+                this.selectBlock(this.blocks[Math.min(selectedIndex, this.blocks.length - 1)]);
+            }
+            this.canvas.focus({ preventScroll: true });
+            this.updateToolbarState();
+        }
+
+        offerUndo(message) {
+            this.showSnackbar(message, { actionLabel: 'Deshacer', action: () => this.undo() });
+        }
+
+        /** Aviso flotante y temporal con una acción opcional (p. ej. «Deshacer»). */
+        showSnackbar(message, { actionLabel = '', action = null, duration = 6500 } = {}) {
+            if (!this.snackbar) {
+                this.snackbar = element('div', 'cbe-snackbar');
+                this.snackbar.setAttribute('role', 'status');
+                this.snackbar.setAttribute('aria-live', 'polite');
+                this.snackbar.hidden = true;
+                this.snackbarText = element('span', 'cbe-snackbar-text');
+                this.snackbarAction = element('button', 'cbe-snackbar-action');
+                this.snackbarAction.type = 'button';
+                const close = element('button', 'cbe-snackbar-close', '×');
+                close.type = 'button';
+                close.setAttribute('aria-label', 'Cerrar aviso');
+                close.addEventListener('click', () => this.hideSnackbar());
+                this.snackbar.append(this.snackbarText, this.snackbarAction, close);
+                this.snackbar.addEventListener('pointerenter', () => clearTimeout(this.snackbarTimer));
+                this.snackbar.addEventListener('pointerleave', () => this.scheduleSnackbarHide(3000));
+                document.body.appendChild(this.snackbar);
+            }
+
+            this.snackbarText.textContent = message;
+            this.snackbarAction.hidden = !action;
+            this.snackbarAction.textContent = actionLabel;
+            this.snackbarAction.onclick = action
+                ? () => {
+                    this.hideSnackbar();
+                    action();
+                }
+                : null;
+            this.snackbar.hidden = false;
+            this.scheduleSnackbarHide(duration);
+        }
+
+        scheduleSnackbarHide(delay) {
+            clearTimeout(this.snackbarTimer);
+            this.snackbarTimer = setTimeout(() => this.hideSnackbar(), delay);
+        }
+
+        hideSnackbar() {
+            clearTimeout(this.snackbarTimer);
+            if (this.snackbar) this.snackbar.hidden = true;
+        }
+
+        /** Atajos globales del editor (bloques e historial). */
+        handleShortcut(event) {
+            if (this.confirmOpen || event.defaultPrevented || event.isComposing) return;
+            const dialog = document.getElementById('appDialog');
+            if (dialog && !dialog.classList.contains('hidden')) return;
+            if (document.body.classList.contains('cbe-modal-open')) return;
+
+            const target = event.target;
+            const onPage = target === document.body || target === document.documentElement;
+            const inEditor = this.root.contains(target);
+            if (!inEditor && !onPage) return;
+
+            const mod = event.ctrlKey || event.metaKey;
+            const key = (event.key || '').toLowerCase();
+
+            if (mod && !event.altKey && (key === 'z' || key === 'y')) {
+                // Dentro de un campo de texto manda el deshacer nativo del navegador.
+                if (isTextField(target)) return;
+                const wantsRedo = key === 'y' || event.shiftKey;
+                const available = wantsRedo ? this.redoStack.length : this.undoStack.length;
+                if (!available) return;
+                event.preventDefault();
+                if (wantsRedo) this.redo();
+                else this.undo();
+                return;
+            }
+
+            if (!event.altKey || !event.shiftKey || mod) return;
+            const block = this.selectedBlock;
+            if (!block || !this.blocks.includes(block)) return;
+
+            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                event.preventDefault();
+                this.moveBlock(block, event.key === 'ArrowUp' ? -1 : 1, { keepFocus: true });
+            } else if (event.code === 'KeyD') {
+                event.preventDefault();
+                this.duplicateBlock(block);
+            } else if (event.key === 'Delete' || event.key === 'Backspace') {
+                event.preventDefault();
+                this.requestRemoveBlock(block);
+            }
         }
 
         changeType(block, newType, overrides = {}) {
             if (!TYPE_LABEL[newType]) return;
             if (block.type === newType && !overrides.level) return;
 
+            this.checkpoint();
             const wasSelected = this.selectedBlock === block;
             const oldData = this.readBlock(block);
             const newData = this.convertData(oldData, newType);
