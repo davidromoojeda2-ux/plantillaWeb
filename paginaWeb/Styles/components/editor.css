@@ -179,9 +179,9 @@
     flex-direction: column;
     align-items: center;
     gap: 0.04rem;
-    width: 1.55rem;
-    opacity: 0;
-    pointer-events: none;
+    width: 1.8rem;
+    /* Visible en reposo con poca intensidad para que se descubra sin hover. */
+    opacity: 0.28;
     transition: opacity 0.12s ease;
   }
 
@@ -189,19 +189,168 @@
   .cbe-block:focus-within .cbe-block-side,
   .cbe-block.is-selected .cbe-block-side {
     opacity: 1;
-    pointer-events: auto;
   }
 
   .cbe-icon-btn.cbe-side-btn {
-    width: 1.45rem;
-    height: 1.45rem;
-    border-radius: 6px;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 7px;
     color: var(--cbe-muted);
   }
 
   .cbe-icon-btn.cbe-side-btn svg {
-    width: 0.82rem;
-    height: 0.82rem;
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  .cbe-icon-btn.cbe-side-btn:hover {
+    background: #e8eef8;
+    color: var(--cbe-accent-soft);
+  }
+
+  /* Etiqueta del tipo de bloque, visible al pasar por encima o seleccionar. */
+  .cbe-block-type {
+    position: absolute;
+    top: -0.55rem;
+    right: 0.6rem;
+    z-index: 2;
+    padding: 0.08rem 0.45rem;
+    border: 1px solid var(--cbe-line-strong);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--cbe-ink-soft);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+  }
+
+  .cbe-block:hover .cbe-block-type,
+  .cbe-block.is-selected .cbe-block-type {
+    opacity: 1;
+  }
+
+  .cbe-block.is-selected .cbe-block-type {
+    border-color: var(--cbe-accent-soft);
+    color: var(--cbe-accent-soft);
+  }
+
+  /* ── Barra superior del editor ───────────────────────────────────────── */
+  .cbe-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.5rem;
+    border: 1px solid var(--cbe-line);
+    border-radius: var(--cbe-radius-sm);
+    background: rgb(255 255 255 / 0.96);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 14px -10px rgb(15 23 42 / 0.35);
+  }
+
+  .cbe-toolbar-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+  }
+
+  .cbe-toolbar-separator {
+    width: 1px;
+    height: 1.4rem;
+    background: var(--cbe-line-strong);
+  }
+
+  .cbe-toolbar-spacer {
+    flex: 1 1 auto;
+  }
+
+  .cbe-toolbar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2rem;
+    padding: 0 0.7rem;
+    border: 1px solid var(--cbe-line-strong);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--cbe-ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .cbe-toolbar-btn svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .cbe-toolbar-btn:hover:not(:disabled) {
+    border-color: var(--cbe-accent-soft);
+    color: var(--cbe-accent-soft);
+  }
+
+  .cbe-toolbar-btn:focus-visible {
+    outline: 2px solid var(--cbe-accent-soft);
+    outline-offset: 2px;
+  }
+
+  .cbe-toolbar-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .cbe-toolbar-btn-primary {
+    border-color: var(--cbe-accent);
+    background: var(--cbe-accent);
+    color: #ffffff;
+  }
+
+  .cbe-toolbar-btn-primary:hover:not(:disabled) {
+    border-color: var(--cbe-accent-soft);
+    background: var(--cbe-accent-soft);
+    color: #ffffff;
+  }
+
+  .cbe-toolbar-icon {
+    width: 2rem;
+    padding: 0;
+    border-color: transparent;
+    color: var(--cbe-ink-soft);
+  }
+
+  .cbe-toolbar-counter {
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: var(--cbe-surface-soft);
+    color: var(--cbe-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .cbe-toolbar-counter.is-near-limit {
+    background: #fffbeb;
+    color: #b45309;
+  }
+
+  .cbe-toolbar-counter.is-at-limit {
+    background: #fdf1f2;
+    color: var(--cbe-danger);
+  }
+
+  .cbe-canvas:focus {
+    outline: none;
   }
 
   .cbe-side-btn.cbe-side-add {
@@ -381,6 +530,227 @@
     height: 1px;
     margin: 0.3rem 0.45rem;
     background: var(--cbe-line);
+  }
+
+  .cbe-menu-kbd {
+    margin-left: auto;
+    padding-left: 0.75rem;
+    color: var(--cbe-muted, #7c8798);
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .cbe-inserter-item.is-danger .cbe-menu-kbd {
+    color: inherit;
+    opacity: 0.7;
+  }
+
+  /* Menú de inserción enriquecido: buscador, grupos, icono y descripción. */
+  .cbe-inserter-menu-rich {
+    width: min(20rem, calc(100vw - 1rem));
+    max-height: min(28rem, calc(100dvh - 2rem));
+  }
+
+  .cbe-inserter-search {
+    position: sticky;
+    top: -0.35rem;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: -0.35rem -0.35rem 0.3rem;
+    padding: 0.55rem 0.7rem;
+    border-bottom: 1px solid var(--cbe-line, #e7eaf0);
+    background: #ffffff;
+    color: var(--cbe-muted, #7c8798);
+  }
+
+  .cbe-inserter-search svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+  }
+
+  .cbe-inserter-search input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: #0f172a;
+    font-size: 0.8rem;
+    outline: none;
+  }
+
+  .cbe-inserter-group + .cbe-inserter-group {
+    margin-top: 0.25rem;
+  }
+
+  .cbe-inserter-group[hidden],
+  .cbe-inserter-option[hidden] {
+    display: none;
+  }
+
+  .cbe-inserter-icon {
+    display: inline-flex;
+    width: 1.9rem;
+    height: 1.9rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--cbe-line, #e7eaf0);
+    border-radius: 7px;
+    background: #f8fafc;
+    color: var(--cbe-accent-soft, #00509d);
+  }
+
+  .cbe-inserter-icon .cbe-type-glyph {
+    font-size: 0.72rem;
+  }
+
+  .cbe-inserter-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.05rem;
+  }
+
+  .cbe-inserter-label {
+    font-weight: 600;
+  }
+
+  .cbe-inserter-desc {
+    color: var(--cbe-muted, #7c8798);
+    font-size: 0.7rem;
+    font-weight: 400;
+  }
+
+  .cbe-inserter-empty {
+    margin: 0.6rem;
+    color: var(--cbe-muted, #7c8798);
+    font-size: 0.76rem;
+    text-align: center;
+  }
+
+  /* Panel de atajos de teclado. */
+  .cbe-shortcuts-panel {
+    width: min(22rem, calc(100vw - 1rem));
+  }
+
+  .cbe-shortcuts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cbe-shortcuts-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.4rem 0.75rem;
+    margin: 0.2rem 0.6rem 0.5rem;
+    align-items: center;
+  }
+
+  .cbe-shortcut-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    color: var(--cbe-muted, #7c8798);
+    font-size: 0.65rem;
+    white-space: nowrap;
+  }
+
+  .cbe-shortcut-keys kbd {
+    min-width: 1.3rem;
+    padding: 0.1rem 0.35rem;
+    border: 1px solid #d8dee9;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: #f8fafc;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .cbe-shortcut-label {
+    margin: 0;
+    color: #334155;
+    font-size: 0.75rem;
+  }
+
+  /* Aviso flotante con acción «Deshacer». */
+  .cbe-snackbar {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    z-index: 90;
+    display: flex;
+    max-width: calc(100vw - 2rem);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.6rem 0.6rem 1rem;
+    border-radius: 10px;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 0.8rem;
+    box-shadow: 0 18px 40px -12px rgb(15 23 42 / 0.55);
+    transform: translateX(-50%);
+    animation: cbe-snackbar-in 0.18s ease-out;
+  }
+
+  .cbe-snackbar[hidden] {
+    display: none;
+  }
+
+  .cbe-snackbar-action {
+    padding: 0.3rem 0.6rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #93c5fd;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .cbe-snackbar-action[hidden] {
+    display: none;
+  }
+
+  .cbe-snackbar-action:hover,
+  .cbe-snackbar-action:focus-visible {
+    background: rgb(255 255 255 / 0.1);
+    outline: none;
+  }
+
+  .cbe-snackbar-close {
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .cbe-snackbar-close:hover {
+    background: rgb(255 255 255 / 0.1);
+    color: #ffffff;
+  }
+
+  @keyframes cbe-snackbar-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
   }
 
   /* ── Campos ──────────────────────────────────────────────────────────── */
@@ -1105,7 +1475,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .cbe-inline-toolbar:not([hidden]) {
+    .cbe-inline-toolbar:not([hidden]),
+    .cbe-snackbar {
       animation: none;
     }
   }

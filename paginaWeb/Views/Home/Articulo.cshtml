@@ -7,7 +7,8 @@
     var category = (CategoryResponseDto?)ViewBag.Category;
     var subcategory = (CategoryResponseDto?)ViewBag.Subcategory;
     var coverImage = (ImageMetadataResponseDto?)ViewBag.CoverImage;
-    var coverUrl = !string.IsNullOrWhiteSpace(Model.CoverImageUrl) ? Model.CoverImageUrl :
+    // Sin portada (ni URL ni variantes) => coverUrl queda vacío y no se pinta el bloque.
+    var coverUrl = !string.IsNullOrWhiteSpace(Model.CoverImageUrl) ? Model.CoverImageUrl.Trim() :
 ImageMapper.GetBestUrl(coverImage);
     var coverSrcSet = ImageMapper.GetSrcSetForUrl(coverImage, coverUrl);
     ViewData["OgImage"] = coverUrl;
@@ -182,6 +183,9 @@ ImageMapper.GetBestUrl(coverImage);
                 <span>@Model.ReadingTimeMinutes min de lectura</span>
             </div>
         </div>
+
+        <!-- Compartir (solo iconos, antes de la portada) -->
+        <partial name="Partials/_SocialShareBar" model="(Url: pageUrl, Title: Model.Title, Networks: (IReadOnlyList<string>)shareNetworks)" />
     </header>
 
     <!-- ─── Portada Principal Destacada ─────────────────────────────────────── -->
@@ -198,15 +202,11 @@ ImageMapper.GetBestUrl(coverImage);
                      loading="eager"
                      fetchpriority="high"
                      decoding="async"
+                     onerror="this.closest('figure').remove()"
                      class="block h-auto w-full" />
             </div>
         </figure>
     }
-
-    <!-- ─── Barra Interactiva para Compartir (Componente Modular) ──────────── -->
-    <div class="w-full">
-        <partial name="Partials/_SocialShareBar" model="(Url: pageUrl, Title: Model.Title, Networks: (IReadOnlyList<string>)shareNetworks)" />
-    </div>
 
     <!-- ─── Layout a Dos Columnas de Ancho Completo (Índice Adhesivo + Contenido) ─ -->
     <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-10 items-start">
@@ -219,7 +219,7 @@ ImageMapper.GetBestUrl(coverImage);
                     <span id="tocCounter" class="ml-auto text-[11px] font-bold tracking-normal normal-case text-blue-100 tabular-nums"></span>
                 </h4>
                 <nav id="tableOfContents" aria-label="Índice del artículo"
-                     class="relative space-y-0.5 max-h-[min(22rem,calc(100vh-16rem))] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem,black_calc(100%-1.25rem),transparent)] py-3">
+                     class="relative space-y-0.5 ml-1 border-l border-white/15 max-h-[min(26rem,calc(100vh-16rem))] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem,black_calc(100%-1.25rem),transparent)] py-3">
                     <span class="block px-3 text-blue-100 italic text-sm">Cargando secciones...</span>
                 </nav>
             </div>
