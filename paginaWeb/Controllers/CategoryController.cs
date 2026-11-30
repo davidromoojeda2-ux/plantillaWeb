@@ -9,6 +9,9 @@ namespace paginaWeb.Controllers;
 
 public class CategoryController : Controller
 {
+    // 11 = 1 destacada (2 columnas) + 10 normales: la rejilla de 4 columnas queda completa.
+    private const int PageSize = 11;
+
     private readonly ICategoryService _categoryService;
     private readonly IArticleService _articleService;
     private readonly ImageService _imageService;
@@ -55,7 +58,7 @@ public class CategoryController : Controller
 
         subcategories = subcategories.Where(c => c.IsActive).ToList();
 
-        var (articles, total) = await _articleService.GetByCategoryAsync(category.Id, page, 9);
+        var (articles, total) = await _articleService.GetByCategoryAsync(category.Id, page, PageSize);
         var images = await _imageService.GetVariantsDictAsync(
             articles.Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id))!);
 
@@ -72,7 +75,7 @@ public class CategoryController : Controller
             return new ArticleCardViewModel(art, artImgUrl, catName, artImgSrcSet);
         }).ToList();
 
-        var totalPages = (int)Math.Ceiling((double)total / 9);
+        var totalPages = (int)Math.Ceiling((double)total / PageSize);
 
         var viewModel = new CategoryPageViewModel(
             Category: category,
