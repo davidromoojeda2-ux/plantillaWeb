@@ -53,6 +53,6 @@ public class CategoryThemeTests
         ];
 
         foreach (var name in names)
-            Assert.True(EnergyIcons.Has(CategoryTheme.Resolve(name).Icon), $"Falta el icono del tema de '{name}'.");
+            Assert.True(IconLibrary.Has(CategoryTheme.Resolve(name).Icon), $"Falta el icono del tema de '{name}'.");
     }
 }

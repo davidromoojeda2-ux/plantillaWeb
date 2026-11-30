@@ -18,10 +18,7 @@
             <!-- Breadcrumb -->
             <nav class="page-hero__breadcrumb" aria-label="Migas de pan">
                 <a asp-controller="Home" asp-action="Index" class="inline-flex items-center gap-1 transition-colors">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10" />
-                    </svg>
+                    <partial name="_SvgIcon" model="@(new SvgIcon("home", "w-3.5 h-3.5", StrokeWidth: "2"))" />
                     Inicio
                 </a>
                 <span>/</span>
@@ -100,19 +97,7 @@
                 }
                 else
                 {
-                    var highlightFirst = Model.Articles.Count() >= 3;
-                    <ul class="card-grid card-grid--posts" role="list">
-                        @{
-                            var cardIndex = 0;
-                        }
-                        @foreach (var art in Model.Articles)
-                        {
-                            ViewData["PostCardPriority"] = cardIndex == 0;
-                            ViewData["PostCardFeatured"] = highlightFirst && cardIndex == 0;
-                            cardIndex++;
-                            <partial name="Partials/_PostCard" model="art" />
-                        }
-                    </ul>
+                    <partial name="Partials/_PostGrid" model="Model.Articles" />
 
                     <!-- ─── Paginación Modular Reutilizable ───────────────────────────── -->
                     <partial name="Partials/_Pagination"

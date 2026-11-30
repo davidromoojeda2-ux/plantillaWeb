@@ -9,7 +9,7 @@
         : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
 }
 
-<article class="card card--post card--mosaic @theme.CssClass @Model.CustomClass">
+<article class="card card--post card--mosaic @theme.CssClass">
     <!-- Capa visual de fondo: Imagen de portada o fallback elegante -->
     <div class="card-mosaic__media">
         @if (Model.Image.HasUrl)
@@ -70,10 +70,7 @@
                 }
                 <span class="card-mosaic__cta" aria-hidden="true">
                     <span>Leer</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                        <polyline points="12 5 19 12 12 19"></polyline>
-                    </svg>
+                    <partial name="_SvgIcon" model="@(new SvgIcon("arrow-short", "", StrokeWidth: "2.2", Width: "14", Height: "14"))" />
                 </span>
             </footer>
         </div>

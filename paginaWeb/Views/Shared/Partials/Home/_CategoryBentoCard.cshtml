@@ -1,0 +1,59 @@
+@model CategoryBentoSlotViewModel
+@* Tarjeta del mosaico Bento "Encuentra el tema de tu interés" (Views/Home/Index.cshtml). *@
+@{
+    var card = Model.Card;
+    var hasImage = !string.IsNullOrEmpty(card.ImageUrl);
+    var showTags = Model.TagsLabel is not null && card.Subcategories.Any();
+    var cssClass = string.Join(" ", new[]
+    {
+        "bento-card",
+        Model.IsLarge ? "bento-card--large" : "bento-card--compact",
+        Model.IsPrimary ? "bento-card--primary" : null,
+        hasImage ? "bento-card--has-bg" : null,
+    }.Where(c => c is not null));
+}
+
+<div class="@cssClass">
+    @if (hasImage)
+    {
+        <div class="bento-card__bg" aria-hidden="true">
+            <img class="bento-card__bg-img" src="@card.ImageUrl"
+                 srcset="@card.ImageSrcSet"
+                 sizes="(min-width: 1024px) 50vw, 100vw"
+                 alt="" loading="lazy" decoding="async" />
+            <div class="bento-card__scrim"></div>
+        </div>
+    }
+    <div class="bento-card__content">
+        <div>
+            <div class="bento-card__header">
+                <div>
+                    <span class="bento-card__parent-badge">@Model.Badge</span>
+                    <h3 class="bento-card__title">@card.Name</h3>
+                </div>
+                <a class="bento-card__link-more @(Model.IsLarge ? null : "bento-card__link-more--outline")"
+                   asp-controller="Category" asp-action="Categoria" asp-route-slug="@card.Slug">
+                    <span>@Model.LinkText</span>
+                    <partial name="_SvgIcon" model="@(new SvgIcon("arrow-short", "", StrokeWidth: "2.5", Width: "14", Height: "14"))" />
+                </a>
+            </div>
+            @if (!string.IsNullOrEmpty(card.Description))
+            {
+                <p class="bento-card__desc">@card.Description</p>
+            }
+        </div>
+        @if (showTags)
+        {
+            <div class="bento-card__tags">
+                <span class="bento-card__tags-label">@Model.TagsLabel</span>
+                @foreach (var sub in card.Subcategories)
+                {
+                    <a class="bento-card__tag" asp-controller="Category" asp-action="Categoria" asp-route-slug="@sub.Slug">
+                        <span>@sub.Name</span>
+                        <partial name="_SvgIcon" model="@(new SvgIcon("chevron-right", "", StrokeWidth: "2.5", Width: "10", Height: "10"))" />
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

@@ -32,16 +32,13 @@ public sealed record PostCardViewModel(
     DateTime? PublishedAt,
     string Href,
     CardImage Image,
-    bool AsGridItem = true,
-    string? CustomClass = null,
     long ViewCount = 0,
     int? Rank = null,
     int ReadingMinutes = 0)
 {
     public static PostCardViewModel FromArticle(
         paginaWeb.Models.Category.ArticleCardViewModel item,
-        string? href = null,
-        bool asGridItem = true)
+        string? href = null)
     {
         var slug = item.Article?.Slug ?? string.Empty;
         var finalHref = !string.IsNullOrWhiteSpace(href) ? href : $"/articulos/{slug}";
@@ -62,42 +59,8 @@ public sealed record PostCardViewModel(
                 Width: 800,
                 Height: 500,
                 SrcSet: item.ImageSrcSet),
-            AsGridItem: asGridItem,
             ViewCount: item.Article?.ViewCount ?? 0,
             ReadingMinutes: item.Article?.ReadingTimeMinutes ?? 0
-        );
-    }
-
-    public static PostCardViewModel FromDto(
-        Aplication.DTOs.ArticleResponseDto? article,
-        string? categoryName = null,
-        string? imageUrl = null,
-        string? href = null,
-        bool asGridItem = true,
-        string? imageSrcSet = null)
-    {
-        var slug = article?.Slug ?? string.Empty;
-        var finalHref = !string.IsNullOrWhiteSpace(href) ? href : $"/articulos/{slug}";
-        var title = article?.Title ?? "Publicación";
-        var excerpt = article?.Summary ?? string.Empty;
-        var category = !string.IsNullOrWhiteSpace(categoryName) ? categoryName : "Actualidad";
-        var finalImageUrl = !string.IsNullOrWhiteSpace(imageUrl) ? imageUrl : article?.CoverImageUrl;
-
-        return new PostCardViewModel(
-            Title: title,
-            Excerpt: excerpt,
-            Category: category,
-            PublishedAt: article?.PublishedAt,
-            Href: finalHref,
-            Image: new CardImage(
-                Url: finalImageUrl,
-                Alt: title,
-                Width: 800,
-                Height: 500,
-                SrcSet: imageSrcSet),
-            AsGridItem: asGridItem,
-            ViewCount: article?.ViewCount ?? 0,
-            ReadingMinutes: article?.ReadingTimeMinutes ?? 0
         );
     }
 }

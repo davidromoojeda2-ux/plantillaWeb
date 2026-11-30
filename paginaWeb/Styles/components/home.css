@@ -171,14 +171,6 @@
         }
     }
 
-    .hero__kicker {
-        margin: 0 0 var(--space-3);
-        color: var(--c-accent);
-        font: 700 var(--fs-xs) / 1 var(--font-ui);
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-    }
-
     .hero__title {
         margin: 0;
         color: var(--c-on-dark);
@@ -539,10 +531,6 @@
         .hero:has(.hero-dynamic) {
             --hero-curve-h: clamp(160px, 22vw, 300px);
             padding-bottom: clamp(50px, 6vw, 80px);
-        }
-
-        .hero__kicker {
-            margin-bottom: var(--space-4);
         }
 
         .hero__subtitle {

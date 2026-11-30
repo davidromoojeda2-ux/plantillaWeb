@@ -30,3 +30,15 @@ public sealed record EmptyStateViewModel(
     string? ActionText = null,
     string? ActionHref = null,
     paginaWeb.Helpers.EmptyStateArt Art = paginaWeb.Helpers.EmptyStateArt.Empty);
+
+/// <summary>
+/// Una tarjeta del mosaico Bento de categorías de la home con su presentación:
+/// tamaño, etiqueta superior, texto del enlace y, si procede, lista de subcategorías.
+/// </summary>
+public sealed record CategoryBentoSlotViewModel(
+    CategoryBentoCardViewModel Card,
+    string Badge,
+    bool IsLarge,
+    bool IsPrimary = false,
+    string LinkText = "Explorar",
+    string? TagsLabel = null);
