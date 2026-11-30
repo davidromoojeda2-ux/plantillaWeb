@@ -1,0 +1,74 @@
+@model PostCardViewModel
+@{
+    var isPriority = ViewData["PostCardPriority"] is true;
+    var theme = CategoryTheme.Resolve(Model.Category);
+}
+
+<article class="card card--post card--split @theme.CssClass @Model.CustomClass">
+    <div class="card-split__media">
+        @if (Model.Image.HasUrl)
+        {
+            <img class="card-split__img"
+                 src="@Model.Image.Url"
+                 srcset="@Model.Image.SrcSet"
+                 sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                 alt="@Model.Image.Alt"
+                 width="@Model.Image.Width"
+                 height="@Model.Image.Height"
+                 loading="@(isPriority ? "eager" : "lazy")"
+                 fetchpriority="@(isPriority ? "high" : null)"
+                 decoding="async" />
+        }
+        else
+        {
+            <div class="card-split__fallback energy-pattern" role="img" aria-label="@Model.Image.Alt">
+                <span class="card-split__fallback-icon">
+                    <partial name="_SvgIcon" model="@(new SvgIcon(theme.Icon, "w-9 h-9", StrokeWidth: "1.5"))" />
+                </span>
+            </div>
+        }
+    </div>
+
+    <div class="card-split__body">
+        <div>
+            <span class="energy-badge">
+                <partial name="_SvgIcon" model="@(new SvgIcon(theme.Icon, "", StrokeWidth: "2"))" />
+                <span>@Model.Category</span>
+            </span>
+        </div>
+
+        <h3 class="card-split__title">
+            <a class="card__link" href="@Model.Href">@Model.Title</a>
+        </h3>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Excerpt))
+        {
+            <p class="card-split__excerpt">@Model.Excerpt</p>
+        }
+
+        <div class="card-split__meta">
+            @if (Model.PublishedAt is DateTime date)
+            {
+                <span class="card-split__meta-item">
+                    <partial name="_SvgIcon" model="@(new SvgIcon("calendar", "", StrokeWidth: "2"))" />
+                    <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd MMM yyyy")</time>
+                </span>
+            }
+            @if (Model.ReadingMinutes > 0)
+            {
+                <span class="card-split__meta-item">
+                    <partial name="_SvgIcon" model="@(new SvgIcon("clock", "", StrokeWidth: "2"))" />
+                    <span>@Model.ReadingMinutes min de lectura</span>
+                </span>
+            }
+            @if (Model.ViewCount > 0)
+            {
+                <span class="card-split__meta-item" title="@Model.ViewCount.ToString("N0") lecturas">
+                    <partial name="_SvgIcon" model="@(new SvgIcon("eye", "", StrokeWidth: "2"))" />
+                    <span>@Model.ViewCount.ToString("N0")</span>
+                    <span class="sr-only">lecturas</span>
+                </span>
+            }
+        </div>
+    </div>
+</article>

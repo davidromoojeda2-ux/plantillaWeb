@@ -1,6 +1,7 @@
 @inherits RealtimeComponentBase
 @inject ICategoryService CategoryService
 @inject IMenuService MenuService
+@inject IArticleService ArticleService
 
 @{
     var parentIds = _parents.Select(p => p.Id).ToHashSet();
@@ -30,12 +31,13 @@
 
     @if (!_parents.Any() && !_subs.Any())
     {
-        <div class="p-12 text-center text-slate-400">
-            <p class="font-semibold text-slate-700">No hay categorías configuradas.</p>
-            <p class="text-xs text-slate-400 mt-1 mb-4">Comienza creando tu primera categoría principal para estructurar tus noticias.</p>
-            <a href="/admin/categorias/nueva" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FDC500] hover:bg-[#FFD500] text-[#00296B] font-bold text-xs shadow-sm transition">
-                Crear primera categoría <Icon Name="arrow-right" Class="w-3.5 h-3.5" />
-            </a>
+        <div class="p-8">
+            <EmptyState Title="Todavía no hay categorías"
+                        Text="Crea la primera categoría principal para organizar las publicaciones del portal.">
+                <a href="/admin/categorias/nueva" class="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FDC500] hover:bg-[#FFD500] text-[#00296B] font-bold text-xs shadow-sm transition">
+                    Crear primera categoría <Icon Name="arrow-right" Class="w-3.5 h-3.5" />
+                </a>
+            </EmptyState>
         </div>
     }
     else
@@ -44,14 +46,16 @@
             @foreach (var parent in _parents)
             {
                 var children = _subs.Where(s => s.ParentId == parent.Id).OrderBy(s => s.Order).ToList();
+                var parentTheme = paginaWeb.Helpers.CategoryTheme.Resolve(parent.Name, parent.Slug);
 
                 <div @key="parent.Id" class="p-5 hover:bg-slate-50/50 transition">
                     <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div class="flex items-center gap-3">
-                            <span class="w-9 h-9 rounded-xl bg-[#00296B]/10 text-[#00296B] font-bold text-xs flex items-center justify-center shrink-0">
-                                #@parent.Order
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="energy-tile energy-pattern @parentTheme.CssClass relative w-11 h-11 rounded-xl" title="Orden #@parent.Order">
+                                <Icon Name="@parentTheme.Icon" Class="w-6 h-6" />
+                                <span class="absolute -bottom-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-600 flex items-center justify-center">@parent.Order</span>
                             </span>
-                            <div>
+                            <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <h4 class="font-bold text-slate-800 text-base">@parent.Name</h4>
                                     <span class="text-xs text-slate-400 font-mono bg-slate-100 px-2 py-0.5 rounded-md">/@parent.Slug</span>
@@ -70,6 +74,8 @@
                                     </span>
                                     <span>•</span>
                                     <span class="text-slate-500 font-medium">@children.Count subcategoría(s)</span>
+                                    <span>•</span>
+                                    @ArticleCount(parent.Id, children.Select(c => c.Id))
                                 </div>
                             </div>
                         </div>
@@ -86,22 +92,29 @@
 
                     @if (children.Any())
                     {
-                        <div class="mt-4 ml-12 space-y-2">
+                        <div class="mt-4 ml-3 sm:ml-14 pl-3 sm:pl-0 border-l-2 sm:border-l-0 border-slate-100 space-y-2">
                             @foreach (var child in children)
                             {
+                                var childTheme = paginaWeb.Helpers.CategoryTheme.Resolve(child.Name, child.Slug, parent.Name);
                                 <div @key="child.Id" class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200/80 bg-white">
                                     <div class="flex items-center gap-3 min-w-0">
-                                        <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 font-bold text-[10px] flex items-center justify-center shrink-0">#@child.Order</span>
+                                        <span class="energy-tile @childTheme.CssClass w-8 h-8 rounded-lg" title="Orden #@child.Order">
+                                            <Icon Name="@childTheme.Icon" Class="w-4.5 h-4.5" />
+                                        </span>
                                         <div class="min-w-0">
                                             <div class="flex items-center gap-2 flex-wrap">
                                                 <span class="font-semibold text-slate-800 text-sm">@child.Name</span>
                                                 <span class="text-[10px] text-slate-400 font-mono">/@child.Slug</span>
                                                 <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Subcategoría</span>
                                             </div>
-                                            <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                                            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 mt-0.5">
                                                 <span class="@(child.IsActive ? "text-emerald-600 font-semibold" : "text-slate-400")">@(child.IsActive ? "Activa" : "Inactiva")</span>
                                                 <span>•</span>
                                                 <span>@(child.ShowInMenu ? "Visible en menú" : "Oculta del menú")</span>
+                                                <span>•</span>
+                                                <span>Orden #@child.Order</span>
+                                                <span>•</span>
+                                                @ArticleCount(child.Id, [])
                                             </div>
                                         </div>
                                     </div>
@@ -144,17 +157,96 @@
     private bool _busy;
     private string? _message;
 
-    protected override void OnInitialized()
+    // Ids de artículos por id de categoría (categoría principal o subcategoría asignada).
+    private Dictionary<string, HashSet<string>> _articlesByCategory = [];
+    private HashSet<string> _publishedArticleIds = [];
+    private bool _countsLoaded;
+
+    protected override async Task OnInitializedAsync()
     {
         _parents = InitialParents;
         _subs = InitialSubs;
+        await LoadArticleCountsAsync();
     }
 
     protected override bool Accepts(CmsChangeEvent change) =>
-        change.Module == CmsModule.Categories;
+        change.Module is CmsModule.Categories or CmsModule.Articles;
+
+    private async Task LoadArticleCountsAsync()
+    {
+        const int batchSize = 200;
+        var byCategory = new Dictionary<string, HashSet<string>>();
+        var publishedIds = new HashSet<string>();
+        var page = 1;
+
+        try
+        {
+            while (true)
+            {
+                var batch = await ArticleService.GetAllAdminAsync(page, batchSize);
+                foreach (var article in batch)
+                {
+                    if (string.Equals(article.Status, "Publicado", StringComparison.OrdinalIgnoreCase))
+                        publishedIds.Add(article.Id);
+
+                    foreach (var id in new[] { article.CategoryId, article.SubcategoryId })
+                    {
+                        if (string.IsNullOrEmpty(id)) continue;
+                        if (!byCategory.TryGetValue(id, out var set))
+                            byCategory[id] = set = [];
+                        set.Add(article.Id);
+                    }
+                }
+
+                if (batch.Count < batchSize)
+                    break;
+
+                page++;
+            }
+
+            _articlesByCategory = byCategory;
+            _publishedArticleIds = publishedIds;
+            _countsLoaded = true;
+        }
+        catch (Exception)
+        {
+            // El recuento es informativo: si falla, el árbol se muestra sin él.
+            _countsLoaded = false;
+        }
+    }
+
+    /// <summary>Recuento de artículos de una categoría y, si se indican, de sus subcategorías (sin duplicados).</summary>
+    private RenderFragment ArticleCount(string categoryId, IEnumerable<string> childIds) => __builder =>
+    {
+        if (!_countsLoaded)
+            return;
+
+        var ids = new HashSet<string>();
+        foreach (var id in childIds.Prepend(categoryId))
+        {
+            if (_articlesByCategory.TryGetValue(id, out var set))
+                ids.UnionWith(set);
+        }
+
+        var total = ids.Count;
+        var published = ids.Count(_publishedArticleIds.Contains);
+
+        <span class="inline-flex items-center gap-1 font-medium @(total == 0 ? "text-slate-400" : "text-[#00509D]")"
+              title="@published publicados de @total artículos">
+            @total @(total == 1 ? "artículo" : "artículos")
+            @if (total > 0 && published < total)
+            {
+                <span class="text-slate-400 font-normal">(@published publicados)</span>
+            }
+        </span>
+    };
 
     protected override async Task OnChangeAsync(CmsChangeEvent change)
     {
+        await LoadArticleCountsAsync();
+        if (change.Module != CmsModule.Categories)
+            return;
+
         var all = await CategoryService.GetAllAsync();
         _parents = all.Where(c => c.ParentId is null).OrderBy(c => c.Order).ToList();
         _subs = all.Where(c => c.ParentId is not null).ToList();

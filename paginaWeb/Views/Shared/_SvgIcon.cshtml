@@ -68,4 +68,8 @@
     {
         <circle cx="12" cy="12" r="4" fill="none" stroke-width="2" />
     }
+    else if (EnergyIcons.Has(Model.Name))
+    {
+        @Html.Raw(EnergyIcons.Markup(Model.Name))
+    }
 </svg>

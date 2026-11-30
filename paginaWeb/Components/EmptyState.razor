@@ -1,0 +1,19 @@
+@* Estado vacío ilustrado para componentes Blazor (equivalente a Partials/_EmptyState.cshtml). *@
+<div class="empty-state empty-state--plain" role="status">
+    @((MarkupString)paginaWeb.Helpers.EnergyIllustrations.Markup(Art))
+    <h4 class="empty-state__title">@Title</h4>
+    @if (!string.IsNullOrWhiteSpace(Text))
+    {
+        <p class="empty-state__text">@Text</p>
+    }
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public paginaWeb.Helpers.EmptyStateArt Art { get; set; } = paginaWeb.Helpers.EmptyStateArt.Empty;
+
+    /// <summary>Acciones opcionales (botones o enlaces) bajo el texto.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

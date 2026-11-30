@@ -23,15 +23,20 @@
     {
         return;
     }
+
+    // La publicación destacada (primera de la rejilla) usa el mosaico oscuro a doble tamaño;
+    // el resto, la tarjeta clara con imagen arriba.
+    var isFeatured = ViewData["PostCardFeatured"] is true;
+    var cardPartial = isFeatured ? "Partials/_PostCardMosaic" : "Partials/_PostCardSplit";
 }
 
 @if (card.AsGridItem)
 {
-    <li class="card-grid__item" data-reveal>
-        <partial name="Partials/_PostCardMosaic" model="card" />
+    <li class="card-grid__item @(isFeatured ? "card-grid__item--featured" : null)" data-reveal>
+        <partial name="@cardPartial" model="card" />
     </li>
 }
 else
 {
-    <partial name="Partials/_PostCardMosaic" model="card" />
+    <partial name="@cardPartial" model="card" />
 }

@@ -1,0 +1,18 @@
+@model EmptyStateViewModel
+@* Estado vacío ilustrado con temática de energía (ver Helpers/EnergyIllustrations.cs). *@
+
+<div class="empty-state" role="status">
+    @Html.Raw(EnergyIllustrations.Markup(Model.Art))
+    <h2 class="empty-state__title">@Model.Title</h2>
+    @if (!string.IsNullOrWhiteSpace(Model.Text))
+    {
+        <p class="empty-state__text">@Model.Text</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ActionText) && !string.IsNullOrWhiteSpace(Model.ActionHref))
+    {
+        <a class="empty-state__action" href="@Model.ActionHref">
+            <span>@Model.ActionText</span>
+            <partial name="_SvgIcon" model="@(new SvgIcon("arrow-right", "w-4 h-4", StrokeWidth: "2"))" />
+        </a>
+    }
+</div>

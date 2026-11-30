@@ -22,3 +22,11 @@ public sealed record EntryCardContentViewModel(
     PostCardViewModel Entry,
     string FallbackMeta,
     bool ShowViews);
+
+/// <summary>Estado vacío ilustrado (listados sin resultados o sin contenido).</summary>
+public sealed record EmptyStateViewModel(
+    string Title,
+    string? Text = null,
+    string? ActionText = null,
+    string? ActionHref = null,
+    paginaWeb.Helpers.EmptyStateArt Art = paginaWeb.Helpers.EmptyStateArt.Empty);

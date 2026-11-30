@@ -1,10 +1,15 @@
 @model PostCardViewModel
 @{
     var isPriority = ViewData["PostCardPriority"] is true;
-    var fallbackIcon = new SvgIcon("article", "w-11 h-11", StrokeWidth: "1.3");
+    var isFeatured = ViewData["PostCardFeatured"] is true;
+    var theme = CategoryTheme.Resolve(Model.Category);
+    var fallbackIcon = new SvgIcon(theme.Icon, "card-mosaic__fallback-icon", StrokeWidth: "1.2");
+    var imageSizes = isFeatured
+        ? "(min-width: 1024px) 66vw, 100vw"
+        : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
 }
 
-<article class="card card--post card--mosaic @Model.CustomClass">
+<article class="card card--post card--mosaic @theme.CssClass @Model.CustomClass">
     <!-- Capa visual de fondo: Imagen de portada o fallback elegante -->
     <div class="card-mosaic__media">
         @if (Model.Image.HasUrl)
@@ -12,7 +17,7 @@
             <img class="card-mosaic__img"
                  src="@Model.Image.Url"
                  srcset="@Model.Image.SrcSet"
-                 sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                 sizes="@imageSizes"
                  alt="@Model.Image.Alt"
                  width="@Model.Image.Width"
                  height="@Model.Image.Height"
@@ -32,7 +37,10 @@
     <!-- Contenido interno: categoría superior, flecha ↗, y título DENTRO del card -->
     <div class="card-mosaic__inner">
         <header class="card-mosaic__header">
-            <span class="card-mosaic__category">@Model.Category</span>
+            <span class="card-mosaic__category">
+                <partial name="_SvgIcon" model="@(new SvgIcon(theme.Icon, "", StrokeWidth: "2"))" />
+                @Model.Category
+            </span>
             <span class="card-mosaic__arrow" aria-hidden="true">
                 <partial name="_SvgIcon"
                          model="@(new SvgIcon("arrow-up-right", Class: "", StrokeWidth: "2", Width: "18", Height: "18"))" />

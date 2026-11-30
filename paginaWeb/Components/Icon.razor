@@ -65,6 +65,15 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
         </svg>
         break;
+
+    default:
+        @if (paginaWeb.Helpers.EnergyIcons.Has(Name))
+        {
+            <svg class="@Class" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
+                @((MarkupString)paginaWeb.Helpers.EnergyIcons.Markup(Name))
+            </svg>
+        }
+        break;
 }
 
 @code {

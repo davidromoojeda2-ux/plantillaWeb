@@ -35,7 +35,8 @@ public sealed record PostCardViewModel(
     bool AsGridItem = true,
     string? CustomClass = null,
     long ViewCount = 0,
-    int? Rank = null)
+    int? Rank = null,
+    int ReadingMinutes = 0)
 {
     public static PostCardViewModel FromArticle(
         paginaWeb.Models.Category.ArticleCardViewModel item,
@@ -61,7 +62,9 @@ public sealed record PostCardViewModel(
                 Width: 800,
                 Height: 500,
                 SrcSet: item.ImageSrcSet),
-            AsGridItem: asGridItem
+            AsGridItem: asGridItem,
+            ViewCount: item.Article?.ViewCount ?? 0,
+            ReadingMinutes: item.Article?.ReadingTimeMinutes ?? 0
         );
     }
 
@@ -93,7 +96,8 @@ public sealed record PostCardViewModel(
                 Height: 500,
                 SrcSet: imageSrcSet),
             AsGridItem: asGridItem,
-            ViewCount: article?.ViewCount ?? 0
+            ViewCount: article?.ViewCount ?? 0,
+            ReadingMinutes: article?.ReadingTimeMinutes ?? 0
         );
     }
 }

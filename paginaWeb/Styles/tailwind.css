@@ -232,5 +232,6 @@
 @import "./components/navbar.css";
 @import "./components/article-prose.css";
 @import "./components/home.css";
+@import "./components/energy-theme.css";
 @import "./components/editor.css";
 @import "./components/site-preferences.css";
