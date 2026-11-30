@@ -307,23 +307,20 @@
     }
 
     @media (min-width: 1024px) {
-        .card-grid--featured > .card-grid__item--featured {
-            grid-row: span 2;
-        }
-
         .card-grid__item--featured .card--post .card-mosaic__title {
-            font-size: clamp(1.5rem, 1.4vw + 0.8rem, 2.1rem);
-            -webkit-line-clamp: 3;
+            font-size: clamp(1.4rem, 1vw + 0.9rem, 1.85rem);
+            -webkit-line-clamp: 2;
         }
 
         .card-grid__item--featured .card--post .card-mosaic__excerpt {
             font-size: var(--fs-small);
-            -webkit-line-clamp: 3;
+            -webkit-line-clamp: 2;
         }
     }
 
-    /* Escritorio ancho: 4 columnas con la destacada en el centro (2×2), rodeada por una
-       tarjeta a cada lado en las dos primeras filas; "dense" rellena esos huecos. */
+    /* Escritorio ancho: 4 columnas con la destacada en el centro (2 columnas, 1 fila),
+       con una tarjeta a cada lado; "dense" rellena el hueco de la izquierda. La fila mide
+       lo mismo que una tarjeta normal, así que la destacada no queda más alta. */
     @media (min-width: 1280px) {
         .card-grid--featured {
             grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -332,7 +329,7 @@
 
         .card-grid--featured > .card-grid__item--featured {
             grid-column: 2 / span 2;
-            grid-row: 1 / span 2;
+            grid-row: 1;
         }
     }
 
