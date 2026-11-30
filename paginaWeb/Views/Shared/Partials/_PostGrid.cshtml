@@ -1,17 +1,19 @@
-@model IReadOnlyList<ArticleCardViewModel>
+@model PostGridViewModel
 @*
     Rejilla de publicaciones de los listados (Publicaciones y Categoría).
-    Con 3 o más publicaciones, la primera se destaca en mosaico oscuro a doble tamaño;
-    el resto usa la tarjeta clara con imagen arriba.
+    Con HighlightFirst y 3 o más publicaciones, la primera se muestra en mosaico oscuro:
+    en escritorio ocupa el centro (2×2) rodeada por las demás tarjetas y sube ligeramente
+    sobre la línea amarilla del hero. El resto usa la tarjeta clara con imagen arriba.
 *@
 @{
-    var highlightFirst = Model.Count >= 3;
+    var items = Model.Items;
+    var highlightFirst = Model.HighlightFirst && items.Count >= 3;
 }
 
-<ul class="card-grid card-grid--posts" role="list">
-    @for (var i = 0; i < Model.Count; i++)
+<ul class="card-grid card-grid--posts @(highlightFirst ? "card-grid--featured" : null)" role="list">
+    @for (var i = 0; i < items.Count; i++)
     {
-        var item = Model[i];
+        var item = items[i];
         var slug = item.Article?.Slug ?? string.Empty;
         var card = PostCardViewModel.FromArticle(item, href: Url.Action("Articulo", "Home", new { slug }));
         var isFeatured = highlightFirst && i == 0;

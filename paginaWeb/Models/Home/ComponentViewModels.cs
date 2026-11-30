@@ -42,3 +42,11 @@ public sealed record CategoryBentoSlotViewModel(
     bool IsPrimary = false,
     string LinkText = "Explorar",
     string? TagsLabel = null);
+
+/// <summary>
+/// Rejilla de publicaciones de los listados. Con <paramref name="HighlightFirst"/> la primera
+/// publicación se muestra destacada (mosaico 2×2 centrado y elevado sobre el hero).
+/// </summary>
+public sealed record PostGridViewModel(
+    IReadOnlyList<paginaWeb.Models.Category.ArticleCardViewModel> Items,
+    bool HighlightFirst = false);

@@ -97,7 +97,7 @@
                 }
                 else
                 {
-                    <partial name="Partials/_PostGrid" model="Model.Articles" />
+                    <partial name="Partials/_PostGrid" model="new PostGridViewModel(Model.Articles, HighlightFirst: true)" />
 
                     <!-- ─── Paginación Modular Reutilizable ───────────────────────────── -->
                     <partial name="Partials/_Pagination"

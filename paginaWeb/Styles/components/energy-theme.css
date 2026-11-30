@@ -281,9 +281,21 @@
         opacity: 0.4;
     }
 
-    /* ─── 5. Primera publicación destacada en la rejilla ────────────────── */
+    /* ─── 5. Publicación destacada (vista Categoría) ─────────────────────── */
+    /* La destacada sube por encima de la línea amarilla del hero: el contenido empieza
+       3rem (padding de .page-content-section) por debajo de ella; 1rem extra la cruza. */
+    .card-grid--featured > .card-grid__item--featured {
+        position: relative;
+        z-index: 2;
+        margin-top: calc(-3rem - 1rem);
+    }
+
+    .card-grid__item--featured .card--post.card--mosaic {
+        box-shadow: 0 22px 48px -16px rgb(0 41 107 / 0.45), 0 8px 20px -8px rgb(15 27 45 / 0.25);
+    }
+
     @media (min-width: 640px) {
-        .card-grid--posts > .card-grid__item--featured {
+        .card-grid--featured > .card-grid__item--featured {
             grid-column: span 2;
         }
 
@@ -295,7 +307,7 @@
     }
 
     @media (min-width: 1024px) {
-        .card-grid--posts > .card-grid__item--featured {
+        .card-grid--featured > .card-grid__item--featured {
             grid-row: span 2;
         }
 
@@ -307,6 +319,20 @@
         .card-grid__item--featured .card--post .card-mosaic__excerpt {
             font-size: var(--fs-small);
             -webkit-line-clamp: 3;
+        }
+    }
+
+    /* Escritorio ancho: 4 columnas con la destacada en el centro (2×2), rodeada por una
+       tarjeta a cada lado en las dos primeras filas; "dense" rellena esos huecos. */
+    @media (min-width: 1280px) {
+        .card-grid--featured {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-auto-flow: row dense;
+        }
+
+        .card-grid--featured > .card-grid__item--featured {
+            grid-column: 2 / span 2;
+            grid-row: 1 / span 2;
         }
     }
 
