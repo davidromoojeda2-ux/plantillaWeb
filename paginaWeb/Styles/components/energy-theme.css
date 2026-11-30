@@ -282,54 +282,42 @@
     }
 
     /* ─── 5. Publicación destacada (vista Categoría) ─────────────────────── */
-    /* La destacada sube por encima de la línea amarilla del hero: el contenido empieza
-       3rem (padding de .page-content-section) por debajo de ella; 1rem extra la cruza. */
-    .card-grid--featured > .card-grid__item--featured {
-        position: relative;
-        z-index: 2;
-        margin-top: calc(-3rem - 1rem);
+    /* Va dentro del hero azul, a todo el ancho del contenedor. */
+    .page-hero__featured {
+        margin-top: 0.75rem;
     }
 
-    .card-grid__item--featured .card--post.card--mosaic {
-        box-shadow: 0 22px 48px -16px rgb(0 41 107 / 0.45), 0 8px 20px -8px rgb(15 27 45 / 0.25);
+    .page-hero__featured .card--post.card--mosaic {
+        aspect-ratio: auto;
+        height: 420px;
+        min-height: 0;
+        border-color: rgb(255 255 255 / 0.14);
+        box-shadow: 0 24px 56px -20px rgb(0 0 0 / 0.55);
     }
 
-    @media (min-width: 640px) {
-        .card-grid--featured > .card-grid__item--featured {
-            grid-column: span 2;
-        }
-
-        .card-grid__item--featured .card--post.card--mosaic {
-            aspect-ratio: auto;
-            height: auto;
-            min-height: 400px;
-        }
+    .page-hero__featured .card--post .card-mosaic__body {
+        max-width: 52rem;
     }
 
-    @media (min-width: 1024px) {
-        .card-grid__item--featured .card--post .card-mosaic__title {
-            font-size: clamp(1.4rem, 1vw + 0.9rem, 1.85rem);
-            -webkit-line-clamp: 2;
+    @media (min-width: 768px) {
+        .page-hero__featured .card--post.card--mosaic {
+            height: 460px;
         }
 
-        .card-grid__item--featured .card--post .card-mosaic__excerpt {
-            font-size: var(--fs-small);
-            -webkit-line-clamp: 2;
+        .page-hero__featured .card--post .card-mosaic__title {
+            font-size: clamp(1.75rem, 1.6vw + 1rem, 2.6rem);
+            -webkit-line-clamp: 3;
+        }
+
+        .page-hero__featured .card--post .card-mosaic__excerpt {
+            font-size: var(--fs-body, 1rem);
+            -webkit-line-clamp: 3;
         }
     }
 
-    /* Escritorio ancho: 4 columnas con la destacada en el centro (2 columnas, 1 fila),
-       con una tarjeta a cada lado; "dense" rellena el hueco de la izquierda. La fila mide
-       lo mismo que una tarjeta normal, así que la destacada no queda más alta. */
     @media (min-width: 1280px) {
-        .card-grid--featured {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            grid-auto-flow: row dense;
-        }
-
-        .card-grid--featured > .card-grid__item--featured {
-            grid-column: 2 / span 2;
-            grid-row: 1;
+        .page-hero__featured .card--post.card--mosaic {
+            height: 500px;
         }
     }
 

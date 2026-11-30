@@ -6,6 +6,11 @@
         : Model.Category.Name;
     ViewData["Title"] = title;
     ViewData["MetaDescription"] = Model.Category.Description ?? $"Noticias y artículos de {Model.Category.Name}";
+    var featured = Model.Articles.FirstOrDefault();
+    var featuredCard = featured is null
+        ? null
+        : PostCardViewModel.FromArticle(featured, href: Url.Action("Articulo", "Home", new { slug = featured.Article.Slug }));
+    var gridItems = Model.Articles.Skip(1).ToList();
 }
 
 
@@ -82,6 +87,18 @@
                         </aside>
                     }
                 </div>
+
+                <!-- Publicación destacada: dentro del hero, a todo el ancho -->
+                @if (featuredCard is not null)
+                {
+                    ViewData["PostCardPriority"] = true;
+                    ViewData["PostCardFeatured"] = true;
+                    <div class="page-hero__featured">
+                        <partial name="Partials/_PostCardMosaic" model="featuredCard" />
+                    </div>
+                    ViewData["PostCardFeatured"] = false;
+                }
+            </div>
             </header>
 
             <!-- ─── 2. Contenido de Extremo a Extremo (Mismo contenedor de la Home) ─── -->
@@ -97,7 +114,10 @@
                 }
                 else
                 {
-                    <partial name="Partials/_PostGrid" model="new PostGridViewModel(Model.Articles, HighlightFirst: true)" />
+                    if (gridItems.Count > 0)
+                    {
+                        <partial name="Partials/_PostGrid" model="new PostGridViewModel(gridItems, PrioritizeFirst: false)" />
+                    }
 
                     <!-- ─── Paginación Modular Reutilizable ───────────────────────────── -->
                     <partial name="Partials/_Pagination"

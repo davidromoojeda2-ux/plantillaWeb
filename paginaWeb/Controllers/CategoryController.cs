@@ -9,8 +9,8 @@ namespace paginaWeb.Controllers;
 
 public class CategoryController : Controller
 {
-    // 11 = 1 destacada (2 columnas) + 10 normales: la rejilla de 4 columnas queda completa.
-    private const int PageSize = 11;
+    // 10 = 1 destacada (en el hero) + 9 en la rejilla de 3 columnas, que queda completa.
+    private const int PageSize = 10;
 
     private readonly ICategoryService _categoryService;
     private readonly IArticleService _articleService;

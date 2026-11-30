@@ -44,9 +44,9 @@ public sealed record CategoryBentoSlotViewModel(
     string? TagsLabel = null);
 
 /// <summary>
-/// Rejilla de publicaciones de los listados. Con <paramref name="HighlightFirst"/> la primera
-/// publicación se muestra destacada (mosaico 2×2 centrado y elevado sobre el hero).
+/// Rejilla de publicaciones de los listados. Con <paramref name="PrioritizeFirst"/> la primera
+/// imagen se carga con prioridad (cuando no hay otra imagen principal por encima).
 /// </summary>
 public sealed record PostGridViewModel(
     IReadOnlyList<paginaWeb.Models.Category.ArticleCardViewModel> Items,
-    bool HighlightFirst = false);
+    bool PrioritizeFirst = true);
