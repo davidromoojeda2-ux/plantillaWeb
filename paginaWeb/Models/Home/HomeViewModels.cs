@@ -19,10 +19,7 @@ public sealed record FeatureCardViewModel(
     string Text,
     string Category,
     string Href,
-    CardImage Image,
-    DateTime? PublishedAt = null,
-    string? Author = null,
-    int ReadingMinutes = 3);
+    CardImage Image);
 
 /// <summary>Tarjeta de la cuadrícula "Últimas publicaciones" y catálogo general de artículos.</summary>
 public sealed record PostCardViewModel(
@@ -160,10 +157,7 @@ public static class HomePageViewModelFactory
                 a.Summary,
                 CategoryName(a, catDict, "Especial"),
                 articleHref(a.Slug),
-                ResolveImage(a, images),
-                a.PublishedAt,
-                a.Author,
-                a.ReadingTimeMinutes > 0 ? a.ReadingTimeMinutes : EstimateReadingMinutes(a.Summary))).ToList());
+                ResolveImage(a, images))).ToList());
 
         // 2. Últimas entradas en dos columnas (4 publicaciones recientes a la izquierda y 5 más leídas a la derecha)
         var latestEntriesSource = recent.Concat(featured)
@@ -451,12 +445,5 @@ public static class HomePageViewModelFactory
         var alt = !string.IsNullOrWhiteSpace(cover?.Alt) ? cover!.Alt : article.Title;
 
         return new CardImage(url, alt, CardImageWidth, CardImageHeight, srcSet);
-    }
-
-    private static int EstimateReadingMinutes(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return 3;
-        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
-        return Math.Max(2, (int)Math.Ceiling(words / 200.0));
     }
 }

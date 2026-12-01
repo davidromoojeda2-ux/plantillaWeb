@@ -253,20 +253,20 @@
         position: relative;
         width: 100%;
         overflow: hidden;
-        min-height: 380px;
+        min-height: 440px;
         display: flex;
         flex-direction: column;
     }
 
     @media (min-width: 768px) {
         .hero-dynamic__stage {
-            min-height: 420px;
+            min-height: 520px;
         }
     }
 
     @media (min-width: 1024px) {
         .hero-dynamic__stage {
-            min-height: 460px;
+            min-height: 600px;
         }
     }
 
@@ -341,9 +341,9 @@
     @media (min-width: 768px) {
         .hero-dynamic__scrim {
             background: linear-gradient(90deg,
-                    rgba(0, 20, 50, 0.96) 0%,
-                    rgba(0, 30, 75, 0.88) 50%,
-                    rgba(0, 25, 65, 0.35) 100%);
+                    rgba(0, 20, 50, 0.82) 0%,
+                    rgba(0, 30, 75, 0.5) 45%,
+                    rgba(0, 25, 65, 0.05) 80%);
         }
     }
 
@@ -374,54 +374,34 @@
 
     @media (min-width: 768px) {
         .hero-dynamic__content {
-            max-width: 68%;
+            max-width: 60%;
             padding: 3rem 2.5rem;
-            gap: 1rem;
+            gap: 1.125rem;
         }
     }
 
     @media (min-width: 1024px) {
         .hero-dynamic__content {
-            max-width: 62%;
-            padding: 3.5rem 3rem;
+            max-width: 58%;
+            padding: 4rem 3.5rem;
         }
     }
 
-    .hero-dynamic__meta-top {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.625rem;
-        font-size: 0.75rem;
-        color: rgba(255, 255, 255, 0.75);
-    }
-
     .hero-dynamic__category {
-        display: inline-flex;
-        align-items: center;
-        padding: 0.25rem 0.625rem;
-        background: var(--c-accent);
-        color: var(--c-navy-900);
+        align-self: flex-start;
+        color: var(--c-accent);
         font-weight: 800;
-        font-size: 0.6875rem;
-        letter-spacing: 0.06em;
+        font-size: 0.75rem;
+        letter-spacing: 0.1em;
         text-transform: uppercase;
-        border-radius: 4px;
-    }
-
-    .hero-dynamic__date,
-    .hero-dynamic__reading {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
     }
 
     .hero-dynamic__title {
         margin: 0;
         font-family: var(--font-heading);
-        font-size: clamp(1.25rem, 2.5vw + 0.6rem, 2.15rem);
+        font-size: clamp(1.5rem, 2.6vw + 0.75rem, 2.75rem);
         font-weight: 900;
-        line-height: 1.15;
+        line-height: 1.1;
         letter-spacing: -0.025em;
         color: #FFFFFF;
     }
@@ -438,21 +418,14 @@
 
     .hero-dynamic__summary {
         margin: 0;
-        color: rgba(255, 255, 255, 0.9);
-        font-family: var(--font-serif);
-        font-style: italic;
+        max-width: 34rem;
+        color: rgba(255, 255, 255, 0.82);
         font-size: clamp(0.9375rem, 0.8vw + 0.55rem, 1.0625rem);
         line-height: 1.65;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
-    }
-
-    @media (min-width: 640px) {
-        .hero-dynamic__summary {
-            -webkit-line-clamp: 3;
-        }
     }
 
     .hero-dynamic__actions {
@@ -475,14 +448,12 @@
         font-weight: 800;
         text-decoration: none;
         letter-spacing: 0.02em;
-        box-shadow: 0 4px 14px rgba(253, 197, 0, 0.35);
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .hero-dynamic__cta:hover {
         background: var(--c-accent-light);
         transform: translateY(-2px);
-        box-shadow: 0 8px 22px rgba(253, 197, 0, 0.45);
         color: var(--c-navy-900);
     }
 
@@ -492,15 +463,6 @@
 
     .hero-dynamic__cta:hover .hero-dynamic__cta-icon {
         transform: translateX(4px);
-    }
-
-    .hero-dynamic__author {
-        font-size: 0.75rem;
-        color: rgba(255, 255, 255, 0.65);
-    }
-
-    .hero-dynamic__author strong {
-        color: rgba(255, 255, 255, 0.9);
     }
 
     /* 7.4 Barra de progreso de temporizador */
