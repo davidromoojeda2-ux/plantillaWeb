@@ -2,14 +2,15 @@
 @{
     ViewData["Title"] = "Noticias de energía solar, baterías y autoconsumo";
     ViewData["MetaDescription"] = "Noticias, guías y análisis sobre energía solar, baterías y autoconsumo. Información práctica para ahorrar y ganar autonomía.";
-    var heroLeadImage = Model.Hero.Cards is { Count: > 0 } ? Model.Hero.Cards[0].Image : null;
+    var heroLeadImage = Model.Hero.Images is { Count: > 0 } ? Model.Hero.Images[0] : null;
     ViewData["OgImage"] = heroLeadImage?.Url;
 }
 
 
 <div class="home">
     <!-- ─── 1. Hero: Título + Barra de búsqueda + Curva ───────────────────────── -->
-    <section class="hero" id="inicio" aria-labelledby="hero-title">
+    <section class="hero @(Model.Hero.Images.Count > 0 ? "hero--slides" : null)" id="inicio" aria-labelledby="hero-title">
+        <partial name="Partials/Home/_HeroSlides" model="Model.Hero.Images" />
         <div class="hero__glow" aria-hidden="true"></div>
 
         <div class="container hero__inner">
@@ -40,9 +41,6 @@
                 <partial name="Partials/_SearchBar"
                          model="new paginaWeb.Models.Publicaciones.SearchBarViewModel(IsHeroSearch: true)" />
             </div>
-
-            <!-- Hero Dinámico y Moderno (Carrusel Showcase de Noticias en Portada) -->
-            <partial name="Partials/Home/_HeroDynamic" model="Model.Hero.Cards" />
         </div>
 
         <svg class="hero__curve" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -242,6 +240,6 @@
 
 @section Scripts {
     <script src="~/js/reveal.js" asp-append-version="true" defer></script>
-    <script src="~/js/hero-dynamic.js" asp-append-version="true" defer></script>
+    <script src="~/js/hero-slides.js" asp-append-version="true" defer></script>
     <script src="~/js/stats-count.js" asp-append-version="true" defer></script>
 }

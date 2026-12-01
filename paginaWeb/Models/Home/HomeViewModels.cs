@@ -13,14 +13,6 @@ public sealed record CardImage(string? Url, string Alt, int Width, int Height, s
     public bool HasUrl => !string.IsNullOrWhiteSpace(Url);
 }
 
-/// <summary>Tarjeta del hero que se superpone a la curva.</summary>
-public sealed record FeatureCardViewModel(
-    string Title,
-    string Text,
-    string Category,
-    string Href,
-    CardImage Image);
-
 /// <summary>Tarjeta de la cuadrícula "Últimas publicaciones" y catálogo general de artículos.</summary>
 public sealed record PostCardViewModel(
     string Title,
@@ -70,11 +62,11 @@ public sealed record SectionHeaderViewModel(
     string? LinkText = null,
     string? LinkHref = null);
 
-/// <summary>Datos del hero (h1, subtítulo y tarjetas).</summary>
+/// <summary>Datos del hero (h1, subtítulo y portadas que se alternan de fondo).</summary>
 public sealed record HeroViewModel(
     string Title,
     string Subtitle,
-    IReadOnlyList<FeatureCardViewModel> Cards);
+    IReadOnlyList<CardImage> Images);
 
 /// <summary>Tarjeta temática del mosaico Bento para la sección de categorías.</summary>
 public sealed record CategoryBentoCardViewModel(
@@ -144,7 +136,7 @@ public static class HomePageViewModelFactory
         var catDict = allCategories.ToDictionary(c => c.Id, c => c.Name);
 
         // 1. Hero: primero los destacados y después los últimos publicados,
-        // para que el carrusel se complete automáticamente hasta el límite.
+        // cuyas portadas se alternan de fondo en el hero.
         var heroSource = featured.Concat(recent)
             .DistinctBy(a => a.Id)
             .Take(ArticleDisplayLimits.HeroFeaturedLimit)
@@ -152,12 +144,10 @@ public static class HomePageViewModelFactory
         var hero = new HeroViewModel(
             Title: SiteBrand.Name,
             Subtitle: "Información completa para producir, almacenar y aprovechar tu propia energía y alcanzar la autonomía energética.",
-            Cards: heroSource.Select(a => new FeatureCardViewModel(
-                a.Title,
-                a.Summary,
-                CategoryName(a, catDict, "Especial"),
-                articleHref(a.Slug),
-                ResolveImage(a, images))).ToList());
+            Images: heroSource
+                .Select(a => ResolveImage(a, images))
+                .Where(img => img.HasUrl)
+                .ToList());
 
         // 2. Últimas entradas en dos columnas (4 publicaciones recientes a la izquierda y 5 más leídas a la derecha)
         var latestEntriesSource = recent.Concat(featured)

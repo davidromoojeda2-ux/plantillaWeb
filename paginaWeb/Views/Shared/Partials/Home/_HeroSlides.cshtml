@@ -1,0 +1,26 @@
+@model IReadOnlyList<CardImage>
+@*
+    Fondo del hero de la Home: las portadas destacadas se alternan (fundido) bajo una capa
+    del degradado azul del hero. Es decorativo; el contenido del hero va encima.
+    Solo la primera imagen se carga al inicio; hero-slides.js carga las demás al mostrarlas.
+*@
+@if (Model is { Count: > 0 })
+{
+    <div class="hero__slides" data-hero-slides aria-hidden="true">
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var image = Model[i];
+            if (i == 0)
+            {
+                <img class="hero__slide is-active" src="@image.Url" srcset="@image.SrcSet" sizes="100vw"
+                     alt="" loading="eager" fetchpriority="high" decoding="async" />
+            }
+            else
+            {
+                <img class="hero__slide" data-src="@image.Url" data-srcset="@image.SrcSet" sizes="100vw"
+                     alt="" loading="lazy" decoding="async" />
+            }
+        }
+        <div class="hero__veil"></div>
+    </div>
+}
