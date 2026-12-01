@@ -265,63 +265,144 @@
         }
     }
 
-    /* ─── 4. Mosaico: badge temático y fallback con patrón ──────────────── */
-    .card--post .card-mosaic__category svg {
-        width: 13px;
-        height: 13px;
-        margin-right: 6px;
-        color: var(--color-accent);
+    /* ─── 4. Hero de Categoría con la publicación destacada ─────────────── */
+    /* La portada ocupa todo el hero y encima va una capa sutil del degradado azul del
+       hero, más densa a la izquierda para que el texto se lea bien. */
+    .page-hero--feature {
+        isolation: isolate;
+        display: flex;
+        align-items: center;
+        min-height: clamp(460px, 42vw, 620px);
+        padding-block: 2.5rem 3.5rem;
     }
 
-    /* Fallback sin portada: icono del tema grande y tenue sobre el fondo marino */
-    .card--post .card-mosaic__fallback-icon {
-        width: clamp(88px, 22%, 140px);
-        height: auto;
-        color: color-mix(in srgb, var(--theme-accent) 55%, #FFFFFF);
-        opacity: 0.4;
+    .page-hero__bg {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 35%;
     }
 
-    /* ─── 5. Publicación destacada (vista Categoría) ─────────────────────── */
-    /* Va dentro del hero azul, a todo el ancho del contenedor. */
-    .page-hero__featured {
-        margin-top: 0.75rem;
+    .page-hero__veil {
+        display: none;
     }
 
-    .page-hero__featured .card--post.card--mosaic {
-        aspect-ratio: auto;
-        height: 420px;
-        min-height: 0;
-        border-color: rgb(255 255 255 / 0.14);
-        box-shadow: 0 24px 56px -20px rgb(0 0 0 / 0.55);
+    .page-hero--feature .page-hero__veil {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+            linear-gradient(90deg, rgb(0 41 107 / 0.84) 0%, rgb(0 41 107 / 0.58) 36%, rgb(0 63 136 / 0.16) 68%, rgb(0 80 157 / 0) 100%),
+            linear-gradient(165deg, rgb(0 41 107 / 0.42) 0%, rgb(0 63 136 / 0.28) 58%, rgb(0 80 157 / 0.18) 100%);
     }
 
-    .page-hero__featured .card--post .card-mosaic__body {
-        max-width: 52rem;
+    .page-hero--feature .page-hero__glow {
+        z-index: 1;
     }
 
-    @media (min-width: 768px) {
-        .page-hero__featured .card--post.card--mosaic {
-            height: 460px;
+    .page-hero--feature .page-hero__inner {
+        width: 100%;
+    }
+
+    .page-hero--feature .page-hero__layout {
+        align-items: center;
+    }
+
+    .page-hero--feature .page-hero__content {
+        max-width: 48rem;
+        gap: 1rem;
+    }
+
+    .page-hero__eyebrow {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+        font: 800 0.8125rem / 1.3 var(--font-ui);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--c-accent);
+    }
+
+    .page-hero__eyebrow-count {
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: none;
+        color: rgb(255 255 255 / 0.78);
+    }
+
+    .page-hero__headline {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: clamp(1.9rem, 2vw + 1rem, 3rem);
+        font-weight: 900;
+        line-height: 1.12;
+        color: #FFFFFF;
+        text-wrap: balance;
+        text-shadow: 0 2px 18px rgb(0 20 60 / 0.35);
+    }
+
+    .page-hero__headline a {
+        color: inherit;
+        text-decoration: none;
+        transition: color var(--dur-link) var(--ease-out);
+    }
+
+    .page-hero__headline a:hover {
+        color: var(--c-accent-light);
+    }
+
+    .page-hero__lead {
+        display: -webkit-box;
+        max-width: 36rem;
+        margin: 0;
+        overflow: hidden;
+        font-size: clamp(0.95rem, 0.4vw + 0.85rem, 1.0625rem);
+        line-height: 1.55;
+        color: rgb(255 255 255 / 0.88);
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .page-hero__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 0.5rem;
+    }
+
+    .btn--glass {
+        background: rgb(255 255 255 / 0.1);
+        color: #FFFFFF;
+        box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.75);
+        backdrop-filter: blur(4px);
+    }
+
+    .btn--glass:hover,
+    .btn--glass:focus-visible {
+        background: rgb(255 255 255 / 0.2);
+        color: #FFFFFF;
+    }
+
+    /* Móvil: el texto ocupa todo el ancho, así que la capa se oscurece hacia abajo. */
+    @media (max-width: 767px) {
+        .page-hero--feature {
+            min-height: 0;
+            padding-block: 2rem 2.5rem;
         }
 
-        .page-hero__featured .card--post .card-mosaic__title {
-            font-size: clamp(1.75rem, 1.6vw + 1rem, 2.6rem);
-            -webkit-line-clamp: 3;
-        }
-
-        .page-hero__featured .card--post .card-mosaic__excerpt {
-            font-size: var(--fs-body, 1rem);
-            -webkit-line-clamp: 3;
+        .page-hero--feature .page-hero__veil {
+            background: linear-gradient(180deg, rgb(0 41 107 / 0.6) 0%, rgb(0 41 107 / 0.78) 55%, rgb(0 41 107 / 0.9) 100%);
         }
     }
 
-    @media (min-width: 1280px) {
-        .page-hero__featured .card--post.card--mosaic {
-            height: 500px;
-        }
-    }
-
-    /* ─── 6. Estado vacío ilustrado ─────────────────────────────────────── */
+    /* ─── 5. Estado vacío ilustrado ─────────────────────────────────────── */
     .empty-state {
         display: flex;
         flex-direction: column;

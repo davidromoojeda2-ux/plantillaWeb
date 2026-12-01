@@ -11,12 +11,28 @@
         ? null
         : PostCardViewModel.FromArticle(featured, href: Url.Action("Articulo", "Home", new { slug = featured.Article.Slug }));
     var gridItems = Model.Articles.Skip(1).ToList();
+    var featuredTheme = CategoryTheme.Resolve(Model.Category.Name, Model.Category.Slug);
 }
 
 
 <div class="public-page">
     <!-- ─── 1. Cabecera Hero de Extremo a Extremo (Full Width) ───────────────── -->
-    <header class="page-hero">
+    <!-- Con publicación destacada, su portada ocupa todo el hero bajo una capa del degradado azul. -->
+    <header class="page-hero @(featuredCard is not null ? "page-hero--feature" : null)">
+        @if (featuredCard?.Image.HasUrl == true)
+        {
+            <img class="page-hero__bg"
+                 src="@featuredCard.Image.Url"
+                 srcset="@featuredCard.Image.SrcSet"
+                 sizes="100vw"
+                 alt=""
+                 width="@featuredCard.Image.Width"
+                 height="@featuredCard.Image.Height"
+                 loading="eager"
+                 fetchpriority="high"
+                 decoding="async" />
+        }
+        <div class="page-hero__veil" aria-hidden="true"></div>
         <div class="page-hero__glow" aria-hidden="true"></div>
 
         <div class="container page-hero__inner">
@@ -38,21 +54,45 @@
 
             <div class="page-hero__layout">
                 <div class="page-hero__content">
-                    <h1 class="page-hero__title">@Model.Category.Name</h1>
-
-                    @if (!string.IsNullOrEmpty(Model.Category.Description))
+                    @if (featuredCard is not null)
                     {
-                        <p class="page-hero__subtitle">
-                            @Model.Category.Description
-                        </p>
-                    }
+                        <h1 class="page-hero__eyebrow">
+                            <partial name="_SvgIcon" model="@(new SvgIcon(featuredTheme.Icon, "w-4 h-4", StrokeWidth: "2"))" />
+                            @Model.Category.Name
+                            <span class="page-hero__eyebrow-count">· @Model.TotalCount artículos</span>
+                        </h1>
 
-                    <div class="page-hero__count">
-                        <span>Total de publicaciones disponibles: <strong
-                            class="text-[#FDC500]">@Model.TotalCount</strong>
-                            artículos</span>
+                        <h2 class="page-hero__headline">
+                            <a href="@featuredCard.Href">@featuredCard.Title</a>
+                        </h2>
+
+                        @if (!string.IsNullOrWhiteSpace(featuredCard.Excerpt))
+                        {
+                            <p class="page-hero__lead">@featuredCard.Excerpt</p>
+                        }
+
+                        <div class="page-hero__actions">
+                            <a class="btn btn--accent" href="@featuredCard.Href">Leer artículo</a>
+                            <a class="btn btn--glass" href="#publicaciones">
+                                <partial name="_SvgIcon" model="@(new SvgIcon("article", "w-4 h-4", StrokeWidth: "2"))" />
+                                Ver publicaciones
+                            </a>
                         </div>
-                    </div>
+                    }
+                    else
+                    {
+                        <h1 class="page-hero__title">@Model.Category.Name</h1>
+
+                        @if (!string.IsNullOrEmpty(Model.Category.Description))
+                        {
+                            <p class="page-hero__subtitle">@Model.Category.Description</p>
+                        }
+
+                        <div class="page-hero__count">
+                            <span>Total de publicaciones disponibles: <strong class="text-[#FDC500]">@Model.TotalCount</strong> artículos</span>
+                        </div>
+                    }
+                </div>
 
                     <!-- Subcategorías asociadas / hermanas en el margen derecho -->
                     @if (Model.Subcategories != null && Model.Subcategories.Any())
@@ -88,21 +128,11 @@
                     }
                 </div>
 
-                <!-- Publicación destacada: dentro del hero, a todo el ancho -->
-                @if (featuredCard is not null)
-                {
-                    ViewData["PostCardPriority"] = true;
-                    ViewData["PostCardFeatured"] = true;
-                    <div class="page-hero__featured">
-                        <partial name="Partials/_PostCardMosaic" model="featuredCard" />
-                    </div>
-                    ViewData["PostCardFeatured"] = false;
-                }
             </div>
             </header>
 
             <!-- ─── 2. Contenido de Extremo a Extremo (Mismo contenedor de la Home) ─── -->
-            <main class="page-content-section container">
+            <main id="publicaciones" class="page-content-section container">
                 @if (!Model.Articles.Any())
                 {
                     <partial name="Partials/_EmptyState"
