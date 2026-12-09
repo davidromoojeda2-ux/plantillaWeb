@@ -79,7 +79,7 @@
 
     @section StructuredData {
         @{
-            var structuredDataBaseUrl = SiteUrl.Resolve(Context, Configuration);
+            var structuredDataBaseUrl = ViewData.Site().BaseUrl;
             var pageUrl = Model.CurrentPage > 1 ? $"/publicaciones?page={Model.CurrentPage}" : "/publicaciones";
             var breadcrumb = new List<BreadcrumbItem> { new("Inicio", "/"), new("Publicaciones", "/publicaciones") };
 
@@ -93,7 +93,7 @@
                     Model.Items.Select(a => new ArticleListItem(a.Article.Title, $"/articulos/{a.Article.Slug}")),
                     structuredDataBaseUrl);
         }
-        @JsonLd.Render(breadcrumbJsonLd)
+        <json-ld graph="breadcrumbJsonLd" />
         @if (collectionJsonLd is not null)
         {
             @JsonLd.Render(collectionJsonLd)

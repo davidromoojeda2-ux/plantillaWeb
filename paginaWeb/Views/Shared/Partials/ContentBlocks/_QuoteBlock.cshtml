@@ -1,8 +1,7 @@
 @model ContentQuoteBlockDto
-@inject Application.Interfaces.IHtmlSanitizer HtmlSanitizer
 
 <blockquote class="article-quote">
-    <p>@Html.Raw(HtmlSanitizer.Sanitize(Model.Text))</p>
+    <p><safe-html html="@Model.Text" /></p>
     @if (!string.IsNullOrWhiteSpace(Model.Attribution))
     {
         <cite>@Model.Attribution</cite>

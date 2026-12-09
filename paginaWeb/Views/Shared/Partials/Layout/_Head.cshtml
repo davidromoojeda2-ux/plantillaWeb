@@ -1,0 +1,50 @@
+@*
+    Metadatos SEO de la página: título, descripción, canonical, robots y Open Graph.
+    Las vistas los fijan con ViewData["Title"], ["MetaDescription"], ["CanonicalUrl"], ["Robots"] y ["OgImage"].
+*@
+@{
+    // URL canónica: ruta actual sin parámetros de seguimiento (conserva la paginación).
+    // Cualquier vista puede sobrescribirla con ViewData["CanonicalUrl"].
+    var structuredDataBaseUrl = ViewData.Site().BaseUrl;
+    var canonicalUrl = ViewData["CanonicalUrl"] as string;
+    canonicalUrl = string.IsNullOrWhiteSpace(canonicalUrl)
+        ? CanonicalUrl.Build(
+            structuredDataBaseUrl,
+            Context.Request.Path,
+            Context.Request.Query.Select(pair =>
+                new KeyValuePair<string, string?>(pair.Key, pair.Value.FirstOrDefault())))
+        : SitemapDocumentBuilder.ToAbsoluteUrl(structuredDataBaseUrl, canonicalUrl);
+    // Imagen para compartir en redes sociales (Open Graph / Twitter Cards)
+    var ogImage = ViewData["OgImage"] as string;
+    if (!string.IsNullOrWhiteSpace(ogImage)
+        && !ogImage.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+        && !ogImage.StartsWith("//", StringComparison.Ordinal))
+    {
+        ogImage = $"{Context.Request.Scheme}://{Context.Request.Host}{(ogImage.StartsWith('/') ? string.Empty : "/")}{ogImage}";
+    }
+}
+<title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - {SiteBrand.Name}" : $"{SiteBrand.Name} - Energía solar, baterías y autoconsumo")</title>
+    <meta name="description"
+          content="@(ViewData["MetaDescription"] ?? "Noticias y guías sobre energía solar, baterías y autoconsumo para producir y aprovechar tu propia energía.")" />
+    <link rel="icon" type="image/svg+xml" href="~/img/logos/logo.svg" />
+    @if (Context.Response.StatusCode == 200)
+    {
+        <link rel="canonical" href="@canonicalUrl" />
+    }
+    @if (ViewData["Robots"] is string robots && !string.IsNullOrWhiteSpace(robots))
+    {
+        <meta name="robots" content="@robots" />
+    }
+
+    <meta property="og:title" content="@(ViewData["Title"] ?? SiteBrand.Name)" />
+    <meta property="og:description"
+          content="@(ViewData["MetaDescription"] ?? "Noticias y guías sobre energía solar, baterías y autoconsumo.")" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="@SiteBrand.Name" />
+    @if (!string.IsNullOrWhiteSpace(ogImage))
+    {
+        <meta property="og:image" content="@ogImage" />
+        <meta property="og:image:alt" content="@(ViewData["Title"] ?? SiteBrand.Name)" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="@ogImage" />
+    }

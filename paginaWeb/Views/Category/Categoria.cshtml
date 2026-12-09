@@ -158,7 +158,7 @@
 
         @section StructuredData {
             @{
-                var structuredDataBaseUrl = SiteUrl.Resolve(Context, Configuration);
+                var structuredDataBaseUrl = ViewData.Site().BaseUrl;
                 var pageUrl = Model.CurrentPage > 1
                     ? $"/categoria/{Model.Category.Slug}?page={Model.CurrentPage}"
                     : $"/categoria/{Model.Category.Slug}";
@@ -176,8 +176,8 @@
                     structuredDataBaseUrl);
                 var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(breadcrumb, structuredDataBaseUrl);
             }
-            @JsonLd.Render(collectionJsonLd)
-            @JsonLd.Render(breadcrumbJsonLd)
+            <json-ld graph="collectionJsonLd" />
+            <json-ld graph="breadcrumbJsonLd" />
         }
 
         @section Scripts {

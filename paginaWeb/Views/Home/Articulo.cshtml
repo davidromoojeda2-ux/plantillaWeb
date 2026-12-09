@@ -1,27 +1,28 @@
-@model ArticleResponseDto
-@inject Application.Services.ISiteSettingsService SiteSettingsService
+@model paginaWeb.Models.Article.ArticlePageViewModel
 @{
-    ViewData["Title"] = Model.Title;
-    ViewData["MetaDescription"] = Model.Summary;
-    var comments = (List<CommentResponseDto>?)ViewBag.Comments ?? new();
-    var category = (CategoryResponseDto?)ViewBag.Category;
-    var subcategory = (CategoryResponseDto?)ViewBag.Subcategory;
-    var coverImage = (ImageMetadataResponseDto?)ViewBag.CoverImage;
+    ViewData["Title"] = Model.Article.Title;
+    ViewData["MetaDescription"] = Model.Article.Summary;
+    var comments = Model.Comments;
+    var category = Model.Category;
+    var subcategory = Model.Subcategory;
+    var coverImage = Model.CoverImage;
     // Sin portada (ni URL ni variantes) => coverUrl queda vacío y no se pinta el bloque.
-    var coverUrl = !string.IsNullOrWhiteSpace(Model.CoverImageUrl) ? Model.CoverImageUrl.Trim() :
+    var coverUrl = !string.IsNullOrWhiteSpace(Model.Article.CoverImageUrl) ? Model.Article.CoverImageUrl.Trim() :
 ImageMapper.GetBestUrl(coverImage);
     var coverSrcSet = ImageMapper.GetSrcSetForUrl(coverImage, coverUrl);
     ViewData["OgImage"] = coverUrl;
-    var recommended = (List<ArticleResponseDto>?)ViewBag.RecommendedArticles ?? new();
-    var recommendedImages = (Dictionary<string, ImageMetadataResponseDto>?)ViewBag.RecommendedImages ?? new();
-    var previousArticle = (ArticleResponseDto?)ViewBag.PreviousArticle;
-    var nextArticle = (ArticleResponseDto?)ViewBag.NextArticle;
-    var adjacentImages = (Dictionary<string, ImageMetadataResponseDto>?)ViewBag.AdjacentImages ?? new();
-    var pageUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/articulos/{Model.Slug}";
+    var recommended = Model.Recommended;
+    var recommendedImages = Model.Images;
+    var previousArticle = Model.Previous;
+    var nextArticle = Model.Next;
+    var adjacentImages = Model.Images;
+    var pageUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/articulos/{Model.Article.Slug}";
     var badgeCategory = subcategory ?? category;
-    var shareNetworks = (await SiteSettingsService.GetAsync()).EnabledShareNetworks;
+    var shareNetworks = Model.ShareNetworks;
     var tocHeader = new CollapsibleMenuHeaderViewModel("En esta página");
-    var documents = (List<DocumentResponseDto>?)ViewBag.Documents ?? new();
+    var documents = Model.Documents;
+    ViewData["BodyImages"] = Model.Images;
+    ViewData["BodyDocuments"] = Model.BodyDocuments;
 }
 
 
@@ -127,32 +128,32 @@ ImageMapper.GetBestUrl(coverImage);
 
         <!-- H1 Principal -->
         <h1 class="text-[2.25rem] min-[400px]:text-[2.6rem] sm:text-6xl lg:text-7xl xl:text-[5rem] font-sans font-black text-[#00296B] tracking-tight leading-[1.05] text-balance break-words hyphens-auto">
-            @Model.Title
+            @Model.Article.Title
         </h1>
 
         <!-- Bajada Destacada -->
         <p class="text-lg sm:text-xl text-slate-600 font-serif leading-relaxed max-w-2xl mx-auto text-pretty">
-            @Model.Summary
+            @Model.Article.Summary
         </p>
 
         <!-- Ficha de Autor, Fecha y Tiempo de Lectura -->
         <div class="inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-xs text-slate-500 bg-white border border-slate-200 rounded-2xl sm:rounded-full px-5 py-3 shadow-xs">
             <div class="flex items-center gap-2.5">
-                @if (!string.IsNullOrWhiteSpace(Model.AuthorAvatarUrl))
+                @if (!string.IsNullOrWhiteSpace(Model.Article.AuthorAvatarUrl))
                 {
-                    <img src="@Model.AuthorAvatarUrl" alt="@Model.Author"
+                    <img src="@Model.Article.AuthorAvatarUrl" alt="@Model.Article.Author"
                          width="36" height="36" decoding="async"
                          class="w-9 h-9 rounded-full object-cover ring-2 ring-[#FDC500] ring-offset-2 ring-offset-white" />
                 }
                 else
                 {
                     <div class="w-9 h-9 rounded-full bg-[#00296B] text-[#FDC500] flex items-center justify-center font-black text-sm ring-2 ring-[#FDC500] ring-offset-2 ring-offset-white">
-                        @(Model.Author.Length > 0 ? Model.Author.Substring(0, 1).ToUpper() : "A")
+                        @(Model.Article.Author.Length > 0 ? Model.Article.Author.Substring(0, 1).ToUpper() : "A")
                     </div>
                 }
                 <div class="text-left leading-tight">
-                    <span class="block font-bold text-sm text-[#00296B]">@Model.Author</span>
-                    <span class="block text-[11px] text-slate-400">@(Model.AuthorRole ?? "Redacción Especial")</span>
+                    <span class="block font-bold text-sm text-[#00296B]">@Model.Article.Author</span>
+                    <span class="block text-[11px] text-slate-400">@(Model.Article.AuthorRole ?? "Redacción Especial")</span>
                 </div>
             </div>
 
@@ -165,8 +166,8 @@ ImageMapper.GetBestUrl(coverImage);
                 </svg>
                 <div>
                     <time class="block font-semibold text-slate-700"
-                          datetime="@Model.PublishedAt?.ToString("yyyy-MM-dd")">@Model.PublishedAt?.ToString("dd MMMM yyyy")</time>
-                    <span class="block text-[11px] text-slate-400">@Model.ViewCount lecturas</span>
+                          datetime="@Model.Article.PublishedAt?.ToString("yyyy-MM-dd")">@Model.Article.PublishedAt?.ToString("dd MMMM yyyy")</time>
+                    <span class="block text-[11px] text-slate-400">@Model.Article.ViewCount lecturas</span>
                 </div>
             </div>
 
@@ -177,12 +178,12 @@ ImageMapper.GetBestUrl(coverImage);
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span>@Model.ReadingTimeMinutes min de lectura</span>
+                <span>@Model.Article.ReadingTimeMinutes min de lectura</span>
             </div>
         </div>
 
         <!-- Compartir (solo iconos, antes de la portada) -->
-        <partial name="Partials/_SocialShareBar" model="(Url: pageUrl, Title: Model.Title, Networks: (IReadOnlyList<string>)shareNetworks)" />
+        <partial name="Partials/_SocialShareBar" model="(Url: pageUrl, Title: Model.Article.Title, Networks: shareNetworks)" />
     </header>
 
     <!-- ─── Portada Principal Destacada ─────────────────────────────────────── -->
@@ -193,7 +194,7 @@ ImageMapper.GetBestUrl(coverImage);
             <div class="overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl shadow-[#00296B]/15 ring-1 ring-slate-900/5 bg-slate-100">
                 <img src="@coverUrl" srcset="@coverSrcSet"
                      sizes="(min-width: 1024px) 1200px, 100vw"
-                     alt="@(!string.IsNullOrWhiteSpace(coverImage?.Alt) ? coverImage.Alt : Model.Title)"
+                     alt="@(!string.IsNullOrWhiteSpace(coverImage?.Alt) ? coverImage.Alt : Model.Article.Title)"
                      width="@(coverImage?.OriginalWidth > 0 ? coverImage.OriginalWidth : null)"
                      height="@(coverImage?.OriginalHeight > 0 ? coverImage.OriginalHeight : null)"
                      loading="eager"
@@ -236,11 +237,11 @@ ImageMapper.GetBestUrl(coverImage);
         <main class="min-w-0 lg:col-span-9 bg-white px-4 py-7 min-[400px]:px-5 sm:p-10 md:p-12 lg:px-10 xl:px-12 rounded-2xl border border-slate-200 shadow-sm">
             <div class="max-w-4xl mx-auto">
                 <div id="articleBody" class="article-prose max-w-none">
-                    <partial name="Partials/ContentBlocks/_ContentBlocks" model="Model.Blocks" />
+                    <partial name="Partials/ContentBlocks/_ContentBlocks" model="Model.Article.Blocks" />
                 </div>
 
                 <!-- Tags del Artículo -->
-                @if (Model.Tags.Any())
+                @if (Model.Article.Tags.Any())
                 {
                     <div class="mt-14 pt-8 border-t border-slate-200 flex flex-wrap items-center gap-2">
                         <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[#00296B] mr-2">
@@ -250,7 +251,7 @@ ImageMapper.GetBestUrl(coverImage);
                             </svg>
                             Temas
                         </span>
-                        @foreach (var tag in Model.Tags)
+                        @foreach (var tag in Model.Article.Tags)
                         {
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#00296B]/5 text-[#003F88] border border-[#00296B]/10 hover:bg-[#FDC500] hover:text-[#00296B] hover:border-[#FDC500] transition-colors cursor-default">
                                 #@tag
@@ -263,7 +264,7 @@ ImageMapper.GetBestUrl(coverImage);
 
                 <!-- ─── Ficha Extendida del Autor (Componente Modular) ───────────── -->
                 <div class="mt-12 pt-8 border-t border-slate-200">
-                    <partial name="Partials/_AuthorBioCard" model="AuthorMapper.ToAuthorDto(Model)" />
+                    <partial name="Partials/_AuthorBioCard" model="AuthorMapper.ToAuthorDto(Model.Article)" />
                 </div>
 
                 <!-- ─── Navegabilidad entre Artículos (Anterior / Siguiente) ───────── -->
@@ -296,7 +297,7 @@ ImageMapper.GetBestUrl(coverImage);
             </span>
         </div>
 
-        <partial name="Partials/_CommentForm" model="(ArticleId: Model.Id, ArticleSlug: Model.Slug)" />
+        <partial name="Partials/_CommentForm" model="(ArticleId: Model.Article.Id, ArticleSlug: Model.Article.Slug)" />
         <partial name="Partials/_CommentsSection" model="comments" />
     </section>
 </article>
@@ -313,7 +314,7 @@ ImageMapper.GetBestUrl(coverImage);
 
 @section StructuredData {
     @{
-        var structuredDataBaseUrl = SiteUrl.Resolve(Context, Configuration);
+        var structuredDataBaseUrl = ViewData.Site().BaseUrl;
         var breadcrumbItems = new List<BreadcrumbItem> { new("Inicio", "/") };
 
         if (category != null)
@@ -321,16 +322,16 @@ ImageMapper.GetBestUrl(coverImage);
         if (subcategory != null)
             breadcrumbItems.Add(new(subcategory.Name, $"/categoria/{subcategory.Slug}"));
 
-        breadcrumbItems.Add(new(Model.Title, $"/articulos/{Model.Slug}"));
+        breadcrumbItems.Add(new(Model.Article.Title, $"/articulos/{Model.Article.Slug}"));
 
         var articleJsonLd = StructuredDataBuilder.BuildNewsArticle(
-            Model, coverImage, category, subcategory,
+            Model.Article, coverImage, category, subcategory,
             structuredDataBaseUrl, SiteBrand.Name,
             SiteBrand.LogoPath, SiteBrand.LogoWidth, SiteBrand.LogoHeight);
         var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(breadcrumbItems, structuredDataBaseUrl);
     }
-    @JsonLd.Render(articleJsonLd)
-    @JsonLd.Render(breadcrumbJsonLd)
+    <json-ld graph="articleJsonLd" />
+    <json-ld graph="breadcrumbJsonLd" />
 }
 
 @section Scripts {

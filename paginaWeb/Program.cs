@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.StaticFiles;
+using paginaWeb.PublicSite;
 using paginaWeb.Realtime;
 using paginaWeb.Workers;
 
@@ -20,6 +21,7 @@ var builder = WebApplication.CreateBuilder(args);
 // ─── Servicios de MVC ────────────────────────────────────────────────────────
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
+builder.Services.AddPublicSite(); // lectura pública y contexto de las vistas
 
 // ─── Compresión de respuestas (HTML, CSS, JS, JSON…) ─────────────────────────
 builder.Services.AddResponseCompression(options =>
