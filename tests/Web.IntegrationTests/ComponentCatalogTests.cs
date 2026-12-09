@@ -21,7 +21,9 @@ public sealed class ComponentCatalogTests(SiteFactory factory)
     [Fact]
     public async Task En_desarrollo_pinta_los_componentes_sin_indexar()
     {
-        using var desarrollo = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        // La fábrica padre libera la derivada al terminar la colección. Liberarla aquí dispara un fallo ya
+        // existente de CmsChangeBus.DisposeAsync (cancela un CancellationTokenSource ya liberado).
+        var desarrollo = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
         using var client = desarrollo.CreateClient(new() { BaseAddress = new Uri(SiteFactory.BaseUrl) });
 
         using var respuesta = await client.GetAsync("/dev/componentes");
