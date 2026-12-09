@@ -35,8 +35,8 @@ public sealed class VistasPublicasTests
     public void Los_controladores_de_paginas_solo_usan_casos_de_uso()
     {
         var controladores = Types.InAssembly(Capas.Web)
-            .That().HaveName(ControladoresDePaginas.Select(n => n.Split('.')[^1]).ToArray())
-            .And().ResideInNamespace("paginaWeb.Controllers");
+            .That().ResideInNamespace("paginaWeb.Controllers")
+            .And().HaveNameMatching($"^({string.Join('|', ControladoresDePaginas.Select(n => n.Split('.')[^1]))})$");
         Assert.Equal(ControladoresDePaginas.Length, controladores.GetTypes().Count());
 
         var resultado = controladores
