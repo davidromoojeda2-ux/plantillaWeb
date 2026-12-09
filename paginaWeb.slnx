@@ -12,6 +12,7 @@
     <Project Path="paginaWeb/paginaWeb.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CasosDeUso.Tests/CasosDeUso.Tests.csproj" />
     <Project Path="tests/ContenidoBloques.Tests/ContenidoBloques.Tests.csproj" />
     <Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="tests/ArticleAutomation.Tests/ArticleAutomation.Tests.csproj" />

@@ -21,3 +21,6 @@ Un handler por operación que devuelve `Result<T>`; validación, autorización, 
 ## Consecuencias
 - Controladores, componentes Blazor y herramientas MCP quedan como adaptadores finos.
 - Hay que mantener las interfaces de handler y los decoradores comunes.
+
+## Precisión (fase 2, 2026-12-09)
+Los decoradores se registran sin Scrutor: `Application/Common/UseCaseRegistration.cs` escanea el ensamblado y envuelve cada handler en una fábrica de DI. Así `Application` sigue dependiendo solo de `Domain` y de `Microsoft.Extensions.*` (regla 2.3.2 del plan). Decoradores actuales: *logging* y traducción de excepciones de dominio a `Result`.
