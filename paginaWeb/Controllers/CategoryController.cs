@@ -1,7 +1,7 @@
 using Application.DTOs;
 using Application.Mappers;
 using Application.Services;
-using Infrastructure.Storage;
+using Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Models.Category;
 
@@ -14,12 +14,12 @@ public class CategoryController : Controller
 
     private readonly ICategoryService _categoryService;
     private readonly IArticleService _articleService;
-    private readonly ImageService _imageService;
+    private readonly IImageService _imageService;
 
     public CategoryController(
         ICategoryService categoryService,
         IArticleService articleService,
-        ImageService imageService)
+        IImageService imageService)
     {
         _categoryService = categoryService;
         _articleService = articleService;

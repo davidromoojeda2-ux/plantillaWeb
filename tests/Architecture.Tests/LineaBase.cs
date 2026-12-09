@@ -20,19 +20,8 @@ internal static class LineaBase
         [Regla.DominioIndependiente] = [],
         [Regla.AplicacionSinInfraestructura] = [],
         [Regla.AplicacionSinAspNet] = [],
-        // Fase 1: ImageService e ImageMapper pasan detrás de interfaces de la capa de aplicación.
-        [Regla.WebSinInfraestructura] =
-        [
-            "paginaWeb.Areas.Admin.Controllers.ArticulosController",
-            "paginaWeb.Areas.Admin.Controllers.DashboardController",
-            "paginaWeb.Areas.Admin.Controllers.ImagenesController",
-            "paginaWeb.Components.Admin.ArticleList",
-            "paginaWeb.Controllers.CategoryController",
-            "paginaWeb.Controllers.HomeController",
-            "paginaWeb.Controllers.PublicacionesController",
-            "paginaWeb.Controllers.SeoController",
-            "paginaWeb.Helpers.ImageCatalogHelper"
-        ],
+        // Vaciada en la fase 1: la web usa IImageService en lugar de Infrastructure.Storage.ImageService.
+        [Regla.WebSinInfraestructura] = [],
         // Fase 2: la revalidación de la sesión del admin pasa a un caso de uso.
         [Regla.WebSinRepositorios] =
         [

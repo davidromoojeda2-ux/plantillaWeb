@@ -53,7 +53,7 @@ public static class DependencyInjection
         services.AddScoped<CloudflareR2Storage>();
         services.AddScoped<IImageStorage>(sp => sp.GetRequiredService<S3Storage>());
         services.AddSingleton<IImageProcessor, MagickImageProcessor>();
-        services.AddScoped<ImageService>();
+        services.AddScoped<IImageService, ImageService>();
 
         // Almacenamiento y servicio de documentos (el orden de IDocumentStorage se conserva: local y luego S3)
         services.AddScoped<LocalDocumentStorage>();

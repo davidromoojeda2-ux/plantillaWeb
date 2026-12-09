@@ -1,6 +1,6 @@
 using Application.Mappers;
 using Application.Services;
-using Infrastructure.Storage;
+using Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Models.Category;
 using paginaWeb.Models.Publicaciones;
@@ -12,12 +12,12 @@ public class PublicacionesController : Controller
 {
     private readonly IArticleService _articleService;
     private readonly ICategoryService _categoryService;
-    private readonly ImageService _imageService;
+    private readonly IImageService _imageService;
 
     public PublicacionesController(
         IArticleService articleService,
         ICategoryService categoryService,
-        ImageService imageService)
+        IImageService imageService)
     {
         _articleService = articleService;
         _categoryService = categoryService;

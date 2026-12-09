@@ -9,7 +9,6 @@ using Application.Mappers;
 using Application.Serialization;
 using Application.Services;
 using Domain.Exceptions;
-using Infrastructure.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
@@ -25,7 +24,7 @@ public class ArticulosController : Controller
 {
     private readonly IArticleService _articleService;
     private readonly ICategoryService _categoryService;
-    private readonly ImageService _imageService;
+    private readonly IImageService _imageService;
     private readonly IDocumentService _documentService;
     private readonly IMenuService _menuService;
     private readonly IAiArticleRewriter _rewriter;
@@ -37,7 +36,7 @@ public class ArticulosController : Controller
     public ArticulosController(
         IArticleService articleService,
         ICategoryService categoryService,
-        ImageService imageService,
+        IImageService imageService,
         IDocumentService documentService,
         IMenuService menuService,
         IAiArticleRewriter rewriter,

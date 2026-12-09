@@ -3,7 +3,6 @@ using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
 using Application.Services;
-using Infrastructure.Storage;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Models;
 using paginaWeb.Models.Home;
@@ -17,7 +16,7 @@ public class HomeController : Controller
     private readonly ICategoryService _categoryService;
     private readonly ICommentService _commentService;
     private readonly IPageService _pageService;
-    private readonly ImageService _imageService;
+    private readonly IImageService _imageService;
     private readonly IDocumentService _documentService;
 
     public HomeController(
@@ -25,7 +24,7 @@ public class HomeController : Controller
         ICategoryService categoryService,
         ICommentService commentService,
         IPageService pageService,
-        ImageService imageService,
+        IImageService imageService,
         IDocumentService documentService)
     {
         _articleService = articleService;

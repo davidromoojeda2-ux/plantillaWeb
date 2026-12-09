@@ -4,7 +4,7 @@ using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Mappers;
 using Application.Services;
-using Infrastructure.Storage;
+using Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Seo;
 
@@ -24,14 +24,14 @@ public class SeoController : Controller
     private readonly IArticleService _articleService;
     private readonly ICategoryService _categoryService;
     private readonly IPageService _pageService;
-    private readonly ImageService _imageService;
+    private readonly IImageService _imageService;
     private readonly IConfiguration _configuration;
 
     public SeoController(
         IArticleService articleService,
         ICategoryService categoryService,
         IPageService pageService,
-        ImageService imageService,
+        IImageService imageService,
         IConfiguration configuration)
     {
         _articleService = articleService;

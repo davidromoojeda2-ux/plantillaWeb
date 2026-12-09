@@ -15,7 +15,7 @@ namespace Infrastructure.Storage;
 /// Verifica la disponibilidad del servicio S3 (prioritario) frente a storage local
 /// y gestiona el ciclo de vida de imágenes y sus variantes WebP optimizadas.
 /// </summary>
-public class ImageService
+public class ImageService : IImageService
 {
     private static readonly int[] TargetWidths = [400, 800, 1600];
     private readonly S3Storage _s3Storage;

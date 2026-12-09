@@ -1,7 +1,7 @@
 using Application.DTOs;
 using Application.Mappers;
 using Application.Services;
-using Infrastructure.Storage;
+using Application.Interfaces;
 using paginaWeb.Areas.Admin.Models;
 
 namespace paginaWeb.Helpers;
@@ -14,7 +14,7 @@ public static class ImageCatalogHelper
 {
     /// <summary>Obtiene las imágenes y las proyecta al contrato JSON del catálogo.</summary>
     public static async Task<List<ImageCatalogItem>> BuildAsync(
-        ImageService imageService,
+        IImageService imageService,
         IArticleService articleService,
         string? currentArticleId,
         int imageTake = 500,

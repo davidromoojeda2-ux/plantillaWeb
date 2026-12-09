@@ -3,7 +3,7 @@ using Application.Exceptions;
 using Application.Mappers;
 using Application.Services;
 using Domain.Exceptions;
-using Infrastructure.Storage;
+using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
@@ -16,12 +16,12 @@ namespace paginaWeb.Areas.Admin.Controllers;
 [Route("admin/imagenes")]
 public class ImagenesController : Controller
 {
-    private readonly ImageService _imageService;
+    private readonly IImageService _imageService;
     private readonly IArticleService _articleService;
     private readonly ISiteSettingsService _siteSettingsService;
 
     public ImagenesController(
-        ImageService imageService,
+        IImageService imageService,
         IArticleService articleService,
         ISiteSettingsService siteSettingsService)
     {

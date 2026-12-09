@@ -1,6 +1,6 @@
 using Application.Services;
 using Application.Mappers;
-using Infrastructure.Storage;
+using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,14 +13,14 @@ public class DashboardController : Controller
     private readonly IArticleService _articleService;
     private readonly ICategoryService _categoryService;
     private readonly ICommentService _commentService;
-    private readonly ImageService _imageService;
+    private readonly IImageService _imageService;
     private readonly ISiteSettingsService _siteSettingsService;
 
     public DashboardController(
         IArticleService articleService,
         ICategoryService categoryService,
         ICommentService commentService,
-        ImageService imageService,
+        IImageService imageService,
         ISiteSettingsService siteSettingsService)
     {
         _articleService = articleService;
