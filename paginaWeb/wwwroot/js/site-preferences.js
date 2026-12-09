@@ -4,7 +4,9 @@
  * Categorías:
  *  - necessary: siempre activas (seguridad, formularios y registro del consentimiento).
  *  - preferences: preferencias de interfaz (por ejemplo, el widget de WhatsApp).
- *  - analytics: medición agregada; desactivada por defecto y sin proveedor activo.
+ *  - analytics: medición agregada con Google Analytics (Consent Mode v2); desactivada por defecto.
+ *
+ * La publicidad (AdSense) no se gestiona aquí: la gestiona el mensaje RGPD certificado de Google.
  *
  * La elección se guarda durante 12 meses y puede modificarse desde el pie de página.
  */
@@ -64,7 +66,7 @@
 
     function setToggleValues(data) {
         categoryInputs.forEach(input => {
-            const category = input.dataset.consentCategory;
+            const category = input.dataset.preferenceCategory;
             input.checked = category === 'preferences'
                 ? !!data?.preferences
                 : category === 'analytics' ? !!data?.analytics : false;
@@ -74,13 +76,13 @@
     function activateConsentScripts(data) {
         document.querySelectorAll('script[type="text/plain"][data-preference-category]').forEach(script => {
             if (script.dataset.consentLoaded === 'true') return;
-            const category = script.dataset.consentCategory;
+            const category = script.dataset.preferenceCategory;
             const allowed = category === 'necessary' || !!data?.[category];
             if (!allowed) return;
 
             const active = document.createElement('script');
             for (const attribute of Array.from(script.attributes)) {
-                if (['type', 'data-preference-category', 'data-preference-loaded'].includes(attribute.name)) continue;
+                if (['type', 'data-preference-category', 'data-consent-loaded'].includes(attribute.name)) continue;
                 active.setAttribute(attribute.name, attribute.value);
             }
             active.text = script.text || '';
@@ -95,6 +97,11 @@
         }
 
         activateConsentScripts(data);
+        if (typeof window.gtag === 'function') {
+            window.gtag('consent', 'update', {
+                analytics_storage: data?.analytics ? 'granted' : 'denied'
+            });
+        }
         document.dispatchEvent(new CustomEvent('site-preferences:change', { detail: data }));
     }
 
@@ -240,8 +247,8 @@
     function currentCategoryValues() {
         const values = { preferences: false, analytics: false };
         categoryInputs.forEach(input => {
-            if (input.dataset.consentCategory in values) {
-                values[input.dataset.consentCategory] = input.checked;
+            if (input.dataset.preferenceCategory in values) {
+                values[input.dataset.preferenceCategory] = input.checked;
             }
         });
         return values;
@@ -280,14 +287,53 @@
                 return;
             }
 
+            if (event.target.closest('[data-ads-consent]')) {
+                event.preventDefault();
+                closeSettings();
+                showGoogleRevocationMessage();
+                return;
+            }
+
             if (event.target === settings) {
                 closeSettings();
             }
         });
     }
 
+    /**
+     * Reabre el mensaje RGPD de Google (AdSense > Privacidad y mensajes) para que el
+     * usuario pueda revisar o retirar su consentimiento publicitario.
+     */
+    function showGoogleRevocationMessage() {
+        window.googlefc = window.googlefc || {};
+        window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
+        window.googlefc.callbackQueue.push({
+            CONSENT_API_READY: () => window.googlefc.showRevocationMessage()
+        });
+    }
+
+    /** Muestra el botón «Publicidad de Google» solo si el mensaje de Google está activo. */
+    function revealAdsConsentButton() {
+        const buttons = document.querySelectorAll('[data-ads-consent]');
+        if (buttons.length === 0) return;
+
+        let attempts = 0;
+        const timer = window.setInterval(() => {
+            attempts++;
+            const available = typeof window.__tcfapi === 'function'
+                || typeof window.googlefc?.showRevocationMessage === 'function';
+            if (available) {
+                buttons.forEach(button => { button.hidden = false; });
+                window.clearInterval(timer);
+            } else if (attempts >= 20) {
+                window.clearInterval(timer);
+            }
+        }, 500);
+    }
+
     function init() {
         try { localStorage.removeItem(LEGACY_KEY); } catch (error) { /* noop */ }
+        revealAdsConsentButton();
 
         bindEvents();
 
@@ -316,7 +362,8 @@
         get: safeRead,
         isAllowed: category => category === 'necessary' || !!(safeRead()?.[category]),
         open: openSettings,
-        save: saveConsent
+        save: saveConsent,
+        openAdsConsent: showGoogleRevocationMessage
     };
 
     if (document.readyState === 'loading') {

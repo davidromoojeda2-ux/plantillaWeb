@@ -98,7 +98,9 @@ public class SeoController : Controller
         var entries = new List<SitemapUrlEntry>
         {
             new("/", latestArticleUpdate),
-            new("/publicaciones", latestArticleUpdate)
+            new("/publicaciones", latestArticleUpdate),
+            new("/quienes-somos", null),
+            new("/contacto", null)
         };
 
         entries.AddRange(pages.Select(page => new SitemapUrlEntry(

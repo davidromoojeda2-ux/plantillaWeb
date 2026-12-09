@@ -48,17 +48,56 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Google Tag Manager -->
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PMSZK9SR"></script>
-    <!-- End Google Tag Manager -->
-
-    <!-- Google Analytics -->
+    @*
+        Consent Mode v2: debe ejecutarse ANTES de cualquier etiqueta de Google.
+        - analytics_storage: denegado hasta que el usuario acepte la analítica en nuestro aviso.
+        - ad_*: denegado por defecto en el EEE, Reino Unido y Suiza; ahí lo actualiza el mensaje
+          RGPD certificado de Google (AdSense > Privacidad y mensajes). Fuera de esa región se
+          permite la publicidad, como exige el resto de normativas aplicables.
+        - Si el usuario ya eligió en una visita anterior, se aplica su elección al instante.
+    *@
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
+        gtag('consent', 'default', {
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied',
+            analytics_storage: 'denied',
+            functionality_storage: 'granted',
+            security_storage: 'granted',
+            wait_for_update: 500,
+            region: ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT',
+                     'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO',
+                     'GB', 'CH']
+        });
+        gtag('consent', 'default', {
+            ad_storage: 'granted',
+            ad_user_data: 'granted',
+            ad_personalization: 'granted',
+            analytics_storage: 'denied',
+            functionality_storage: 'granted',
+            security_storage: 'granted'
+        });
+        gtag('set', 'ads_data_redaction', true);
+        gtag('set', 'url_passthrough', true);
+        try {
+            var storedConsent = JSON.parse(localStorage.getItem('unautonomo_cookie_consent_v1') || 'null');
+            if (storedConsent && storedConsent.analytics && new Date(storedConsent.expiresAt).getTime() > Date.now()) {
+                gtag('consent', 'update', { analytics_storage: 'granted' });
+            }
+        } catch (e) { /* almacenamiento no disponible */ }
     </script>
-    <!-- End Google Analytics -->
+
+    <!-- Google Tag Manager -->
+    <script>
+        (function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : '';
+            j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', 'GTM-PMSZK9SR');
+    </script>
+    <!-- End Google Tag Manager -->
 
     <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - {SiteBrand.Name}" : $"{SiteBrand.Name} - Energía solar, baterías y autoconsumo")</title>
     <meta name="description"
@@ -161,8 +200,9 @@
             <h2 id="siteNoticeTitle" class="site-notice__title">Tu privacidad, bajo control</h2>
             <p id="siteNoticeText" class="site-notice__text">
                 En unautonomo.com usamos cookies técnicas necesarias para que el portal funcione y para recordar tu
-                decisión. Si nos das permiso, también guardaremos tus preferencias de interfaz y podremos activar en el
-                futuro una medición agregada. No hay analítica activa ni publicidad.
+                decisión. Si nos das permiso, también guardaremos tus preferencias de interfaz y mediremos las visitas
+                con Google Analytics. El portal muestra publicidad de Google AdSense: el consentimiento para los
+                anuncios se gestiona en un aviso aparte de Google.
             </p>
             <a asp-controller="Home" asp-action="Info" asp-route-slug="politica-de-cookies" class="site-notice__policy">
                 Política de cookies
@@ -233,9 +273,8 @@
                 <div>
                     <h3 class="pref-category__title">Analítica</h3>
                     <p class="pref-category__text">
-                        Medición agregada para saber qué contenidos son útiles. Está desactivada por defecto y
-                        actualmente no hay ningún proveedor de analítica activo; si se incorpora, solo se cargará con tu
-                        permiso.
+                        Medición agregada con Google Analytics para saber qué contenidos son útiles. Está
+                        desactivada por defecto: sin tu permiso no se guardan cookies de analítica.
                     </p>
                 </div>
                 <label class="pref-toggle">
@@ -246,8 +285,10 @@
             </div>
 
             <p class="site-preferences__note">
-                No utilizamos cookies publicitarias ni de elaboración de perfiles. Puedes cambiar tu elección en
-                cualquier momento desde <strong>Configurar cookies</strong> en el pie de página.
+                La publicidad la sirve Google AdSense. Google y sus socios pueden usar cookies para mostrar y medir
+                anuncios solo si lo aceptas en el aviso de privacidad de Google, que puedes reabrir con el botón
+                <strong>Publicidad de Google</strong>. Puedes cambiar tu elección en cualquier momento desde
+                <strong>Configurar cookies</strong> en el pie de página.
                 <a asp-controller="Home" asp-action="Info" asp-route-slug="politica-de-cookies">Ver la política
                     completa</a>.
                 </p>
@@ -261,6 +302,9 @@
                     </button>
                     <button type="button" class="pref-btn pref-btn--ghost" data-preferences-accept-all>
                         Aceptar todas
+                    </button>
+                    <button type="button" class="pref-btn pref-btn--link" data-ads-consent hidden>
+                        Publicidad de Google
                     </button>
                 </div>
             </div>

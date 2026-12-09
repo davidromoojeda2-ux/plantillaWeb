@@ -1,0 +1,74 @@
+@{
+    const string subtitle = "Escríbenos para consultas, correcciones, propuestas de temas o el ejercicio de tus derechos de privacidad.";
+    ViewData["Title"] = "Contacto";
+    ViewData["MetaDescription"] = "Contacta con el equipo de unautonomo para consultas sobre energía solar y autoconsumo, correcciones, propuestas de temas o privacidad.";
+    var contactEmail = Configuration["Site:ContactEmail"];
+}
+
+<div class="public-page">
+    <header class="page-hero">
+        <div class="page-hero__glow" aria-hidden="true"></div>
+
+        <div class="container page-hero__inner">
+            <nav class="page-hero__breadcrumb" aria-label="Migas de pan">
+                <a asp-controller="Home" asp-action="Index">Inicio</a>
+                <span>/</span>
+                <span class="page-hero__breadcrumb-current">Contacto</span>
+            </nav>
+
+            <h1 class="page-hero__title">Contacto</h1>
+            <p class="page-hero__subtitle">@subtitle</p>
+        </div>
+    </header>
+
+    <main class="page-content-section container">
+        <article class="max-w-4xl mx-auto bg-white p-8 sm:p-12 rounded-2xl border border-slate-200/90 shadow-xs">
+            @if (!string.IsNullOrWhiteSpace(contactEmail))
+            {
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-6 sm:p-7">
+                    <h2 class="text-lg font-bold text-[#00296B]">Correo electrónico</h2>
+                    <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+                        Es la vía principal de contacto. Respondemos normalmente en un plazo de 2 a 3 días laborables.
+                    </p>
+                    <a href="mailto:@contactEmail"
+                       class="mt-4 inline-flex items-center justify-center rounded-xl bg-[#00296B] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#00509D] break-all">
+                        @contactEmail
+                    </a>
+                </div>
+            }
+
+            <div class="article-prose max-w-none mt-10">
+                <h2>¿Sobre qué puedes escribirnos?</h2>
+                <ul>
+                    <li><strong>Correcciones:</strong> si un dato, una ayuda o un precio ha cambiado, indícanos el artículo y la fuente.</li>
+                    <li><strong>Propuestas de temas:</strong> dudas sobre placas, baterías, trámites o ayudas que te gustaría que tratemos.</li>
+                    <li><strong>Privacidad:</strong> ejercicio de tus derechos de acceso, rectificación, supresión u oposición, según la
+                        <a asp-controller="Home" asp-action="Info" asp-route-slug="politica-de-privacidad">Política de privacidad</a>.</li>
+                    <li><strong>Publicidad y colaboraciones:</strong> consultas comerciales sobre el portal.</li>
+                </ul>
+
+                <h2>Antes de escribir</h2>
+                <p>
+                    Nuestros contenidos son divulgativos y no sustituyen el asesoramiento de un instalador o asesor
+                    cualificado, por lo que no podemos hacer presupuestos ni estudios personalizados. Puedes consultar la
+                    información sobre el titular del sitio en el
+                    <a asp-controller="Home" asp-action="Info" asp-route-slug="aviso-legal">Aviso legal</a> y conocer al
+                    equipo en <a asp-controller="Home" asp-action="QuienesSomos">Quiénes somos</a>.
+                </p>
+            </div>
+        </article>
+    </main>
+</div>
+
+@section StructuredData {
+    @{
+        var structuredDataBaseUrl = SiteUrl.Resolve(Context, Configuration);
+        var pageJsonLd = StructuredDataBuilder.BuildWebPage(
+            "Contacto", subtitle, "/contacto", null, structuredDataBaseUrl, "ContactPage");
+        var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(
+            new List<BreadcrumbItem> { new("Inicio", "/"), new("Contacto", "/contacto") },
+            structuredDataBaseUrl);
+    }
+    @JsonLd.Render(pageJsonLd)
+    @JsonLd.Render(breadcrumbJsonLd)
+}

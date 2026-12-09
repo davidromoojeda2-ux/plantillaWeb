@@ -193,8 +193,18 @@ public class HomeController : Controller
             ? await _imageService.GetVariantsDictAsync(bodyImageIds!)
             : new Dictionary<string, ImageMetadataResponseDto>();
 
+        ViewBag.ShowGoogleAdsDisclosure = GoogleAdsDisclosure.ShouldShow(page);
+
         return View(page);
     }
+
+    /// <summary>Página «Quiénes somos»: propósito del portal, equipo editorial y financiación.</summary>
+    [HttpGet("quienes-somos")]
+    public IActionResult QuienesSomos() => View();
+
+    /// <summary>Página de contacto con el correo del titular.</summary>
+    [HttpGet("contacto")]
+    public IActionResult Contacto() => View();
 
     /// <summary>
     /// Página de error usada por <c>UseExceptionHandler("/Home/Error")</c>.

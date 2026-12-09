@@ -1,0 +1,99 @@
+@model string
+@*
+    Información obligatoria del programa Google AdSense para las páginas legales.
+    Se muestra en «politica-de-privacidad» y «politica-de-cookies» mientras el texto
+    guardado en el CMS no mencione AdSense (lo decide HomeController.Info), para no
+    duplicar la información cuando se actualice desde el panel de administración.
+    El modelo es el slug de la página.
+*@
+@{
+    var isCookies = Model == "politica-de-cookies";
+}
+
+<section id="publicidad-google" aria-labelledby="publicidadGoogleTitle" class="mt-10">
+    <h2 id="publicidadGoogleTitle">Publicidad de Google AdSense</h2>
+    <p>
+        Este sitio se financia con publicidad servida por Google AdSense. Google y sus socios, como
+        proveedores externos, utilizan cookies para mostrar anuncios basados en las visitas anteriores del
+        usuario a este y a otros sitios web. Las cookies publicitarias permiten a Google y a sus socios mostrar
+        anuncios basados en dichas visitas.
+    </p>
+    <p>
+        En el Espacio Económico Europeo, Reino Unido y Suiza, Google solo muestra anuncios personalizados si
+        das tu consentimiento en el mensaje de privacidad que aparece al entrar en el sitio, gestionado por
+        una plataforma de consentimiento certificada por IAB TCF. Si no lo das, pueden mostrarse anuncios no
+        personalizados o limitados. Mientras no consientas, las etiquetas de Google funcionan en modo de
+        consentimiento denegado (Google Consent Mode v2).
+    </p>
+
+    @if (isCookies)
+    {
+        <div class="overflow-x-auto">
+            <table>
+                <caption class="sr-only">Cookies de terceros de Google utilizadas por el portal</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Categoría</th>
+                        <th scope="col">Finalidad</th>
+                        <th scope="col">Cookies</th>
+                        <th scope="col">Duración</th>
+                        <th scope="col">Titular</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Analítica (opcional)</td>
+                        <td>Medición agregada de audiencia con Google Analytics, a través de Google Tag Manager</td>
+                        <td>_ga, _ga_*</td>
+                        <td>Hasta 2 años</td>
+                        <td>Google Ireland Limited</td>
+                    </tr>
+                    <tr>
+                        <td>Publicidad (opcional)</td>
+                        <td>Mostrar anuncios, limitar su frecuencia, medir su rendimiento y, si lo aceptas, personalizarlos</td>
+                        <td>__gads, __gpi, __eoi, IDE, DSID, NID</td>
+                        <td>De 6 a 13 meses</td>
+                        <td>Google Ireland Limited</td>
+                    </tr>
+                    <tr>
+                        <td>Consentimiento publicitario</td>
+                        <td>Guardar tu elección en el mensaje de privacidad de Google (IAB TCF)</td>
+                        <td>FCCDCF, FCNEC</td>
+                        <td>Hasta 13 meses</td>
+                        <td>Google Ireland Limited</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p>
+            Google Ireland Limited trata estos datos como responsable independiente. Puede tratarlos en Estados
+            Unidos; estas transferencias se amparan en el Marco de Privacidad de Datos UE-EE. UU. y en las
+            cláusulas contractuales tipo de la Comisión Europea.
+        </p>
+    }
+
+    <ul>
+        <li>
+            Puedes inhabilitar la publicidad personalizada en
+            <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">Configuración de anuncios de Google</a>.
+        </li>
+        <li>
+            Puedes inhabilitar las cookies de proveedores externos para publicidad personalizada en
+            <a href="https://www.aboutads.info/choices" target="_blank" rel="noopener noreferrer">www.aboutads.info</a>
+            y <a href="https://www.youronlinechoices.eu" target="_blank" rel="noopener noreferrer">www.youronlinechoices.eu</a>.
+        </li>
+        <li>
+            Más información sobre cómo usa Google los datos en
+            <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">policies.google.com/technologies/partner-sites</a>
+            y sobre sus cookies en
+            <a href="https://policies.google.com/technologies/cookies" target="_blank" rel="noopener noreferrer">policies.google.com/technologies/cookies</a>.
+        </li>
+        <li>
+            Puedes revisar o retirar tu consentimiento para la publicidad en cualquier momento desde
+            <a href="/info/politica-de-cookies#preferencias" data-site-preferences>Configurar cookies</a>.
+        </li>
+    </ul>
+</section>
