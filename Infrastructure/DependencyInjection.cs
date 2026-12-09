@@ -1,3 +1,4 @@
+using Application.Common;
 using Application.Configuration;
 using Application.Interfaces;
 using Application.Services;
@@ -28,6 +29,10 @@ public static class DependencyInjection
 
         // MongoDB y su comprobación de salud (/health/ready)
         services.AddSingleton<MongoDbContext>();
+
+        // Outbox de eventos de dominio (ADR-003); el despachador se añade con AddOutboxDispatcher().
+        services.AddSingleton<OutboxSignal>();
+        services.AddScoped<IDomainEventPublisher, MongoOutbox>();
         services.AddHealthChecks()
             .AddCheck<MongoDbHealthCheck>("mongodb", tags: ["ready"]);
 
@@ -73,6 +78,16 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(10);
         });
 
+        return services;
+    }
+
+    /// <summary>
+    /// Despacha el outbox en este proceso. Lo usa la web hasta que la fase 5 lo mueva al worker;
+    /// solo un tipo de proceso debe tenerlo, aunque reclamar los eventos es seguro con varias réplicas.
+    /// </summary>
+    public static IServiceCollection AddOutboxDispatcher(this IServiceCollection services)
+    {
+        services.AddHostedService<OutboxDispatcherService>();
         return services;
     }
 }

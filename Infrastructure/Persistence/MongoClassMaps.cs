@@ -136,6 +136,7 @@ public static class MongoClassMaps
         RegisterSimpleEntity<AdminUser>();
         RegisterSimpleEntity<Visitor>();
         RegisterSimpleEntity<DocumentMetadata>();
+        RegisterSimpleEntity<OutboxMessage>();
         RegisterSimpleEntity<InformativePage>();
         RegisterSimpleEntity<AutomationSettings>();
 

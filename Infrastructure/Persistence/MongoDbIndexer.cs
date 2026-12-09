@@ -66,6 +66,21 @@ public static class MongoDbIndexer
                 new CreateIndexOptions { Name = "ix_articles_documents_status" })
         ]);
 
+        // ─── outbox (ADR-003) ──────────────────────────────────────────────────
+        await context.Outbox.Indexes.CreateManyAsync(
+        [
+            new CreateIndexModel<OutboxMessage>(
+                Builders<OutboxMessage>.IndexKeys
+                    .Ascending(m => m.ProcessedAt)
+                    .Ascending(m => m.OccurredAt),
+                new CreateIndexOptions { Name = "ix_outbox_pending" }),
+
+            // Los eventos procesados se borran solos a los 7 días; los pendientes no tienen fecha y se quedan.
+            new CreateIndexModel<OutboxMessage>(
+                Builders<OutboxMessage>.IndexKeys.Ascending(m => m.ProcessedAt),
+                new CreateIndexOptions { Name = "ttl_outbox_processed", ExpireAfter = TimeSpan.FromDays(7) })
+        ]);
+
         // ─── comments ─────────────────────────────────────────────────────────
         await context.Comments.Indexes.CreateManyAsync(
         [

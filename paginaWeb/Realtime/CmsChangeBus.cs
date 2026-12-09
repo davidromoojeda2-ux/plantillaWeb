@@ -27,6 +27,7 @@ public sealed class CmsChangeBus : ICmsChangePublisher, ICmsChangeStream, IAsync
     private readonly ConcurrentDictionary<Guid, Channel<CmsChangeEvent>> _subscribers = new();
     private readonly SemaphoreSlim _flushSignal = new(0, 1);
     private readonly CancellationTokenSource _cts = new();
+    private int _disposed;
     private readonly TimeSpan _coalesceWindow;
     private readonly int _queueCapacity;
     private readonly ILogger<CmsChangeBus> _logger;
@@ -132,6 +133,9 @@ public sealed class CmsChangeBus : ICmsChangePublisher, ICmsChangeStream, IAsync
 
     public async ValueTask DisposeAsync()
     {
+        // El contenedor lo libera una vez por cada registro que lo resuelve (clase e interfaces).
+        if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
+
         _cts.Cancel();
 
         foreach (var channel in _subscribers.Values)
