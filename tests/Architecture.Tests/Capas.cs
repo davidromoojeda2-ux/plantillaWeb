@@ -9,6 +9,7 @@ internal static class Capas
     public static readonly Assembly Aplicacion = typeof(Application.Services.IArticleService).Assembly;
     public static readonly Assembly Infraestructura = typeof(Infrastructure.Persistence.MongoDbContext).Assembly;
     public static readonly Assembly Web = typeof(Program).Assembly;
+    public static readonly Assembly Worker = typeof(global::Worker.WorkerProgram).Assembly;
 
     public const string NamespaceDominio = "Domain";
     public const string NamespaceAplicacion = "Application";

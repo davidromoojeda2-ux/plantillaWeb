@@ -14,22 +14,10 @@ public static class DatabaseInitialization
     /// </summary>
     public static async Task InitializeDatabaseAsync(this IServiceProvider services, bool isProduction, ILogger logger)
     {
+        await services.EnsureDatabaseEnvironmentAsync(isProduction, logger);
+
         using var scope = services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
-
-        // Antes de escribir nada: fuera de producción, la base no puede ser la de producción.
-        var mongoSettings = scope.ServiceProvider.GetRequiredService<IOptions<MongoDbSettings>>().Value;
-        try
-        {
-            var environmentStatus = await DatabaseEnvironmentGuard.EnsureAsync(
-                ctx.Database, isProduction, mongoSettings.ClaimAsDevelopment);
-            logger.LogInformation("{DatabaseEnvironment}", environmentStatus);
-        }
-        catch (DatabaseEnvironmentGuardException ex)
-        {
-            logger.LogCritical("{Reason}", ex.Message);
-            throw;
-        }
 
         await MongoDbIndexer.EnsureIndexesAsync(ctx);
 
@@ -43,5 +31,27 @@ public static class DatabaseInitialization
         }
 
         await MongoDbIndexer.EnsureSeedDataAsync(ctx);
+    }
+
+    /// <summary>
+    /// Solo el guardián de entorno: fuera de producción, la base no puede ser la de producción. Lo usa el
+    /// worker, que no crea índices ni siembra datos (lo hace la web). Si detiene el arranque, registra el
+    /// motivo como crítico y relanza <see cref="DatabaseEnvironmentGuardException"/>.
+    /// </summary>
+    public static async Task EnsureDatabaseEnvironmentAsync(this IServiceProvider services, bool isProduction, ILogger logger)
+    {
+        var ctx = services.GetRequiredService<MongoDbContext>();
+        var mongoSettings = services.GetRequiredService<IOptions<MongoDbSettings>>().Value;
+        try
+        {
+            var environmentStatus = await DatabaseEnvironmentGuard.EnsureAsync(
+                ctx.Database, isProduction, mongoSettings.ClaimAsDevelopment);
+            logger.LogInformation("{DatabaseEnvironment}", environmentStatus);
+        }
+        catch (DatabaseEnvironmentGuardException ex)
+        {
+            logger.LogCritical("{Reason}", ex.Message);
+            throw;
+        }
     }
 }

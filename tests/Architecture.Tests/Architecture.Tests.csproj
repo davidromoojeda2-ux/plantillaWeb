@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\paginaWeb\paginaWeb.csproj" />
+    <ProjectReference Include="..\..\Worker\Worker.csproj" />
   </ItemGroup>
 
 </Project>

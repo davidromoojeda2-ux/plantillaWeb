@@ -102,6 +102,28 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Imagen del worker (ADR-004). Solo se usa con Worker:Mode=External; ver docs/operacion/worker.md.
+      - name: Extraer metadatos de la imagen del worker
+        id: meta-worker
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-worker
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Construir y publicar imagen del worker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: worker
+          push: true
+          tags: ${{ steps.meta-worker.outputs.tags }}
+          labels: ${{ steps.meta-worker.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   # ─── 3. Despliegue Automatizado con Smoke Test en VPS ───────────────────────
   deploy:
     name: Deploy & Healthcheck en VPS
@@ -110,6 +132,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     env:
       DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+      DOKPLOY_WORKER_WEBHOOK_URL: ${{ secrets.DOKPLOY_WORKER_WEBHOOK_URL }}
       SSH_HOST: ${{ secrets.SSH_HOST }}
       SSH_USER: ${{ secrets.SSH_USER }}
       SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -138,6 +161,17 @@ jobs:
               echo "==> [ERROR] No se pudo activar el Webhook de Dokploy. Codigo HTTP: $HTTP_STATUS_GET"
               exit 1
             fi
+          fi
+
+      # Worker (ADR-004): solo si el secreto existe, es decir, si el worker está desplegado en Dokploy.
+      - name: Disparar Despliegue del Worker en Dokploy vía Webhook
+        if: env.DOKPLOY_WORKER_WEBHOOK_URL != ''
+        run: |
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${DOKPLOY_WORKER_WEBHOOK_URL}" || true)
+          echo "Webhook del worker: HTTP $HTTP_STATUS"
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "==> [ERROR] No se pudo activar el webhook del worker."
+            exit 1
           fi
 
       # ─── Opción Tradicional: Conexión SSH directa al VPS (Fallback) ───────────

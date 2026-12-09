@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/4. UI/">
     <Project Path="paginaWeb/paginaWeb.csproj" />
+    <Project Path="Worker/Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CasosDeUso.Tests/CasosDeUso.Tests.csproj" />

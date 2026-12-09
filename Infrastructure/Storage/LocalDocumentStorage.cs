@@ -1,6 +1,6 @@
 using Application.Configuration;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -17,7 +17,7 @@ public class LocalDocumentStorage : IDocumentStorage
     private readonly ILogger<LocalDocumentStorage>? _logger;
 
     public LocalDocumentStorage(
-        IWebHostEnvironment env,
+        IHostEnvironment env,
         IConfiguration config,
         IOptions<DocumentsOptions> options,
         ILogger<LocalDocumentStorage>? logger = null)

@@ -6,7 +6,9 @@ public enum Regla
     AplicacionSinInfraestructura,
     AplicacionSinAspNet,
     WebSinInfraestructura,
-    WebSinRepositorios
+    WebSinRepositorios,
+    AplicacionSinHangfire,
+    WorkerSinWeb
 }
 
 /// <summary>
@@ -20,6 +22,9 @@ internal static class LineaBase
         [Regla.DominioIndependiente] = [],
         [Regla.AplicacionSinInfraestructura] = [],
         [Regla.AplicacionSinAspNet] = [],
+        // Fase 5: reglas nuevas, nacen sin violaciones.
+        [Regla.AplicacionSinHangfire] = [],
+        [Regla.WorkerSinWeb] = [],
         // Vaciada en la fase 1: la web usa IImageService en lugar de Infrastructure.Storage.ImageService.
         [Regla.WebSinInfraestructura] = [],
         // Fase 2: la revalidación de la sesión del admin pasa a un caso de uso.

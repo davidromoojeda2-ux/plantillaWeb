@@ -77,6 +77,27 @@ public sealed class ReglasDeDependenciaTests(ITestOutputHelper output)
                 .HaveDependencyOnAny(RepositoriosDeAplicacion())
                 .GetResult());
 
+    // Fase 5 (ADR-004): Hangfire es un detalle de infraestructura; la aplicación solo ve IBackgroundJobQueue.
+    [Fact]
+    public void El_dominio_y_la_aplicacion_no_dependen_de_Hangfire()
+    {
+        Comprobar(
+            Regla.AplicacionSinHangfire,
+            Types.InAssemblies([Capas.Dominio, Capas.Aplicacion])
+                .ShouldNot()
+                .HaveDependencyOn("Hangfire")
+                .GetResult());
+    }
+
+    [Fact]
+    public void El_worker_no_depende_de_la_web() =>
+        Comprobar(
+            Regla.WorkerSinWeb,
+            Types.InAssembly(Capas.Worker)
+                .ShouldNot()
+                .HaveDependencyOn("paginaWeb")
+                .GetResult());
+
     private static string[] RepositoriosDeAplicacion() =>
         Capas.Aplicacion.GetTypes()
             .Where(t => t.IsInterface && t.Name.EndsWith("Repository", StringComparison.Ordinal) && t.FullName is not null)

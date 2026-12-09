@@ -32,6 +32,7 @@ COPY ["Domain/Domain.csproj", "Domain/"]
 COPY ["Application/Application.csproj", "Application/"]
 COPY ["Infrastructure/Infrastructure.csproj", "Infrastructure/"]
 COPY ["paginaWeb/paginaWeb.csproj", "paginaWeb/"]
+COPY ["Worker/Worker.csproj", "Worker/"]
 
 RUN dotnet restore "paginaWeb/paginaWeb.csproj" -r linux-x64
 
@@ -40,6 +41,7 @@ COPY Domain/ Domain/
 COPY Application/ Application/
 COPY Infrastructure/ Infrastructure/
 COPY paginaWeb/ paginaWeb/
+COPY Worker/ Worker/
 
 # Inyectar el CSS compilado en la etapa frontend
 COPY --from=frontend /src/frontend/wwwroot/css/tailwind.css ./paginaWeb/wwwroot/css/tailwind.css
@@ -54,7 +56,35 @@ RUN dotnet publish "paginaWeb/paginaWeb.csproj" \
     --no-restore
 
 # ==============================================================================
-# Etapa 3: Runtime de Producción
+# Etapa 3: Worker de trabajos en segundo plano (ADR-004, docs/operacion/worker.md)
+#   docker build --target worker -t <imagen>-worker .
+# Va antes de la etapa web para que la imagen por defecto (sin --target) siga siendo la web.
+# ==============================================================================
+FROM build AS worker-publish
+RUN dotnet restore "Worker/Worker.csproj" -r linux-x64 \
+    && dotnet publish "Worker/Worker.csproj" \
+        -c Release \
+        -o /app/worker \
+        -r linux-x64 \
+        --self-contained false \
+        --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS worker
+WORKDIR /app
+
+ENV DOTNET_ENVIRONMENT=Production \
+    DOTNET_RUNNING_IN_CONTAINER=true
+
+# El worker no expone HTTP: renueva /tmp/worker-alive cada 30 s mientras está vivo.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD test -n "$(find /tmp/worker-alive -mmin -2 2>/dev/null)" || exit 1
+
+COPY --from=worker-publish /app/worker .
+
+ENTRYPOINT ["dotnet", "Worker.dll"]
+
+# ==============================================================================
+# Etapa 4: Runtime de Producción (web, imagen por defecto)
 # ==============================================================================
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

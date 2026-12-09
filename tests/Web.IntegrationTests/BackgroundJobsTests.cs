@@ -158,6 +158,29 @@ public class BackgroundJobsTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public void El_contenedor_del_worker_se_valida_completo()
+    {
+        // Lo mismo que hace el host en Development: resolver cada servicio registrado. Así se detecta un
+        // servicio que solo la web registra (IMemoryCache, IWebHostEnvironment…) antes de desplegar.
+        var builder = global::Worker.WorkerProgram.CreateBuilder([], new HostApplicationBuilderSettings { EnvironmentName = "Testing" });
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["MongoDB:ConnectionString"] = _connectionString,
+            ["MongoDB:DatabaseName"] = _databaseName
+        });
+        builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true
+        }));
+
+        using var host = builder.Build();
+
+        using var scope = host.Services.CreateScope();
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<BackgroundJobs>());
+    }
+
     private IHost BuildWorkerHost()
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = "Testing" });
