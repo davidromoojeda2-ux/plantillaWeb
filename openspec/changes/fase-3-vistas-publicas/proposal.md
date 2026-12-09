@@ -64,6 +64,7 @@ Solo se pueden tocar estos archivos. Cualquier otro necesita ampliar antes esta 
 - `paginaWeb/Controllers/DevComponentesController.cs`
 - `paginaWeb/Models/Article/ArticlePageViewModel.cs`
 - `paginaWeb/Models/Info/InfoPageViewModel.cs`
+- `paginaWeb/Models/PublicPageMappings.cs` (añadido al implementar: tarjetas de categoría y publicaciones)
 - `paginaWeb/Models/Dev/ComponentCatalogSamples.cs`
 - `paginaWeb/Views/Shared/Partials/Layout/_Head.cshtml`
 - `paginaWeb/Views/Shared/Partials/Layout/_ConsentTags.cshtml`

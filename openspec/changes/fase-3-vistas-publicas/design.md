@@ -44,7 +44,7 @@ Política `PaginaPublica`: 60 s, variación por `q` y `page`, etiquetas `publico
 
 ## Risks / Trade-offs
 
-- **Espacios en blanco**: un corte mal hecho cambia el HTML. Mitigación: cortes por bloques de líneas completas, archivos sin salto final y las instantáneas como prueba.
+- **Espacios en blanco**: un corte mal hecho cambia el HTML. Mitigación: cortes por bloques de líneas completas, archivos sin salto final y las instantáneas como prueba. Razor descarta las líneas que solo tienen código o comentario, así que cada parcial empieza en su primera línea de marcado sin indentación. Dentro de un `@if { }` se mantiene `@JsonLd.Render(...)`: un `<json-ld>` ahí añadiría indentación y salto de línea (pasó en `Publicaciones/Index.cshtml`).
 - **Contenido viejo**: hasta 60 s en páginas y ajustes. Aceptado; la fase 2 lo reduce con eventos.
 - **Doble registro de casos de uso** al integrar la fase 2: evitado con la comprobación de D3.
 - **Pruebas que cambian datos**: `ResetViewCountsAsync` vacía también la caché de salida para que las instantáneas no lean una página guardada antes.

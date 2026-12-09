@@ -21,3 +21,9 @@ View Component si la pieza tiene datos propios, Tag Helper si es marcado con ló
 ## Consecuencias
 - Las instantáneas HTML protegen el resultado durante la migración.
 - Catálogo de componentes en `/dev/componentes` (solo desarrollo).
+
+## Aplicación (fase 3, `fase-3-vistas-publicas`)
+- Las vistas públicas no usan `@inject`, tampoco `IConfiguration`: la URL base y el correo de contacto llegan en un `SiteRequestContext` que pone un filtro de resultado en `ViewData`. Lo vigila `tests/Architecture.Tests/VistasPublicasTests.cs`, sin línea base.
+- Los View Components y los controladores de páginas solo llaman a casos de uso (`GetSiteChromeQuery` y las consultas de página), nunca a servicios.
+- Tag Helpers `<json-ld>` y `<safe-html>`. Dentro de un bloque de código Razor (`@if { }`) se sigue usando `@JsonLd.Render(...)`, porque una etiqueta añadiría su indentación y su salto de línea al HTML.
+- Los tokens de color quedan para la fase 6, junto con el rediseño de los prototipos.
