@@ -1,0 +1,39 @@
+using Application.Common;
+using Application.DTOs;
+
+namespace Application.PublicSite;
+
+/// <summary>Listado de publicaciones o resultados de búsqueda.</summary>
+public sealed record PublicationsPageData(
+    string Query,
+    List<ArticleResponseDto> Items,
+    long TotalCount,
+    int CurrentPage,
+    int PageSize,
+    /// <summary>Nombre de cada categoría por identificador.</summary>
+    Dictionary<string, string> CategoryNames,
+    Dictionary<string, ImageMetadataResponseDto> Images)
+{
+    public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
+}
+
+public sealed record GetPublicationsPageQuery(string? Query, int Page = 1) : IQuery<PublicationsPageData>;
+
+public sealed class GetPublicationsPageHandler(IPublicContentReader reader) : IQueryHandler<GetPublicationsPageQuery, PublicationsPageData>
+{
+    public const int PageSize = 9;
+
+    public async Task<Result<PublicationsPageData>> HandleAsync(GetPublicationsPageQuery query, CancellationToken ct = default)
+    {
+        var text = query.Query?.Trim() ?? string.Empty;
+        var (items, total) = string.IsNullOrWhiteSpace(text)
+            ? await reader.GetPublishedArticlesAsync(query.Page, PageSize, ct)
+            : await reader.SearchArticlesAsync(text, query.Page, PageSize, ct);
+
+        var categoryNames = (await reader.GetCategoriesAsync(ct)).ToDictionary(c => c.Id, c => c.Name);
+        var images = await reader.GetImagesAsync(
+            items.Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id))!, ct);
+
+        return new PublicationsPageData(text, items, total, query.Page, PageSize, categoryNames, images);
+    }
+}
