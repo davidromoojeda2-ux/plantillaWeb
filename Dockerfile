@@ -67,11 +67,14 @@ ENV ASPNETCORE_URLS=http://+:8080 \
 EXPOSE 8080
 
 # curl para la comprobación de salud (también la usa Dokploy en su configuración de Swarm)
-RUN apt-get update \n    && apt-get install -y --no-install-recommends curl \n    && rm -rf /var/lib/apt/lists/*
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 # El orquestador solo retira el contenedor anterior cuando este está sano.
 # /health/live no consulta MongoDB: un corte breve de Atlas no debe reiniciar el contenedor.
-HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=3 \n    CMD curl -fsS http://localhost:8080/health/live || exit 1
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -fsS http://localhost:8080/health/live || exit 1
 
 # Copiar la aplicación publicada
 COPY --from=build /app/publish .
