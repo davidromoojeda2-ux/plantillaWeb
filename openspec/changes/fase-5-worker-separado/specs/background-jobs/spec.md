@@ -31,7 +31,7 @@ El sistema SHALL publicar cada minuto los artículos programados cuya fecha haya
 
 ### Requirement: Corrida programada
 
-El sistema SHALL comprobar cada minuto si toca una corrida: automatización habilitada, no pausada y transcurrida la frecuencia desde el inicio de la última corrida guardada. Las corridas no SHALL reintentarse automáticamente.
+El sistema SHALL comprobar cada minuto si toca una corrida: automatización habilitada, no pausada, con temáticas base y transcurrida la frecuencia desde el inicio de la última corrida guardada. Las corridas no SHALL reintentarse automáticamente.
 
 #### Scenario: Frecuencia cumplida
 

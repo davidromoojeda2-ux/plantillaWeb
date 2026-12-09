@@ -408,7 +408,13 @@ líneas con `AddApplication()`, `AddInfrastructure()` e `InitializeDatabaseAsync
 `Article` con transiciones y revisión humana de lo generado con IA (queda «En revisión» con la publicación
 propuesta; al aprobar se publica, se programa o se deja como borrador), outbox en MongoDB y
 `ArticulosController` dividido en cuatro con las mismas URL. Quedan para una iteración posterior de la
-fase 2: `Author` como entidad y los casos de uso del resto de módulos. Siguiente: PR de las fases 1 y 2.
+fase 2: `Author` como entidad y los casos de uso del resto de módulos. La fase 3 está en curso en otra
+sesión. Fase 5 implementada en local en el cambio `fase-5-worker-separado`: proyecto `Worker` con
+Hangfire.Mongo, interruptor `Worker:Mode` (por defecto `InProcess`, como antes), bloqueo distribuido en
+MongoDB en lugar de `AutomationCoordinator`, progreso de la automatización por el outbox, panel en
+`/admin/trabajos` e imagen `-worker` en CI; la publicación de programados ya no depende de que la
+automatización esté habilitada. Quedan para otra iteración las colas `media` y `maintenance`, sitemap e
+IndexNow y llevar el despacho del outbox al worker (ver ADR-004). Siguiente: PR de las fases 1, 2 y 5.
 
 | Fase | Contenido | Tamaño | Depende de |
 |---|---|---|---|

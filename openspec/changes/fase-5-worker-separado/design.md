@@ -17,7 +17,7 @@
 - `IAutomationRunLock`: `TryAcquireAsync` devuelve un `IAutomationRunLease` (con `StopToken`) o `null`; `IsBusyAsync`; `MarkRequestedAsync`; `RequestStopAsync`.
 - `IBackgroundJobQueue.EnqueueAutomationRunAsync()`.
 - Casos de uso: `StartAutomationRunCommand` (marca la petición y encola) y `StopAutomationRunCommand`.
-- `AutomationSchedule.IsDue(settings, últimaCorrida, ahora)`: habilitada, no pausada y pasada la frecuencia desde el inicio de la última corrida (persistida, no en memoria).
+- `AutomationSchedule.IsDue(settings, últimaCorrida, ahora)`: habilitada, no pausada, con temáticas base y pasada la frecuencia desde el inicio de la última corrida (persistida, no en memoria).
 
 ## Bloqueo (`MongoAutomationRunLock`, colección `locks`)
 
