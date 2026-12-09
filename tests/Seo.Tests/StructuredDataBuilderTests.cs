@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Aplication.DTOs;
+using Application.DTOs;
 using paginaWeb.Seo;
 
 namespace Seo.Tests;

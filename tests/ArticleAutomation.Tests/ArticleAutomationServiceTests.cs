@@ -1,10 +1,10 @@
 using System.Text.Json;
-using Aplication.DTOs;
-using Aplication.DTOs.Automation;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
-using Aplication.Services;
-using Domine.Entities;
+using Application.DTOs;
+using Application.DTOs.Automation;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
+using Application.Services;
+using Domain.Entities;
 using Moq;
 
 namespace ArticleAutomation.Tests;

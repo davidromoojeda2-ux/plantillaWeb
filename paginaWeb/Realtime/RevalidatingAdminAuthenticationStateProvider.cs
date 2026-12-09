@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Aplication.Interfaces;
+using Application.Interfaces;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 

@@ -1,5 +1,5 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
+using Application.Configuration;
+using Application.DTOs;
 using paginaWeb.Models.Home;
 
 namespace ContenidoBloques.Tests;

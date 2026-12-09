@@ -1,5 +1,5 @@
 @model List<string>?
-@using Domine.Entities
+@using Domain.Entities
 @{
     var enabled = (Model ?? new()).ToHashSet(StringComparer.OrdinalIgnoreCase);
 }

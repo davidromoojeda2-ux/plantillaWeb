@@ -9,7 +9,7 @@ namespace Infrastructure.Security;
 /// básico y enlaces HTTP/HTTPS/mailto; elimina estilos, clases, ids, eventos y
 /// esquemas peligrosos.
 /// </summary>
-public sealed class GanssHtmlSanitizer : Aplication.Interfaces.IHtmlSanitizer
+public sealed class GanssHtmlSanitizer : Application.Interfaces.IHtmlSanitizer
 {
     private static readonly string[] AllowedTags =
         ["strong", "b", "em", "i", "u", "s", "mark", "a", "code", "br"];

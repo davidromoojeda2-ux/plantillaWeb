@@ -1,7 +1,7 @@
-using Aplication.Configuration;
-using Aplication.Interfaces;
-using Aplication.Realtime;
-using Aplication.Services;
+using Application.Configuration;
+using Application.Interfaces;
+using Application.Realtime;
+using Application.Services;
 using Infrastructure.Ai;
 using Infrastructure.Auth;
 using Infrastructure.Balances;

@@ -1,7 +1,7 @@
-using Domine.Common;
-using Domine.ContentBlocks;
-using Domine.Entities;
-using Domine.ValueObjects;
+using Domain.Common;
+using Domain.ContentBlocks;
+using Domain.Entities;
+using Domain.ValueObjects;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 

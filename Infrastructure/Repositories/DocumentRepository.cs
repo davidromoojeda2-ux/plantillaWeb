@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using Aplication.Configuration;
-using Aplication.Interfaces;
-using Domine.Entities;
+using Application.Configuration;
+using Application.Interfaces;
+using Domain.Entities;
 using Infrastructure.Persistence;
 using MongoDB.Bson;
 using MongoDB.Driver;

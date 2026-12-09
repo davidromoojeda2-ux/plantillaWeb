@@ -1,10 +1,10 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.Exceptions;
-using Aplication.Interfaces;
-using Aplication.Mappers;
-using Aplication.Services;
-using Domine.Exceptions;
+using Application.Configuration;
+using Application.DTOs;
+using Application.Exceptions;
+using Application.Interfaces;
+using Application.Mappers;
+using Application.Services;
+using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;

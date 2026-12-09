@@ -1,6 +1,6 @@
-using Domine.ContentBlocks;
-using Domine.Entities;
-using Domine.ValueObjects;
+using Domain.ContentBlocks;
+using Domain.Entities;
+using Domain.ValueObjects;
 using Infrastructure.Persistence;
 using MongoDB.Driver;
 
@@ -131,7 +131,7 @@ public static class TestData
             ]
         };
 
-        article.ReadingTimeMinutes = Domine.Entities.Article.EstimateReadingTime(article.Blocks);
+        article.ReadingTimeMinutes = Domain.Entities.Article.EstimateReadingTime(article.Blocks);
         article.SearchText = article.BuildSearchText();
         return article;
     }

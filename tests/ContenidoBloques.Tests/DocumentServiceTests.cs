@@ -1,10 +1,10 @@
 using System.Text;
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.Interfaces;
-using Aplication.Services;
-using Domine.Entities;
-using Domine.Exceptions;
+using Application.Configuration;
+using Application.DTOs;
+using Application.Interfaces;
+using Application.Services;
+using Domain.Entities;
+using Domain.Exceptions;
 using Infrastructure.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;

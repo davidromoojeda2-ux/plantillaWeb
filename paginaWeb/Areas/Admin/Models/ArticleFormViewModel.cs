@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using Aplication.DTOs;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Serialization;
+using Application.DTOs;
+using Application.DTOs.ContentBlocks;
+using Application.Serialization;
 
 namespace paginaWeb.Areas.Admin.Models;
 

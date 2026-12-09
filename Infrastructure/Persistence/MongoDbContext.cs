@@ -1,4 +1,4 @@
-using Domine.Entities;
+using Domain.Entities;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 

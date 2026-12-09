@@ -1,4 +1,4 @@
-using Aplication.DTOs;
+using Application.DTOs;
 
 namespace paginaWeb.Models.Category;
 

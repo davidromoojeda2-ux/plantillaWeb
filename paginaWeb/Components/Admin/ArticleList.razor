@@ -372,14 +372,14 @@
         var coverIds = _items
             .Select(a => !string.IsNullOrEmpty(a.CoverImageId)
                 ? a.CoverImageId
-                : Aplication.Content.ContentImageResolver.FindFirstImage(a.Blocks)?.ImageId)
+                : Application.Content.ContentImageResolver.FindFirstImage(a.Blocks)?.ImageId)
             .Where(id => !string.IsNullOrWhiteSpace(id))
             .Select(id => id!)
             .Distinct()
             .ToList();
 
         var images = await ImageService.GetVariantsDictAsync(coverIds);
-        _coverImages = Aplication.Mappers.ImageMapper.ToThumbnailDictionary(images);
+        _coverImages = Application.Mappers.ImageMapper.ToThumbnailDictionary(images);
     }
 
     private string? ResolveCoverUrl(ArticleResponseDto article)
@@ -392,7 +392,7 @@
         if (!string.IsNullOrWhiteSpace(article.CoverImageUrl))
             return article.CoverImageUrl;
 
-        var bodyImage = Aplication.Content.ContentImageResolver.FindFirstImage(article.Blocks);
+        var bodyImage = Application.Content.ContentImageResolver.FindFirstImage(article.Blocks);
         if (!string.IsNullOrWhiteSpace(bodyImage?.ImageId)
             && _coverImages.TryGetValue(bodyImage.ImageId, out var bodyCover)
             && !string.IsNullOrWhiteSpace(bodyCover))

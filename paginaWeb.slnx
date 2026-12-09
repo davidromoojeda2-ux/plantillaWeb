@@ -1,9 +1,9 @@
 <Solution>
-  <Folder Name="/1. Domine/">
-    <Project Path="Domine/Domine.csproj" />
+  <Folder Name="/1. Domain/">
+    <Project Path="Domain/Domain.csproj" />
   </Folder>
-  <Folder Name="/2. Aplication/">
-    <Project Path="Aplication/Aplication.csproj" />
+  <Folder Name="/2. Application/">
+    <Project Path="Application/Application.csproj" />
   </Folder>
   <Folder Name="/3. Infrastructure/">
     <Project Path="Infrastructure/Infrastructure.csproj" />

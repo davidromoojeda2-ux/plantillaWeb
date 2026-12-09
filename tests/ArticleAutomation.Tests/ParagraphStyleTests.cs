@@ -1,7 +1,7 @@
-using Aplication.DTOs.Automation;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Services;
-using Domine.Entities;
+using Application.DTOs.Automation;
+using Application.DTOs.ContentBlocks;
+using Application.Services;
+using Domain.Entities;
 
 namespace ArticleAutomation.Tests;
 

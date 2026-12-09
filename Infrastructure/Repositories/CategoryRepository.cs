@@ -1,5 +1,5 @@
-using Aplication.Interfaces;
-using Domine.Entities;
+using Application.Interfaces;
+using Domain.Entities;
 using Infrastructure.Persistence;
 using MongoDB.Driver;
 

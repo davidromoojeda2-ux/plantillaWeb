@@ -1,5 +1,5 @@
-using Aplication.DTOs;
-using Aplication.DTOs.ContentBlocks;
+using Application.DTOs;
+using Application.DTOs.ContentBlocks;
 using paginaWeb.Models;
 
 namespace Seo.Tests;

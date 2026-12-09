@@ -1,7 +1,7 @@
-using Aplication.DTOs;
-using Aplication.Interfaces;
-using Aplication.Mappers;
-using Aplication.Services;
+using Application.DTOs;
+using Application.Interfaces;
+using Application.Mappers;
+using Application.Services;
 
 namespace Infrastructure.Auth;
 

@@ -1,6 +1,6 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.Mappers;
+using Application.Configuration;
+using Application.DTOs;
+using Application.Mappers;
 
 namespace paginaWeb.Models.Home;
 

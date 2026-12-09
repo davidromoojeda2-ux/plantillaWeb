@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Aplication.DTOs;
+using Application.DTOs;
 
 namespace paginaWeb.Areas.Admin.Models;
 

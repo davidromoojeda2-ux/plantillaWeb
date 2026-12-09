@@ -1,5 +1,5 @@
 @model (List<CategoryResponseDto> Sections, List<PageResponseDto> Pages, List<SocialProfileDto> SocialProfiles)
-@using Domine.Entities
+@using Domain.Entities
 @{
     var footerSections = Model.Sections ?? new();
     var footerPages = Model.Pages ?? new();

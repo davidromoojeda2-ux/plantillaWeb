@@ -1,4 +1,4 @@
-using Aplication.Realtime;
+using Application.Realtime;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using paginaWeb.Realtime;

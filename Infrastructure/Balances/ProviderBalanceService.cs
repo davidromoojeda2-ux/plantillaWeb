@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using Aplication.DTOs.Automation;
-using Aplication.Interfaces;
-using Domine.Entities;
+using Application.DTOs.Automation;
+using Application.Interfaces;
+using Domain.Entities;
 using Infrastructure.Resilience;
 using Microsoft.Extensions.Logging;
 using Polly;

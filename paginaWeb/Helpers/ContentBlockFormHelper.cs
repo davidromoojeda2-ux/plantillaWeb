@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Serialization;
+using Application.DTOs.ContentBlocks;
+using Application.Serialization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace paginaWeb.Helpers;

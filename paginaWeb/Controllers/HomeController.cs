@@ -1,8 +1,8 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
-using Aplication.Services;
+using Application.Configuration;
+using Application.DTOs;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
+using Application.Services;
 using Infrastructure.Storage;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Models;

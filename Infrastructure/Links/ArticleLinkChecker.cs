@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
-using Aplication.DTOs;
-using Aplication.Interfaces;
+using Application.DTOs;
+using Application.Interfaces;
 using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Links;

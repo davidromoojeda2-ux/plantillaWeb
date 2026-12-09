@@ -1,6 +1,6 @@
-using Aplication.DTOs.Images;
-using Aplication.Exceptions;
-using Aplication.Interfaces;
+using Application.DTOs.Images;
+using Application.Exceptions;
+using Application.Interfaces;
 using ImageMagick;
 using Microsoft.Extensions.Logging;
 

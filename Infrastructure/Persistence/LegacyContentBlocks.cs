@@ -1,7 +1,7 @@
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
-using Domine.ContentBlocks;
-using Domine.ValueObjects;
+using Domain.ContentBlocks;
+using Domain.ValueObjects;
 using Infrastructure.Security;
 
 namespace Infrastructure.Persistence;

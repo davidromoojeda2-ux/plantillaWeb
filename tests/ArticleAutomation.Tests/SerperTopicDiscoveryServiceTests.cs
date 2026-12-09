@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Aplication.DTOs.Automation;
-using Aplication.Interfaces;
+using Application.DTOs.Automation;
+using Application.Interfaces;
 using Infrastructure.Serper;
 using Microsoft.Extensions.Logging.Abstractions;
 

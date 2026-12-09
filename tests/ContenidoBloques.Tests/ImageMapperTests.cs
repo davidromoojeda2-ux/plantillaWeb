@@ -1,5 +1,5 @@
-using Aplication.DTOs;
-using Aplication.Mappers;
+using Application.DTOs;
+using Application.Mappers;
 
 namespace ContenidoBloques.Tests;
 

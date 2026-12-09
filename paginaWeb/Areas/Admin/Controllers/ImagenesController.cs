@@ -1,8 +1,8 @@
-using Aplication.DTOs;
-using Aplication.Exceptions;
-using Aplication.Mappers;
-using Aplication.Services;
-using Domine.Exceptions;
+using Application.DTOs;
+using Application.Exceptions;
+using Application.Mappers;
+using Application.Services;
+using Domain.Exceptions;
 using Infrastructure.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

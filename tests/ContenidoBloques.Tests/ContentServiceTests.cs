@@ -1,9 +1,9 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
-using Aplication.Services;
-using Domine.Entities;
+using Application.Configuration;
+using Application.DTOs;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
+using Application.Services;
+using Domain.Entities;
 using Infrastructure.Security;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
@@ -46,7 +46,7 @@ public class ContentServiceTests
         });
 
         Assert.NotNull(repo.Inserted);
-        Assert.Equal("Texto", ((Domine.ContentBlocks.ContentParagraphBlock)repo.Inserted!.Blocks[0]).Text.Text);
+        Assert.Equal("Texto", ((Domain.ContentBlocks.ContentParagraphBlock)repo.Inserted!.Blocks[0]).Text.Text);
         Assert.Equal(1, repo.Inserted.ReadingTimeMinutes);
         Assert.False(string.IsNullOrWhiteSpace(repo.Inserted.SearchText));
         Assert.IsType<ContentParagraphBlockDto>(Assert.Single(result.Blocks));
@@ -62,7 +62,7 @@ public class ContentServiceTests
             Sanitizer(),
             documentsOptions: Options.Create(new DocumentsOptions { MaxPerArticle = 1 }));
 
-        await Assert.ThrowsAsync<Domine.Exceptions.DomainValidationException>(() =>
+        await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(() =>
             service.CreateAsync(new ArticleDto
             {
                 Title = "Artículo con demasiados documentos",
@@ -85,7 +85,7 @@ public class ContentServiceTests
             Sanitizer(),
             documentsOptions: Options.Create(new DocumentsOptions { MaxPerArticle = 1 }));
 
-        await Assert.ThrowsAsync<Domine.Exceptions.DomainValidationException>(() =>
+        await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(() =>
             service.CreateAsync(new ArticleDto
             {
                 Title = "Artículo con demasiados bloques de documento",
@@ -108,7 +108,7 @@ public class ContentServiceTests
         var repo = new FakePageRepository();
         var service = new PageService(repo, Sanitizer());
 
-        await Assert.ThrowsAsync<Domine.Exceptions.DomainValidationException>(() =>
+        await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(() =>
             service.CreateAsync(new PageDto
             {
                 Title = "Nosotros",

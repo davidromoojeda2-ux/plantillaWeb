@@ -1,4 +1,4 @@
-using Aplication.DTOs;
+using Application.DTOs;
 using Microsoft.Net.Http.Headers;
 
 namespace paginaWeb.Helpers;

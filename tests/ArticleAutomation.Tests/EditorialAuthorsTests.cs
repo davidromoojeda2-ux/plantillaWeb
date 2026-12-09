@@ -1,6 +1,6 @@
-using Aplication.Content;
-using Aplication.DTOs;
-using Domine.Entities;
+using Application.Content;
+using Application.DTOs;
+using Domain.Entities;
 using Moq;
 
 namespace ArticleAutomation.Tests;

@@ -1,7 +1,7 @@
-using Aplication.DTOs;
-using Aplication.DTOs.Automation;
-using Aplication.Services;
-using Domine.Entities;
+using Application.DTOs;
+using Application.DTOs.Automation;
+using Application.Services;
+using Domain.Entities;
 
 namespace paginaWeb.Areas.Admin.Models;
 

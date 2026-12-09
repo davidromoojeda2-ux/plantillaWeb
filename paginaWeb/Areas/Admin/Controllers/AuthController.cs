@@ -1,6 +1,6 @@
 using System.Security.Claims;
-using Aplication.DTOs;
-using Aplication.Services;
+using Application.DTOs;
+using Application.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;

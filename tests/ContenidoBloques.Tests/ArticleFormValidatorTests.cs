@@ -1,5 +1,5 @@
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Services;
+using Application.DTOs.ContentBlocks;
+using Application.Services;
 
 namespace ContenidoBloques.Tests;
 

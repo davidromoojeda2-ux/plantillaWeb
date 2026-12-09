@@ -1,6 +1,6 @@
-using Aplication.Exceptions;
-using Aplication.Services;
-using Domine.Exceptions;
+using Application.Exceptions;
+using Application.Services;
+using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;

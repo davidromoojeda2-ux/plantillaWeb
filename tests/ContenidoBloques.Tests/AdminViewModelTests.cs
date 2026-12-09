@@ -1,5 +1,5 @@
-using Aplication.DTOs;
-using Aplication.DTOs.ContentBlocks;
+using Application.DTOs;
+using Application.DTOs.ContentBlocks;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Helpers;
@@ -52,7 +52,7 @@ public class AdminViewModelTests
         };
 
         var model = PageFormViewModel.FromDto(page);
-        var parsed = Aplication.Serialization.ContentBlockJson.Deserialize(model.BlocksJson);
+        var parsed = Application.Serialization.ContentBlockJson.Deserialize(model.BlocksJson);
         var roundTrip = model.ToDto(parsed);
 
         Assert.Equal(page.Id, model.Id);
@@ -94,7 +94,7 @@ public class AdminViewModelTests
         };
 
         var model = ArticleFormViewModel.FromDto(article, "https://cdn.example.com/cover.webp");
-        var parsed = Aplication.Serialization.ContentBlockJson.Deserialize(model.BlocksJson);
+        var parsed = Application.Serialization.ContentBlockJson.Deserialize(model.BlocksJson);
         var dto = model.ToDto(parsed);
 
         Assert.Equal(article.Id, model.Id);

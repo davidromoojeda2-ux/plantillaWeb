@@ -1,8 +1,8 @@
 using System.Text;
-using Aplication.DTOs.Automation;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
-using Aplication.Services;
+using Application.DTOs.Automation;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
+using Application.Services;
 using Infrastructure.Resilience;
 using Microsoft.Extensions.Logging;
 using Polly;

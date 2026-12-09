@@ -1,7 +1,7 @@
 using System.Text;
-using Aplication.Configuration;
-using Aplication.Services;
-using Domine.Exceptions;
+using Application.Configuration;
+using Application.Services;
+using Domain.Exceptions;
 
 namespace ContenidoBloques.Tests;
 

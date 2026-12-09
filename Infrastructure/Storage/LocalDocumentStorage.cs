@@ -1,4 +1,4 @@
-using Aplication.Configuration;
+using Application.Configuration;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;

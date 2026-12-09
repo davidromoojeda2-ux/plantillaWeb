@@ -1,9 +1,9 @@
 using System.Text;
 using System.Xml.Linq;
-using Aplication.DTOs;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Mappers;
-using Aplication.Services;
+using Application.DTOs;
+using Application.DTOs.ContentBlocks;
+using Application.Mappers;
+using Application.Services;
 using Infrastructure.Storage;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Seo;

@@ -1,5 +1,5 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
+using Application.Configuration;
+using Application.DTOs;
 
 namespace paginaWeb.Areas.Admin.Models;
 

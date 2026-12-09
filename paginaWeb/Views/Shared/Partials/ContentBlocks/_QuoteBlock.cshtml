@@ -1,5 +1,5 @@
 @model ContentQuoteBlockDto
-@inject Aplication.Interfaces.IHtmlSanitizer HtmlSanitizer
+@inject Application.Interfaces.IHtmlSanitizer HtmlSanitizer
 
 <blockquote class="article-quote">
     <p>@Html.Raw(HtmlSanitizer.Sanitize(Model.Text))</p>

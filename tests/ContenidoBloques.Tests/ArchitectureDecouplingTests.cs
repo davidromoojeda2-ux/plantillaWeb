@@ -1,14 +1,14 @@
 using System.Reflection;
-using Aplication.Services;
-using Domine.Entities;
+using Application.Services;
+using Domain.Entities;
 using Infrastructure.Persistence;
 
 namespace ContenidoBloques.Tests;
 
 /// <summary>
 /// Guarda de arquitectura: garantiza que las capas internas no vuelvan a acoplarse
-/// a MongoDB. Si alguien reintroduce una dependencia del driver en <c>Domine</c> o
-/// <c>Aplication</c>, estos tests fallan.
+/// a MongoDB. Si alguien reintroduce una dependencia del driver en <c>Domain</c> o
+/// <c>Application</c>, estos tests fallan.
 /// </summary>
 public class ArchitectureDecouplingTests
 {

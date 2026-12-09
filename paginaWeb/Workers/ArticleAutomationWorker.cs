@@ -1,5 +1,5 @@
-using Aplication.Services;
-using Domine.Entities;
+using Application.Services;
+using Domain.Entities;
 
 namespace paginaWeb.Workers;
 

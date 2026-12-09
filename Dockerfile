@@ -28,16 +28,16 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copiar archivos de proyecto y restaurar dependencias NuGet (cacheable)
-COPY ["Domine/Domine.csproj", "Domine/"]
-COPY ["Aplication/Aplication.csproj", "Aplication/"]
+COPY ["Domain/Domain.csproj", "Domain/"]
+COPY ["Application/Application.csproj", "Application/"]
 COPY ["Infrastructure/Infrastructure.csproj", "Infrastructure/"]
 COPY ["paginaWeb/paginaWeb.csproj", "paginaWeb/"]
 
 RUN dotnet restore "paginaWeb/paginaWeb.csproj" -r linux-x64
 
 # Copiar el resto del código fuente
-COPY Domine/ Domine/
-COPY Aplication/ Aplication/
+COPY Domain/ Domain/
+COPY Application/ Application/
 COPY Infrastructure/ Infrastructure/
 COPY paginaWeb/ paginaWeb/
 

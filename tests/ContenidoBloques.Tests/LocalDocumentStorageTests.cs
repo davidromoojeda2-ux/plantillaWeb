@@ -1,5 +1,5 @@
 using System.Text;
-using Aplication.Configuration;
+using Application.Configuration;
 using Infrastructure.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;

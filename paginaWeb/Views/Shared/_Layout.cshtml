@@ -1,6 +1,6 @@
-@inject Aplication.Services.IPageService PageService
-@inject Aplication.Services.ICategoryService CategoryService
-@inject Aplication.Services.ISiteSettingsService SiteSettingsService
+@inject Application.Services.IPageService PageService
+@inject Application.Services.ICategoryService CategoryService
+@inject Application.Services.ISiteSettingsService SiteSettingsService
 @{
     var footerSections = await CategoryService.GetFooterSectionsAsync();
     var footerPages = await PageService.GetFooterPagesAsync();

@@ -1,5 +1,5 @@
-using Aplication.Services;
-using Aplication.Mappers;
+using Application.Services;
+using Application.Mappers;
 using Infrastructure.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

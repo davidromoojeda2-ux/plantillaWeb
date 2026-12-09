@@ -1,5 +1,5 @@
 @model (string Url, string Title, IReadOnlyList<string>? Networks)
-@using Domine.Entities
+@using Domain.Entities
 @{
     var rawUrl = !string.IsNullOrWhiteSpace(Model.Url) ? Model.Url : string.Empty;
     var rawTitle = !string.IsNullOrWhiteSpace(Model.Title) ? Model.Title : string.Empty;

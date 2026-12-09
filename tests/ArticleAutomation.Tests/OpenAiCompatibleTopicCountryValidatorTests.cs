@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Aplication.Interfaces;
+using Application.Interfaces;
 using Infrastructure.Ai;
 using Microsoft.Extensions.Logging.Abstractions;
 

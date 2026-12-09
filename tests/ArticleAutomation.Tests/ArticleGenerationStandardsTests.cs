@@ -1,5 +1,5 @@
-using Aplication.DTOs.Automation;
-using Domine.Entities;
+using Application.DTOs.Automation;
+using Domain.Entities;
 
 namespace ArticleAutomation.Tests;
 

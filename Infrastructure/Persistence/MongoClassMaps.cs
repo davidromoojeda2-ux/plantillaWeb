@@ -1,6 +1,6 @@
-using Domine.ContentBlocks;
-using Domine.Entities;
-using Domine.ValueObjects;
+using Domain.ContentBlocks;
+using Domain.Entities;
+using Domain.ValueObjects;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Attributes;
@@ -10,7 +10,7 @@ namespace Infrastructure.Persistence;
 
 /// <summary>
 /// Registro central del mapeo BSON de las entidades y value objects del dominio.
-/// Sustituye a los atributos <c>[Bson...]</c> que antes vivían en <c>Domine</c>,
+/// Sustituye a los atributos <c>[Bson...]</c> que antes vivían en <c>Domain</c>,
 /// de modo que el dominio desconozca el motor de persistencia.
 /// Replica exactamente el mapeo previo para no alterar el formato almacenado.
 /// </summary>

@@ -1,11 +1,11 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.Exceptions;
-using Aplication.Interfaces;
-using Aplication.Mappers;
-using Aplication.Services;
-using Domine.Entities;
-using Domine.Exceptions;
+using Application.Configuration;
+using Application.DTOs;
+using Application.Exceptions;
+using Application.Interfaces;
+using Application.Mappers;
+using Application.Services;
+using Domain.Entities;
+using Domain.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

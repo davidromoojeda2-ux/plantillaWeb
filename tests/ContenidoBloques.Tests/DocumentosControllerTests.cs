@@ -1,8 +1,8 @@
 using System.Text;
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.Interfaces;
-using Aplication.Services;
+using Application.Configuration;
+using Application.DTOs;
+using Application.Interfaces;
+using Application.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -67,7 +67,7 @@ public class DocumentosControllerTests
         var documentService = new Mock<IDocumentService>();
         documentService.Setup(service => service.UpdateMetadataAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Domine.Exceptions.DomainValidationException("El nombre visible es obligatorio."));
+            .ThrowsAsync(new Domain.Exceptions.DomainValidationException("El nombre visible es obligatorio."));
 
         var controller = BuildController(documentService);
 

@@ -1,6 +1,6 @@
-using Aplication.DTOs;
-using Aplication.Mappers;
-using Aplication.Services;
+using Application.DTOs;
+using Application.Mappers;
+using Application.Services;
 using Infrastructure.Storage;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Models.Category;

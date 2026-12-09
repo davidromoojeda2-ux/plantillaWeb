@@ -1,5 +1,5 @@
 using System.Globalization;
-using Aplication.DTOs;
+using Application.DTOs;
 
 namespace paginaWeb.Seo;
 

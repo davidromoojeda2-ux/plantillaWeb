@@ -1,4 +1,4 @@
-using Aplication.Realtime;
+using Application.Realtime;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
