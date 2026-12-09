@@ -403,7 +403,12 @@ apoyo de agentes).
 `fase-1-nucleo-limpio`, pendiente de PR: resuelve P2 (la línea base `WebSinInfraestructura` queda vacía;
 `IDocumentService` ya existía, así que solo hizo falta `IImageService`), P3 (`Program.cs` de 274 a 173
 líneas con `AddApplication()`, `AddInfrastructure()` e `InitializeDatabaseAsync()`) y P4
-(`Application` sin ASP.NET, con una prueba que lo vigila). Siguiente: fase 2.
+(`Application` sin ASP.NET, con una prueba que lo vigila). Fase 2 implementada en local en el cambio
+`fase-2-casos-de-uso-articulos` con el alcance «núcleo + artículos»: handlers con `Result` y decoradores,
+`Article` con transiciones y revisión humana de lo generado con IA (queda «En revisión» con la publicación
+propuesta; al aprobar se publica, se programa o se deja como borrador), outbox en MongoDB y
+`ArticulosController` dividido en cuatro con las mismas URL. Quedan para una iteración posterior de la
+fase 2: `Author` como entidad y los casos de uso del resto de módulos. Siguiente: PR de las fases 1 y 2.
 
 | Fase | Contenido | Tamaño | Depende de |
 |---|---|---|---|
