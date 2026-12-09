@@ -111,8 +111,8 @@ flowchart LR
 ### 2.2 Estructura de la solución
 
 ```text
-Domain/            (hoy Domine)       Entidades con comportamiento, value objects, eventos de dominio
-Application/       (hoy Aplication)   Casos de uso por módulo, puertos, DTOs, decoradores
+Domain/            (antes Domine)     Entidades con comportamiento, value objects, eventos de dominio
+Application/       (antes Aplication) Casos de uso por módulo, puertos, DTOs, decoradores
   Articles/  Categories/  Pages/  Media/  Documents/  Comments/
   Automation/  Settings/  Ads/ (nuevo)  Seo/
 Infrastructure/                       MongoDB, almacenamiento, IA, Serper, imágenes, outbox, bloqueos
@@ -398,6 +398,12 @@ Nada de este plan se tira cuando llegue el CMS como API; cada pieza encaja en
 
 Tamaños orientativos: **S** ≈ 1 semana · **M** ≈ 2–3 semanas · **L** ≈ 4–6 semanas (una persona con
 apoyo de agentes).
+
+**Estado**: fase 0 hecha (`fase-0-base-red-seguridad`). Fase 1 implementada en el cambio
+`fase-1-nucleo-limpio`, pendiente de PR: resuelve P2 (la línea base `WebSinInfraestructura` queda vacía;
+`IDocumentService` ya existía, así que solo hizo falta `IImageService`), P3 (`Program.cs` de 274 a 173
+líneas con `AddApplication()`, `AddInfrastructure()` e `InitializeDatabaseAsync()`) y P4
+(`Application` sin ASP.NET, con una prueba que lo vigila). Siguiente: fase 2.
 
 | Fase | Contenido | Tamaño | Depende de |
 |---|---|---|---|
