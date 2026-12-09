@@ -21,7 +21,7 @@ El proyecto `Application` SHALL depender solo de `Domain` y de paquetes `Microso
 
 #### Scenario: Referencia a ASP.NET
 
-- **WHEN** el ensamblado `Application` referencia un ensamblado `Microsoft.AspNetCore.*`
+- **WHEN** el proyecto `Application` referencia el marco compartido de ASP.NET Core o un paquete `Microsoft.AspNetCore.*`
 - **THEN** la prueba de arquitectura falla
 
 ### Requirement: Registro de servicios por capa

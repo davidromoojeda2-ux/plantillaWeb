@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using NetArchTest.Rules;
 using Xunit.Abstractions;
 
@@ -37,6 +38,25 @@ public sealed class ReglasDeDependenciaTests(ITestOutputHelper output)
                 .HaveDependencyOn("Microsoft.AspNetCore")
                 .GetResult());
 
+    // La regla anterior solo ve los tipos que se usan; esta impide además volver a enlazar el marco
+    // compartido de ASP.NET Core (fase 1: la aplicación depende solo de Microsoft.Extensions.*).
+    [Fact]
+    public void El_proyecto_de_aplicacion_no_referencia_el_marco_de_ASP_NET()
+    {
+        var proyecto = XDocument.Load(Path.Combine(RaizDelRepositorio(), "Application", "Application.csproj"));
+
+        var marcos = proyecto.Descendants("FrameworkReference")
+            .Select(e => (string?)e.Attribute("Include"))
+            .ToList();
+        var paquetesAspNet = proyecto.Descendants("PackageReference")
+            .Select(e => (string?)e.Attribute("Include") ?? "")
+            .Where(p => p.StartsWith("Microsoft.AspNetCore", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.True(marcos.Count == 0, $"Application no debe tener FrameworkReference: {string.Join(", ", marcos)}");
+        Assert.True(paquetesAspNet.Count == 0, $"Application no debe usar paquetes de ASP.NET: {string.Join(", ", paquetesAspNet)}");
+    }
+
     [Fact]
     public void La_web_solo_usa_la_infraestructura_en_la_raiz_de_composicion() =>
         Comprobar(
@@ -62,6 +82,17 @@ public sealed class ReglasDeDependenciaTests(ITestOutputHelper output)
             .Where(t => t.IsInterface && t.Name.EndsWith("Repository", StringComparison.Ordinal) && t.FullName is not null)
             .Select(t => t.FullName!)
             .ToArray();
+
+    private static string RaizDelRepositorio()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "paginaWeb.slnx")))
+                return dir.FullName;
+        }
+
+        throw new InvalidOperationException("No se encontró paginaWeb.slnx por encima de la carpeta de las pruebas.");
+    }
 
     private void Comprobar(Regla regla, TestResult resultado)
     {

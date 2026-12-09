@@ -39,4 +39,4 @@
 
 - `Capas.cs` usa los nombres nuevos.
 - La línea base de `WebSinInfraestructura` queda vacía.
-- Se añade una regla: el ensamblado `Application` no referencia `Microsoft.AspNetCore.*` (comprobación sobre `GetReferencedAssemblies()`, que detecta la `FrameworkReference` aunque ningún tipo la use).
+- Se añade una regla: `Application.csproj` no tiene `FrameworkReference` ni paquetes `Microsoft.AspNetCore.*`. Se comprueba sobre el proyecto y no sobre el ensamblado, porque el compilador solo registra los ensamblados que algún tipo usa y la `FrameworkReference` pasaría desapercibida.
