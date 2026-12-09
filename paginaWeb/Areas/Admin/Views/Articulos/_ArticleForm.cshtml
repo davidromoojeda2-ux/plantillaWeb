@@ -11,6 +11,75 @@
         .Where(id => knownDocuments.ContainsKey(id))
         .Select(id => knownDocuments[id])
         .ToList();
+    var inReview = string.Equals(Model.Status, "EnRevision", StringComparison.OrdinalIgnoreCase);
+    const string DateTimeLocalFormat = "yyyy-MM-ddTHH:mm";
+    var nowPortal = paginaWeb.Helpers.PortalTime.ToPortal(DateTime.UtcNow);
+    var proposalInPast = Model.ProposedPublishAtLocal is DateTime p && p <= nowPortal;
+    var approvalDate = Model.ProposedPublishAtLocal is DateTime proposed && !proposalInPast
+        ? proposed
+        : nowPortal.Date.AddDays(1).AddHours(9);
+    var defaultDecision = Model.ProposedPublishAtLocal is not null && !proposalInPast ? "Schedule"
+        : Model.PublishOnApproval ? "Publish"
+        : "KeepDraft";
+}
+
+@if (isEdit && inReview)
+{
+    <!-- ─── Revisión humana del contenido generado con IA ───────────────── -->
+    <form method="post" asp-area="Admin" asp-controller="Articulos" asp-action="Approve" asp-route-id="@Model.Id"
+          id="articleApprovalForm"
+          class="mb-8 p-5 sm:p-6 rounded-2xl bg-violet-50 border border-violet-200 text-slate-800 space-y-4"
+          data-loading="Aprobando…">
+        @Html.AntiForgeryToken()
+        <div class="flex items-start gap-3">
+            <partial name="_SvgIcon" model="@(new SvgIcon("eye", "w-5 h-5 text-violet-700 mt-0.5 flex-shrink-0"))" />
+            <div class="space-y-1">
+                <h3 class="font-bold text-sm text-violet-950">Generado con IA: pendiente de revisión</h3>
+                <p class="text-xs text-violet-900/80 leading-relaxed">
+                    Revisa el texto, guarda tus cambios con «Actualizar Noticia» y después apruébalo.
+                    Mientras esté en revisión no se puede publicar ni programar.
+                    @if (Model.ProposedPublishAtLocal is DateTime proposal)
+                    {
+                        <span>La automatización proponía publicarlo el <strong>@proposal.ToString("dd/MM/yyyy HH:mm")</strong>@(proposalInPast ? " (esa fecha ya pasó)" : "").</span>
+                    }
+                    else if (Model.PublishOnApproval)
+                    {
+                        <span>La automatización proponía publicarlo en cuanto se aprobara.</span>
+                    }
+                </p>
+            </div>
+        </div>
+
+        <fieldset class="grid gap-2 sm:grid-cols-3" aria-label="Qué hacer al aprobar">
+            <label class="flex items-start gap-2 p-3 rounded-xl bg-white border border-violet-200 cursor-pointer text-sm">
+                <input type="radio" name="decision" value="Publish" class="mt-1" @(defaultDecision == "Publish" ? "checked" : null) />
+                <span><span class="font-semibold">Aprobar y publicar ya</span></span>
+            </label>
+            <label class="flex items-start gap-2 p-3 rounded-xl bg-white border border-violet-200 cursor-pointer text-sm">
+                <input type="radio" name="decision" value="Schedule" class="mt-1" @(defaultDecision == "Schedule" ? "checked" : null) />
+                <span class="space-y-2 block">
+                    <span class="font-semibold block">Aprobar y programar</span>
+                    <input type="datetime-local" name="scheduledAtLocal" id="approvalScheduledAt"
+                           value="@approvalDate.ToString(DateTimeLocalFormat)"
+                           class="w-full text-sm rounded-lg border border-slate-300 px-2 py-1.5"
+                           aria-label="Fecha y hora de publicación" />
+                </span>
+            </label>
+            <label class="flex items-start gap-2 p-3 rounded-xl bg-white border border-violet-200 cursor-pointer text-sm">
+                <input type="radio" name="decision" value="KeepDraft" class="mt-1" @(defaultDecision == "KeepDraft" ? "checked" : null) />
+                <span><span class="font-semibold">Aprobar como borrador</span><span class="block text-xs text-slate-500">Podrás programarlo después desde el formulario.</span></span>
+            </label>
+        </fieldset>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <button type="submit"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white font-semibold text-sm shadow-sm transition">
+                <partial name="_SvgIcon" model="@(new SvgIcon("check", "w-4 h-4"))" />
+                Aprobar artículo
+            </button>
+            <span class="text-xs text-violet-900/70">Los cambios sin guardar del formulario no se incluyen en la aprobación.</span>
+        </div>
+    </form>
 }
 
 <form method="post" asp-area="Admin" asp-controller="Articulos" asp-action="@formAction" asp-route-id="@(isEdit ? Model.Id : null)" class="space-y-8" id="articleForm">
@@ -137,11 +206,41 @@
 
                 <div>
                     <label asp-for="Status" class="block text-xs font-semibold text-slate-600 mb-1">Estado</label>
-                    <select asp-for="Status" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
-                        <option value="Publicado">Publicado</option>
-                        <option value="Borrador">Borrador</option>
-                    </select>
+                    @if (inReview)
+                    {
+                        <input type="hidden" asp-for="Status" />
+                        <p class="w-full text-sm rounded-xl border border-violet-200 bg-violet-50 text-violet-900 px-3 py-2">
+                            En revisión · apruébalo arriba para publicarlo o programarlo
+                        </p>
+                    }
+                    else
+                    {
+                        <select asp-for="Status" id="articleStatusSelect" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                            <option value="Publicado">Publicado</option>
+                            <option value="Programado">Programado</option>
+                            <option value="Borrador">Borrador</option>
+                        </select>
+                    }
                 </div>
+
+                @if (!inReview)
+                {
+                    <div id="scheduledAtField" class="@(string.Equals(Model.Status, "Programado", StringComparison.OrdinalIgnoreCase) ? null : "hidden")">
+                        <label asp-for="ScheduledAtLocal" class="block text-xs font-semibold text-slate-600 mb-1">Fecha y hora de publicación</label>
+                        <input asp-for="ScheduledAtLocal" type="datetime-local"
+                               value="@(Model.ScheduledAtLocal?.ToString(DateTimeLocalFormat))"
+                               class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
+                        <span asp-validation-for="ScheduledAtLocal" class="text-xs text-rose-600"></span>
+                        <p class="mt-1 text-[11px] text-slate-500">Hora del portal. Se publicará automáticamente en esa fecha.</p>
+                    </div>
+                }
+
+                @if (Model.GeneratedByAi && !string.IsNullOrWhiteSpace(Model.ReviewedBy))
+                {
+                    <p class="text-[11px] text-slate-500">
+                        Generado con IA · revisado por @Model.ReviewedBy@(Model.ReviewedAtLocal is DateTime reviewed ? $" el {reviewed:dd/MM/yyyy HH:mm}" : "")
+                    </p>
+                }
 
                 <div>
                     <label asp-for="Author" class="block text-xs font-semibold text-slate-600 mb-1">Firma / Autor</label>
@@ -152,10 +251,10 @@
             <!-- Validación editorial -->
             <div id="articleValidationCard"
                  class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-3"
-                 data-validate-url="@Url.Action("Validar", "Articulos", new { area = "Admin" })"
-                 data-correct-url="@Url.Action("Corregir", "Articulos", new { area = "Admin" })"
-                 data-remove-links-url="@Url.Action("QuitarEnlaces", "Articulos", new { area = "Admin" })"
-                 data-apply-link-actions-url="@Url.Action("AplicarCambiosEnlaces", "Articulos", new { area = "Admin" })">
+                 data-validate-url="@Url.Action("Validar", "ArticulosIa", new { area = "Admin" })"
+                 data-correct-url="@Url.Action("Corregir", "ArticulosIa", new { area = "Admin" })"
+                 data-remove-links-url="@Url.Action("QuitarEnlaces", "ArticulosEnlaces", new { area = "Admin" })"
+                 data-apply-link-actions-url="@Url.Action("AplicarCambiosEnlaces", "ArticulosEnlaces", new { area = "Admin" })">
                 <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <h4 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
                         Validación
@@ -418,9 +517,9 @@
 
 @if (isEdit)
 {
-    <form method="post" asp-area="Admin" asp-controller="Articulos" asp-action="Reescribir" asp-route-id="@Model.Id"
+    <form method="post" asp-area="Admin" asp-controller="ArticulosIa" asp-action="Reescribir" asp-route-id="@Model.Id"
           class="mt-4 flex flex-wrap items-center gap-3"
-          data-confirm="¿Reescribir este artículo con IA? Se creará un nuevo borrador con la versión reescrita; el original no se modifica."
+          data-confirm="¿Reescribir este artículo con IA? Se creará un artículo nuevo en revisión con la versión reescrita; el original no se modifica."
           data-confirm-type="primary"
           data-loading="Reescribiendo…">
         @Html.AntiForgeryToken()
@@ -431,7 +530,7 @@
             </svg>
             Reescribir con IA
         </button>
-        <span class="text-xs text-slate-400">Genera un borrador nuevo con IA a partir de este artículo (no modifica el original).</span>
+        <span class="text-xs text-slate-400">Genera con IA un artículo nuevo en revisión a partir de este (no modifica el original).</span>
     </form>
 }
 

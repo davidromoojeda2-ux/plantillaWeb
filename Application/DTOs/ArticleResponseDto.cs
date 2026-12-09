@@ -26,6 +26,17 @@ public class ArticleResponseDto
     public string Status { get; set; } = string.Empty;
     public DateTime? PublishedAt { get; set; }
     public DateTime? ScheduledAt { get; set; }
+
+    /// <summary>"Manual" o "Ia".</summary>
+    public string Origin { get; set; } = "Manual";
+    public string? ReviewedBy { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    /// <summary>Fecha de publicación propuesta por la automatización.</summary>
+    public DateTime? ProposedPublishAt { get; set; }
+    /// <summary>La automatización habría publicado el artículo de inmediato.</summary>
+    public bool PublishOnApproval { get; set; }
+    /// <summary>Generado con IA y todavía sin aprobar.</summary>
+    public bool RequiresReview { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public long ViewCount { get; set; }

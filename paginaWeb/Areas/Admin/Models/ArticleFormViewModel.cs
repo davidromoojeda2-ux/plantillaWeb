@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Serialization;
+using paginaWeb.Helpers;
 
 namespace paginaWeb.Areas.Admin.Models;
 
@@ -59,6 +60,23 @@ public class ArticleFormViewModel
 
     public string Status { get; set; } = "Publicado";
 
+    /// <summary>Fecha de publicación programada en la hora del portal (campo <c>datetime-local</c>).</summary>
+    public DateTime? ScheduledAtLocal { get; set; }
+
+    // ─── Revisión humana del contenido generado con IA (solo lectura) ───────
+
+    public bool RequiresReview { get; set; }
+
+    public bool GeneratedByAi { get; set; }
+
+    public DateTime? ProposedPublishAtLocal { get; set; }
+
+    public bool PublishOnApproval { get; set; }
+
+    public string? ReviewedBy { get; set; }
+
+    public DateTime? ReviewedAtLocal { get; set; }
+
     // ─── Colecciones Fuertemente Tipadas para la Vista ───────────────────────
 
     public List<CategoryResponseDto> ParentCategories { get; set; } = [];
@@ -92,7 +110,8 @@ public class ArticleFormViewModel
         ImageIds = ImageIds,
         DocumentIds = DocumentIds,
         Featured = Featured,
-        Status = Status
+        Status = Status,
+        ScheduledAt = ScheduledAtLocal is DateTime scheduled ? PortalTime.ToUtc(scheduled) : null
     };
 
     public static ArticleFormViewModel FromDto(ArticleResponseDto article, string? coverImageUrl = null) => new()
@@ -115,7 +134,14 @@ public class ArticleFormViewModel
         ImageIds = [.. article.ImageIds],
         DocumentIds = [.. article.DocumentIds],
         Featured = article.Featured,
-        Status = article.Status
+        Status = article.Status,
+        ScheduledAtLocal = article.ScheduledAt is DateTime scheduled ? PortalTime.ToPortal(scheduled) : null,
+        RequiresReview = article.RequiresReview,
+        GeneratedByAi = string.Equals(article.Origin, "Ia", StringComparison.OrdinalIgnoreCase),
+        ProposedPublishAtLocal = article.ProposedPublishAt is DateTime proposed ? PortalTime.ToPortal(proposed) : null,
+        PublishOnApproval = article.PublishOnApproval,
+        ReviewedBy = article.ReviewedBy,
+        ReviewedAtLocal = article.ReviewedAt is DateTime reviewed ? PortalTime.ToPortal(reviewed) : null
     };
 
     public static ArticleFormViewModel FromDto(

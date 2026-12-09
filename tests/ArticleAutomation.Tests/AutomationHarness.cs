@@ -1,3 +1,5 @@
+using Application.Articles;
+using Application.Common;
 using Application.DTOs;
 using Application.DTOs.Automation;
 using Application.DTOs.ContentBlocks;
@@ -22,6 +24,10 @@ internal sealed class AutomationHarness
     public Mock<IAiArticleGenerator> Ai { get; } = new();
     public Mock<ITopicCountryValidator> CountryValidator { get; } = new();
     public Mock<IArticleService> Articles { get; } = new();
+    public Mock<ICommandHandler<CreateArticleCommand, ArticleResponseDto>> CreateArticle { get; } = new();
+
+    /// <summary>Último artículo que la automatización pidió crear.</summary>
+    public CreateArticleCommand? LastCreated { get; private set; }
     public Mock<IArticleRepository> ArticleRepo { get; } = new();
     public Mock<ICategoryService> Categories { get; } = new();
     public Mock<IAutomationStateRepository> State { get; } = new();
@@ -35,12 +41,16 @@ internal sealed class AutomationHarness
         Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((TopicGenerationRequest request, CancellationToken _) => TestArticles.Valid(request.TopicTitle));
 
-        Articles.Setup(a => a.CreateAsync(It.IsAny<ArticleDto>()))
-            .ReturnsAsync((ArticleDto dto) => new ArticleResponseDto
+        CreateArticle.Setup(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CreateArticleCommand command, CancellationToken _) =>
             {
-                Id = $"id{++_created}",
-                Title = dto.Title,
-                Status = "Borrador"
+                LastCreated = command;
+                return Result<ArticleResponseDto>.Success(new ArticleResponseDto
+                {
+                    Id = $"id{++_created}",
+                    Title = command.Article.Title,
+                    Status = "EnRevision"
+                });
             });
 
         ArticleRepo.Setup(r => r.SlugExistsAsync(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync(false);
@@ -88,6 +98,7 @@ internal sealed class AutomationHarness
         Ai.Object,
         CountryValidator.Object,
         Articles.Object,
+        CreateArticle.Object,
         ArticleRepo.Object,
         Categories.Object,
         State.Object,

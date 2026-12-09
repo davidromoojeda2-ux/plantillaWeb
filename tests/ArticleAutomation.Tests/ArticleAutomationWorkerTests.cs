@@ -1,3 +1,5 @@
+using Application.Articles;
+using Application.Common;
 using Application.Services;
 using Domain.Entities;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +26,11 @@ public class ArticleAutomationWorkerTests
 
         var services = new ServiceCollection();
         services.AddScoped<IAutomationService>(_ => fake.Object);
+        var publishScheduled = new Mock<ICommandHandler<PublishScheduledArticlesCommand, int>>();
+        publishScheduled
+            .Setup(h => h.HandleAsync(It.IsAny<PublishScheduledArticlesCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<int>.Success(0));
+        services.AddScoped(_ => publishScheduled.Object);
         var provider = services.BuildServiceProvider();
 
         var worker = new ArticleAutomationWorker(

@@ -1,3 +1,5 @@
+using Application.Articles;
+using Application.Common;
 using Application.Services;
 using Domain.Entities;
 
@@ -69,10 +71,11 @@ public sealed class ArticleAutomationWorker : BackgroundService
     private async Task PublishScheduledAsync(CancellationToken ct)
     {
         using var scope = _scopeFactory.CreateScope();
-        var automation = scope.ServiceProvider.GetRequiredService<IAutomationService>();
-        var published = await automation.PublishScheduledAsync(DateTime.UtcNow, ct);
-        if (published > 0)
-            _logger.LogInformation("Publicados {Count} artículo(s) programado(s).", published);
+        var publish = scope.ServiceProvider
+            .GetRequiredService<ICommandHandler<PublishScheduledArticlesCommand, int>>();
+        var result = await publish.HandleAsync(new PublishScheduledArticlesCommand(), ct);
+        if (result is { IsSuccess: true, Value: > 0 })
+            _logger.LogInformation("Publicados {Count} artículo(s) programado(s).", result.Value);
     }
 
     private async Task RunAsync(AutomationTrigger trigger, CancellationToken ct)

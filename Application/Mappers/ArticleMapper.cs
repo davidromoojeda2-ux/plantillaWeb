@@ -10,9 +10,12 @@ namespace Application.Mappers;
 /// </summary>
 public static class ArticleMapper
 {
+    /// <summary>
+    /// Crea la entidad con el contenido del DTO. El estado queda en borrador: el caso de uso aplica
+    /// después la transición pedida (publicar, programar o enviar a revisión).
+    /// </summary>
     public static Article ToEntity(ArticleDto dto, IReadOnlyList<ContentBlock> blocks)
     {
-        var status = ParseStatus(dto.Status);
         return new Article
         {
             Title = dto.Title.Trim(),
@@ -32,17 +35,13 @@ public static class ArticleMapper
             CoverImageUrl = NullIfEmpty(dto.CoverImageUrl),
             ImageIds = MergeImageIds(dto.ImageIds, blocks),
             DocumentIds = MergeDocumentIds(dto.DocumentIds, blocks),
-            Featured = dto.Featured,
-            Status = status,
-            PublishedAt = status == ArticleStatus.Publicado ? DateTime.UtcNow : null,
-            ScheduledAt = status == ArticleStatus.Programado ? dto.ScheduledAt : null
+            Featured = dto.Featured
         };
     }
 
+    /// <summary>Copia el contenido editable del DTO. El estado lo cambia el caso de uso con las transiciones.</summary>
     public static Article ApplyUpdate(Article existing, ArticleDto dto, IReadOnlyList<ContentBlock> blocks)
     {
-        var status = ParseStatus(dto.Status);
-
         existing.Title = dto.Title.Trim();
         existing.Slug = dto.Slug.Trim().ToLowerInvariant();
         existing.Summary = dto.Summary.Trim();
@@ -61,11 +60,7 @@ public static class ArticleMapper
         existing.ImageIds = MergeImageIds(dto.ImageIds, blocks);
         existing.DocumentIds = MergeDocumentIds(dto.DocumentIds, blocks);
         existing.Featured = dto.Featured;
-        existing.Status = status;
         existing.UpdatedAt = DateTime.UtcNow;
-
-        if (status == ArticleStatus.Publicado && existing.PublishedAt is null)
-            existing.PublishedAt = DateTime.UtcNow;
 
         return existing;
     }
@@ -93,6 +88,12 @@ public static class ArticleMapper
         Status = article.Status.ToString(),
         PublishedAt = article.PublishedAt,
         ScheduledAt = article.ScheduledAt,
+        Origin = article.Origin.ToString(),
+        ReviewedBy = article.ReviewedBy,
+        ReviewedAt = article.ReviewedAt,
+        ProposedPublishAt = article.ProposedPublishAt,
+        PublishOnApproval = article.PublishOnApproval,
+        RequiresReview = article.RequiresReview,
         CreatedAt = article.CreatedAt,
         UpdatedAt = article.UpdatedAt,
         ViewCount = article.ViewCount,
@@ -151,8 +152,8 @@ public static class ArticleMapper
         ScheduledAt = article.ScheduledAt
     };
 
-    private static ArticleStatus ParseStatus(string status) =>
-        Enum.TryParse<ArticleStatus>(status, ignoreCase: true, out var parsed)
+    public static ArticleStatus ParseStatus(string? status) =>
+        Enum.TryParse<ArticleStatus>(status, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed)
             ? parsed
             : ArticleStatus.Borrador;
 

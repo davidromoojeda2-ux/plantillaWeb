@@ -112,8 +112,6 @@ public static class TestData
             SubcategoryId = subcategoryId,
             Tags = ["solar", "autoconsumo"],
             Featured = featured,
-            Status = status,
-            PublishedAt = status == ArticleStatus.Publicado ? date : null,
             CreatedAt = date,
             UpdatedAt = date,
             ViewCount = SeededViews[id],
@@ -130,6 +128,14 @@ public static class TestData
                 }
             ]
         };
+
+        // El estado solo cambia con transiciones; se fija la fecha para que las instantáneas sean estables.
+        if (status == ArticleStatus.Publicado)
+            article.Publicar(date);
+        else if (status != ArticleStatus.Borrador)
+            throw new ArgumentOutOfRangeException(nameof(status), status, "Los datos de prueba solo siembran publicados o borradores.");
+        article.UpdatedAt = date;
+        article.ClearDomainEvents();
 
         article.ReadingTimeMinutes = Domain.Entities.Article.EstimateReadingTime(article.Blocks);
         article.SearchText = article.BuildSearchText();

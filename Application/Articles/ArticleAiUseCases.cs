@@ -1,0 +1,385 @@
+using System.Text.Json;
+using Application.Common;
+using Application.DTOs;
+using Application.DTOs.Automation;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
+using Application.Serialization;
+using Application.Services;
+
+namespace Application.Articles;
+
+// ─── Validación editorial ──────────────────────────────────────────────────────
+
+public sealed record ValidateArticleQuery(
+    string? Title,
+    string? Summary,
+    string? Slug,
+    string? Author,
+    string? CategoryId,
+    string? CoverImageUrl,
+    string? Status,
+    string? BlocksJson,
+    Uri BaseUri) : IQuery<ArticleValidationReport>;
+
+public sealed record ArticleValidationReport(
+    IReadOnlyList<ArticleValidationIssue> Issues,
+    IReadOnlyList<ArticleValidationIssue> BlockIssues,
+    IReadOnlyList<string> Errors,
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<ArticleLinkCheckResult> Links);
+
+internal sealed class ValidateArticleHandler(IArticleLinkChecker checker, IAutomationService automation)
+    : IQueryHandler<ValidateArticleQuery, ArticleValidationReport>
+{
+    public async Task<Result<ArticleValidationReport>> HandleAsync(ValidateArticleQuery query, CancellationToken ct = default)
+    {
+        var issues = new List<ArticleValidationIssue>();
+        var blocks = new List<ContentBlockDto>();
+
+        try
+        {
+            blocks = ContentBlockJson.Deserialize(query.BlocksJson);
+        }
+        catch (JsonException ex)
+        {
+            issues.Add(new ArticleValidationIssue(ArticleIssueSeverity.Error, "json", ex.Message, "contentBlocksEditor"));
+        }
+
+        var validation = ArticleFormValidator.Validate(
+            query.Title, query.Summary, query.Slug, query.Author, query.CategoryId, query.CoverImageUrl, query.Status,
+            blocks,
+            blocks.Count > 0 ? await ArticleAiSettings.ResolveParagraphStyleAsync(automation) : null);
+
+        issues.AddRange(validation.EffectiveIssues);
+        var blockIssues = validation.EffectiveBlockIssues.ToList();
+
+        var linksToCheck = validation.Links.ToList();
+        if (!string.IsNullOrWhiteSpace(query.CoverImageUrl))
+            linksToCheck.Add(query.CoverImageUrl);
+
+        var baseUri = query.BaseUri;
+        var links = await checker.CheckAsync(linksToCheck, baseUri, ct);
+
+        foreach (var link in links)
+        {
+            if (!link.IsBroken && !link.IsWarning) continue;
+
+            var isCover = !string.IsNullOrWhiteSpace(query.CoverImageUrl)
+                && string.Equals(link.Url, query.CoverImageUrl, StringComparison.Ordinal);
+
+            var issue = new ArticleValidationIssue(
+                link.IsBroken ? ArticleIssueSeverity.Error : ArticleIssueSeverity.Warning,
+                "link",
+                link.IsBroken
+                    ? $"Enlace caído: {link.Url} ({link.Detail ?? link.Status})."
+                    : $"Enlace restringido: {link.Url} ({link.StatusCode}).",
+                isCover ? "coverImageUrlInput" : null,
+                isCover ? null : ArticleFormValidator.FindBlocksWithLink(blocks, link.Url, baseUri),
+                link.Url);
+
+            issues.Add(issue);
+            if (!isCover && issue.BlockIndexes is { Count: > 0 })
+                blockIssues.AddRange(issue.BlockIndexes.Select(index => issue with { BlockIndexes = [index] }));
+        }
+
+        blockIssues = blockIssues
+            .GroupBy(issue => (issue.Code, issue.Message, Index: issue.BlockIndexes?.FirstOrDefault() ?? -1, issue.Url))
+            .Select(group => group.First())
+            .OrderBy(issue => issue.BlockIndexes![0])
+            .ThenBy(issue => issue.Code, StringComparer.Ordinal)
+            .ToList();
+
+        var (errors, warnings) = ArticleFormValidator.SplitBySeverity(issues);
+        return new ArticleValidationReport(issues, blockIssues, errors, warnings, links);
+    }
+}
+
+// ─── Corrección con IA (propone; la persona confirma en el editor) ─────────────
+
+public sealed record CorrectArticleWithAiCommand(
+    string? Title,
+    string? Summary,
+    string? BlocksJson,
+    IReadOnlyList<(string? Code, string? Message)> Issues,
+    Uri BaseUri) : ICommand<ArticleCorrectionProposal>;
+
+public sealed record ProposedLinkAction(string Type, string Url, string? Replacement, string? Reason, bool Verified, string Validation);
+
+public sealed record ArticleCorrectionProposal(
+    string Title,
+    string Summary,
+    string? MetaDescription,
+    IReadOnlyList<string> Tags,
+    string BlocksJson,
+    IReadOnlyList<ProposedLinkAction> LinkActions,
+    int RemainingStyleIssues,
+    int Attempts);
+
+internal sealed class CorrectArticleWithAiHandler(
+    IAutomationService automation,
+    IArticleService articles,
+    IAiArticleCorrector corrector,
+    IArticleLinkChecker checker) : ICommandHandler<CorrectArticleWithAiCommand, ArticleCorrectionProposal>
+{
+    public async Task<Result<ArticleCorrectionProposal>> HandleAsync(CorrectArticleWithAiCommand command, CancellationToken ct = default)
+    {
+        var settings = await automation.GetSettingsAsync();
+        if (string.IsNullOrWhiteSpace(settings.AiApiKey))
+            return Error.Validation("La IA no está configurada. Añade una clave en la configuración de automatización.");
+
+        if (!ArticleLinkTools.TryReadBlocks(command.BlocksJson, out var blocks, out var blocksError))
+            return Error.Validation(blocksError!);
+
+        var plan = ArticleGenerationPlanner.FromSettings(settings);
+        var internalLinks = await articles.GetInternalLinkCandidatesAsync(command.Title ?? string.Empty) ?? [];
+
+        var issues = command.Issues
+            // El panel agrupa el estilo en mensajes sin bloque; el pipeline los regenera con el índice y el detalle exactos.
+            .Where(issue => !(issue.Code?.StartsWith("style-", StringComparison.Ordinal) ?? false))
+            .Select(issue => issue.Message?.Trim())
+            .Where(message => !string.IsNullOrWhiteSpace(message))
+            .Select(message => message!)
+            .ToList();
+
+        ArticleCorrectionOutcome outcome;
+        try
+        {
+            outcome = await ArticleCorrectionPipeline.CorrectAsync(
+                new GeneratedArticle { Title = command.Title ?? string.Empty, Summary = command.Summary ?? string.Empty, Blocks = blocks },
+                issues,
+                plan,
+                new ArticleCorrectionRequest
+                {
+                    InternalLinks = internalLinks,
+                    Temperature = plan.Temperature,
+                    MaxTokens = plan.MaxTokens,
+                    ApiKey = settings.AiApiKey,
+                    BaseUrl = settings.AiBaseUrl,
+                    Model = settings.AiModel
+                },
+                corrector,
+                ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return Error.Failure($"No se pudo corregir el artículo: {ex.Message}");
+        }
+
+        var corrected = outcome.Article;
+        var baseUri = command.BaseUri;
+
+        // La IA propone cambios, pero no se aplican aquí: se validan y se devuelven para que el usuario
+        // los confirme. Antes, se restauran los href originales por si el modelo los cambió por su cuenta.
+        ArticleFormValidator.RestoreLinkHrefs(corrected.Blocks, blocks);
+        var correctedLinks = ArticleFormValidator.ExtractLinks(corrected.Blocks);
+
+        var checks = await ArticleLinkTools.CheckLinkMapAsync(
+            checker,
+            corrected.LinkActions.SelectMany(action => new[] { action.Url, action.Replacement }).Concat(correctedLinks),
+            baseUri,
+            ct);
+
+        bool ExistsInBody(string? url)
+        {
+            var canonical = ArticleFormValidator.CanonicalizeLink(url, baseUri);
+            return canonical is not null && correctedLinks.Any(link =>
+                string.Equals(ArticleFormValidator.CanonicalizeLink(link, baseUri), canonical, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var proposed = new List<ProposedLinkAction>();
+        foreach (var action in corrected.LinkActions)
+        {
+            var type = action.Type.Trim().ToLowerInvariant();
+            if (type == "replace")
+            {
+                var replacement = action.Replacement?.Trim();
+                if (string.IsNullOrWhiteSpace(replacement))
+                {
+                    proposed.Add(new("replace", action.Url, null, action.Reason, false, "Falta la URL de reemplazo."));
+                    continue;
+                }
+
+                var check = ArticleLinkTools.Find(checks, replacement, baseUri);
+                var exists = ExistsInBody(action.Url);
+                var verified = exists && check is not null && !check.IsBroken;
+                var validation = !exists
+                    ? "El enlace original ya no está en el artículo."
+                    : check is null
+                        ? "No se pudo comprobar el reemplazo."
+                        : check.IsBroken
+                            ? "El reemplazo no responde."
+                            : $"Reemplazo verificado ({check.StatusCode?.ToString() ?? check.Status}).";
+
+                proposed.Add(new("replace", action.Url, replacement, action.Reason, verified, validation));
+            }
+            else if (type == "remove")
+            {
+                var check = ArticleLinkTools.Find(checks, action.Url, baseUri);
+                var exists = ExistsInBody(action.Url);
+                var verified = exists && check?.Status == ArticleLinkTools.BrokenStatus;
+                var validation = !exists
+                    ? "El enlace original ya no está en el artículo."
+                    : verified ? "Enlace caído confirmado." : "El enlace no está caído; no se quitará.";
+
+                proposed.Add(new("remove", action.Url, null, action.Reason, verified, validation));
+            }
+        }
+
+        // Ningún enlace caído se queda sin propuesta: si la IA no lo cubrió, se ofrece quitarlo, pero el usuario decide.
+        foreach (var link in correctedLinks)
+        {
+            if (ArticleLinkTools.Find(checks, link, baseUri)?.Status != ArticleLinkTools.BrokenStatus) continue;
+
+            var canonical = ArticleFormValidator.CanonicalizeLink(link, baseUri);
+            var covered = proposed.Any(action => action.Verified
+                && string.Equals(ArticleFormValidator.CanonicalizeLink(action.Url, baseUri), canonical, StringComparison.OrdinalIgnoreCase));
+            if (!covered)
+                proposed.Add(new("remove", link, null, "Enlace caído detectado en la validación.", true, "Enlace caído confirmado."));
+        }
+
+        var preferred = new List<ProposedLinkAction>();
+        foreach (var group in proposed.GroupBy(action => ArticleFormValidator.CanonicalizeLink(action.Url, baseUri)))
+        {
+            var replace = group.FirstOrDefault(action => action.Type == "replace" && action.Verified);
+            if (replace is not null)
+                preferred.Add(replace);
+            else
+                preferred.AddRange(group);
+        }
+
+        var linkActions = preferred
+            .GroupBy(action => (
+                action.Type,
+                Url: ArticleFormValidator.CanonicalizeLink(action.Url, baseUri),
+                Replacement: ArticleFormValidator.CanonicalizeLink(action.Replacement, baseUri)))
+            .Select(group => group.OrderByDescending(action => action.Verified).First())
+            .Take(10)
+            .ToList();
+
+        return new ArticleCorrectionProposal(
+            string.IsNullOrWhiteSpace(corrected.Title) ? command.Title ?? string.Empty : corrected.Title,
+            string.IsNullOrWhiteSpace(corrected.Summary) ? command.Summary ?? string.Empty : corrected.Summary,
+            corrected.MetaDescription,
+            corrected.Tags,
+            ContentBlockJson.Serialize(corrected.Blocks),
+            linkActions,
+            outcome.RemainingFindings.Count,
+            outcome.Attempts);
+    }
+}
+
+// ─── Reescritura con IA (crea un artículo nuevo en revisión) ───────────────────
+
+public sealed record RewriteArticleWithAiCommand(string Id) : ICommand<ArticleRewriteResult>;
+
+/// <summary>Artículo reescrito y avisos de estilo de párrafo (nunca impiden guardar).</summary>
+public sealed record ArticleRewriteResult(ArticleResponseDto Article, IReadOnlyList<string> StyleNotes);
+
+internal sealed class RewriteArticleWithAiHandler(
+    IArticleService articles,
+    IAutomationService automation,
+    IAiArticleRewriter rewriter,
+    ICommandHandler<CreateArticleCommand, ArticleResponseDto> create,
+    TimeProvider clock) : ICommandHandler<RewriteArticleWithAiCommand, ArticleRewriteResult>
+{
+    public async Task<Result<ArticleRewriteResult>> HandleAsync(RewriteArticleWithAiCommand command, CancellationToken ct = default)
+    {
+        var article = await articles.GetByIdAsync(command.Id);
+        if (article is null)
+            return Error.NotFound("El artículo no existe.");
+
+        GeneratedArticle rewritten;
+        ArticleDraftStyle draftStyle;
+        ArticleGenerationPlan plan;
+        try
+        {
+            var settings = await automation.GetSettingsAsync();
+            plan = ArticleGenerationPlanner.FromSettings(settings);
+            var internalLinks = await articles.GetInternalLinkCandidatesAsync(article.Title) ?? [];
+
+            rewritten = await rewriter.RewriteAsync(new ArticleRewriteRequest
+            {
+                Title = article.Title,
+                Summary = article.Summary,
+                Blocks = article.Blocks,
+                Language = settings.Language,
+                Tone = plan.Tone,
+                Template = plan.Template,
+                TargetWords = plan.TargetWords,
+                MinBlocks = plan.MinBlocks,
+                MaxTokens = plan.MaxTokens,
+                IncludeList = plan.IncludeList,
+                IncludeTable = plan.IncludeTable,
+                IncludeQuote = plan.IncludeQuote,
+                IncludeConclusion = plan.IncludeConclusion,
+                IncludeFaq = plan.IncludeFaq,
+                IncludeCta = plan.IncludeCta,
+                IncludeLinks = plan.IncludeLinks,
+                ParagraphStyles = plan.ParagraphStyles,
+                InternalLinks = internalLinks,
+                Temperature = plan.Temperature,
+                ApiKey = settings.AiApiKey,
+                BaseUrl = settings.AiBaseUrl,
+                Model = settings.AiModel
+            });
+
+            draftStyle = ArticleDraftPipeline.Process(rewritten, plan);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return Error.Failure($"No se pudo reescribir el artículo: {ex.Message}");
+        }
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var slugBase = SlugGenerator.Slugify(rewritten.Title);
+        var slug = string.IsNullOrWhiteSpace(slugBase)
+            ? $"reescritura-{now:yyyyMMddHHmmss}"
+            : $"{slugBase}-reescrito-{now:yyyyMMddHHmmss}";
+
+        var summary = new[] { rewritten.Summary, rewritten.MetaDescription, rewritten.Title }
+            .First(s => !string.IsNullOrWhiteSpace(s));
+
+        // El texto lo ha escrito la IA: entra en revisión como cualquier artículo generado.
+        var created = await create.HandleAsync(new CreateArticleCommand(new ArticleDto
+        {
+            Title = rewritten.Title.Trim(),
+            Slug = slug,
+            Summary = summary.Trim(),
+            Blocks = rewritten.Blocks,
+            Author = article.Author,
+            AuthorBio = article.AuthorBio,
+            AuthorAvatarUrl = article.AuthorAvatarUrl,
+            AuthorRole = article.AuthorRole,
+            AuthorSocialUrl = article.AuthorSocialUrl,
+            CategoryId = article.CategoryId,
+            SubcategoryId = article.SubcategoryId,
+            Tags = rewritten.Tags,
+            CoverImageId = article.CoverImageId,
+            CoverImageUrl = article.CoverImageUrl,
+            ImageIds = [.. article.ImageIds],
+            Featured = false,
+            Status = "Borrador"
+        }, new AiProposal(null, false)), ct);
+
+        if (created.IsFailure)
+            return created.Error!;
+
+        var styleNotes = ParagraphStyle.Summarize(draftStyle.Findings, draftStyle.Profile);
+        return new ArticleRewriteResult(created.Value, styleNotes);
+    }
+}
+
+internal static class ArticleAiSettings
+{
+    /// <summary>
+    /// Perfil de párrafo vigente con la plantilla y los umbrales guardados. El editor no envía la
+    /// plantilla, así que se usa la configuración global.
+    /// </summary>
+    public static async Task<ParagraphStyleProfile> ResolveParagraphStyleAsync(IAutomationService automation)
+    {
+        var settings = await automation.GetSettingsAsync();
+        var plan = ArticleGenerationPlanner.FromSettings(settings);
+        return ParagraphStyleProfile.Resolve(plan.Template, plan.ParagraphStyles, settings.Language);
+    }
+}

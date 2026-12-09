@@ -1,7 +1,10 @@
+using Application.Articles;
+using Application.Common;
 using Application.Interfaces;
 using Application.Realtime;
 using Application.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Application;
 
@@ -30,6 +33,12 @@ public static class DependencyInjection
         services.AddScoped<IAutomationService, ArticleAutomationService>();
         services.AddSingleton<AutomationCoordinator>();
         services.AddSingleton<AutomationLiveState>();
+
+        // Casos de uso (ADR-002) y manejadores de eventos de dominio (ADR-003)
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<ArticleWriter>();
+        services.AddUseCases(typeof(DependencyInjection).Assembly);
+        services.AddDomainEventHandlers(typeof(DependencyInjection).Assembly);
 
         return services;
     }

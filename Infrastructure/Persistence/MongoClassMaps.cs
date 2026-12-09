@@ -113,6 +113,10 @@ public static class MongoClassMaps
             SetObjectIdRepresentation(cm.GetMemberMap(a => a.ImageIds));
             SetObjectIdRepresentation(cm.GetMemberMap(a => a.DocumentIds));
             SetStringRepresentation(cm.GetMemberMap(a => a.Status));
+            SetStringRepresentation(cm.GetMemberMap(a => a.Origin));
+            // Los eventos se publican por el outbox y RequiresReview se calcula: no van en el documento.
+            cm.UnmapProperty(a => a.DomainEvents);
+            cm.UnmapProperty(a => a.RequiresReview);
         });
 
         BsonClassMap.RegisterClassMap<Category>(cm =>

@@ -5,6 +5,16 @@
 <script src="~/js/admin-slug.js" asp-append-version="true"></script>
 <script>
 
+    // La fecha de programación solo se muestra con el estado «Programado».
+    (function () {
+        const statusSelect = document.getElementById('articleStatusSelect');
+        const scheduledField = document.getElementById('scheduledAtField');
+        if (!statusSelect || !scheduledField) return;
+        const sync = () => scheduledField.classList.toggle('hidden', statusSelect.value !== 'Programado');
+        statusSelect.addEventListener('change', sync);
+        sync();
+    })();
+
     const coverImageUrlInput = document.getElementById('coverImageUrlInput');
     const coverImageIdInput = document.getElementById('coverImageIdInput');
     const coverPreviewContainer = document.getElementById('coverPreviewContainer');

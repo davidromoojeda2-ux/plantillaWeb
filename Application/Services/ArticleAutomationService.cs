@@ -1,3 +1,5 @@
+using Application.Articles;
+using Application.Common;
 using System.Text.Json;
 using Application.Content;
 using Application.DTOs;
@@ -20,7 +22,6 @@ public interface IAutomationService
     Task SaveSettingsAsync(AutomationSettings settings, CancellationToken ct = default);
     Task<List<PendingDecisionDto>> GetPendingDecisionsAsync(CancellationToken ct = default);
     Task ResolveDecisionAsync(string runId, string decisionId, bool continueCreating, DateTime? scheduledAt = null, CancellationToken ct = default);
-    Task<int> PublishScheduledAsync(DateTime now, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -33,6 +34,7 @@ public sealed class ArticleAutomationService : IAutomationService
     private readonly IAiArticleGenerator _ai;
     private readonly ITopicCountryValidator _countryValidator;
     private readonly IArticleService _articleService;
+    private readonly ICommandHandler<CreateArticleCommand, ArticleResponseDto> _createArticle;
     private readonly IArticleRepository _articleRepository;
     private readonly ICategoryService _categoryService;
     private readonly IAutomationStateRepository _state;
@@ -46,6 +48,7 @@ public sealed class ArticleAutomationService : IAutomationService
         IAiArticleGenerator ai,
         ITopicCountryValidator countryValidator,
         IArticleService articleService,
+        ICommandHandler<CreateArticleCommand, ArticleResponseDto> createArticle,
         IArticleRepository articleRepository,
         ICategoryService categoryService,
         IAutomationStateRepository state,
@@ -58,6 +61,7 @@ public sealed class ArticleAutomationService : IAutomationService
         _ai = ai;
         _countryValidator = countryValidator;
         _articleService = articleService;
+        _createArticle = createArticle;
         _articleRepository = articleRepository;
         _categoryService = categoryService;
         _state = state;
@@ -355,22 +359,19 @@ public sealed class ArticleAutomationService : IAutomationService
         _changes?.Publish(CmsModule.Automation, run.Id, CmsChangeOperation.DecisionResolved);
     }
 
-    public Task<int> PublishScheduledAsync(DateTime now, CancellationToken ct = default) =>
-        _articleService.PublishScheduledAsync(now);
-
-    private static (string Status, DateTime? ScheduledAt) ResolveStatusAndSchedule(
-        AutomationSettings settings, DateTime? explicitScheduledAt)
+    /// <summary>
+    /// Publicación que se habría aplicado (fecha explícita, hora configurada o publicación inmediata).
+    /// Ya no se aplica: queda como propuesta y una persona decide al aprobar el artículo.
+    /// </summary>
+    private static AiProposal ResolveProposal(AutomationSettings settings, DateTime? explicitScheduledAt)
     {
         if (explicitScheduledAt is not null)
-            return ("Programado", explicitScheduledAt.Value.ToUniversalTime());
+            return new AiProposal(explicitScheduledAt.Value.ToUniversalTime(), false);
 
         if (settings.ScheduleEnabled)
-            return ("Programado", NextOccurrence(settings.PublishHour, settings.PublishMinute));
+            return new AiProposal(NextOccurrence(settings.PublishHour, settings.PublishMinute), false);
 
-        if (settings.AutoPublish)
-            return ("Publicado", null);
-
-        return ("Borrador", null);
+        return new AiProposal(null, settings.AutoPublish);
     }
 
     private static DateTime NextOccurrence(int hour, int minute)
@@ -724,7 +725,7 @@ public sealed class ArticleAutomationService : IAutomationService
         var summary = new[] { generated.Summary, generated.MetaDescription, generated.Title }
             .First(s => !string.IsNullOrWhiteSpace(s));
 
-        var (status, scheduledAtFinal) = ResolveStatusAndSchedule(settings, scheduledAt);
+        var proposal = ResolveProposal(settings, scheduledAt);
 
         var dto = new ArticleDto
         {
@@ -739,11 +740,13 @@ public sealed class ArticleAutomationService : IAutomationService
             AuthorSocialUrl = author.SocialUrl,
             CategoryId = category?.Id,
             Tags = generated.Tags.Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList(),
-            Status = status,
-            ScheduledAt = scheduledAtFinal
+            Status = "EnRevision"
         };
 
-        var created = await _articleService.CreateAsync(dto);
+        var result = await _createArticle.HandleAsync(new CreateArticleCommand(dto, proposal));
+        if (result.IsFailure)
+            throw new InvalidOperationException(result.Error!.Message);
+        var created = result.Value;
         return new GeneratedArticleInfo
         {
             ArticleId = created.Id,

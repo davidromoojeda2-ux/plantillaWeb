@@ -1,3 +1,5 @@
+using Application.Articles;
+using Application.Common;
 using Application.DTOs;
 using Application.Exceptions;
 using Application.Mappers;
@@ -19,12 +21,15 @@ public class ImagenesController : Controller
     private readonly IImageService _imageService;
     private readonly IArticleService _articleService;
     private readonly ISiteSettingsService _siteSettingsService;
+    private readonly ICommandHandler<UpdateArticleCommand, ArticleResponseDto> _updateArticle;
 
     public ImagenesController(
         IImageService imageService,
         IArticleService articleService,
-        ISiteSettingsService siteSettingsService)
+        ISiteSettingsService siteSettingsService,
+        ICommandHandler<UpdateArticleCommand, ArticleResponseDto> updateArticle)
     {
+        _updateArticle = updateArticle;
         _imageService = imageService;
         _articleService = articleService;
         _siteSettingsService = siteSettingsService;
@@ -337,7 +342,7 @@ public class ImagenesController : Controller
             editDto.CoverImageUrl = coverUrl;
         }
 
-        await _articleService.UpdateAsync(articleId, editDto);
-        return true;
+        var result = await _updateArticle.HandleAsync(new UpdateArticleCommand(articleId, editDto));
+        return result.IsSuccess;
     }
 }

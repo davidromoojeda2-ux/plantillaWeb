@@ -18,4 +18,11 @@
     <ProjectReference Include="..\Domain\Domain.csproj" />
   </ItemGroup>
 
+  <!-- Los handlers son internos: fuera solo se usan por su interfaz, salvo en las pruebas. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="CasosDeUso.Tests" />
+    <InternalsVisibleTo Include="ContenidoBloques.Tests" />
+    <InternalsVisibleTo Include="ArticleAutomation.Tests" />
+  </ItemGroup>
+
 </Project>

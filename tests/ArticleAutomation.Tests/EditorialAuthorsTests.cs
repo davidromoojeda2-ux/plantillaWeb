@@ -43,7 +43,6 @@ public class EditorialAuthorsTests
     [Fact]
     public async Task La_Automatizacion_Firma_Con_Kely_Si_La_Categoria_Es_Suya()
     {
-        ArticleDto? created = null;
         var harness = new AutomationHarness()
             .WithSettings(new AutomationSettings
             {
@@ -62,18 +61,10 @@ public class EditorialAuthorsTests
                 Slug = "ayudas-y-subvenciones"
             }
         ]);
-        harness.Articles
-            .Setup(a => a.CreateAsync(It.IsAny<ArticleDto>()))
-            .Callback<ArticleDto>(dto => created = dto)
-            .ReturnsAsync((ArticleDto dto) => new ArticleResponseDto
-            {
-                Id = "id1",
-                Title = dto.Title,
-                Status = "Borrador"
-            });
 
         await harness.CreateService().RunOnceAsync(AutomationTrigger.Manual, CancellationToken.None);
 
+        var created = harness.LastCreated?.Article;
         Assert.NotNull(created);
         Assert.Equal("Kely Pantoja", created!.Author);
         Assert.Equal("Redactora", created.AuthorRole);
@@ -83,7 +74,6 @@ public class EditorialAuthorsTests
     [Fact]
     public async Task La_Automatizacion_Firma_Con_El_Grupo_Si_La_Categoria_No_Es_De_Kely()
     {
-        ArticleDto? created = null;
         var harness = new AutomationHarness()
             .WithSettings(new AutomationSettings
             {
@@ -102,18 +92,10 @@ public class EditorialAuthorsTests
                 Slug = "placas-solares"
             }
         ]);
-        harness.Articles
-            .Setup(a => a.CreateAsync(It.IsAny<ArticleDto>()))
-            .Callback<ArticleDto>(dto => created = dto)
-            .ReturnsAsync((ArticleDto dto) => new ArticleResponseDto
-            {
-                Id = "id1",
-                Title = dto.Title,
-                Status = "Borrador"
-            });
 
         await harness.CreateService().RunOnceAsync(AutomationTrigger.Manual, CancellationToken.None);
 
+        var created = harness.LastCreated?.Article;
         Assert.NotNull(created);
         Assert.Equal("Grupo de Redactores de unautonomo", created!.Author);
         Assert.Equal("Equipo editorial", created.AuthorRole);

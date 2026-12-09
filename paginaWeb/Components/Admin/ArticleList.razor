@@ -2,13 +2,15 @@
 @inject IArticleService ArticleService
 @inject ICategoryService CategoryService
 @inject Application.Interfaces.IImageService ImageService
-@inject IMenuService MenuService
+@inject Application.Common.ICommandHandler<Application.Articles.ToggleFeaturedArticleCommand, bool> ToggleFeatured
+@inject Application.Common.ICommandHandler<Application.Articles.DeleteArticleCommand, Application.Common.Unit> DeleteArticle
 
 @{
     var filtered = FilteredItems().ToList();
     var featuredCount = _items.Count(a => a.Featured);
     var publishedCount = _items.Count(IsPublished);
-    var draftCount = _items.Count - publishedCount;
+    var reviewCount = _items.Count(InReview);
+    var draftCount = _items.Count - publishedCount - reviewCount;
     var totalPages = Math.Max(1, (int)Math.Ceiling(filtered.Count / (double)PageSize));
     var currentPage = Math.Clamp(_page, 1, totalPages);
     var pagedItems = filtered.Skip((currentPage - 1) * PageSize).Take(PageSize).ToList();
@@ -36,6 +38,8 @@
                     (@publishedCount)</button>
                     <button type="button" class="@TabClass("borrador")" @onclick='() => SetFilter("borrador")'>Borradores
                         (@draftCount)</button>
+                    <button type="button" class="@TabClass("revision")" @onclick='() => SetFilter("revision")'>En revisión
+                        (@reviewCount)</button>
                     </div>
 
                     <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
@@ -322,13 +326,10 @@
 
         try
         {
-            var result = await ArticleService.ToggleFeaturedAsync(article.Id);
-            _message = result.Success
-                ? (result.Featured ? "Artículo fijado en el Hero principal." : "Artículo removido del Hero.")
-                : result.Error;
-
-            if (result.Success)
-                MenuService.InvalidateMenu();
+            var result = await ToggleFeatured.HandleAsync(new Application.Articles.ToggleFeaturedArticleCommand(article.Id));
+            _message = result.IsSuccess
+                ? (result.Value ? "Artículo fijado en el Hero principal." : "Artículo removido del Hero.")
+                : result.Error!.Message;
 
             await RefreshAsync();
         }
@@ -352,9 +353,8 @@
         _busy = true;
         try
         {
-            await ArticleService.DeleteAsync(article.Id);
-            MenuService.InvalidateMenu();
-            _message = "Artículo eliminado.";
+            var result = await DeleteArticle.HandleAsync(new Application.Articles.DeleteArticleCommand(article.Id));
+            _message = result.IsSuccess ? "Artículo eliminado." : result.Error!.Message;
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -409,7 +409,8 @@
         {
             "hero" => query.Where(a => a.Featured),
             "publicado" => query.Where(IsPublished),
-            "borrador" => query.Where(a => !IsPublished(a)),
+            "borrador" => query.Where(a => !IsPublished(a) && !InReview(a)),
+            "revision" => query.Where(InReview),
             _ => query
         };
 
@@ -529,6 +530,9 @@
     private static bool IsPublished(ArticleResponseDto article) =>
         string.Equals(article.Status, "Publicado", StringComparison.OrdinalIgnoreCase);
 
+    private static bool InReview(ArticleResponseDto article) =>
+        string.Equals(article.Status, "EnRevision", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsScheduled(ArticleResponseDto article) =>
         string.Equals(article.Status, "Programado", StringComparison.OrdinalIgnoreCase);
 
@@ -604,6 +608,13 @@
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200"
                   title="@(art.ScheduledAt is DateTime s ? $"Se publicará el {ToPortalTime(s):dd/MM/yyyy HH:mm}" : "Publicación programada")">
                 <Icon Name="clock" Class="w-3.5 h-3.5" /> Programado
+            </span>
+        }
+        else if (InReview(art))
+        {
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-800 border border-violet-200"
+                  title="Generado con IA: necesita revisión humana antes de publicarse">
+                <Icon Name="eye" Class="w-3.5 h-3.5" /> En revisión
             </span>
         }
         else if (string.Equals(art.Status, "Borrador", StringComparison.OrdinalIgnoreCase))

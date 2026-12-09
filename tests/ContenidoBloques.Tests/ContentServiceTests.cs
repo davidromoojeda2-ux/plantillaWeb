@@ -1,3 +1,5 @@
+using Application.Articles;
+using Application.Common;
 using Application.Configuration;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
@@ -7,6 +9,7 @@ using Domain.Entities;
 using Infrastructure.Security;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
+using Moq;
 
 namespace ContenidoBloques.Tests;
 
@@ -23,13 +26,24 @@ public class ContentServiceTests
                 AllowedImageHosts = ["images.example.com"]
             }));
 
+    private static CreateArticleHandler CreateHandler(FakeArticleRepository repo, int? maxDocuments = null) =>
+        new(
+            repo,
+            new ArticleWriter(
+                repo,
+                new FakeCategoryRepository(),
+                Sanitizer(),
+                maxDocuments is int max ? Options.Create(new DocumentsOptions { MaxPerArticle = max }) : null),
+            Mock.Of<IDomainEventPublisher>(),
+            TimeProvider.System);
+
     [Fact]
-    public async Task ArticleService_CreateSanitizesBodyAndCalculatesDerivedFields()
+    public async Task CreateArticle_SanitizesBodyAndCalculatesDerivedFields()
     {
         var repo = new FakeArticleRepository();
-        var service = new ArticleService(repo, new FakeCategoryRepository(), Sanitizer());
+        var handler = CreateHandler(repo);
 
-        var result = await service.CreateAsync(new ArticleDto
+        var result = (await handler.HandleAsync(new CreateArticleCommand(new ArticleDto
         {
             Title = "Título de prueba",
             Slug = "titulo-de-prueba",
@@ -43,7 +57,7 @@ public class ContentServiceTests
                     Text = "<strong>Texto</strong><script>alert(1)</script>"
                 }
             ]
-        });
+        }))).Value;
 
         Assert.NotNull(repo.Inserted);
         Assert.Equal("Texto", ((Domain.ContentBlocks.ContentParagraphBlock)repo.Inserted!.Blocks[0]).Text.Text);
@@ -53,17 +67,13 @@ public class ContentServiceTests
     }
 
     [Fact]
-    public async Task ArticleService_RejectsMoreDocumentsThanConfigured()
+    public async Task CreateArticle_RejectsMoreDocumentsThanConfigured()
     {
         var repo = new FakeArticleRepository();
-        var service = new ArticleService(
-            repo,
-            new FakeCategoryRepository(),
-            Sanitizer(),
-            documentsOptions: Options.Create(new DocumentsOptions { MaxPerArticle = 1 }));
+        var handler = CreateHandler(repo, maxDocuments: 1);
 
         await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(() =>
-            service.CreateAsync(new ArticleDto
+            handler.HandleAsync(new CreateArticleCommand(new ArticleDto
             {
                 Title = "Artículo con demasiados documentos",
                 Slug = "articulo-con-demasiados-documentos",
@@ -72,21 +82,17 @@ public class ContentServiceTests
                 Status = "Borrador",
                 DocumentIds = ["doc-1", "doc-2"],
                 Blocks = [new ContentParagraphBlockDto { Text = "Contenido" }]
-            }));
+            })));
     }
 
     [Fact]
-    public async Task ArticleService_RejectsMoreDocumentBlocksThanConfigured()
+    public async Task CreateArticle_RejectsMoreDocumentBlocksThanConfigured()
     {
         var repo = new FakeArticleRepository();
-        var service = new ArticleService(
-            repo,
-            new FakeCategoryRepository(),
-            Sanitizer(),
-            documentsOptions: Options.Create(new DocumentsOptions { MaxPerArticle = 1 }));
+        var handler = CreateHandler(repo, maxDocuments: 1);
 
         await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(() =>
-            service.CreateAsync(new ArticleDto
+            handler.HandleAsync(new CreateArticleCommand(new ArticleDto
             {
                 Title = "Artículo con demasiados bloques de documento",
                 Slug = "articulo-con-demasiados-bloques-de-documento",
@@ -99,7 +105,7 @@ public class ContentServiceTests
                     new ContentDocumentBlockDto { DocumentId = ObjectId.GenerateNewId().ToString() },
                     new ContentDocumentBlockDto { DocumentId = ObjectId.GenerateNewId().ToString() }
                 ]
-            }));
+            })));
     }
 
     [Fact]
