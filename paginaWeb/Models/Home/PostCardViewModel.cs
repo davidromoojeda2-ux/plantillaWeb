@@ -1,0 +1,51 @@
+namespace paginaWeb.Models.Home;
+
+// ─── Tarjetas de publicación (Home, Categoría, Publicaciones) ─────────────────
+// Son exclusivos de la capa de vista: no alteran DTOs, servicios ni la API.
+
+/// <summary>Imagen de tarjeta con dimensiones explícitas para evitar saltos de layout (CLS).</summary>
+public sealed record CardImage(string? Url, string Alt, int Width, int Height, string? SrcSet = null)
+{
+    public bool HasUrl => !string.IsNullOrWhiteSpace(Url);
+}
+
+/// <summary>Tarjeta de la cuadrícula "Últimas publicaciones" y catálogo general de artículos.</summary>
+public sealed record PostCardViewModel(
+    string Title,
+    string Excerpt,
+    string Category,
+    DateTime? PublishedAt,
+    string Href,
+    CardImage Image,
+    long ViewCount = 0,
+    int? Rank = null,
+    int ReadingMinutes = 0)
+{
+    public static PostCardViewModel FromArticle(
+        paginaWeb.Models.Category.ArticleCardViewModel item,
+        string? href = null)
+    {
+        var slug = item.Article?.Slug ?? string.Empty;
+        var finalHref = !string.IsNullOrWhiteSpace(href) ? href : $"/articulos/{slug}";
+        var title = item.Article?.Title ?? "Publicación";
+        var excerpt = item.Article?.Summary ?? string.Empty;
+        var category = !string.IsNullOrWhiteSpace(item.CategoryName) ? item.CategoryName : "Actualidad";
+        var imageUrl = !string.IsNullOrWhiteSpace(item.ImageUrl) ? item.ImageUrl : item.Article?.CoverImageUrl;
+
+        return new PostCardViewModel(
+            Title: title,
+            Excerpt: excerpt,
+            Category: category,
+            PublishedAt: item.Article?.PublishedAt,
+            Href: finalHref,
+            Image: new CardImage(
+                Url: imageUrl,
+                Alt: title,
+                Width: 800,
+                Height: 500,
+                SrcSet: item.ImageSrcSet),
+            ViewCount: item.Article?.ViewCount ?? 0,
+            ReadingMinutes: item.Article?.ReadingTimeMinutes ?? 0
+        );
+    }
+}
