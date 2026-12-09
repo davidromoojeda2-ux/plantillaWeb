@@ -92,3 +92,6 @@ Desktop.ini
 *.bak
 *.swp
 *~
+
+# ─── Instantáneas de Verify (pruebas de integración) ───────────────────────────
+*.received.*

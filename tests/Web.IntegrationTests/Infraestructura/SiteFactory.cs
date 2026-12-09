@@ -1,0 +1,79 @@
+using Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using paginaWeb.Workers;
+
+namespace Web.IntegrationTests.Infraestructura;
+
+/// <summary>
+/// Arranca la aplicación completa contra un MongoDB efímero con datos de prueba fijos.
+/// Entorno <c>Testing</c>: no se cargan secretos de usuario ni se toca ninguna base real.
+/// </summary>
+public sealed class SiteFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    public const string BaseUrl = "https://unautonomo.com";
+    private const string DatabaseName = "portal_noticias_pruebas";
+
+    private string _connectionString = string.Empty;
+
+    public async Task InitializeAsync()
+    {
+        _connectionString = await MongoServer.GetConnectionStringAsync();
+        await TestData.SeedAsync(CreateContext());
+    }
+
+    /// <summary>Devuelve las lecturas de los artículos a sus valores sembrados.</summary>
+    public Task ResetViewCountsAsync() => TestData.ResetViewCountsAsync(CreateContext());
+
+    public HttpClient CreatePublicClient(bool followRedirects = true) =>
+        CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri(BaseUrl),
+            AllowAutoRedirect = followRedirects
+        });
+
+    private MongoDbContext CreateContext() =>
+        new(Options.Create(new MongoDbSettings
+        {
+            ConnectionString = _connectionString,
+            DatabaseName = DatabaseName
+        }));
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+
+        builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["MongoDB:ConnectionString"] = _connectionString,
+                ["MongoDB:DatabaseName"] = DatabaseName,
+                // Los datos de prueba se siembran antes de arrancar: la base tiene datos sin marca.
+                ["MongoDB:ClaimAsDevelopment"] = "true",
+                ["Site:BaseUrl"] = BaseUrl,
+                ["Storage:Provider"] = "Local"
+            }));
+
+        builder.ConfigureTestServices(services =>
+        {
+            // El worker de automatización llamaría a proveedores externos de IA y búsqueda.
+            var worker = services.Single(d =>
+                d.ServiceType == typeof(IHostedService) &&
+                d.ImplementationType == typeof(ArticleAutomationWorker));
+            services.Remove(worker);
+        });
+    }
+
+    async Task IAsyncLifetime.DisposeAsync() => await DisposeAsync();
+}
+
+[CollectionDefinition(Name)]
+public sealed class SiteCollection : ICollectionFixture<SiteFactory>
+{
+    public const string Name = "Sitio público";
+}

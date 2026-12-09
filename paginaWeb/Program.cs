@@ -14,11 +14,13 @@ using Infrastructure.Serper;
 using Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.Options;
 using paginaWeb.Realtime;
 using paginaWeb.Workers;
 
@@ -40,6 +42,10 @@ builder.Services.AddResponseCompression(options =>
 builder.Services.Configure<MongoDbSettings>(
     builder.Configuration.GetSection("MongoDB"));
 builder.Services.AddSingleton<MongoDbContext>();
+
+// ─── Comprobaciones de salud (/health/live y /health/ready) ──────────────────
+builder.Services.AddHealthChecks()
+    .AddCheck<MongoDbHealthCheck>("mongodb", tags: ["ready"]);
 
 // ─── Repositorios ─────────────────────────────────────────────────────────────
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
@@ -153,6 +159,21 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var ctx = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
+
+    // Antes de escribir nada: fuera de producción, la base no puede ser la de producción.
+    var mongoSettings = scope.ServiceProvider.GetRequiredService<IOptions<MongoDbSettings>>().Value;
+    try
+    {
+        var environmentStatus = await DatabaseEnvironmentGuard.EnsureAsync(
+            ctx.Database, app.Environment.IsProduction(), mongoSettings.ClaimAsDevelopment);
+        app.Logger.LogInformation("{DatabaseEnvironment}", environmentStatus);
+    }
+    catch (DatabaseEnvironmentGuardException ex)
+    {
+        app.Logger.LogCritical("{Reason}", ex.Message);
+        throw;
+    }
+
     await MongoDbIndexer.EnsureIndexesAsync(ctx);
 
     // Migración idempotente: páginas informativas con el campo legado "Content" (HTML) → "Blocks"
@@ -229,6 +250,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 app.MapStaticAssets();
+
+// Salud: /health/live no consulta dependencias; /health/ready comprueba MongoDB.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 
 // Circuito de Blazor Server para las islas interactivas del Admin.
 app.MapBlazorHub().RequireAuthorization();

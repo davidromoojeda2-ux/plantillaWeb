@@ -1,0 +1,23 @@
+# ADR-006 Admin en Blazor y editor de bloques modularizado en TypeScript
+
+| Estado | Aceptada (decisiones D2 y D3) |
+|---|---|
+| Fecha | 2026-12-09 |
+| Referencias | Plan actual, sección 5 |
+
+## Contexto
+El admin mezcla 36 vistas MVC, 10 componentes Blazor y JavaScript con jQuery; el editor de bloques es un archivo de 3.108 líneas.
+
+## Opciones
+| Opción | A favor | En contra | Costo / riesgo |
+|---|---|---|---|
+| Blazor pantalla a pantalla + editor actual en módulos TypeScript | Reutiliza lo que funciona (auth, tiempo real, formato de bloques) | Migración larga | Medio |
+| Mantener MVC + jQuery | Sin migración | Tres modelos de interfaz para siempre | Alto |
+| Editor.js | Editor maduro | Cambiar formato y funciones actuales del editor | Medio |
+
+## Decisión
+Pantallas nuevas y reescritas en Blazor (Interactive Server) hasta retirar las vistas MVC del admin. El editor actual se divide en módulos TypeScript compilados con esbuild y probados con Vitest; Editor.js descartado.
+
+## Consecuencias
+- Tipos TypeScript generados desde los bloques del dominio.
+- jQuery se retira pantalla a pantalla.

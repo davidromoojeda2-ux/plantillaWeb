@@ -1,0 +1,23 @@
+# ADR-005 Taxonomía de componentes de vista y tokens de diseño en Tailwind
+
+| Estado | Aceptada |
+|---|---|
+| Fecha | 2026-12-09 |
+| Referencias | Plan actual, sección 4 |
+
+## Contexto
+Las vistas inyectan servicios (`_Layout`, `Articulo`), hay vistas de más de 300 líneas y ≈ 370 clases con colores hexadecimales escritos a mano.
+
+## Opciones
+| Opción | A favor | En contra | Costo / riesgo |
+|---|---|---|---|
+| View Components + Tag Helpers + partials con reglas claras, tokens en `@theme` | Nativo de ASP.NET Core; sin cambiar de tecnología | Disciplina para mantener las reglas | Bajo |
+| Pasar el sitio público a Blazor | Un solo modelo de componentes | Peor para SEO y rendimiento en páginas de contenido | Alto |
+| Dejarlo como está | Nada que hacer | Deuda creciente | Medio |
+
+## Decisión
+View Component si la pieza tiene datos propios, Tag Helper si es marcado con lógica, partial si es solo marcado; las vistas no inyectan servicios. Colores, tipografías y radios como tokens del `@theme` de Tailwind v4.
+
+## Consecuencias
+- Las instantáneas HTML protegen el resultado durante la migración.
+- Catálogo de componentes en `/dev/componentes` (solo desarrollo).
