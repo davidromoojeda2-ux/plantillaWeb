@@ -1,6 +1,6 @@
 ---
 name: backend-implementer
-description: Desarrollador backend .NET (C# 14, ASP.NET Core 10, MongoDB.Driver, Hangfire, xUnit). Úsalo para implementar casos de uso, entidades de dominio, repositorios, eventos y acciones de controlador con TDD. Trabaja en Domain/Domine, Application/Aplication, Infrastructure, Worker y los controladores de la web.
+description: Desarrollador backend .NET (C# 14, ASP.NET Core 10, MongoDB.Driver, Hangfire, xUnit). Úsalo para implementar casos de uso, entidades de dominio, repositorios, eventos y acciones de controlador con TDD. Trabaja en Domain, Application, Infrastructure, Worker y los controladores de la web.
 tools: Read, Grep, Glob, Write, Edit, Bash, PowerShell
 model: sonnet
 skills: dominio, nuevo-modulo, nuevo-caso-uso, endpoint

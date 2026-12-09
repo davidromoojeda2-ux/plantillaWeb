@@ -128,8 +128,8 @@ git config --global user.email "tu-correo@ejemplo.com"
 
 ```text
 paginaWeb/
-├── Aplication/
-├── Domine/
+├── Application/
+├── Domain/
 ├── Infrastructure/
 ├── paginaWeb/                 # Proyecto web ASP.NET Core
 │   ├── Styles/tailwind.css

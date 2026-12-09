@@ -2,7 +2,7 @@
  * Editor de bloques tipados para artículos y páginas informativas.
  *
  * El editor mantiene el contrato JSON que consume
- * `Aplication.DTOs.ContentBlocks` y escribe el valor en el textarea oculto
+ * `Application.DTOs.ContentBlocks` y escribe el valor en el textarea oculto
  * `BlocksJsonInput`. La sanitización definitiva y los límites se aplican en el
  * servidor; aquí solo se filtran los fragmentos inline para que la previsualización
  * no introduzca etiquetas activas.

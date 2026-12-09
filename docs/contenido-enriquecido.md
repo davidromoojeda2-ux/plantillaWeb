@@ -99,7 +99,7 @@ Reutilización de infraestructura existente:
 
 ### Fase 4 — Opcional: bloques FAQ/HowTo
 
-8. Solo si se desean desplegables FAQ en la SERP: nuevo `ContentFaqBlock` en `Domine`, DTO,
+8. Solo si se desean desplegables FAQ en la SERP: nuevo `ContentFaqBlock` en `Domain`, DTO,
    sanitizador, parcial de render y `FAQPage` JSON-LD. No se recomienda como primer paso.
 
 ### Fase 5 — Verificación y monitorización

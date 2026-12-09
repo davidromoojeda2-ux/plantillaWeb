@@ -14,7 +14,7 @@ según el plan validado; la fase 0 crea la red de seguridad.
 - `FLUJO_TRABAJO_DESPLIEGUE.md` y `GUIA_COMANDOS.md`: flujo de ramas, PR y despliegue.
 
 ## Estructura y nombres
-- `Domine/` (dominio), `Aplication/` (casos de uso y puertos), `Infrastructure/` (MongoDB, R2/S3, IA, Serper, imágenes), `paginaWeb/` (sitio público, área `Admin`, componentes Blazor, worker embebido). En la fase 1 se renombran a `Domain/` y `Application/` (decisión D1).
+- `Domain/` (dominio), `Application/` (casos de uso y puertos), `Infrastructure/` (MongoDB, R2/S3, IA, Serper, imágenes), `paginaWeb/` (sitio público, área `Admin`, componentes Blazor, worker embebido). Renombrados en la fase 1 desde `Domine/` y `Aplication/` (decisión D1).
 - Pruebas en `tests/`: unitarias por área, `Web.IntegrationTests` (aplicación completa con MongoDB efímero e instantáneas HTML en `Instantaneas/`) y `Architecture.Tests` (reglas de dependencia con línea base).
 - Estilos con Tailwind v4 en `paginaWeb/Styles` (se compilan con `pnpm` antes de `Build`).
 - Solución: `paginaWeb.slnx`.
