@@ -1,0 +1,78 @@
+using Application.Configuration;
+using Application.Interfaces;
+using Application.Services;
+using Infrastructure.Ai;
+using Infrastructure.Auth;
+using Infrastructure.Balances;
+using Infrastructure.Images;
+using Infrastructure.Links;
+using Infrastructure.Persistence;
+using Infrastructure.Repositories;
+using Infrastructure.Security;
+using Infrastructure.Serper;
+using Infrastructure.Storage;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Infrastructure;
+
+/// <summary>Registro de los adaptadores de salida (MongoDB, almacenamiento, IA, Serper…).</summary>
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Opciones leídas de la configuración
+        services.Configure<MongoDbSettings>(configuration.GetSection("MongoDB"));
+        services.Configure<ContentSecurityOptions>(configuration.GetSection(ContentSecurityOptions.SectionName));
+        services.Configure<DocumentsOptions>(configuration.GetSection(DocumentsOptions.SectionName));
+
+        // MongoDB y su comprobación de salud (/health/ready)
+        services.AddSingleton<MongoDbContext>();
+        services.AddHealthChecks()
+            .AddCheck<MongoDbHealthCheck>("mongodb", tags: ["ready"]);
+
+        // Repositorios
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IArticleRepository, ArticleRepository>();
+        services.AddScoped<ICommentRepository, CommentRepository>();
+        services.AddScoped<IVisitorRepository, VisitorRepository>();
+        services.AddScoped<IInformativePageRepository, InformativePageRepository>();
+        services.AddScoped<IImageMetadataRepository, ImageMetadataRepository>();
+        services.AddScoped<IDocumentRepository, DocumentRepository>();
+        services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+        services.AddScoped<IAutomationStateRepository, AutomationStateRepository>();
+        services.AddScoped<ISiteSettingsRepository, SiteSettingsRepository>();
+
+        // Seguridad y autenticación
+        services.AddSingleton<IHtmlSanitizer, GanssHtmlSanitizer>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        // Almacenamiento y procesado de imágenes
+        services.AddScoped<LocalStorage>();
+        services.AddScoped<S3Storage>();
+        services.AddScoped<CloudflareR2Storage>();
+        services.AddScoped<IImageStorage>(sp => sp.GetRequiredService<S3Storage>());
+        services.AddSingleton<IImageProcessor, MagickImageProcessor>();
+        services.AddScoped<ImageService>();
+
+        // Almacenamiento y servicio de documentos (el orden de IDocumentStorage se conserva: local y luego S3)
+        services.AddScoped<LocalDocumentStorage>();
+        services.AddScoped<IDocumentStorage>(sp => sp.GetRequiredService<LocalDocumentStorage>());
+        services.AddScoped<IDocumentStorage>(sp => sp.GetRequiredService<S3Storage>());
+        services.AddScoped<IDocumentService, DocumentService>();
+
+        // Automatización: Serper + IA
+        services.AddHttpClient<ITopicDiscoveryService, SerperTopicDiscoveryService>();
+        services.AddHttpClient<IAiArticleGenerator, OpenAiCompatibleArticleGenerator>();
+        services.AddHttpClient<ITopicCountryValidator, OpenAiCompatibleTopicCountryValidator>();
+        services.AddHttpClient<IAiArticleRewriter, OpenAiCompatibleArticleRewriter>();
+        services.AddHttpClient<IAiArticleCorrector, OpenAiCompatibleArticleCorrector>();
+        services.AddHttpClient<IProviderBalanceService, ProviderBalanceService>();
+        services.AddHttpClient<IArticleLinkChecker, ArticleLinkChecker>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+
+        return services;
+    }
+}

@@ -1,17 +1,9 @@
+using Application;
 using Application.Configuration;
 using Application.Interfaces;
 using Application.Realtime;
-using Application.Services;
-using Infrastructure.Ai;
-using Infrastructure.Auth;
-using Infrastructure.Balances;
-using Infrastructure.Images;
-using Infrastructure.Links;
+using Infrastructure;
 using Infrastructure.Persistence;
-using Infrastructure.Repositories;
-using Infrastructure.Security;
-using Infrastructure.Serper;
-using Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -20,7 +12,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.StaticFiles;
-using Microsoft.Extensions.Options;
 using paginaWeb.Realtime;
 using paginaWeb.Workers;
 
@@ -38,46 +29,11 @@ builder.Services.AddResponseCompression(options =>
         ["image/svg+xml", "application/manifest+json"]);
 });
 
-// ─── MongoDB ─────────────────────────────────────────────────────────────────
-builder.Services.Configure<MongoDbSettings>(
-    builder.Configuration.GetSection("MongoDB"));
-builder.Services.AddSingleton<MongoDbContext>();
-
-// ─── Comprobaciones de salud (/health/live y /health/ready) ──────────────────
-builder.Services.AddHealthChecks()
-    .AddCheck<MongoDbHealthCheck>("mongodb", tags: ["ready"]);
-
-// ─── Repositorios ─────────────────────────────────────────────────────────────
-builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
-builder.Services.AddScoped<IArticleRepository, ArticleRepository>();
-builder.Services.AddScoped<ICommentRepository, CommentRepository>();
-builder.Services.AddScoped<IVisitorRepository, VisitorRepository>();
-builder.Services.AddScoped<IInformativePageRepository, InformativePageRepository>();
-builder.Services.AddScoped<IImageMetadataRepository, ImageMetadataRepository>();
-builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
-builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
-builder.Services.AddScoped<IAutomationStateRepository, AutomationStateRepository>();
-builder.Services.AddScoped<ISiteSettingsRepository, SiteSettingsRepository>();
-
-// ─── Seguridad del contenido editorial ────────────────────────────────────────
-builder.Services.Configure<ContentSecurityOptions>(
-    builder.Configuration.GetSection(ContentSecurityOptions.SectionName));
-builder.Services.Configure<DocumentsOptions>(
-    builder.Configuration.GetSection(DocumentsOptions.SectionName));
-builder.Services.AddSingleton<IHtmlSanitizer, GanssHtmlSanitizer>();
-builder.Services.AddScoped<ContentBodySanitizer>();
-
-// ─── Servicios de aplicación ──────────────────────────────────────────────────
-builder.Services.AddScoped<IMenuService, MenuService>();
-builder.Services.AddScoped<ICategoryService, CategoryService>();
-builder.Services.AddScoped<IArticleService, ArticleService>();
-builder.Services.AddScoped<ICommentService, CommentService>();
-builder.Services.AddScoped<IPageService, PageService>();
-builder.Services.AddScoped<ISiteSettingsService, SiteSettingsService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IAutomationService, ArticleAutomationService>();
-builder.Services.AddSingleton<AutomationCoordinator>();
-builder.Services.AddSingleton<AutomationLiveState>();
+// ─── Capas de aplicación e infraestructura ──────────────────────────────────
+// Servicios de aplicación, opciones, MongoDB y su health check, repositorios,
+// almacenamiento, IA y Serper. Ver Application/ e Infrastructure/DependencyInjection.cs.
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 // ─── Cambios en vivo del panel administrativo ────────────────────────────────
 builder.Services.Configure<CmsRealtimeOptions>(builder.Configuration.GetSection("CmsRealtime"));
@@ -87,33 +43,6 @@ builder.Services.AddSingleton<ICmsChangeStream>(sp => sp.GetRequiredService<CmsC
 builder.Services.AddServerSideBlazor();
 builder.Services.AddScoped<AuthenticationStateProvider, RevalidatingAdminAuthenticationStateProvider>();
 builder.Services.AddCascadingAuthenticationState();
-
-// ─── Almacenamiento de imágenes ───────────────────────────────────────────────
-builder.Services.AddScoped<LocalStorage>();
-builder.Services.AddScoped<S3Storage>();
-builder.Services.AddScoped<CloudflareR2Storage>();
-builder.Services.AddScoped<IImageStorage>(sp => sp.GetRequiredService<S3Storage>());
-builder.Services.AddSingleton<IImageProcessor, MagickImageProcessor>();
-builder.Services.AddScoped<ImageService>();
-
-// ─── Almacenamiento y servicio de documentos ─────────────────────────────────
-builder.Services.AddScoped<LocalDocumentStorage>();
-builder.Services.AddScoped<IDocumentStorage>(sp => sp.GetRequiredService<LocalDocumentStorage>());
-builder.Services.AddScoped<IDocumentStorage>(sp => sp.GetRequiredService<S3Storage>());
-builder.Services.AddScoped<DocumentValidator>();
-builder.Services.AddScoped<IDocumentService, DocumentService>();
-
-// ─── Automatización: Serper + IA ─────────────────────────────────────────────
-builder.Services.AddHttpClient<ITopicDiscoveryService, SerperTopicDiscoveryService>();
-builder.Services.AddHttpClient<IAiArticleGenerator, OpenAiCompatibleArticleGenerator>();
-builder.Services.AddHttpClient<ITopicCountryValidator, OpenAiCompatibleTopicCountryValidator>();
-builder.Services.AddHttpClient<IAiArticleRewriter, OpenAiCompatibleArticleRewriter>();
-builder.Services.AddHttpClient<IAiArticleCorrector, OpenAiCompatibleArticleCorrector>();
-builder.Services.AddHttpClient<IProviderBalanceService, ProviderBalanceService>();
-builder.Services.AddHttpClient<IArticleLinkChecker, ArticleLinkChecker>(client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(10);
-});
 
 // ─── Worker de automatización (embebido, a prueba de fallos) ─────────────────
 builder.Services.AddHostedService<ArticleAutomationWorker>();
@@ -155,38 +84,8 @@ if (documentsOptions.MaxSizeBytes > 30_000_000)
 
 var app = builder.Build();
 
-// ─── Inicialización de índices MongoDB (startup asíncrono) ───────────────────
-using (var scope = app.Services.CreateScope())
-{
-    var ctx = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
-
-    // Antes de escribir nada: fuera de producción, la base no puede ser la de producción.
-    var mongoSettings = scope.ServiceProvider.GetRequiredService<IOptions<MongoDbSettings>>().Value;
-    try
-    {
-        var environmentStatus = await DatabaseEnvironmentGuard.EnsureAsync(
-            ctx.Database, app.Environment.IsProduction(), mongoSettings.ClaimAsDevelopment);
-        app.Logger.LogInformation("{DatabaseEnvironment}", environmentStatus);
-    }
-    catch (DatabaseEnvironmentGuardException ex)
-    {
-        app.Logger.LogCritical("{Reason}", ex.Message);
-        throw;
-    }
-
-    await MongoDbIndexer.EnsureIndexesAsync(ctx);
-
-    // Migración idempotente: páginas informativas con el campo legado "Content" (HTML) → "Blocks"
-    var migratedPages = await MongoDbIndexer.MigrateLegacyPageContentAsync(ctx);
-    if (migratedPages > 0)
-    {
-        app.Logger.LogInformation(
-            "Migración de páginas informativas: {Count} documento(s) convertidos del campo legado 'Content' a bloques estructurados.",
-            migratedPages);
-    }
-
-    await MongoDbIndexer.EnsureSeedDataAsync(ctx);
-}
+// ─── Inicialización de MongoDB (guardián de entorno, índices, migración y siembra) ──
+await app.Services.InitializeDatabaseAsync(app.Environment.IsProduction(), app.Logger);
 
 // ─── Pipeline HTTP ────────────────────────────────────────────────────────────
 // El proxy de Dokploy termina el TLS y reenvía X-Forwarded-Proto/For. Sin esto,
