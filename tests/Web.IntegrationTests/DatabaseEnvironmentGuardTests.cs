@@ -129,7 +129,8 @@ public sealed class DatabaseEnvironmentGuardTests : IAsyncLifetime
                     ["MongoDB:ConnectionString"] = connectionString,
                     ["MongoDB:DatabaseName"] = databaseName,
                     ["MongoDB:ClaimAsDevelopment"] = "false",
-                    ["Storage:Provider"] = "Local"
+                    ["Storage:Provider"] = "Local",
+                    ["Worker:Mode"] = "External"
                 }));
         }
     }

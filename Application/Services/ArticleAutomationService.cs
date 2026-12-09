@@ -1,4 +1,5 @@
 using Application.Articles;
+using Application.Automation;
 using Application.Common;
 using System.Text.Json;
 using Application.Content;
@@ -8,6 +9,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using Application.Realtime;
 using Domain.Entities;
+using Domain.Events;
 using Microsoft.Extensions.Logging;
 
 namespace Application.Services;
@@ -38,9 +40,9 @@ public sealed class ArticleAutomationService : IAutomationService
     private readonly IArticleRepository _articleRepository;
     private readonly ICategoryService _categoryService;
     private readonly IAutomationStateRepository _state;
-    private readonly AutomationCoordinator _coordinator;
+    private readonly IAutomationRunLock _runLock;
+    private readonly IDomainEventPublisher _events;
     private readonly ILogger<ArticleAutomationService> _logger;
-    private readonly ICmsChangePublisher? _changes;
     private readonly AutomationLiveState? _live;
 
     public ArticleAutomationService(
@@ -52,9 +54,9 @@ public sealed class ArticleAutomationService : IAutomationService
         IArticleRepository articleRepository,
         ICategoryService categoryService,
         IAutomationStateRepository state,
-        AutomationCoordinator coordinator,
+        IAutomationRunLock runLock,
+        IDomainEventPublisher events,
         ILogger<ArticleAutomationService> logger,
-        ICmsChangePublisher? changes = null,
         AutomationLiveState? live = null)
     {
         _discovery = discovery;
@@ -65,180 +67,188 @@ public sealed class ArticleAutomationService : IAutomationService
         _articleRepository = articleRepository;
         _categoryService = categoryService;
         _state = state;
-        _coordinator = coordinator;
+        _runLock = runLock;
+        _events = events;
         _logger = logger;
-        _changes = changes;
         _live = live;
     }
 
     public async Task<AutomationRun?> RunOnceAsync(AutomationTrigger trigger, CancellationToken ct = default)
     {
-        // Evita corridas concurrentes (worker programado vs. disparo manual del panel).
-        if (!await _coordinator.TryBeginRunAsync(ct)) return null;
+        // Una sola corrida a la vez entre todos los procesos (web y worker).
+        await using var lease = await _runLock.TryAcquireAsync(ct);
+        if (lease is null) return null;
 
-        // Token propio de la corrida: se cancela al pulsar "Detener" (o al apagar la app).
-        var runToken = _coordinator.RunToken;
+        // Token propio de la corrida: se cancela al pulsar "Detener" (o al apagar el proceso).
+        using var runCts = CancellationTokenSource.CreateLinkedTokenSource(ct, lease.StopToken);
+        var runToken = runCts.Token;
+
+        var settings = await GetSettingsAsync(ct);
+
+        // Las ejecuciones manuales se permiten aunque la automatización esté deshabilitada:
+        // el botón "Ejecutar ahora" es una acción explícita del usuario.
+        if (!settings.Enabled && trigger != AutomationTrigger.Manual)
+        {
+            _logger.LogInformation("Automatización deshabilitada; se omite la corrida programada.");
+            return null;
+        }
+
+        if (settings.BaseTopics.Count == 0)
+        {
+            _logger.LogWarning("No hay temáticas base configuradas; no se generan artículos.");
+            return null;
+        }
+
+        var run = new AutomationRun { Trigger = trigger, Status = AutomationRunStatus.EnProgreso };
+        await _state.InsertRunAsync(run);
+        await NotifyAsync(run, AutomationRunChange.Started, save: false);
 
         try
         {
-            var settings = await GetSettingsAsync(ct);
+            var baseTopics = settings.BaseTopics
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .Select(t => t.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
-            // Las ejecuciones manuales se permiten aunque la automatización esté deshabilitada:
-            // el botón "Ejecutar ahora" es una acción explícita del usuario.
-            if (!settings.Enabled && trigger != AutomationTrigger.Manual)
+            // Con round-robin se garantiza al menos un artículo por temática base,
+            // aunque el máximo configurado sea menor que el número de temáticas.
+            var targetCount = settings.RoundRobinTopics
+                ? Math.Max(settings.MaxArticlesPerRun, baseTopics.Count)
+                : settings.MaxArticlesPerRun;
+
+            IReadOnlyList<DiscoveredTopic> topics;
+            if (!settings.DiscoverWithSerper)
             {
-                _logger.LogInformation("Automatización deshabilitada; se omite la corrida programada.");
-                return null;
-            }
-
-            if (settings.BaseTopics.Count == 0)
-            {
-                _logger.LogWarning("No hay temáticas base configuradas; no se generan artículos.");
-                return null;
-            }
-
-            var run = new AutomationRun { Trigger = trigger, Status = AutomationRunStatus.EnProgreso };
-            await _state.InsertRunAsync(run);
-            _live?.Begin(run);
-            _changes?.Publish(CmsModule.Automation, run.Id, CmsChangeOperation.Started);
-
-            try
-            {
-                var baseTopics = settings.BaseTopics
-                    .Where(t => !string.IsNullOrWhiteSpace(t))
-                    .Select(t => t.Trim())
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                // Sin Serper: cada temática base es directamente la keyword principal.
+                topics = baseTopics
+                    .Select(t => new DiscoveredTopic { Title = t, BaseTopic = t })
                     .ToList();
-
-                // Con round-robin se garantiza al menos un artículo por temática base,
-                // aunque el máximo configurado sea menor que el número de temáticas.
-                var targetCount = settings.RoundRobinTopics
-                    ? Math.Max(settings.MaxArticlesPerRun, baseTopics.Count)
-                    : settings.MaxArticlesPerRun;
-
-                IReadOnlyList<DiscoveredTopic> topics;
-                if (!settings.DiscoverWithSerper)
+            }
+            else
+            {
+                var discovery = await _discovery.DiscoverAsync(new TopicDiscoveryRequest
                 {
-                    // Sin Serper: cada temática base es directamente la keyword principal.
-                    topics = baseTopics
-                        .Select(t => new DiscoveredTopic { Title = t, BaseTopic = t })
-                        .ToList();
+                    Topics = baseTopics,
+                    Country = settings.Country,
+                    Language = settings.Language,
+                    Limit = Math.Max(1, targetCount * 2),
+                    ApiKey = settings.SerperApiKey,
+                    Num = Math.Max(1, settings.SerperNum),
+                    Recency = settings.SerperRecency,
+                    SearchType = settings.SerperType,
+                    Safe = settings.SerperSafe,
+                    Autocorrect = settings.SerperAutocorrect,
+                    RoundRobin = settings.RoundRobinTopics
+                }, runToken);
+                run.SerperCredits += discovery.Credits;
+                topics = discovery.Topics;
+            }
+
+            run.DiscoveredTopicsCount = topics.Count;
+            await NotifyAsync(run, AutomationRunChange.Progress);
+
+            var generated = 0;
+            var groups = BuildTopicGroups(topics, baseTopics, settings.RoundRobinTopics);
+
+            if (settings.RoundRobinTopics)
+            {
+                foreach (var baseTopic in baseTopics)
+                {
+                    if (!groups.Any(g => string.Equals(g.Key, baseTopic, StringComparison.OrdinalIgnoreCase)))
+                        _logger.LogWarning("Serper no devolvió candidatos para la temática base '{Topic}'.", baseTopic);
                 }
-                else
+            }
+
+            // Fase 1: una oportunidad real por temática. Si el primer candidato ya existe,
+            // se busca el siguiente de la misma temática antes de pasar a la siguiente.
+            // Una temática descartada por país no vuelve a intentarse en esta corrida.
+            var skippedBaseTopics = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (settings.RoundRobinTopics)
+            {
+                foreach (var group in groups)
                 {
-                    var discovery = await _discovery.DiscoverAsync(new TopicDiscoveryRequest
+                    if (generated >= targetCount) break;
+
+                    while (group.HasNext)
                     {
-                        Topics = baseTopics,
-                        Country = settings.Country,
-                        Language = settings.Language,
-                        Limit = Math.Max(1, targetCount * 2),
-                        ApiKey = settings.SerperApiKey,
-                        Num = Math.Max(1, settings.SerperNum),
-                        Recency = settings.SerperRecency,
-                        SearchType = settings.SerperType,
-                        Safe = settings.SerperSafe,
-                        Autocorrect = settings.SerperAutocorrect,
-                        RoundRobin = settings.RoundRobinTopics
-                    }, runToken);
-                    run.SerperCredits += discovery.Credits;
-                    topics = discovery.Topics;
-                }
-
-                run.DiscoveredTopicsCount = topics.Count;
-                _live?.Sync(run);
-
-                var generated = 0;
-                var groups = BuildTopicGroups(topics, baseTopics, settings.RoundRobinTopics);
-
-                if (settings.RoundRobinTopics)
-                {
-                    foreach (var baseTopic in baseTopics)
-                    {
-                        if (!groups.Any(g => string.Equals(g.Key, baseTopic, StringComparison.OrdinalIgnoreCase)))
-                            _logger.LogWarning("Serper no devolvió candidatos para la temática base '{Topic}'.", baseTopic);
-                    }
-                }
-
-                // Fase 1: una oportunidad real por temática. Si el primer candidato ya existe,
-                // se busca el siguiente de la misma temática antes de pasar a la siguiente.
-                // Una temática descartada por país no vuelve a intentarse en esta corrida.
-                var skippedBaseTopics = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-                if (settings.RoundRobinTopics)
-                {
-                    foreach (var group in groups)
-                    {
-                        if (generated >= targetCount) break;
-
-                        while (group.HasNext)
-                        {
-                            var outcome = await ProcessNextCandidateAsync(
-                                run, group, settings, skippedBaseTopics, runToken);
-                            if (outcome == TopicOutcome.Generated) generated++;
-                            if (outcome != TopicOutcome.Duplicate) break;
-                        }
-                    }
-                }
-
-                // Fase 2: completa el cupo restante repartiendo los candidatos entre temáticas.
-                while (generated < targetCount)
-                {
-                    var progressed = false;
-
-                    foreach (var group in groups)
-                    {
-                        if (generated >= targetCount) break;
-                        if (group.Skipped || !group.HasNext) continue;
-
-                        progressed = true;
                         var outcome = await ProcessNextCandidateAsync(
                             run, group, settings, skippedBaseTopics, runToken);
                         if (outcome == TopicOutcome.Generated) generated++;
+                        if (outcome != TopicOutcome.Duplicate) break;
                     }
+                }
+            }
 
-                    if (!progressed) break;
+            // Fase 2: completa el cupo restante repartiendo los candidatos entre temáticas.
+            while (generated < targetCount)
+            {
+                var progressed = false;
+
+                foreach (var group in groups)
+                {
+                    if (generated >= targetCount) break;
+                    if (group.Skipped || !group.HasNext) continue;
+
+                    progressed = true;
+                    var outcome = await ProcessNextCandidateAsync(
+                        run, group, settings, skippedBaseTopics, runToken);
+                    if (outcome == TopicOutcome.Generated) generated++;
                 }
 
-                run.Status = AutomationRunStatus.Completado;
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                run.Status = AutomationRunStatus.Fallido;
-                run.Errors.Add("Corrida cancelada por el cierre de la aplicación.");
-                throw;
-            }
-            catch (OperationCanceledException) when (runToken.IsCancellationRequested)
-            {
-                run.Status = AutomationRunStatus.Detenido;
-                run.Errors.Add("Corrida detenida por el usuario.");
-            }
-            catch (Exception ex)
-            {
-                run.Status = AutomationRunStatus.Fallido;
-                run.Errors.Add(ex.Message);
-                _logger.LogError(ex, "La corrida de automatización terminó con un error.");
-            }
-            finally
-            {
-                run.FinishedAt = DateTime.UtcNow;
-                await _state.UpdateRunAsync(run);
-                _live?.Finish(run);
-                _changes?.Publish(
-                    CmsModule.Automation,
-                    run.Id,
-                    run.Status switch
-                    {
-                        AutomationRunStatus.Completado => CmsChangeOperation.Completed,
-                        AutomationRunStatus.Detenido => CmsChangeOperation.Stopped,
-                        _ => CmsChangeOperation.Failed
-                    });
+                if (!progressed) break;
             }
 
-            return run;
+            run.Status = AutomationRunStatus.Completado;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            run.Status = AutomationRunStatus.Fallido;
+            run.Errors.Add("Corrida cancelada por el cierre de la aplicación.");
+            throw;
+        }
+        catch (OperationCanceledException) when (runToken.IsCancellationRequested)
+        {
+            run.Status = AutomationRunStatus.Detenido;
+            run.Errors.Add("Corrida detenida por el usuario.");
+        }
+        catch (Exception ex)
+        {
+            run.Status = AutomationRunStatus.Fallido;
+            run.Errors.Add(ex.Message);
+            _logger.LogError(ex, "La corrida de automatización terminó con un error.");
         }
         finally
         {
-            _coordinator.EndRun();
+            run.FinishedAt = DateTime.UtcNow;
+            await _state.UpdateRunAsync(run);
+            await NotifyAsync(run, run.Status switch
+            {
+                AutomationRunStatus.Completado => AutomationRunChange.Completed,
+                AutomationRunStatus.Detenido => AutomationRunChange.Stopped,
+                _ => AutomationRunChange.Failed
+            }, save: false);
+        }
+
+        return run;
+    }
+
+    /// <summary>
+    /// Guarda la corrida (si hace falta) y avisa por el outbox. La web despacha el evento y actualiza
+    /// la barra de progreso aunque la corrida se ejecute en el worker. Un fallo al avisar no detiene la corrida.
+    /// </summary>
+    private async Task NotifyAsync(AutomationRun run, AutomationRunChange change, bool save = true)
+    {
+        try
+        {
+            if (save) await _state.UpdateRunAsync(run);
+            _live?.Sync(run);
+            await _events.PublishAsync([new AutomationRunChanged(run.Id, change, DateTime.UtcNow)], CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo avisar del progreso de la corrida {RunId}.", run.Id);
         }
     }
 
@@ -248,11 +258,19 @@ public sealed class ArticleAutomationService : IAutomationService
         var pendingCount = await _state.GetPendingDecisionCountAsync();
         var runs = await _state.GetRunsAsync(0, 1);
         var (totalTokens, totalCredits, runCount) = await _state.GetUsageTotalsAsync();
+        var isBusy = await _runLock.IsBusyAsync(ct);
+
+        // Si la web se reinició durante una corrida del worker, recupera la foto desde la base.
+        if (isBusy && _live is not null && !_live.Snapshot().IsRunning
+            && runs.FirstOrDefault() is { Status: AutomationRunStatus.EnProgreso } current)
+        {
+            _live.Sync(current);
+        }
 
         return new AutomationStatusDto
         {
             Paused = settings.Paused,
-            IsRunning = _coordinator.IsBusy,
+            IsRunning = isBusy,
             AutoPublish = settings.AutoPublish,
             FrequencyMinutes = settings.FrequencyMinutes,
             PendingDecisionsCount = pendingCount,
@@ -287,7 +305,7 @@ public sealed class ArticleAutomationService : IAutomationService
     public async Task SaveSettingsAsync(AutomationSettings settings, CancellationToken ct = default)
     {
         await _state.SaveSettingsAsync(settings);
-        _changes?.Publish(CmsModule.Automation, settings.Id, CmsChangeOperation.SettingsChanged);
+        await _events.PublishAsync([new AutomationSettingsChanged(settings.Id, DateTime.UtcNow)], ct);
     }
 
     public async Task<List<PendingDecisionDto>> GetPendingDecisionsAsync(CancellationToken ct = default)
@@ -351,12 +369,7 @@ public sealed class ArticleAutomationService : IAutomationService
         if (decision.Kind == AutomationDecisionKind.Validacion)
             decision.DraftJson = null;
 
-        await _state.UpdateRunAsync(run);
-
-        if (_live?.Snapshot().RunId == run.Id)
-            _live.Sync(run);
-
-        _changes?.Publish(CmsModule.Automation, run.Id, CmsChangeOperation.DecisionResolved);
+        await NotifyAsync(run, AutomationRunChange.DecisionResolved);
     }
 
     /// <summary>
@@ -507,8 +520,7 @@ public sealed class ArticleAutomationService : IAutomationService
                 TopicTitle = topic.Title,
                 Source = topic.Source
             });
-            _live?.Sync(run);
-            _changes?.Publish(CmsModule.Automation, run.Id, CmsChangeOperation.DecisionCreated);
+            await NotifyAsync(run, AutomationRunChange.DecisionCreated);
             return TopicOutcome.Duplicate;
         }
 
@@ -528,16 +540,14 @@ public sealed class ArticleAutomationService : IAutomationService
             if (info is not null)
             {
                 run.GeneratedArticles.Add(info);
-                _live?.Sync(run);
-                _changes?.Publish(CmsModule.Automation, run.Id, CmsChangeOperation.ArticleGenerated);
+                await NotifyAsync(run, AutomationRunChange.ArticleGenerated);
                 return TopicOutcome.Generated;
             }
 
             if (pendingDecision is not null)
             {
                 run.PendingDecisions.Add(pendingDecision);
-                _live?.Sync(run);
-                _changes?.Publish(CmsModule.Automation, run.Id, CmsChangeOperation.DecisionCreated);
+                await NotifyAsync(run, AutomationRunChange.DecisionCreated);
                 return TopicOutcome.Pending;
             }
 

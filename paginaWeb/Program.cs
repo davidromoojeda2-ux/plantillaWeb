@@ -2,7 +2,9 @@ using Application;
 using Application.Configuration;
 using Application.Interfaces;
 using Application.Realtime;
+using Hangfire;
 using Infrastructure;
+using Infrastructure.BackgroundJobs;
 using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -13,7 +15,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.StaticFiles;
 using paginaWeb.Realtime;
-using paginaWeb.Workers;
+using paginaWeb.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,8 +47,11 @@ builder.Services.AddServerSideBlazor();
 builder.Services.AddScoped<AuthenticationStateProvider, RevalidatingAdminAuthenticationStateProvider>();
 builder.Services.AddCascadingAuthenticationState();
 
-// ─── Worker de automatización (embebido, a prueba de fallos) ─────────────────
-builder.Services.AddHostedService<ArticleAutomationWorker>();
+// ─── Trabajos en segundo plano (Hangfire, ADR-004) ───────────────────────────
+// Worker:Mode=InProcess (defecto): la web ejecuta la automatización y la publicación de programados.
+// Worker:Mode=External: los ejecuta el proceso Worker y la web solo encola. Ver docs/operacion/worker.md.
+var workerMode = builder.Configuration.GetValue(BackgroundJobsRegistration.ConfigurationKey, WorkerMode.InProcess);
+builder.Services.AddBackgroundJobs(runJobs: workerMode == WorkerMode.InProcess);
 builder.Services.Configure<HostOptions>(options =>
     options.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore);
 
@@ -86,7 +91,9 @@ if (documentsOptions.MaxSizeBytes > 30_000_000)
 var app = builder.Build();
 
 // ─── Inicialización de MongoDB (guardián de entorno, índices, migración y siembra) ──
+// Antes que nada que escriba en la base, incluido el almacenamiento de Hangfire.
 await app.Services.InitializeDatabaseAsync(app.Environment.IsProduction(), app.Logger);
+app.Logger.LogInformation("Trabajos en segundo plano: {WorkerMode}.", workerMode);
 
 // ─── Pipeline HTTP ────────────────────────────────────────────────────────────
 // El proxy de Dokploy termina el TLS y reenvía X-Forwarded-Proto/For. Sin esto,
@@ -150,6 +157,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 app.MapStaticAssets();
+
+// Panel de trabajos de Hangfire, solo para la sesión del admin.
+app.UseHangfireDashboard("/admin/trabajos", new DashboardOptions
+{
+    Authorization = [new AdminDashboardAuthorizationFilter()],
+    DashboardTitle = "Trabajos en segundo plano",
+    AppPath = "/admin/automatizacion",
+    DisplayStorageConnectionString = false
+});
 
 // Salud: /health/live no consulta dependencias; /health/ready comprueba MongoDB.
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });

@@ -6,7 +6,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using paginaWeb.Workers;
 
 namespace Web.IntegrationTests.Infraestructura;
 
@@ -56,17 +55,10 @@ public sealed class SiteFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 // Los datos de prueba se siembran antes de arrancar: la base tiene datos sin marca.
                 ["MongoDB:ClaimAsDevelopment"] = "true",
                 ["Site:BaseUrl"] = BaseUrl,
-                ["Storage:Provider"] = "Local"
+                ["Storage:Provider"] = "Local",
+                // Sin servidores de Hangfire: la automatización llamaría a proveedores externos de IA y búsqueda.
+                ["Worker:Mode"] = "External"
             }));
-
-        builder.ConfigureTestServices(services =>
-        {
-            // El worker de automatización llamaría a proveedores externos de IA y búsqueda.
-            var worker = services.Single(d =>
-                d.ServiceType == typeof(IHostedService) &&
-                d.ImplementationType == typeof(ArticleAutomationWorker));
-            services.Remove(worker);
-        });
     }
 
     async Task IAsyncLifetime.DisposeAsync() => await DisposeAsync();

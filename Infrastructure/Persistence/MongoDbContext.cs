@@ -63,6 +63,10 @@ public class MongoDbContext
     public IMongoCollection<OutboxMessage> Outbox =>
         _database.GetCollection<OutboxMessage>("outbox");
 
+    /// <summary>Bloqueos distribuidos entre la web y el worker (ADR-004).</summary>
+    public IMongoCollection<BackgroundJobs.DistributedLockDocument> Locks =>
+        _database.GetCollection<BackgroundJobs.DistributedLockDocument>("locks");
+
     public IMongoCollection<SiteSettings> SiteSettings =>
         _database.GetCollection<SiteSettings>("site_settings");
 }

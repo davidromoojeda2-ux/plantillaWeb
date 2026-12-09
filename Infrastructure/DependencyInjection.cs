@@ -1,9 +1,11 @@
+using Application.Automation;
 using Application.Common;
 using Application.Configuration;
 using Application.Interfaces;
 using Application.Services;
 using Infrastructure.Ai;
 using Infrastructure.Auth;
+using Infrastructure.BackgroundJobs;
 using Infrastructure.Balances;
 using Infrastructure.Images;
 using Infrastructure.Links;
@@ -27,12 +29,19 @@ public static class DependencyInjection
         services.Configure<ContentSecurityOptions>(configuration.GetSection(ContentSecurityOptions.SectionName));
         services.Configure<DocumentsOptions>(configuration.GetSection(DocumentsOptions.SectionName));
 
+        // Caché en memoria de los servicios de aplicación (menú, ajustes). La web también la registra;
+        // aquí garantiza que cualquier proceso (el worker) la tenga.
+        services.AddMemoryCache();
+
         // MongoDB y su comprobación de salud (/health/ready)
         services.AddSingleton<MongoDbContext>();
 
         // Outbox de eventos de dominio (ADR-003); el despachador se añade con AddOutboxDispatcher().
         services.AddSingleton<OutboxSignal>();
         services.AddScoped<IDomainEventPublisher, MongoOutbox>();
+
+        // Bloqueo de la automatización compartido por la web y el worker (ADR-004).
+        services.AddSingleton<IAutomationRunLock, MongoAutomationRunLock>();
         services.AddHealthChecks()
             .AddCheck<MongoDbHealthCheck>("mongodb", tags: ["ready"]);
 
@@ -88,6 +97,7 @@ public static class DependencyInjection
     public static IServiceCollection AddOutboxDispatcher(this IServiceCollection services)
     {
         services.AddHostedService<OutboxDispatcherService>();
+        services.AddHostedService<OutboxChangeListener>();
         return services;
     }
 }

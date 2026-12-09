@@ -27,3 +27,21 @@ public sealed record ArticleScheduled(string ArticleId, DateTime ScheduledAt, Da
 public sealed record ArticleSentToReview(string ArticleId, DateTime OccurredAt) : IDomainEvent;
 
 public sealed record ArticleApproved(string ArticleId, string ReviewedBy, DateTime OccurredAt) : IDomainEvent;
+
+/// <summary>Qué cambió en una corrida de automatización.</summary>
+public enum AutomationRunChange
+{
+    Started,
+    Progress,
+    ArticleGenerated,
+    DecisionCreated,
+    DecisionResolved,
+    Completed,
+    Stopped,
+    Failed
+}
+
+/// <summary>Una corrida cambió y ya está guardada. Lo publica el proceso que la ejecuta (web o worker).</summary>
+public sealed record AutomationRunChanged(string RunId, AutomationRunChange Change, DateTime OccurredAt) : IDomainEvent;
+
+public sealed record AutomationSettingsChanged(string SettingsId, DateTime OccurredAt) : IDomainEvent;

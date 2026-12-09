@@ -31,7 +31,6 @@ public static class DependencyInjection
 
         // Automatización
         services.AddScoped<IAutomationService, ArticleAutomationService>();
-        services.AddSingleton<AutomationCoordinator>();
         services.AddSingleton<AutomationLiveState>();
 
         // Casos de uso (ADR-002) y manejadores de eventos de dominio (ADR-003)

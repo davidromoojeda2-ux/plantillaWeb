@@ -141,6 +141,13 @@ public static class MongoClassMaps
         RegisterSimpleEntity<Visitor>();
         RegisterSimpleEntity<DocumentMetadata>();
         RegisterSimpleEntity<OutboxMessage>();
+
+        // Identificador de texto fijo (por ejemplo "automation"), no un ObjectId.
+        BsonClassMap.RegisterClassMap<BackgroundJobs.DistributedLockDocument>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+        });
         RegisterSimpleEntity<InformativePage>();
         RegisterSimpleEntity<AutomationSettings>();
 

@@ -1,3 +1,5 @@
+using Application.Automation;
+using Application.Common;
 using Application.Interfaces;
 using Application.Services;
 using Domain.Entities;
@@ -13,18 +15,15 @@ namespace paginaWeb.Areas.Admin.Controllers;
 public class AutomationController : Controller
 {
     private readonly IAutomationService _automation;
-    private readonly AutomationCoordinator _coordinator;
     private readonly ICategoryService _categoryService;
     private readonly IProviderBalanceService _balances;
 
     public AutomationController(
         IAutomationService automation,
-        AutomationCoordinator coordinator,
         ICategoryService categoryService,
         IProviderBalanceService balances)
     {
         _automation = automation;
-        _coordinator = coordinator;
         _categoryService = categoryService;
         _balances = balances;
     }
@@ -43,18 +42,22 @@ public class AutomationController : Controller
 
     [HttpPost("run")]
     [ValidateAntiForgeryToken]
-    public IActionResult Run()
+    public async Task<IActionResult> Run([FromServices] ICommandHandler<StartAutomationRunCommand, bool> start)
     {
-        _coordinator.SignalRun();
-        TempData["Success"] = "Corrida iniciada. El estado se actualiza en la barra de progreso.";
+        var result = await start.HandleAsync(new StartAutomationRunCommand(), HttpContext.RequestAborted);
+        if (result.IsFailure)
+            TempData["Error"] = result.Error!.Message;
+        else
+            TempData["Success"] = "Corrida iniciada. El estado se actualiza en la barra de progreso.";
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("stop")]
     [ValidateAntiForgeryToken]
-    public IActionResult Stop()
+    public async Task<IActionResult> Stop([FromServices] ICommandHandler<StopAutomationRunCommand, bool> stop)
     {
-        var stopped = _coordinator.RequestStop();
+        var result = await stop.HandleAsync(new StopAutomationRunCommand(), HttpContext.RequestAborted);
+        var stopped = result is { IsSuccess: true, Value: true };
         TempData[stopped ? "Success" : "Error"] = stopped
             ? "Deteniendo la corrida en curso…"
             : "No hay ninguna corrida en curso.";
