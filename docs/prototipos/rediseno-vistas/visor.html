@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visor de prototipos · unautonomo</title>
+<style>
+body{margin:0;background:#E2E8F0;font-family:Inter,system-ui,sans-serif}
+#root{margin:0 auto;background:#FFFFFF}
+#root.movil{margin:24px auto;box-shadow:0 12px 40px rgba(0,14,36,0.25);border-radius:24px;overflow:hidden}
+.idx{max-width:720px;margin:48px auto;padding:32px;background:#FFFFFF;border-radius:16px;color:#000E24}
+.idx h1{margin:0 0 6px;font-size:24px;color:#003566}
+.idx h2{margin:28px 0 8px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#64748B}
+.idx a{display:block;padding:8px 0;color:#004F99;font-weight:700;text-decoration:none;border-bottom:1px solid #E2E8F0}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// Visor mínimo de los archivos .dc.html de esta carpeta. No es el lienzo de diseño:
+// solo interpreta estado, sc-if, sc-for, {{…}}, eventos y dc-import para poder revisarlos en local.
+// Uso: python -m http.server 8000  →  http://localhost:8000/visor.html
+const VIEWS = {
+  'Admin': ['Main', 'Articulos', 'Editor'],
+  'Sitio público · escritorio': ['Portada', 'Categoria', 'Articulo', 'Calculadora'],
+  'Sitio público · celular (390 px)': ['MovilPortada', 'MovilCategoria', 'MovilArticulo', 'MovilCalculadora', 'MovilMenu'],
+  'Componentes': ['SiteHeader', 'SiteFooter', 'SiteHeaderMovil', 'SiteFooterMovil']
+};
+class DCLogic { constructor(p) { this.props = p || {}; this.state = {}; } setState(p) { Object.assign(this.state, typeof p === 'function' ? p(this.state) : p); this.__r && this.__r(); } }
+const texts = {};
+async function load(n) { if (!texts[n]) { const r = await fetch(n + '.dc.html'); if (!r.ok) throw new Error('No existe ' + n + '.dc.html'); texts[n] = await r.text(); } return texts[n]; }
+function parts(src) {
+  const tpl = src.match(/<x-dc>([\s\S]*?)<\/x-dc>/)[1];
+  const tag = src.match(/<script type="text\/x-dc"([^>]*)>([\s\S]*?)<\/script>/);
+  const props = tag ? (tag[1].match(/data-props='([^']*)'/) || [])[1] : null;
+  return { tpl, sc: tag ? tag[2] : 'class Component extends DCLogic{renderVals(){return {}}}', props: props ? JSON.parse(props) : {} };
+}
+function get(scope, expr) { expr = expr.trim(); if (/^(true|false)$/.test(expr)) return expr === 'true'; return expr.split('.').reduce((o, k) => o == null ? o : o[k], scope); }
+function interp(str, scope) { return str.replace(/\{\{([^}]+)\}\}/g, (m, e) => { const v = get(scope, e); return v == null ? '' : String(v); }); }
+const bare = (v) => v.replace(/^\{\{|\}\}$/g, '');
+async function mount(name, props, host) {
+  const { tpl, sc } = parts(await load(name));
+  const C = new Function('DCLogic', sc + ';return Component;')(DCLogic);
+  const inst = new C(props);
+  const t = document.createElement('template'); t.innerHTML = tpl;
+  t.content.querySelectorAll('helmet').forEach(h => {
+    if (!document.head.querySelector('[data-h="' + name + '"]')) {
+      const d = document.createElement('div'); d.dataset.h = name; d.innerHTML = h.innerHTML;
+      [...d.childNodes].forEach(c => document.head.appendChild(c.cloneNode(true))); document.head.appendChild(d);
+    }
+    h.remove();
+  });
+  inst.__r = async () => { const vals = inst.renderVals(); const frag = t.content.cloneNode(true); await proc(frag, vals); host.replaceChildren(frag); window.__ready = (window.__ready || 0) + 1; };
+  await inst.__r(); return inst;
+}
+async function proc(node, scope) {
+  for (const ch of [...node.childNodes]) {
+    if (ch.nodeType === 3) { if (ch.data.includes('{{')) ch.data = interp(ch.data, scope); continue; }
+    if (ch.nodeType !== 1) continue;
+    const tag = ch.tagName;
+    if (tag === 'SC-IF') { if (get(scope, bare(ch.getAttribute('value')))) { await proc(ch, scope); ch.replaceWith(...ch.childNodes); } else ch.remove(); continue; }
+    if (tag === 'SC-FOR') {
+      const list = get(scope, bare(ch.getAttribute('list'))) || []; const as = ch.getAttribute('as'); const out = [];
+      for (const it of list) { const c = document.createDocumentFragment(); ch.childNodes.forEach(x => c.appendChild(x.cloneNode(true))); await proc(c, { ...scope, [as]: it }); out.push(...c.childNodes); }
+      ch.replaceWith(...out); continue;
+    }
+    if (tag === 'DC-IMPORT') { const p = {}; for (const a of ch.attributes) p[a.name] = a.value; const d = document.createElement('div'); ch.replaceWith(d); await mount(ch.getAttribute('name'), p, d); continue; }
+    for (const a of [...ch.attributes]) {
+      if (a.name.startsWith('hint-')) { ch.removeAttribute(a.name); continue; }
+      if (!a.value.includes('{{')) continue;
+      if (a.name.startsWith('on')) { const fn = get(scope, bare(a.value)); ch.removeAttribute(a.name); const ev = a.name.slice(2); if (typeof fn === 'function') ch.addEventListener(ev === 'change' && tag === 'INPUT' ? 'input' : ev, fn); continue; }
+      ch.setAttribute(a.name, interp(a.value, scope));
+    }
+    await proc(ch, scope);
+    // value como propiedad, igual que en el lienzo: textarea y select no lo toman del atributo
+    if (ch.hasAttribute('value') && tag === 'TEXTAREA') ch.textContent = ch.getAttribute('value');
+    if (ch.hasAttribute('value') && tag === 'SELECT') ch.value = ch.getAttribute('value');
+  }
+}
+// Los enlaces entre vistas abren la otra vista en este mismo visor
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href$=".dc.html"]');
+  if (a) { e.preventDefault(); location.search = '?f=' + a.getAttribute('href').replace('.dc.html', ''); }
+});
+(async () => {
+  const root = document.getElementById('root');
+  const f = new URLSearchParams(location.search).get('f');
+  if (!f) {
+    root.innerHTML = '<div class="idx"><h1>Prototipos del rediseño</h1><p>Vistas de la maqueta. Ábrelas aquí o en el lienzo de diseño.</p>' +
+      Object.entries(VIEWS).map(([g, list]) => '<h2>' + g + '</h2>' + list.map(v => '<a href="?f=' + v + '">' + v + '</a>').join('')).join('') + '</div>';
+    window.__ready = 1; return;
+  }
+  const { props } = parts(await load(f));
+  const w = (props.$preview || {}).width || 1440;
+  root.style.maxWidth = w + 'px';
+  if (w < 600) root.classList.add('movil');
+  document.title = f + ' · prototipo';
+  await mount(f, {}, root);
+})().catch((err) => { document.getElementById('root').textContent = String(err); throw err; });
+</script>
+</body>
+</html>

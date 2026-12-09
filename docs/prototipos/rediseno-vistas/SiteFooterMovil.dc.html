@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pie móvil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+.fm-h{margin:0 0 12px;color:#FFFFFF;font-size:12px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase}
+.fm-l{display:grid;gap:0}
+.fm-l a{display:flex;align-items:center;min-height:40px;color:#CCE6FF;text-decoration:none;font-size:15px}
+</style>
+</helmet>
+<footer style="width: 100%; font-family: Inter, system-ui, sans-serif; color: #CCE6FF; background: #000E24">
+<div style="padding: 44px 20px 28px; box-sizing: border-box">
+<a href="MovilPortada.dc.html" style="display: inline-flex; align-items: center; gap: 10px; color: #FFFFFF; text-decoration: none; font-size: 22px; font-weight: 900; letter-spacing: -0.03em"><img src="assets/logo-dark.svg" alt="" width="44" height="44" style="display: block; width: 44px; height: 44px">unautonomo</a>
+<p style="margin: 14px 0 0; font-size: 15px; line-height: 1.6">Noticias de energía solar, baterías y autoconsumo. Guías prácticas sobre placas, ayudas, ahorro y trámites para viviendas y comunidades.</p>
+<a href="#" style="margin-top: 18px; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 10px; background: #FFC300; color: #003566; text-decoration: none; font-size: 13px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase">Únete a la comunidad</a>
+
+<div style="margin-top: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px">
+<nav aria-label="Secciones">
+<div class="fm-h">Secciones</div>
+<div class="fm-l"><a href="MovilCategoria.dc.html">Placas solares</a><a href="MovilCategoria.dc.html">Baterías solares</a><a href="MovilCategoria.dc.html">Ayudas</a><a href="MovilCategoria.dc.html">Ahorro</a><a href="MovilCategoria.dc.html">Comunidades</a><a href="MovilCategoria.dc.html">Instalación</a><a href="MovilCategoria.dc.html">Por comunidad</a></div>
+</nav>
+<nav aria-label="Proyecto y legal">
+<div class="fm-h">El proyecto</div>
+<div class="fm-l"><a href="MovilCalculadora.dc.html">Calculadora solar</a><a href="#">Quiénes somos</a><a href="#">Contacto</a></div>
+<div class="fm-h" style="margin-top: 20px">Legal</div>
+<div class="fm-l"><a href="#">Aviso legal</a><a href="#">Privacidad</a><a href="#">Cookies</a><a href="#" style="color: #FFD500; font-weight: 700">Configurar cookies</a></div>
+</nav>
+</div>
+
+<div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.14); display: grid; gap: 8px; font-size: 13px; line-height: 1.5">
+<span>Contenido divulgativo: consulta a un profesional antes de invertir en una instalación.</span>
+<span>© 2026 unautonomo.com</span>
+</div>
+</div>
+</footer>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":784}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Batería virtual vs batería física · unautonomo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Merriweather:ital,wght@0,400;0,700;1,400&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#000E24;background:#FFFFFF}
+a{color:#004F99;text-decoration:none}
+.wrap{max-width:1320px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.meta{font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#64748B}
+.badge{display:inline-flex;align-items:center;align-self:flex-start;height:24px;padding:0 10px;border-radius:999px;background:#E5F3FF;color:#004F99;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase}
+.ph{background:#CCE6FF;color:#475569;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.prose h2{margin:48px 0 0;font-family:Inter,sans-serif;font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-0.02em;color:#003566}
+.prose p{margin:18px 0 0}
+.share{width:38px;height:38px;border-radius:50%;border:1px solid #E2E5EA;background:#FFFFFF;color:#003566;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.toc a{display:block;padding:8px 0 8px 16px;margin-left:-2px;border-left:2px solid transparent;font-size:14px;line-height:1.4;font-weight:600;color:#546578}
+.toc a.on{border-left-color:#FFC300;color:#003566}
+.sh{margin-bottom:32px}
+.sh h2{margin:0;font-size:22px;line-height:1.2;font-weight:800;letter-spacing:0.02em;text-transform:uppercase;color:#003566}
+.sh h2::before{content:"";display:block;width:32px;height:4px;margin-bottom:14px;background:#FFC300}
+.card{display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #E2E5EA;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,14,36,0.05)}
+.card .fig{aspect-ratio:16/9}
+.card .cb{display:flex;flex-direction:column;gap:12px;padding:22px 24px 24px;flex:1}
+.card h3{margin:0;font-size:19px;line-height:1.3;font-weight:700}
+.card h3 a{color:#000E24}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#334155}
+.fld input,.fld textarea{border:1px solid #D5DCE6;border-radius:10px;padding:0 14px;font:15px Inter,sans-serif;background:#FFFFFF;box-sizing:border-box}
+.fld input{height:46px}
+.fld textarea{padding:12px 14px;line-height:1.5;resize:vertical}
+</style>
+</helmet>
+<div style="background: #FFFFFF">
+<dc-import name="SiteHeader" active="Categorías" hint-size="100%,68px"></dc-import>
+
+<!-- 1 · Cabecera del artículo -->
+<header class="wrap" style="padding-top: 48px; padding-bottom: 32px">
+<nav aria-label="Ruta" style="font-size: 13px; font-weight: 600; color: #64748B"><a href="Portada.dc.html" style="color: #64748B">Inicio</a> <span aria-hidden="true" style="margin: 0 4px">›</span> <a href="Categoria.dc.html" style="color: #64748B">Baterías solares</a></nav>
+<div style="margin-top: 24px"><a class="badge" href="Categoria.dc.html">Baterías solares</a></div><h1 style="margin: 16px 0 0; max-width: 1040px; font-size: 54px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; color: #003566; text-align: start; position: static">Batería virtual vs batería física: cuál te conviene</h1>
+
+<p style="margin: 18px 0 0; max-width: 860px; font-family: Merriweather, Georgia, serif; font-size: 20px; line-height: 1.65; color: #334155">Qué cubre cada opción, cuánto cuesta y en qué casos compensa más una u otra.</p>
+<div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #E2E5EA; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 50%; background: #003566; color: #FFC300; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center">GR</span>
+<div><div style="font-size: 14px; font-weight: 700">Grupo de Redactores de unautonomo</div><div class="meta" style="margin-top: 4px">Actualizado el [FECHA] · [N] min de lectura</div></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<a class="share" href="#" aria-label="Compartir por WhatsApp">WA</a><a class="share" href="#" aria-label="Compartir en X">X</a><a class="share" href="#" aria-label="Compartir en Facebook">f</a>
+<button type="button" class="share" aria-label="Copiar enlace" style="cursor: pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg></button>
+</div>
+</div>
+</header>
+
+<figure class="wrap" style="margin-top: 0; margin-bottom: 0">
+<div data-picture-slot="" class="ph" style="width: 100%; aspect-ratio: 21 / 9; border-radius: 16px; font-size: 14px">Imagen de portada</div>
+<figcaption style="margin-top: 10px; font-size: 13px; color: #64748B">[Pie de foto y crédito]</figcaption>
+</figure>
+
+<!-- 2 · Cuerpo ancho + columna lateral (índice y anuncio) -->
+<div class="wrap" style="padding-top: 48px; padding-bottom: 72px; display: flex; gap: 64px; align-items: flex-start">
+<article class="prose" style="flex: 1 1 640px; min-width: 0; font-family: Merriweather, Georgia, serif; font-size: 19px; line-height: 1.8; color: #001124">
+<section aria-labelledby="resumen" style="padding: 22px 26px; border-left: 4px solid #FFC300; border-radius: 0 12px 12px 0; background: #E5F3FF; font-family: Inter, sans-serif; font-size: 16px; line-height: 1.6">
+<h2 id="resumen" style="margin: 0 0 10px; font-size: 12px; line-height: 1.3; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #003566">En resumen</h2>
+<ul style="margin: 0; padding-left: 20px; display: grid; gap: 6px">
+<li>La batería virtual no exige comprar equipos: compensa tus excedentes en euros.</li>
+<li>La batería física guarda tu energía para usarla por la noche y, con modo de respaldo, en un apagón.</li>
+<li>Antes de decidir, compara el precio por kWh de excedente y las cuotas del servicio.</li>
+</ul>
+</section>
+
+<p style="margin-top: 32px">Si tienes placas solares, tarde o temprano te preguntarás qué hacer con la energía que produces y no consumes. Las dos respuestas habituales son la batería virtual y la batería física, y no cubren lo mismo.</p>
+
+<h2>Qué es una batería virtual</h2>
+<p>La batería virtual convierte los excedentes que viertes a la red en un saldo en euros que la comercializadora descuenta de tus próximas facturas. No guardas energía: guardas dinero.</p>
+<p>Algunas comercializadoras cobran una cuota mensual por el servicio, y el saldo acumulado suele tener condiciones de uso que conviene leer antes de contratar.</p>
+<div style="margin-top: 24px; padding: 16px 20px; border-radius: 12px; background: #FFFBE5; font-family: Inter, sans-serif; font-size: 16px; line-height: 1.6; color: #332700"><strong>Consejo:</strong> compara cuánto te paga cada comercializadora por kWh de excedente y si cobra una cuota por la batería virtual.</div>
+
+<h2>Qué es una batería física</h2>
+<p>Una batería física almacena en tu vivienda la energía que producen las placas y no consumes al momento, para usarla cuando no hay sol.</p>
+<p>Con un inversor compatible y la función de respaldo (EPS), puede alimentar parte de la casa durante un apagón.</p>
+
+<table style="margin-top: 28px; width: 100%; border-collapse: collapse; font-family: Inter, sans-serif; font-size: 15px; line-height: 1.45">
+<caption class="meta" style="padding-bottom: 10px; text-align: left">Comparativa rápida</caption>
+<thead><tr style="text-align: left; color: #003566; border-bottom: 2px solid #003566"><th style="padding: 12px 14px 12px 0">Aspecto</th><th style="padding: 12px 14px">Batería virtual</th><th style="padding: 12px 14px">Batería física</th></tr></thead>
+<tbody>
+<tr style="border-bottom: 1px solid #E2E5EA"><td style="padding: 12px 14px 12px 0; font-weight: 700">Inversión inicial</td><td style="padding: 12px 14px">Sin equipo que comprar</td><td style="padding: 12px 14px">Batería e instalación</td></tr>
+<tr style="border-bottom: 1px solid #E2E5EA"><td style="padding: 12px 14px 12px 0; font-weight: 700">Uso por la noche</td><td style="padding: 12px 14px">No: compensa en euros</td><td style="padding: 12px 14px">Sí: usas tu propia energía</td></tr>
+<tr style="border-bottom: 1px solid #E2E5EA"><td style="padding: 12px 14px 12px 0; font-weight: 700">Apagones</td><td style="padding: 12px 14px">No da respaldo</td><td style="padding: 12px 14px">Solo con modo de respaldo (EPS)</td></tr>
+</tbody>
+</table>
+
+<aside aria-label="Publicidad" style="margin-top: 40px; font-family: Inter, sans-serif">
+<div class="meta" style="text-align: center; font-size: 10px; letter-spacing: 0.14em; margin-bottom: 6px">Publicidad</div>
+<div style="height: 200px; border: 1px dashed #CBD5E1; border-radius: 8px; background: #F8FAFC; color: #64748B; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">Anuncio dentro del artículo · adaptable</div>
+</aside>
+
+<h2>¿Cuál te conviene?</h2>
+<ul style="margin: 16px 0 0; padding-left: 24px">
+<li><strong>Batería virtual:</strong> si viertes muchos excedentes y no quieres invertir en equipos.</li>
+<li><strong>Batería física:</strong> si consumes sobre todo de noche o quieres respaldo ante apagones.</li>
+<li><strong>Las dos:</strong> si la batería física se queda corta en verano y sigues vertiendo excedentes.</li>
+</ul>
+
+
+
+<div style="margin-top: 36px; display: flex; flex-wrap: wrap; gap: 8px; font-family: Inter, sans-serif">
+<a class="badge" href="#">Batería virtual</a><a class="badge" href="#">Excedentes</a><a class="badge" href="#">Apagones</a>
+</div>
+
+<section aria-labelledby="autor" style="margin-top: 36px; padding-top: 28px; border-top: 1px solid #E2E5EA; display: flex; gap: 18px; font-family: Inter, sans-serif">
+<span aria-hidden="true" style="width: 56px; height: 56px; flex: none; border-radius: 50%; background: #003566; color: #FFC300; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center">GR</span>
+<div><div class="meta">Escrito por</div><h2 id="autor" style="margin: 4px 0 0; font-size: 18px; font-weight: 800; letter-spacing: 0; color: #003566">Grupo de Redactores de unautonomo</h2><p style="margin: 6px 0 0; font-size: 15px; line-height: 1.6; color: #546578">Equipo de redacción dedicado a la divulgación técnica solar: comparativas de equipos, precios y guías prácticas de instalación.</p></div>
+</section>
+
+<nav aria-label="Artículos contiguos" style="margin-top: 32px; padding-top: 24px; border-top: 1px solid #E2E5EA; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; font-family: Inter, sans-serif">
+<a href="#"><span class="meta">← Anterior</span><span style="display: block; margin-top: 6px; font-size: 16px; line-height: 1.4; font-weight: 700; color: #000E24">Baterías con modo respaldo (EPS) para apagones</span></a>
+<a href="#" style="text-align: right"><span class="meta">Siguiente →</span><span style="display: block; margin-top: 6px; font-size: 16px; line-height: 1.4; font-weight: 700; color: #000E24">Cuánto cuesta una batería solar por kWh</span></a>
+</nav>
+</article>
+
+<aside style="flex: 0 0 300px; position: sticky; top: 92px; display: flex; flex-direction: column; gap: 32px">
+<nav class="toc" aria-labelledby="toc">
+<h2 id="toc" class="meta" style="margin: 0 0 12px; color: #003566">En este artículo</h2>
+<ol style="margin: 0; padding: 0; list-style: none; border-left: 2px solid #E2E5EA">
+<li><a class="on" href="#" aria-current="true">En resumen</a></li>
+<li><a href="#">Qué es una batería virtual</a></li>
+<li><a href="#">Qué es una batería física</a></li>
+<li><a href="#">Comparativa rápida</a></li>
+<li><a href="#">¿Cuál te conviene?</a></li>
+</ol>
+</nav>
+<a href="Calculadora.dc.html" style="display: block; padding: 22px; border-radius: 16px; background: #FFC300; border-top: 4px solid #003566; color: #003566">
+<div style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #664E00">Calculadora solar</div>
+<div style="margin-top: 8px; font-size: 18px; line-height: 1.3; font-weight: 800">¿Cuánto ahorrarías tú?</div>
+<div style="margin-top: 6px; font-size: 14px; line-height: 1.5">Cuatro preguntas y tienes placas, ahorro y amortización.</div>
+<div style="margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 10px; background: #003566; color: #FFFFFF; font-size: 13px; font-weight: 700">Calcular <span aria-hidden="true">→</span></div>
+</a>
+<div>
+<div class="meta" style="text-align: center; font-size: 10px; letter-spacing: 0.14em; margin-bottom: 6px">Publicidad</div>
+<div style="height: 600px; border: 1px dashed #CBD5E1; border-radius: 8px; background: #F8FAFC; color: #64748B; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">Espacio AdSense · 300 × 600</div>
+</div>
+</aside>
+</div>
+
+<!-- 3 · Sigue leyendo: tres cards -->
+<section aria-labelledby="sigue" style="background: #E5F3FF; padding: 72px 0">
+<div class="wrap">
+<div class="sh"><h2 id="sigue">Sigue leyendo</h2></div>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px">
+<article class="card"><a href="#" data-picture-slot="" class="fig ph">Foto</a><div class="cb"><span class="badge">Baterías solares</span><h3><a href="#">¿Merece la pena instalar baterías solares en casa?</a></h3></div></article>
+<article class="card"><a href="#" data-picture-slot="" class="fig ph">Foto</a><div class="cb"><span class="badge">Ahorro y rentabilidad</span><h3><a href="#">Mejores comercializadoras para vender excedentes solares</a></h3></div></article>
+<article class="card"><a href="#" data-picture-slot="" class="fig ph">Foto</a><div class="cb"><span class="badge">Placas solares</span><h3><a href="#">Aprende a elegir la mejor tarifa solar con batería virtual</a></h3></div></article>
+</div>
+</div>
+</section>
+
+<!-- 4 · Comentarios -->
+<section aria-labelledby="coment" class="wrap" style="padding-top: 72px; padding-bottom: 80px">
+<div style="max-width: 904px">
+<div class="sh" style="margin-bottom: 12px"><h2 id="coment">Comentarios</h2></div>
+<p style="margin: 0 0 24px; font-size: 15px; color: #546578">Todavía no hay comentarios. Cuéntanos tu experiencia o plantea tu duda.</p>
+<form style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+<label class="fld">Nombre<input></label>
+<label class="fld">Correo electrónico (no se publica)<input type="email"></label>
+<label class="fld" style="grid-column: 1 / -1">Comentario<textarea rows="4"></textarea></label>
+<label style="grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #334155"><input type="checkbox" style="width: 18px; height: 18px">He leído y acepto la <a href="#">política de privacidad</a></label>
+<button type="submit" style="justify-self: start; height: 46px; padding: 0 22px; border: 0; border-radius: 10px; background: #003566; color: #FFFFFF; font: 700 14px Inter, sans-serif; cursor: pointer">Publicar comentario</button>
+</form>
+</div>
+</section>
+
+<dc-import name="SiteFooter" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
