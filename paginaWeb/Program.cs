@@ -21,7 +21,7 @@ var builder = WebApplication.CreateBuilder(args);
 // ─── Servicios de MVC ────────────────────────────────────────────────────────
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
-builder.Services.AddPublicSite(); // lectura pública y contexto de las vistas
+builder.Services.AddPublicSite(); // lectura pública, contexto de vistas y caché de salida
 
 // ─── Compresión de respuestas (HTML, CSS, JS, JSON…) ─────────────────────────
 builder.Services.AddResponseCompression(options =>
@@ -150,6 +150,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
+app.UseOutputCache();
 app.MapStaticAssets();
 
 // Salud: /health/live no consulta dependencias; /health/ready comprueba MongoDB.

@@ -2,10 +2,12 @@ using Application.Common;
 using Application.DTOs;
 using Application.PublicSite;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using paginaWeb.Models;
 using paginaWeb.Models.Article;
 using paginaWeb.Models.Home;
 using paginaWeb.Models.Info;
+using paginaWeb.PublicSite;
 using System.Diagnostics;
 
 namespace paginaWeb.Controllers;
@@ -21,6 +23,7 @@ public class HomeController(
     ICommandHandler<SubmitCommentCommand, Unit> submitComment) : Controller
 {
     [HttpGet("")]
+    [OutputCache(PolicyName = PublicOutputCache.ListadoDeArticulos)]
     public async Task<IActionResult> Index(CancellationToken ct = default)
     {
         var data = (await homePage.HandleAsync(new GetHomePageQuery(), ct)).Value;
@@ -38,6 +41,7 @@ public class HomeController(
         return View(model);
     }
 
+    /// <summary>Sin caché de salida: cada visita suma una lectura y el formulario lleva token antiforgery.</summary>
     [HttpGet("articulos/{slug}")]
     public async Task<IActionResult> Articulo(string slug, CancellationToken ct = default)
     {
@@ -65,6 +69,7 @@ public class HomeController(
         => RedirectToAction("Index", "Publicaciones", new { q, page });
 
     [HttpGet("info/{slug}")]
+    [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
     public async Task<IActionResult> Info(string slug, CancellationToken ct = default)
     {
         var result = await infoPage.HandleAsync(new GetInfoPageQuery(slug), ct);
@@ -73,10 +78,12 @@ public class HomeController(
 
     /// <summary>Página «Quiénes somos»: propósito del portal, equipo editorial y financiación.</summary>
     [HttpGet("quienes-somos")]
+    [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
     public IActionResult QuienesSomos() => View();
 
     /// <summary>Página de contacto con el correo del titular.</summary>
     [HttpGet("contacto")]
+    [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
     public IActionResult Contacto() => View();
 
     /// <summary>
