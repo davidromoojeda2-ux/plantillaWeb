@@ -1,8 +1,10 @@
+using Application.Agents;
 using Application.Automation;
 using Application.Common;
 using Application.Configuration;
 using Application.Interfaces;
 using Application.Services;
+using Infrastructure.Agents;
 using Infrastructure.Ai;
 using Infrastructure.Auth;
 using Infrastructure.BackgroundJobs;
@@ -56,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IAdminUserRepository, AdminUserRepository>();
         services.AddScoped<IAutomationStateRepository, AutomationStateRepository>();
         services.AddScoped<ISiteSettingsRepository, SiteSettingsRepository>();
+        services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
 
         // Seguridad y autenticación
         services.AddSingleton<IHtmlSanitizer, GanssHtmlSanitizer>();
@@ -86,6 +89,18 @@ public static class DependencyInjection
         {
             client.Timeout = TimeSpan.FromSeconds(10);
         });
+
+        // Casos de uso para agentes (ADR-008)
+        services.AddScoped<IAgentArticleSearch, AgentArticleSearch>();
+        services.AddHttpClient<IRemoteImageDownloader, SafeImageDownloader>(client => client.Timeout = TimeSpan.FromSeconds(20))
+            .ConfigurePrimaryHttpMessageHandler(SafeImageDownloader.CreateHandler);
+        services.AddHttpClient<ISitePageAuditor, SitePageAuditor>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(20);
+                client.MaxResponseContentBufferSize = SitePageAuditor.MaxBytes;
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(SitePageAuditor.UserAgent);
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
 
         return services;
     }

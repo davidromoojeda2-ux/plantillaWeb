@@ -67,6 +67,13 @@ public class MongoDbContext
     public IMongoCollection<BackgroundJobs.DistributedLockDocument> Locks =>
         _database.GetCollection<BackgroundJobs.DistributedLockDocument>("locks");
 
+    /// <summary>Claves de API de los agentes y sus llamadas (ADR-008).</summary>
+    public IMongoCollection<ApiKey> ApiKeys =>
+        _database.GetCollection<ApiKey>("api_keys");
+
+    public IMongoCollection<ApiKeyCall> ApiKeyCalls =>
+        _database.GetCollection<ApiKeyCall>("api_key_calls");
+
     public IMongoCollection<SiteSettings> SiteSettings =>
         _database.GetCollection<SiteSettings>("site_settings");
 }

@@ -81,6 +81,17 @@ public static class MongoDbIndexer
                 new CreateIndexOptions { Name = "ttl_outbox_processed", ExpireAfter = TimeSpan.FromDays(7) })
         ]);
 
+        // ─── api_keys y su auditoría (ADR-008) ─────────────────────────────────
+        await context.ApiKeys.Indexes.CreateOneAsync(
+            new CreateIndexModel<Domain.Entities.ApiKey>(
+                Builders<Domain.Entities.ApiKey>.IndexKeys.Ascending(k => k.Hash),
+                new CreateIndexOptions { Unique = true, Name = "ux_api_keys_hash" }));
+
+        await context.ApiKeyCalls.Indexes.CreateOneAsync(
+            new CreateIndexModel<Domain.Entities.ApiKeyCall>(
+                Builders<Domain.Entities.ApiKeyCall>.IndexKeys.Descending(c => c.At),
+                new CreateIndexOptions { Name = "ttl_api_key_calls", ExpireAfter = TimeSpan.FromDays(180) }));
+
         // ─── comments ─────────────────────────────────────────────────────────
         await context.Comments.Indexes.CreateManyAsync(
         [
