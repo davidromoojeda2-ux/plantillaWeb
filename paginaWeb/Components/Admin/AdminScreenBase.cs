@@ -41,6 +41,9 @@ public abstract class AdminScreenBase : ComponentBase
             return await LoadAsync();
         }, success);
 
+    /// <summary>Ejecuta algo que no cambia datos, con el mismo control de errores y sin mensaje de éxito.</summary>
+    protected Task<bool> PerformAsync(Func<Task<Error?>> action) => RunAsync(action, null);
+
     protected ValueTask<bool> ConfirmAsync(string message, string accept, string type = "primary") =>
         JS.InvokeAsync<bool>("appConfirm", message, new { acceptLabel = accept, type });
 

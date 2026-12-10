@@ -1,5 +1,6 @@
 using Application.Common;
 using Application.DTOs;
+using Application.History;
 using Application.Interfaces;
 using Application.Mappers;
 using Application.Redirects;
@@ -20,7 +21,11 @@ public sealed record AiProposal(DateTime? ProposedPublishAt, bool PublishOnAppro
 public sealed record CreateArticleCommand(ArticleDto Article, AiProposal? GeneratedByAi = null) : ICommand<ArticleResponseDto>;
 
 [NoPermissionRequired("Depende de quién creó el artículo y de su estado: lo comprueba el handler con ArticleAccess.")]
-public sealed record UpdateArticleCommand(string Id, ArticleDto Article) : ICommand<ArticleResponseDto>;
+public sealed record UpdateArticleCommand(string Id, ArticleDto Article, VersionToRestore? Restore = null)
+    : ICommand<ArticleResponseDto>;
+
+/// <summary>Versión de la que sale el contenido. Con <paramref name="NeedsReview"/> el artículo vuelve a revisión.</summary>
+public sealed record VersionToRestore(int Number, bool NeedsReview);
 
 [RequiresPermission(Permission.ArticlesDelete)]
 public sealed record DeleteArticleCommand(string Id) : ICommand<Unit>;
@@ -63,6 +68,7 @@ internal sealed class CreateArticleHandler(
     IDomainEventPublisher events,
     ICurrentActor currentActor,
     IAuditTrail audit,
+    ContentHistory history,
     TimeProvider clock) : ICommandHandler<CreateArticleCommand, ArticleResponseDto>
 {
     public async Task<Result<ArticleResponseDto>> HandleAsync(CreateArticleCommand command, CancellationToken ct = default)
@@ -101,6 +107,7 @@ internal sealed class CreateArticleHandler(
         await writer.EnsureUniqueSlugAsync(article.Slug);
 
         await articles.InsertAsync(article);
+        await history.RecordAsync(ContentState.Of(article), VersionChange.Creacion);
         article.Raise(new ArticleCreated(article.Id, now));
         await events.PublishAsync(article, ct);
         await audit.RecordAsync(AuditAction.ArticleCreated, article.Id, article.Title, ct);
@@ -117,6 +124,7 @@ internal sealed class UpdateArticleHandler(
     IRedirectRegistrar redirects,
     ICurrentActor currentActor,
     IAuditTrail audit,
+    ContentHistory history,
     TimeProvider clock) : ICommandHandler<UpdateArticleCommand, ArticleResponseDto>
 {
     public async Task<Result<ArticleResponseDto>> HandleAsync(UpdateArticleCommand command, CancellationToken ct = default)
@@ -131,6 +139,7 @@ internal sealed class UpdateArticleHandler(
         var actor = await currentActor.GetAsync(ct);
         var previousStatus = existing.Status;
         var previousSlug = existing.Slug;
+        var before = ContentState.Of(existing);
         if (!ArticleAccess.CanEdit(actor, existing))
             return ArticleAccess.EditDenied;
         if (ArticleAccess.CheckTransition(actor, previousStatus, ArticleMapper.ParseStatus(dto.Status)) is { } denied)
@@ -147,19 +156,28 @@ internal sealed class UpdateArticleHandler(
 
         ArticleMapper.ApplyUpdate(existing, dto, blocks);
         ArticleWriter.ApplyDerivedFields(existing);
-        existing.CambiarEstado(ArticleMapper.ParseStatus(dto.Status), dto.ScheduledAt, now);
+        if (command.Restore is { NeedsReview: true })
+            existing.MarcarEditadoPorIa(now);
+        else
+            existing.CambiarEstado(ArticleMapper.ParseStatus(dto.Status), dto.ScheduledAt, now);
         existing.ValidarInvariantes();
         await writer.EnsureUniqueSlugAsync(existing.Slug, command.Id);
+
+        await history.KeepAsync(before, ct);
 
         // PublishedAt se conserva al despublicar: indica que la dirección llegó a ser pública.
         if (existing.PublishedAt is not null && existing.Slug != previousSlug)
             await redirects.SlugChangedAsync(PublicPaths.Article(previousSlug), PublicPaths.Article(existing.Slug), ct);
 
         await articles.UpdateAsync(existing);
+        await history.RecordAsync(
+            ContentState.Of(existing), command.Restore is null ? VersionChange.Edicion : VersionChange.Restauracion, command.Restore?.Number);
         existing.Raise(new ArticleUpdated(existing.Id, now));
         await events.PublishAsync(existing, ct);
         await audit.RecordAsync(
-            existing.Status == previousStatus ? AuditAction.ArticleUpdated : ArticleAudit.ActionFor(existing.Status),
+            command.Restore is not null ? AuditAction.VersionRestored
+            : existing.Status == previousStatus ? AuditAction.ArticleUpdated
+            : ArticleAudit.ActionFor(existing.Status),
             existing.Id, existing.Title, ct);
         return ArticleMapper.ToDto(existing);
     }
@@ -169,6 +187,7 @@ internal sealed class DeleteArticleHandler(
     IArticleRepository articles,
     IDomainEventPublisher events,
     IAuditTrail audit,
+    ContentHistory history,
     TimeProvider clock) : ICommandHandler<DeleteArticleCommand, Unit>
 {
     public async Task<Result<Unit>> HandleAsync(DeleteArticleCommand command, CancellationToken ct = default)
@@ -178,6 +197,7 @@ internal sealed class DeleteArticleHandler(
             return Error.NotFound("El artículo no existe.");
 
         await articles.DeleteAsync(command.Id);
+        await history.DeleteAsync(VersionedContent.Articulo, command.Id);
         await events.PublishAsync([new ArticleDeleted(command.Id, clock.GetUtcNow().UtcDateTime)], ct);
         await audit.RecordAsync(AuditAction.ArticleDeleted, command.Id, article.Title, ct);
         return Unit.Value;
@@ -221,6 +241,7 @@ internal sealed class ApproveArticleHandler(
     IArticleRepository articles,
     IDomainEventPublisher events,
     IAuditTrail audit,
+    ContentHistory history,
     TimeProvider clock) : ICommandHandler<ApproveArticleCommand, ArticleResponseDto>
 {
     public async Task<Result<ArticleResponseDto>> HandleAsync(ApproveArticleCommand command, CancellationToken ct = default)
@@ -251,6 +272,7 @@ internal sealed class ApproveArticleHandler(
         }
 
         await articles.UpdateAsync(article);
+        await history.ApproveAsync(ContentState.Of(article));
         await events.PublishAsync(article, ct);
         await audit.RecordAsync(AuditAction.ArticleApproved, article.Id, article.Title, ct);
         if (article.Status != ArticleStatus.Borrador)

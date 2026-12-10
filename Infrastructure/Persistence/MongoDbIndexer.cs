@@ -115,6 +115,14 @@ public static class MongoDbIndexer
                 Builders<Domain.Entities.Author>.IndexKeys.Ascending(a => a.Slug),
                 new CreateIndexOptions { Unique = true, Name = "ux_authors_slug" }));
 
+        await context.ContentVersions.Indexes.CreateOneAsync(
+            new CreateIndexModel<Domain.Entities.ContentVersion>(
+                Builders<Domain.Entities.ContentVersion>.IndexKeys
+                    .Ascending(v => v.Kind)
+                    .Ascending(v => v.ContentId)
+                    .Descending(v => v.Number),
+                new CreateIndexOptions { Unique = true, Name = "ux_content_versions_number" }));
+
         // ─── comments ─────────────────────────────────────────────────────────
         await context.Comments.Indexes.CreateManyAsync(
         [

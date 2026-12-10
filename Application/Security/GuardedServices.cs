@@ -59,11 +59,12 @@ public sealed class GuardedPageService(PageService inner, AccessGuard guard) : I
         return created;
     }
 
-    public async Task<PageResponseDto> UpdateAsync(string id, PageDto dto)
+    public async Task<PageResponseDto> UpdateAsync(string id, PageDto dto, int? restoredFrom = null)
     {
         await guard.RequireAsync(Permission.PagesManage);
-        var updated = await inner.UpdateAsync(id, dto);
-        await guard.Audit.RecordAsync(AuditAction.PageUpdated, updated.Id, updated.Title);
+        var updated = await inner.UpdateAsync(id, dto, restoredFrom);
+        await guard.Audit.RecordAsync(
+            restoredFrom is null ? AuditAction.PageUpdated : AuditAction.VersionRestored, updated.Id, updated.Title);
         return updated;
     }
 

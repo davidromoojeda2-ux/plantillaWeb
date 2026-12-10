@@ -49,6 +49,8 @@ public static class DependencyInjection
         // Casos de uso (ADR-002) y manejadores de eventos de dominio (ADR-003)
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ArticleWriter>();
+        services.AddScoped<Application.History.ContentHistory>();
+        services.AddScoped<Application.History.VersionedContentAccess>();
         services.AddScoped<Application.Authors.EditorialSignature>();
         services.AddUseCases(typeof(DependencyInjection).Assembly);
         services.AddDomainEventHandlers(typeof(DependencyInjection).Assembly);

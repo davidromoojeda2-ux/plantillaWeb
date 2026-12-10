@@ -1,0 +1,221 @@
+@using Application.History
+@inherits AdminScreenBase
+@inject IQueryHandler<GetContentHistoryQuery, ContentHistoryView> GetHistory
+@inject IQueryHandler<CompareVersionQuery, VersionComparison> Compare
+@inject ICommandHandler<RestoreVersionCommand, RestoredVersion> Restore
+
+<div class="space-y-6">
+    <a href="@EditPath" class="inline-flex text-sm font-semibold text-brand-500 hover:underline">← Volver a editar @(_view is null ? null : $"«{_view.Title}»")</a>
+    <ScreenMessage Text="@Message" IsError="IsError" />
+    @if (_notices.Count > 0)
+    {
+        <div role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <ul class="list-disc pl-4 space-y-1">
+                @foreach (var notice in _notices)
+                {
+                    <li>@notice</li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (Loading)
+    {
+        <p class="text-sm text-slate-500">Cargando…</p>
+    }
+    else if (_view is { Versions.Count: 0 })
+    {
+        <section class="@SectionClass">
+            <h3 class="font-bold text-slate-800 text-lg">Todavía no hay versiones</h3>
+            <p class="text-sm text-slate-600 mt-2">La próxima vez que guardes un cambio se conservará también lo que hay ahora.</p>
+        </section>
+    }
+    else if (_view is not null)
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+                <h3 class="font-bold text-slate-800 text-lg px-2">Versiones</h3>
+                <p class="text-xs text-slate-500 mt-1 px-2">Se conservan las @ContentVersion.MaxPerContent últimas.</p>
+                <ol class="mt-3 space-y-1">
+                    @foreach (var version in _view.Versions)
+                    {
+                        var isSelected = version.Number == _selected?.Number;
+                        <li @key="version.Number">
+                            <button type="button" disabled="@Busy" @onclick="() => SelectAsync(version, false)" aria-current="@(isSelected ? "true" : null)"
+                                    class="@($"w-full text-left px-3 py-2 rounded-lg border {(isSelected ? "border-brand-500 bg-slate-50" : "border-transparent hover:bg-slate-50")}")">
+                                <span class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                                    Versión @version.Number
+                                    @if (version.Number == _view.Current)
+                                    {
+                                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs">Actual</span>
+                                    }
+                                    @if (version.NeedsReview)
+                                    {
+                                        <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 text-xs">IA sin aprobar</span>
+                                    }
+                                </span>
+                                <span class="block text-xs text-slate-600 mt-0.5">@Fecha(version.At)@(version.ActorName.Length > 0 ? $" · {version.ActorName}" : null)</span>
+                                <span class="block text-xs text-slate-600">@Label(version)</span>
+                            </button>
+                        </li>
+                    }
+                </ol>
+            </section>
+
+            @if (_selected is not null && _comparison is not null)
+            {
+                <section class="@($"{SectionClass} lg:col-span-2 min-w-0")" aria-live="polite">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <h3 class="font-bold text-slate-800 text-lg">@Heading()</h3>
+                        @if (_selected.Number != _view.Current)
+                        {
+                            <button type="button" disabled="@Busy" @onclick="RestoreAsync" class="@PrimaryButtonClass">Restaurar esta versión</button>
+                        }
+                    </div>
+                    @if (_selected.Number != _view.Current)
+                    {
+                        <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Comparar con">
+                            <button type="button" disabled="@Busy" aria-pressed="@(_againstCurrent ? "false" : "true")" @onclick="() => SelectAsync(_selected, false)" class="@Toggle(!_againstCurrent)">Con la versión anterior</button>
+                            <button type="button" disabled="@Busy" aria-pressed="@(_againstCurrent ? "true" : "false")" @onclick="() => SelectAsync(_selected, true)" class="@Toggle(_againstCurrent)">Con lo que hay ahora</button>
+                        </div>
+                    }
+
+                    @if (_comparison.Fields.Count == 0 && _comparison.Blocks.All(b => b.Kind == ChangeKind.Igual))
+                    {
+                        <p class="mt-4 text-sm text-slate-600">Sin diferencias.</p>
+                    }
+                    @if (_comparison.Fields.Count > 0)
+                    {
+                        <dl class="mt-5 space-y-3 text-sm">
+                            @foreach (var field in _comparison.Fields)
+                            {
+                                <div>
+                                    <dt class="font-semibold text-slate-800">@field.Label</dt>
+                                    <dd class="mt-1 text-slate-700 break-words">
+                                        <del class="@RemovedClass"><span class="sr-only">Antes: </span>@Empty(field.Before)</del>
+                                        <span aria-hidden="true"> → </span>
+                                        <ins class="@AddedClass"><span class="sr-only">Después: </span>@Empty(field.After)</ins>
+                                        @if (field.Label == "Dirección" && _againstCurrent)
+                                        {
+                                            <span class="block text-xs text-slate-500 mt-1">Al restaurar se mantiene la dirección actual.</span>
+                                        }
+                                    </dd>
+                                </div>
+                            }
+                        </dl>
+                    }
+
+                    <h4 class="mt-6 font-semibold text-slate-800">Contenido</h4>
+                    <div class="mt-3 space-y-2">
+                        @foreach (var block in _comparison.Blocks)
+                        {
+                            <div class="@BlockClass(block.Kind)">
+                                <p class="text-xs font-semibold text-slate-600">@block.Type@KindLabel(block.Kind)</p>
+                                <p class="mt-1 text-sm text-slate-800 whitespace-pre-line break-words">@foreach (var part in block.Parts)
+                                    {@switch (part.Kind)
+                                        {
+                                            case ChangeKind.Quitado:<del class="@RemovedClass">@part.Text</del>break;
+                                            case ChangeKind.Anadido:<ins class="@AddedClass">@part.Text</ins>break;
+                                            default:<text>@part.Text</text>break;
+                                        }}</p>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const string RemovedClass = "bg-rose-100 text-rose-900 line-through";
+    private const string AddedClass = "bg-emerald-100 text-emerald-900 no-underline";
+
+    private ContentHistoryView? _view;
+    private ContentVersionInfo? _selected;
+    private VersionComparison? _comparison;
+    private bool _againstCurrent;
+    private IReadOnlyList<string> _notices = [];
+
+    [Parameter, EditorRequired] public VersionedContent Kind { get; set; }
+    [Parameter, EditorRequired] public string ContentId { get; set; } = string.Empty;
+
+    private string EditPath => Kind == VersionedContent.Pagina ? $"/admin/secciones/editar/{ContentId}" : $"/admin/articulos/editar/{ContentId}";
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var result = await GetHistory.HandleAsync(new GetContentHistoryQuery(Kind, ContentId));
+        if (result.IsFailure) return result.Error;
+
+        _view = result.Value;
+        return _view.Versions.Count == 0 ? null : await ShowAsync(_view.Versions[0], false);
+    }
+
+    private async Task<Error?> ShowAsync(ContentVersionInfo version, bool againstCurrent)
+    {
+        var result = await Compare.HandleAsync(new CompareVersionQuery(Kind, ContentId, version.Number, againstCurrent));
+        if (result.IsSuccess) (_selected, _againstCurrent, _comparison) = (version, againstCurrent, result.Value);
+        return result.Error;
+    }
+
+    private Task SelectAsync(ContentVersionInfo version, bool againstCurrent)
+    {
+        _notices = [];
+        return PerformAsync(() => ShowAsync(version, againstCurrent));
+    }
+
+    private async Task RestoreAsync()
+    {
+        var version = _selected!;
+        _notices = [];
+        var warning = version.NeedsReview ? " Nadie aprobó esa versión de la IA: volverá a revisión." : string.Empty;
+        if (!await ConfirmAsync(
+                $"¿Restaurar la versión {version.Number}? Sustituye el contenido actual y, si está publicado, se verá al momento. Lo que hay ahora queda en el historial.{warning}",
+                "Restaurar"))
+        {
+            return;
+        }
+
+        await SubmitAsync(
+            () => Restore.HandleAsync(new RestoreVersionCommand(Kind, ContentId, version.Number)),
+            $"Versión {version.Number} restaurada.", restored => _notices = restored.Notices);
+    }
+
+    private string Heading()
+    {
+        if (_againstCurrent) return $"Qué cambia si restauras la versión {_selected!.Number}";
+        return _comparison!.ComparedWith is { } previous
+            ? $"Cambios de la versión {previous} a la {_selected!.Number}"
+            : $"Contenido de la versión {_selected!.Number}";
+    }
+
+    private static string Label(ContentVersionInfo version) => version.Change switch
+    {
+        VersionChange.Anterior => "Estado anterior al cambio",
+        VersionChange.Creacion => "Creación",
+        VersionChange.Restauracion => $"Restaurada de la versión {version.RestoredFrom}",
+        _ => "Edición"
+    };
+
+    private static string KindLabel(ChangeKind kind) => kind switch
+    {
+        ChangeKind.Anadido => " · añadido",
+        ChangeKind.Quitado => " · quitado",
+        ChangeKind.Modificado => " · modificado",
+        ChangeKind.Formato => " · mismo texto; cambia el formato, un enlace o la imagen",
+        _ => string.Empty
+    };
+
+    private static string BlockClass(ChangeKind kind) => "px-3 py-2 rounded-lg border-l-4 " + kind switch
+    {
+        ChangeKind.Anadido => "border-emerald-500 bg-emerald-50",
+        ChangeKind.Quitado => "border-rose-500 bg-rose-50",
+        ChangeKind.Modificado or ChangeKind.Formato => "border-amber-500 bg-amber-50",
+        _ => "border-slate-200"
+    };
+
+    private static string Toggle(bool active) =>
+        "px-3 py-1.5 rounded-lg border text-sm font-semibold " + (active ? "border-brand-500 bg-brand-500 text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50");
+
+    private static string Empty(string value) => value.Length == 0 ? "(vacío)" : value;
+}

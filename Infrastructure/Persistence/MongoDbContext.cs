@@ -84,6 +84,9 @@ public class MongoDbContext
     public IMongoCollection<Author> Authors =>
         _database.GetCollection<Author>("authors");
 
+    public IMongoCollection<ContentVersion> ContentVersions =>
+        _database.GetCollection<ContentVersion>("content_versions");
+
     public IMongoCollection<SiteSettings> SiteSettings =>
         _database.GetCollection<SiteSettings>("site_settings");
 }

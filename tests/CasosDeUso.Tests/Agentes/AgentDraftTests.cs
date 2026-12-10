@@ -24,6 +24,7 @@ public class AgentDraftTests
     private readonly Mock<IImageService> _images = new();
     private readonly Mock<IDomainEventPublisher> _events = new();
     private readonly FixedClock _clock = new(Now);
+    private readonly InMemoryVersions _versions = new();
 
     public AgentDraftTests()
     {
@@ -45,13 +46,13 @@ public class AgentDraftTests
 
     private Task<Result<AgentArticle>> CreateAsync(AgentDraft draft) =>
         new CreateAgentDraftHandler(
-            new CreateArticleHandler(_articles.Object, Writer(), _events.Object, FakeActor.System, Mock.Of<IAuditTrail>(), _clock),
+            new CreateArticleHandler(_articles.Object, Writer(), _events.Object, FakeActor.System, Mock.Of<IAuditTrail>(), FakeHistory.Create(_versions), _clock),
             new Application.Authors.EditorialSignature(Mock.Of<IAuthorRepository>()), _categories.Object, _images.Object)
             .HandleAsync(new CreateAgentDraftCommand(draft));
 
     private Task<Result<AgentArticle>> UpdateAsync(string id, AgentDraft draft) =>
         new DomainExceptionCommandDecorator<UpdateAgentDraftCommand, AgentArticle>(new UpdateAgentDraftHandler(
-            _articles.Object, Writer(), _categories.Object, _images.Object, _events.Object, Mock.Of<IAuditTrail>(), _clock))
+            _articles.Object, Writer(), _categories.Object, _images.Object, _events.Object, Mock.Of<IAuditTrail>(), FakeHistory.Create(_versions), _clock))
             .HandleAsync(new UpdateAgentDraftCommand(id, draft));
 
     private static AgentDraft Draft() => new(

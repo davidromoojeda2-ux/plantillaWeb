@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
         services.AddScoped<IAuditRepository, AuditRepository>();
         services.AddScoped<IRedirectRepository, RedirectRepository>();
+        services.AddScoped<IContentVersionRepository, ContentVersionRepository>();
         services.AddScoped<IAuthorRepository, AuthorRepository>();
 
         // Seguridad y autenticación
