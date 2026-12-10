@@ -3,7 +3,7 @@
     const string subtitle = "Un portal independiente de divulgación sobre energía solar, baterías y autoconsumo en España.";
     ViewData["Title"] = "Quiénes somos";
     ViewData["MetaDescription"] = "Conoce al equipo editorial de unautonomo: quiénes escribimos, cómo elaboramos las guías sobre energía solar y autoconsumo y cómo se financia el portal.";
-    var contactEmail = Configuration["Site:ContactEmail"];
+    var contactEmail = ViewData.Site().ContactEmail;
     var authors = new[] { EditorialAuthors.KelyPantoja, EditorialAuthors.EditorialGroup };
 }
 
@@ -85,13 +85,13 @@
 
 @section StructuredData {
     @{
-        var structuredDataBaseUrl = SiteUrl.Resolve(Context, Configuration);
+        var structuredDataBaseUrl = ViewData.Site().BaseUrl;
         var pageJsonLd = StructuredDataBuilder.BuildWebPage(
             "Quiénes somos", subtitle, "/quienes-somos", null, structuredDataBaseUrl, "AboutPage");
         var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(
             new List<BreadcrumbItem> { new("Inicio", "/"), new("Quiénes somos", "/quienes-somos") },
             structuredDataBaseUrl);
     }
-    @JsonLd.Render(pageJsonLd)
-    @JsonLd.Render(breadcrumbJsonLd)
+    <json-ld graph="pageJsonLd" />
+    <json-ld graph="breadcrumbJsonLd" />
 }

@@ -1,9 +1,10 @@
-@model PageResponseDto
+@model paginaWeb.Models.Info.InfoPageViewModel
 @{
-    ViewData["Title"] = Model.Title;
-    var otherPages = (List<PageResponseDto>?)ViewBag.OtherPages ?? new();
-    var institutionalNavDesktop = new InstitutionalNavViewModel(otherPages, Model.Slug, IsMobile: false);
-    var institutionalNavMobile = new InstitutionalNavViewModel(otherPages, Model.Slug, IsMobile: true);
+    ViewData["Title"] = Model.Page.Title;
+    ViewData["BodyImages"] = Model.BodyImages;
+    var otherPages = Model.OtherPages;
+    var institutionalNavDesktop = new InstitutionalNavViewModel(otherPages, Model.Page.Slug, IsMobile: false);
+    var institutionalNavMobile = new InstitutionalNavViewModel(otherPages, Model.Page.Slug, IsMobile: true);
     var institutionalHeader = new CollapsibleMenuHeaderViewModel("Información legal");
 }
 
@@ -20,22 +21,22 @@
                 <span>/</span>
                 <span class="text-white/80">Legal</span>
                 <span>/</span>
-                <span class="page-hero__breadcrumb-current">@Model.Title</span>
+                <span class="page-hero__breadcrumb-current">@Model.Page.Title</span>
             </nav>
 
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#FDC500] text-xs font-bold tracking-wider uppercase backdrop-blur-xs border border-white/10 w-fit">
                 <span>ACTUALIZACIÓN:</span>
-                <span>@Model.UpdatedAt.ToString("dd 'de' MMMM 'de' yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</span>
+                <span>@Model.Page.UpdatedAt.ToString("dd 'de' MMMM 'de' yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</span>
             </div>
 
             <h1 class="page-hero__title">
-                @Model.Title
+                @Model.Page.Title
             </h1>
 
             <p class="page-hero__subtitle">
-                @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+                @if (!string.IsNullOrWhiteSpace(Model.Page.Subtitle))
                 {
-                    @Model.Subtitle
+                    @Model.Page.Subtitle
                 }
                 else
                 {
@@ -66,15 +67,15 @@
             <!-- Contenido Estructurado -->
             <article class="lg:col-span-8 bg-white p-8 sm:p-12 rounded-2xl border border-slate-200/90 shadow-xs">
                 <div class="article-prose max-w-none">
-                    <partial name="Partials/ContentBlocks/_ContentBlocks" model="Model.Blocks" />
+                    <partial name="Partials/ContentBlocks/_ContentBlocks" model="Model.Page.Blocks" />
 
-                    @if (ViewBag.ShowGoogleAdsDisclosure is true)
+                    @if (Model.ShowGoogleAdsDisclosure)
                     {
-                        <partial name="Partials/_GoogleAdsDisclosure" model="Model.Slug" />
+                        <partial name="Partials/_GoogleAdsDisclosure" model="Model.Page.Slug" />
                     }
                 </div>
 
-                @if (Model.Slug == "politica-de-cookies")
+                @if (Model.Page.Slug == "politica-de-cookies")
                 {
                     <div id="preferencias"
                          class="mt-10 rounded-2xl border border-slate-200 bg-slate-50/80 p-6 sm:p-7">
@@ -97,21 +98,21 @@
 
 @section StructuredData {
     @{
-        var structuredDataBaseUrl = SiteUrl.Resolve(Context, Configuration);
+        var structuredDataBaseUrl = ViewData.Site().BaseUrl;
         var breadcrumb = new List<BreadcrumbItem>
         {
             new("Inicio", "/"),
-            new(Model.Title, $"/info/{Model.Slug}")
+            new(Model.Page.Title, $"/info/{Model.Page.Slug}")
         };
 
         var pageJsonLd = StructuredDataBuilder.BuildWebPage(
-            Model.Title,
-            Model.Subtitle,
-            $"/info/{Model.Slug}",
-            Model.UpdatedAt,
+            Model.Page.Title,
+            Model.Page.Subtitle,
+            $"/info/{Model.Page.Slug}",
+            Model.Page.UpdatedAt,
             structuredDataBaseUrl);
         var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(breadcrumb, structuredDataBaseUrl);
     }
-    @JsonLd.Render(pageJsonLd)
-    @JsonLd.Render(breadcrumbJsonLd)
+    <json-ld graph="pageJsonLd" />
+    <json-ld graph="breadcrumbJsonLd" />
 }

@@ -188,6 +188,11 @@ cambio, para que sea fácil de revisar y de integrar en otras ramas (decisión D
   configuración, sección 7), cabecera, pie y banner de cookies.
 - **Catálogo de componentes** en `/dev/componentes`, solo en desarrollo, con cada componente en sus
   variantes. Sirve de referencia y de base para las pruebas visuales.
+- **Aplicado en la fase 3**: View Components `Navbar`, `SiteFooter` y `SiteStructuredData`; Tag Helpers
+  `<json-ld>` y `<safe-html>`; parciales `_Head`, `_ConsentTags`, `_AdSenseTag`, `_WhatsAppFloat` y
+  `_CookieConsent`. AdSense va en su propio parcial y no en `_Tags` porque está después de la sección
+  `Styles`, que solo el layout puede pintar. Los cortes siguen los prototipos de
+  `docs/prototipos/rediseno-vistas/` (cabecera, pie, portada, categoría y artículo).
 
 ### 4.3 Estilos
 
@@ -427,6 +432,8 @@ IndexNow y llevar el despacho del outbox al worker (ver ADR-004). Siguiente: PR 
 | **6. Diseño y UX pública** | Tokens de diseño y sustitución de los hexadecimales; división del CSS; Core Web Vitals; mejoras de lectura, E-E-A-T, búsqueda y accesibilidad. | M | 3 |
 | **7. CMS enriquecido y admin unificado** | Pantallas pesadas a Blazor; editor de bloques en TypeScript; bloques nuevos; historial de versiones; redirecciones; autores; roles y auditoría; panel SEO; biblioteca de medios. | L | 2 (en paralelo con 4–6) |
 | **8. Servidor MCP** | `/mcp` con claves con ámbitos; herramientas de lectura y borradores; auditoría. | S–M | 2 |
+
+**Fase 3 hecha** (adelantada en paralelo con la fase 2, cambio `fase-3-vistas-publicas`, pendiente de PR): controladores públicos finos sobre consultas de página y `IPublicContentReader`; vistas públicas sin `@inject`; `_Layout` dividido en parciales y View Components; Tag Helpers `<json-ld>` y `<safe-html>`; caché de salida con etiquetas invalidada por el bus de cambios; catálogo en `/dev/componentes`; reglas de arquitectura nuevas y estrictas (vistas sin `@inject`, controladores de páginas y View Components solo con casos de uso). El HTML público no cambia. Pendiente para otras fases: `<ad-slot>` (fase 4), `<responsive-image>`, `<breadcrumbs>` y el rediseño de los prototipos (fase 6), y la invalidación de páginas y ajustes por eventos (fase 2).
 
 ```mermaid
 gantt

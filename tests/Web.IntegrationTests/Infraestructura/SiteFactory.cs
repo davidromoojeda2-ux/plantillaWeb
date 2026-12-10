@@ -1,11 +1,13 @@
 using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using paginaWeb.PublicSite;
 
 namespace Web.IntegrationTests.Infraestructura;
 
@@ -26,8 +28,19 @@ public sealed class SiteFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await TestData.SeedAsync(CreateContext());
     }
 
-    /// <summary>Devuelve las lecturas de los artículos a sus valores sembrados.</summary>
-    public Task ResetViewCountsAsync() => TestData.ResetViewCountsAsync(CreateContext());
+    /// <summary>
+    /// Devuelve las lecturas de los artículos a sus valores sembrados y vacía la caché de salida,
+    /// que podría tener páginas pintadas con las lecturas de otra prueba.
+    /// </summary>
+    public async Task ResetViewCountsAsync()
+    {
+        await TestData.ResetViewCountsAsync(CreateContext());
+        await ClearOutputCacheAsync();
+    }
+
+    /// <summary>Vacía todas las páginas públicas de la caché de salida.</summary>
+    public Task ClearOutputCacheAsync() =>
+        Services.GetRequiredService<IOutputCacheStore>().EvictByTagAsync(PublicOutputCache.TagPublico, default).AsTask();
 
     public HttpClient CreatePublicClient(bool followRedirects = true) =>
         CreateClient(new WebApplicationFactoryClientOptions

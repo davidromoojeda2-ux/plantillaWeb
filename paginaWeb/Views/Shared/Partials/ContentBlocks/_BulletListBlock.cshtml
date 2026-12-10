@@ -1,9 +1,8 @@
 @model ContentBulletListBlockDto
-@inject Application.Interfaces.IHtmlSanitizer HtmlSanitizer
 
 <ul class="article-unordered-list">
     @foreach (var item in Model.Items)
     {
-        <li>@Html.Raw(ContentBlockViewHelpers.HighlightListLead(HtmlSanitizer.Sanitize(item)))</li>
+        <li><safe-html html="@item" highlight-list-lead="true" /></li>
     }
 </ul>

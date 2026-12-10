@@ -1,6 +1,7 @@
 using Application.Articles;
 using Application.Common;
 using Application.Interfaces;
+using Application.PublicSite;
 using Application.Realtime;
 using Application.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<ICommentService, CommentService>();
         services.AddScoped<IPageService, PageService>();
         services.AddScoped<ISiteSettingsService, SiteSettingsService>();
+        services.AddScoped<IPublicContentReader, PublicContentReader>();
 
         // Automatización
         services.AddScoped<IAutomationService, ArticleAutomationService>();

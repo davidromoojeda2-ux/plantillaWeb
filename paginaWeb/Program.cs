@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.StaticFiles;
+using paginaWeb.PublicSite;
 using paginaWeb.Realtime;
 using paginaWeb.Security;
 
@@ -22,6 +23,7 @@ var builder = WebApplication.CreateBuilder(args);
 // ─── Servicios de MVC ────────────────────────────────────────────────────────
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
+builder.Services.AddPublicSite(); // lectura pública, contexto de vistas y caché de salida
 
 // ─── Compresión de respuestas (HTML, CSS, JS, JSON…) ─────────────────────────
 builder.Services.AddResponseCompression(options =>
@@ -156,6 +158,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
+app.UseOutputCache();
 app.MapStaticAssets();
 
 // Panel de trabajos de Hangfire, solo para la sesión del admin.
