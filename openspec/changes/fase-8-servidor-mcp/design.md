@@ -18,6 +18,8 @@
 - Esquema propio `McpApiKey` (`Authorization: Bearer`). La política de `/mcp` nombra el esquema: la cookie del admin no abre `/mcp` y una clave no abre `/admin`.
 - Cada herramienta lleva `[Authorize(Policy = ...)]` con su ámbito; `AddAuthorizationFilters()` oculta en la lista las que la clave no puede usar y rechaza su llamada.
 
+La auditoría se registra en un filtro de mensajes entrantes, que envuelve a la autorización del SDK; un filtro de herramientas no vería las llamadas rechazadas por ámbito.
+
 | Ámbito | Herramientas |
 |---|---|
 | `content:read` | `articles_search`, `articles_get`, `pages_get`, `categories_list`, `comments_list`, `content_health`, `seo_audit_url` |

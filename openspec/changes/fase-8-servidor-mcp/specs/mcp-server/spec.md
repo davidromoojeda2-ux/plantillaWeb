@@ -41,7 +41,7 @@ Con `Mcp:Enabled=false` el sistema no SHALL exponer `/mcp`.
 #### Scenario: Desactivado
 
 - **WHEN** la web arranca con `Mcp:Enabled=false`
-- **THEN** `/mcp` responde 404
+- **THEN** `/mcp` responde igual que una ruta que no existe
 
 ### Requirement: Datos personales
 
