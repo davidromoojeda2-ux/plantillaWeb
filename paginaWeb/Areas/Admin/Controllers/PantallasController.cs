@@ -29,6 +29,10 @@ public sealed class PantallasController : Controller
     [HasPermission(Permission.RedirectsManage)]
     public IActionResult Redirecciones() => Screen("Redirecciones", typeof(RedirectList));
 
+    [HttpGet("admin/publicidad")]
+    [HasPermission(Permission.AdvertisingManage)]
+    public IActionResult Publicidad() => Screen("Publicidad y scripts", typeof(AdvertisingManager));
+
     [HttpGet("admin/autores")]
     [HasPermission(Permission.AuthorsManage)]
     public IActionResult Autores() => Screen("Autores", typeof(AuthorList));
