@@ -86,6 +86,6 @@ public sealed partial class OutputCacheTests(SiteFactory factory)
     private static int Lecturas(string html) =>
         int.Parse(LecturasDelArticulo().Match(html).Groups["n"].Value);
 
-    [GeneratedRegex(@"<span class=""block text-\[11px\] text-slate-400"">(?<n>\d+) lecturas</span>")]
+    [GeneratedRegex(@"min de lectura</span>\s*<span>(?<n>[\d.]+) lecturas</span>")]
     private static partial Regex LecturasDelArticulo();
 }

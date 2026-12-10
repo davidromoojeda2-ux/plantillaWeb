@@ -36,7 +36,7 @@ public class HomeController(
             slug => Url.Action(nameof(Articulo), "Home", new { slug }) ?? "#",
             Url.Action("Index", "Publicaciones"),
             mostRead: data.MostRead,
-            totalArticleCount: data.TotalPublished);
+            articleCounts: data.ArticleCounts);
 
         return View(model);
     }

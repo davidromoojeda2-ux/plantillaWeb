@@ -1,0 +1,23 @@
+@model MostReadViewModel
+@* Panel amarillo numerado de artículos más leídos (portada, categoría y búsqueda sin resultados). *@
+<section class="most-read" aria-labelledby="@Model.HeadingId">
+    <h2 id="@Model.HeadingId" class="most-read__title">@Model.Title</h2>
+    <ol class="most-read__list">
+        @foreach (var item in Model.Items)
+        {
+            <li class="most-read__item">
+                <span class="most-read__rank" aria-hidden="true">@(item.Rank?.ToString("D2"))</span>
+                <div>
+                    <h3 class="most-read__name"><a href="@item.Href">@item.Title</a></h3>
+                    <p class="most-read__meta">
+                        @item.Category
+                        @if (item.ViewCount > 0)
+                        {
+                            <text>· @item.ViewCount.ToString("N0") lecturas</text>
+                        }
+                    </p>
+                </div>
+            </li>
+        }
+    </ol>
+</section>

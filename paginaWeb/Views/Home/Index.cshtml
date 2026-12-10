@@ -6,7 +6,6 @@
     ViewData["OgImage"] = heroLeadImage?.Url;
 }
 
-
 <div class="home">
     <!-- ─── 1. Hero: Título + Barra de búsqueda + Curva ───────────────────────── -->
     <section class="hero @(Model.Hero.Images.Count > 0 ? "hero--slides" : null)" id="inicio" aria-labelledby="hero-title">
@@ -14,7 +13,7 @@
         <div class="hero__glow" aria-hidden="true"></div>
 
         <div class="container hero__inner">
-            <div class="hero__intro" data-reveal>
+            <div class="hero__intro">
                 <img src="~/img/logos/logo-dark.svg" alt="" class="hero__logo" width="136" height="136"
                      decoding="async" />
 
@@ -48,184 +47,121 @@
         </svg>
     </section>
 
-    <!-- ─── 2. Últimas entradas (Dos columnas: Recientes y Más leídas) ───────── -->
-    <section class="section container" id="ultimas-entradas" aria-labelledby="ultimas-entradas-title">
-        <div class="section-header" data-reveal>
-            <div class="section-header__text">
-                <h2 id="@Model.EntriesHeader.HeadingId" class="section-header__title">@Model.EntriesHeader.Title</h2>
-                @if (!string.IsNullOrWhiteSpace(Model.EntriesHeader.Subtitle))
+    @if (Model.Lead is { } lead)
+    {
+        <!-- ─── 2. Lo último ─────────────────────────────────────────────────── -->
+        <section class="page-section container" id="ultimas-entradas" aria-labelledby="ultimas-entradas-title">
+            <partial name="Partials/_SectionHeader"
+                     model="@(new SectionHeaderViewModel("ultimas-entradas-title", "Lo último", "Lo más reciente de la redacción.", "Ver todas las publicaciones", Model.PublicationsHref))" />
+
+            <div class="latest">
+                <article class="latest__lead">
+                    <div class="latest__lead-media">
+                        @if (lead.Image.HasUrl)
+                        {
+                            <img src="@lead.Image.Url" srcset="@lead.Image.SrcSet"
+                                 sizes="(min-width: 1024px) 600px, 100vw" alt="@lead.Image.Alt"
+                                 width="@lead.Image.Width" height="@lead.Image.Height" loading="lazy" decoding="async" />
+                        }
+                    </div>
+                    <span class="post-badge">@lead.Category</span>
+                    <h3 class="latest__lead-title"><a class="stretched-link" href="@lead.Href">@lead.Title</a></h3>
+                    <p class="latest__lead-text">@lead.Excerpt</p>
+                    <partial name="Partials/_PostMeta" model="lead" />
+                </article>
+
+                @if (Model.Latest.Count > 0)
                 {
-                    <p class="section-header__subtitle">@Model.EntriesHeader.Subtitle</p>
+                    <ul class="latest__list" role="list">
+                        @foreach (var entry in Model.Latest)
+                        {
+                            <li class="latest__item">
+                                <div class="latest__thumb">
+                                    @if (entry.Image.HasUrl)
+                                    {
+                                        <img src="@entry.Image.Url" srcset="@entry.Image.SrcSet" sizes="132px"
+                                             alt="" width="@entry.Image.Width" height="@entry.Image.Height"
+                                             loading="lazy" decoding="async" />
+                                    }
+                                </div>
+                                <div class="latest__copy">
+                                    <span class="post-badge">@entry.Category</span>
+                                    <h3 class="latest__title"><a class="stretched-link" href="@entry.Href">@entry.Title</a></h3>
+                                    <partial name="Partials/_PostMeta" model="entry" />
+                                </div>
+                            </li>
+                        }
+                    </ul>
                 }
             </div>
-            @if (!string.IsNullOrWhiteSpace(Model.EntriesHeader.LinkText) &&
-                 !string.IsNullOrWhiteSpace(Model.EntriesHeader.LinkHref))
-            {
-                <a class="link-arrow" href="@Model.EntriesHeader.LinkHref" id="@(Model.EntriesHeader.HeadingId)-link">
-                    <span>@Model.EntriesHeader.LinkText</span>
-                    <partial name="_SvgIcon" model="@(new SvgIcon("arrow-up-right", "link-arrow__icon", StrokeWidth: "2", Width: "16", Height: "16"))" />
-                </a>
-            }
-        </div>
 
-        <div class="entries-grid" data-reveal>
-            <!-- ── Columna Izquierda: Publicaciones más recientes ── -->
-            <div class="entries-panel entries-panel--featured">
-                <div class="entries-panel__header">
-                    <span class="entries-panel__tag">
-                        <span class="entries-panel__dot" aria-hidden="true"></span>
-                        <span>Información reciente</span>
-                    </span>
-                </div>
+            @await Component.InvokeAsync("AdSlot", new { format = AdSlotFormat.Leaderboard })
+        </section>
+    }
 
-                <div class="entries-list">
-                    @foreach (var entry in Model.LatestEntries)
-                    {
-                        var cardContent = new EntryCardContentViewModel(entry, FallbackMeta: "Cobertura", ShowViews: false);
-                        <a class="card-h" href="@entry.Href" aria-label="Leer @entry.Title">
-                            <div class="card-h__media">
-                                @if (entry.Image.HasUrl)
-                                {
-                                    <img class="card-h__img" src="@entry.Image.Url"
-                                         srcset="@entry.Image.SrcSet"
-                                         sizes="(min-width: 1024px) 22vw, 38vw"
-                                         alt="@entry.Image.Alt"
-                                         width="@entry.Image.Width" height="@entry.Image.Height" loading="lazy"
-                                         decoding="async" />
-                                }
-                                else
-                                {
-                                    <div class="card-h__fallback">
-                                        <partial name="_SvgIcon"
-                                                 model="@(new SvgIcon("article", "w-6 h-6", StrokeWidth: "1.5"))" />
-                                    </div>
-                                }
-                            </div>
-                            <partial name="Partials/_EntryCardContent" model="cardContent" />
-                        </a>
-                    }
-                </div>
-            </div>
-
-            <!-- ── Columna Derecha: Top Más Leídos (Azul Corporativo Base) ── -->
-            <div class="entries-panel entries-panel--popular entries-panel--recent">
-                <div class="entries-panel__header">
-                    <span class="entries-panel__tag">
-                        <span class="entries-panel__dot" aria-hidden="true"></span>
-                        <span>Top Más Leídos</span>
-                    </span>
-                </div>
-
-                <div class="entries-list">
-                    @foreach (var entry in Model.MostReadEntries)
-                    {
-                        var cardContent = new EntryCardContentViewModel(entry, FallbackMeta: "Actualidad", ShowViews: true);
-                        <a class="card-h" href="@entry.Href" aria-label="Leer @entry.Title">
-                            @if (entry.Rank.HasValue)
-                            {
-                                <span class="card-h__rank" aria-hidden="true">@entry.Rank.Value.ToString("D2")</span>
-                            }
-                            <partial name="Partials/_EntryCardContent" model="cardContent" />
-                        </a>
-                    }
-                </div>
+    @if (Model.MostRead.Count > 0)
+    {
+        <!-- ─── 3. Más leídos ────────────────────────────────────────────────── -->
+        <div class="band band--tint">
+            <div class="container">
+                <partial name="Partials/_MostRead" model="@(new MostReadViewModel("mas-leidos-title", "Más leídos", Model.MostRead))" />
             </div>
         </div>
-    </section>
+    }
 
-    <!-- ─── 3. Sección: Texto persuasivo + Estadísticas del catálogo ───────── -->
-    <section class="persuasive-section" aria-labelledby="texto-persuasivo-title">
-        <div class="container">
-            <div class="persuasive-section__inner" data-reveal>
-                <!-- Columna Izquierda: Propuesta de valor persuasiva con tipografía de gran impacto -->
-                <div class="persuasive-section__copy">
-                    <h2 id="texto-persuasivo-title" class="persuasive-section__title">
-                        @Model.TextoPersuasivo.Title
-                        <span class="persuasive-section__highlight">@Model.TextoPersuasivo.HighlightText</span>
-                    </h2>
-                </div>
+    @if (Model.Guides.Count > 0)
+    {
+        <!-- ─── 4. Guías esenciales (artículos destacados) ───────────────────── -->
+        <section class="band band--dark" id="guias" aria-labelledby="guias-title">
+            <div class="container">
+                <partial name="Partials/_SectionHeader"
+                         model="@(new SectionHeaderViewModel("guias-title", "Guías esenciales", "Por dónde empezar si estás pensando en producir tu propia energía."))" />
+                <ol class="guides" role="list">
+                    @for (var i = 0; i < Model.Guides.Count; i++)
+                    {
+                        var guide = Model.Guides[i];
+                        <li class="guide">
+                            <span class="guide__number" aria-hidden="true">@((i + 1).ToString("D2"))</span>
+                            <span class="post-badge">@guide.Category</span>
+                            <h3 class="guide__title"><a class="stretched-link" href="@guide.Href">@guide.Title</a></h3>
+                            <span class="guide__cta" aria-hidden="true">Leer guía →</span>
+                        </li>
+                    }
+                </ol>
+            </div>
+        </section>
+    }
 
-                @{
-                    var hasSubcategories = Model.TextoPersuasivo.TotalSubcategories > 0;
-                    var statsModifier = hasSubcategories ? string.Empty : "persuasive-stats--2";
+    @if (Model.Topics.Count > 0)
+    {
+        <!-- ─── 5. Explora por temas ─────────────────────────────────────────── -->
+        <section class="page-section container" id="temas-interes" aria-labelledby="temas-interes-title">
+            <partial name="Partials/_SectionHeader"
+                     model="@(new SectionHeaderViewModel("temas-interes-title", "Explora por temas", "Todo el contenido, ordenado por categoría."))" />
+            <ul class="topics" role="list">
+                @foreach (var topic in Model.Topics)
+                {
+                    <li>
+                        <a class="topic" asp-controller="Category" asp-action="Categoria" asp-route-slug="@topic.Slug">
+                            <span class="topic__name">@topic.Name</span>
+                            <span class="topic__count">@topic.ArticleCount @(topic.ArticleCount == 1 ? "artículo" : "artículos")</span>
+                            <span class="topic__arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
                 }
-                <!-- Columna Derecha: Estadísticas en tiempo real de artículos y categorías -->
-                <div class="persuasive-stats @statsModifier" aria-label="Estadísticas del catálogo editorial">
-                    <!-- Métrica Principal: Total de Artículos -->
-                    <div class="persuasive-stat-card persuasive-stat-card--featured">
-                        <span class="persuasive-stat-card__number" data-count-to="@Model.TextoPersuasivo.TotalArticles">@Model.TextoPersuasivo.TotalArticles</span>
-                        <div class="persuasive-stat-card__meta">
-                            <span class="persuasive-stat-card__label">Artículos publicados</span>
-                        </div>
-                    </div>
-
-                    <!-- Métrica Secundaria 1: Categorías Principales -->
-                    <div class="persuasive-stat-card">
-                        <span class="persuasive-stat-card__number" data-count-to="@Model.TextoPersuasivo.TotalCategories">@Model.TextoPersuasivo.TotalCategories</span>
-                        <div class="persuasive-stat-card__meta">
-                            <span class="persuasive-stat-card__label">Categorías</span>
-                        </div>
-                    </div>
-
-                    @if (hasSubcategories)
-                    {
-                        <!-- Métrica Secundaria 2: Especialidades / Subcategorías -->
-                        <div class="persuasive-stat-card">
-                            <span class="persuasive-stat-card__number" data-count-to="@Model.TextoPersuasivo.TotalSubcategories">@Model.TextoPersuasivo.TotalSubcategories</span>
-                            <div class="persuasive-stat-card__meta">
-                                <span class="persuasive-stat-card__label">Especialidades</span>
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ─── 4. Sección: Cards Categorias ─ -->
-    <section class="bento-section" id="temas-interes" aria-labelledby="temas-interes-title">
-        <div class="container">
-            <div class="section-header" data-reveal>
-                <div class="section-header__text">
-                    <h2 id="temas-interes-title" class="section-header__title">@Model.CategorySection.Title</h2>
-                    <p class="section-header__subtitle">@Model.CategorySection.Subtitle</p>
-                </div>
-            </div>
-
-            @{
-                var section = Model.CategorySection;
-                var leftSlots = new List<CategoryBentoSlotViewModel>();
-                var rightSlots = new List<CategoryBentoSlotViewModel>();
-
-                // Izquierda: categoría con más artículos y subcategoría con más artículos.
-                if (section.MainCard is { } main)
-                    leftSlots.Add(new(main, "Categoría Principal", IsLarge: true, IsPrimary: true, LinkText: "Ver más", TagsLabel: "Subcategorías:"));
-                if (section.SubCardLeft is { } subLeft)
-                    leftSlots.Add(new(subLeft, "Subcategoría", IsLarge: false));
-
-                // Derecha: subcategoría más visitada y categoría más visitada.
-                if (section.SubCardRightTop is { } subRightTop)
-                    rightSlots.Add(new(subRightTop, "Subcategoría", IsLarge: false));
-                if (section.SubCardRightBottom is { } subRightBottom)
-                    rightSlots.Add(new(subRightBottom, subRightBottom.IsMainCategory ? "Categoría Destacada" : "Subcategoría",
-                        IsLarge: true, LinkText: "Ver más", TagsLabel: "Especialidades:"));
-            }
-            @if (leftSlots.Count > 0 || rightSlots.Count > 0)
-            {
-                <div class="bento-grid" data-reveal>
-                    @foreach (var column in new[] { leftSlots, rightSlots }.Where(c => c.Count > 0))
-                    {
-                        <div class="bento-col">
-                            @foreach (var slot in column)
-                            {
-                                <partial name="Partials/Home/_CategoryBentoCard" model="slot" />
-                            }
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-    </section>
+                @if (Model.PublicationsHref is not null)
+                {
+                    <li>
+                        <a class="topic topic--all" href="@Model.PublicationsHref">
+                            <span class="topic__name">Todas las publicaciones</span>
+                            <span class="topic__count">Ver el listado completo</span>
+                            <span class="topic__arrow" aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
 </div>
 
 @section Preloads {
@@ -239,7 +175,5 @@
 }
 
 @section Scripts {
-    <script src="~/js/reveal.js" asp-append-version="true" defer></script>
     <script src="~/js/hero-slides.js" asp-append-version="true" defer></script>
-    <script src="~/js/stats-count.js" asp-append-version="true" defer></script>
 }

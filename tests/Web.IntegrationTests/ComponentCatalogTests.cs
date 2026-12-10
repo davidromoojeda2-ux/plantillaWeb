@@ -31,7 +31,7 @@ public sealed class ComponentCatalogTests(SiteFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Contains("<meta name=\"robots\" content=\"noindex, nofollow\" />", html);
-        foreach (var seccion in new[] { "tarjetas", "busqueda", "vacio", "paginacion", "bloques", "compartir", "autor", "comentarios" })
+        foreach (var seccion in new[] { "tarjetas", "anuncios", "busqueda", "vacio", "paginacion", "bloques", "compartir", "autor", "comentarios" })
             Assert.Contains($"id=\"{seccion}\"", html);
     }
 }

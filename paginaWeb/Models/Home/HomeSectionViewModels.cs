@@ -1,5 +1,3 @@
-using Application.DTOs;
-
 namespace paginaWeb.Models.Home;
 
 // ─── Secciones de la Home ─────────────────────────────────────────────────────
@@ -19,35 +17,8 @@ public sealed record HeroViewModel(
     string Subtitle,
     IReadOnlyList<CardImage> Images);
 
-/// <summary>Tarjeta temática del mosaico Bento para la sección de categorías.</summary>
-public sealed record CategoryBentoCardViewModel(
-    string Name,
-    string Slug,
-    string? Description,
-    bool IsMainCategory,
-    string? ParentName,
-    string? ParentSlug,
-    IReadOnlyList<CategoryResponseDto> Subcategories,
-    string? ImageUrl = null,
-    string? ImageSrcSet = null);
+/// <summary>Tarjeta de «Explora por temas»: categoría principal y sus artículos publicados.</summary>
+public sealed record TopicViewModel(string Name, string Slug, long ArticleCount);
 
-/// <summary>Sección 'Encuentra el tema de tu interés' estructurada en formato Bento de 2 columnas.</summary>
-public sealed record CategorySectionViewModel(
-    string Title,
-    string Subtitle,
-    CategoryBentoCardViewModel? MainCard,
-    CategoryBentoCardViewModel? SubCardLeft,
-    CategoryBentoCardViewModel? SubCardRightTop,
-    CategoryBentoCardViewModel? SubCardRightBottom,
-    IReadOnlyList<CategoryResponseDto> AllCategories);
-
-/// <summary>
-/// Sección editorial persuasiva con métricas en tiempo real del catálogo (artículos y categorías).
-/// </summary>
-public sealed record textPersuasivSectionViewModel(
-    string Title,
-    string HighlightText,
-    long TotalArticles,
-    int TotalCategories,
-    int TotalSubcategories
-);
+/// <summary>Panel amarillo numerado de artículos más leídos.</summary>
+public sealed record MostReadViewModel(string HeadingId, string Title, IReadOnlyList<PostCardViewModel> Items);

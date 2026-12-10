@@ -10,7 +10,8 @@ public sealed record PublicacionesPageViewModel(
     int CurrentPage,
     int TotalPages,
     long TotalCount,
-    IReadOnlyList<ArticleCardViewModel> Items)
+    IReadOnlyList<ArticleCardViewModel> Items,
+    IReadOnlyList<ArticleCardViewModel>? Suggestions = null)
 {
     /// <summary>Indica si la vista actual corresponde a una búsqueda con filtro de texto.</summary>
     public bool IsSearch => !string.IsNullOrWhiteSpace(Query);

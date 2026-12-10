@@ -1,9 +1,18 @@
 @model IReadOnlyList<ContentBlockDto>
+@{
+    // Hueco de anuncio dentro del cuerpo; solo lo fija la página de artículo.
+    var adBefore = ViewData["AdBeforeBlock"] as int?;
+}
 
 @for (var i = 0; i < Model.Count; i++)
 {
     ViewData["ContentBlockIndex"] = i;
     var block = Model[i];
+
+    if (i == adBefore)
+    {
+        @await Component.InvokeAsync("AdSlot", new { format = AdSlotFormat.InArticle })
+    }
 
     if (block is ContentParagraphBlockDto paragraph)
     {

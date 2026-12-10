@@ -1,3 +1,6 @@
+using Application.DTOs;
+using Application.Mappers;
+
 namespace paginaWeb.Models.Home;
 
 // ─── Tarjetas de publicación (Home, Categoría, Publicaciones) ─────────────────
@@ -47,5 +50,28 @@ public sealed record PostCardViewModel(
             ViewCount: item.Article?.ViewCount ?? 0,
             ReadingMinutes: item.Article?.ReadingTimeMinutes ?? 0
         );
+    }
+
+    /// <summary>Tarjetas numeradas desde 1, en el orden recibido.</summary>
+    public static List<PostCardViewModel> Ranked(
+        IReadOnlyList<paginaWeb.Models.Category.ArticleCardViewModel>? items,
+        Func<string, string?> href) =>
+        (items ?? [])
+            .Select((item, index) => FromArticle(item, href(item.Article.Slug)) with { Rank = index + 1 })
+            .ToList();
+
+    /// <summary>Tarjeta de un artículo relacionado, con su portada ya resuelta.</summary>
+    public static PostCardViewModel FromRelated(
+        ArticleResponseDto article,
+        IReadOnlyDictionary<string, ImageMetadataResponseDto> images,
+        string? categoryName,
+        string? href)
+    {
+        var cover = article.CoverImageId is not null ? images.GetValueOrDefault(article.CoverImageId) : null;
+        var url = ImageMapper.GetCardUrl(article, cover);
+        return FromArticle(
+            new paginaWeb.Models.Category.ArticleCardViewModel(
+                article, url, categoryName ?? string.Empty, ImageMapper.GetSrcSetForUrl(cover, url)),
+            href);
     }
 }

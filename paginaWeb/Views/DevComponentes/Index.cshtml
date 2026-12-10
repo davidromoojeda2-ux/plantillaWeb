@@ -23,6 +23,14 @@
         <partial name="Partials/_PostGrid" model="new PostGridViewModel(cards)" />
     </section>
 
+    <section class="space-y-4" id="anuncios">
+        <h2 class="text-xl font-bold text-brand-900">Huecos de anuncio (<code>AdSlot</code>)</h2>
+        @foreach (var format in Enum.GetValues<AdSlotFormat>())
+        {
+            @await Component.InvokeAsync("AdSlot", new { format })
+        }
+    </section>
+
     <section class="space-y-4" id="busqueda">
         <h2 class="text-xl font-bold text-brand-900">Buscador (<code>_SearchBar</code>)</h2>
         <partial name="Partials/_SearchBar" model="searchBar" />

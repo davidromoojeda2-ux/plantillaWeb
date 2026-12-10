@@ -2,6 +2,7 @@
 @using paginaWeb.Models.Home
 @{
     var isSearch = Model.IsSearch;
+    var suggestions = PostCardViewModel.Ranked(Model.Suggestions, slug => Url.Action("Articulo", "Home", new { slug }));
     ViewData["Title"] = isSearch ? $"Resultados para: '{Model.Query}'" : "Publicaciones";
     ViewData["MetaDescription"] = isSearch
         ? $"Resultados de búsqueda para {Model.Query} en el portal."
@@ -49,7 +50,7 @@
     </header>
 
     <!-- ─── 2. Contenido de Extremo a Extremo (Mismo contenedor de la Home) ─── -->
-    <main class="page-content-section container">
+    <section class="page-section container" aria-label="@(isSearch ? "Resultados" : "Listado de publicaciones")">
         @if (!Model.Items.Any())
         {
             var emptyState = isSearch
@@ -65,6 +66,11 @@
                     ActionText: "Volver al inicio",
                     ActionHref: Url.Action("Index", "Home"));
             <partial name="Partials/_EmptyState" model="emptyState" />
+
+            @if (suggestions.Count > 0)
+            {
+                <partial name="Partials/_MostRead" model="@(new MostReadViewModel("sugerencias-title", "Quizá te interese", suggestions))" />
+            }
         }
         else
         {
@@ -74,7 +80,7 @@
                 <partial name="Partials/_Pagination"
                          model="PaginationViewModel.ForPublicaciones(Model.CurrentPage, Model.TotalPages, Model.Query)" />
             }
-        </main>
+        </section>
     </div>
 
     @section StructuredData {
@@ -100,6 +106,3 @@
         }
     }
 
-    @section Scripts {
-        <script src="~/js/reveal.js" asp-append-version="true" defer></script>
-    }

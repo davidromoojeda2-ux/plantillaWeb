@@ -39,6 +39,7 @@ builder.Services.AddResponseCompression(options =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddOutboxDispatcher();
+builder.Services.Configure<AdSlotOptions>(builder.Configuration.GetSection(AdSlotOptions.SectionName));
 
 // ─── Cambios en vivo del panel administrativo ────────────────────────────────
 builder.Services.Configure<CmsRealtimeOptions>(builder.Configuration.GetSection("CmsRealtime"));

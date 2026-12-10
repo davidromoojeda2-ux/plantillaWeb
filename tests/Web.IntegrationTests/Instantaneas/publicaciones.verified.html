@@ -65,7 +65,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap"
     rel="stylesheet">
     <link rel="stylesheet" href="/css/tailwind.css?v={huella}" />
     
@@ -80,7 +80,9 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Publicaciones","url":"https://unautonomo.com/publicaciones","inLanguage":"es-ES","mainEntity":{"@type":"ItemList","numberOfItems":3,"itemListElement":[{"@type":"ListItem","position":1,"name":"Cómo calcular cuántos paneles solares necesitas","url":"https://unautonomo.com/articulos/como-calcular-paneles-solares"},{"@type":"ListItem","position":2,"name":"Ayudas al autoconsumo en 2025","url":"https://unautonomo.com/articulos/ayudas-autoconsumo-2025"},{"@type":"ListItem","position":3,"name":"Baterías para autoconsumo: cuándo compensan","url":"https://unautonomo.com/articulos/baterias-para-autoconsumo"}]},"description":"Explora todas las publicaciones, noticias y coberturas del portal."}</script>    
 </head>
 
-<body class="min-h-full flex flex-col font-sans text-slate-800 bg-[#F5F6F8] antialiased selection:bg-accent selection:text-brand-900">
+<body class="min-h-full flex flex-col font-body text-slate-800 bg-white antialiased selection:bg-accent selection:text-brand-900">
+
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
     <!-- ─── Barra Superior de Navegación Unificada ───────────────────────────── -->
     
@@ -200,7 +202,7 @@
 
 
     <!-- ─── Contenido Principal ──────────────────────────────────────────────── -->
-    <main class="flex-1">
+    <main id="contenido" class="flex-1" tabindex="-1">
         
 
 <div class="public-page">
@@ -229,227 +231,126 @@
     </header>
 
     <!-- ─── 2. Contenido de Extremo a Extremo (Mismo contenedor de la Home) ─── -->
-    <main class="page-content-section container">
-            <ul class="card-grid card-grid--posts" role="list">
-        <li class="card-grid__item" data-reveal>
-            
-<article class="card card--post card--split theme-solar">
-    <div class="card-split__media">
-            <div class="card-split__fallback energy-pattern" role="img" aria-label="C&#xF3;mo calcular cu&#xE1;ntos paneles solares necesitas">
-                <span class="card-split__fallback-icon">
-                    <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
+    <section class="page-section container" aria-label="Listado de publicaciones">
+                <ul class="post-grid" role="list">
+            <li>
+                
+<article class="post-card theme-solar">
+    <div class="post-card__media">
+            <div class="post-card__fallback energy-pattern" aria-hidden="true">
+                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
 
-                </span>
             </div>
     </div>
+    <div class="post-card__body">
+        <span class="post-badge">Energ&#xED;a solar</span>
+        <h3 class="post-card__title"><a class="stretched-link" href="/articulos/como-calcular-paneles-solares">C&#xF3;mo calcular cu&#xE1;ntos paneles solares necesitas</a></h3>
+        <p class="post-meta">
+        <time datetime="2025-03-10">10 mar. 2025</time>
+        <span>120 lecturas</span>
+</p>
 
-    <div class="card-split__body">
-        <div>
-            <span class="energy-badge">
-                <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
-
-                <span>Energ&#xED;a solar</span>
-            </span>
-        </div>
-
-        <h3 class="card-split__title">
-            <a class="card__link" href="/articulos/como-calcular-paneles-solares">C&#xF3;mo calcular cu&#xE1;ntos paneles solares necesitas</a>
-        </h3>
-
-            <p class="card-split__excerpt">Un m&#xE9;todo sencillo para dimensionar una instalaci&#xF3;n dom&#xE9;stica.</p>
-
-        <div class="card-split__meta">
-                <span class="card-split__meta-item">
-                    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path stroke-linecap="round" d="M3.5 10h17M8 3v4m8-4v4" /></svg>
-
-                    <time datetime="2025-03-10">10 mar. 2025</time>
-                </span>
-                <span class="card-split__meta-item">
-                    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5V12l3 2" /></svg>
-
-                    <span>1 min de lectura</span>
-                </span>
-                <span class="card-split__meta-item" title="120 lecturas">
-                    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-
-                    <span>120</span>
-                    <span class="sr-only">lecturas</span>
-                </span>
-        </div>
     </div>
 </article>
 
-        </li>
-        <li class="card-grid__item" data-reveal>
-            
-<article class="card card--post card--split theme-solar">
-    <div class="card-split__media">
-            <div class="card-split__fallback energy-pattern" role="img" aria-label="Ayudas al autoconsumo en 2025">
-                <span class="card-split__fallback-icon">
-                    <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
+            </li>
+            <li>
+                
+<article class="post-card theme-solar">
+    <div class="post-card__media">
+            <div class="post-card__fallback energy-pattern" aria-hidden="true">
+                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
 
-                </span>
             </div>
     </div>
+    <div class="post-card__body">
+        <span class="post-badge">Energ&#xED;a solar</span>
+        <h3 class="post-card__title"><a class="stretched-link" href="/articulos/ayudas-autoconsumo-2025">Ayudas al autoconsumo en 2025</a></h3>
+        <p class="post-meta">
+        <time datetime="2025-03-05">05 mar. 2025</time>
+        <span>340 lecturas</span>
+</p>
 
-    <div class="card-split__body">
-        <div>
-            <span class="energy-badge">
-                <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
-
-                <span>Energ&#xED;a solar</span>
-            </span>
-        </div>
-
-        <h3 class="card-split__title">
-            <a class="card__link" href="/articulos/ayudas-autoconsumo-2025">Ayudas al autoconsumo en 2025</a>
-        </h3>
-
-            <p class="card-split__excerpt">Resumen de las subvenciones y deducciones disponibles.</p>
-
-        <div class="card-split__meta">
-                <span class="card-split__meta-item">
-                    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path stroke-linecap="round" d="M3.5 10h17M8 3v4m8-4v4" /></svg>
-
-                    <time datetime="2025-03-05">05 mar. 2025</time>
-                </span>
-                <span class="card-split__meta-item">
-                    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5V12l3 2" /></svg>
-
-                    <span>1 min de lectura</span>
-                </span>
-                <span class="card-split__meta-item" title="340 lecturas">
-                    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-
-                    <span>340</span>
-                    <span class="sr-only">lecturas</span>
-                </span>
-        </div>
     </div>
 </article>
 
-        </li>
-        <li class="card-grid__item" data-reveal>
-            
-<article class="card card--post card--split theme-solar">
-    <div class="card-split__media">
-            <div class="card-split__fallback energy-pattern" role="img" aria-label="Bater&#xED;as para autoconsumo: cu&#xE1;ndo compensan">
-                <span class="card-split__fallback-icon">
-                    <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
+            </li>
+            <li>
+                
+<article class="post-card theme-solar">
+    <div class="post-card__media">
+            <div class="post-card__fallback energy-pattern" aria-hidden="true">
+                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
 
-                </span>
             </div>
     </div>
+    <div class="post-card__body">
+        <span class="post-badge">Energ&#xED;a solar</span>
+        <h3 class="post-card__title"><a class="stretched-link" href="/articulos/baterias-para-autoconsumo">Bater&#xED;as para autoconsumo: cu&#xE1;ndo compensan</a></h3>
+        <p class="post-meta">
+        <time datetime="2025-02-28">28 feb. 2025</time>
+        <span>55 lecturas</span>
+</p>
 
-    <div class="card-split__body">
-        <div>
-            <span class="energy-badge">
-                <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
-
-                <span>Energ&#xED;a solar</span>
-            </span>
-        </div>
-
-        <h3 class="card-split__title">
-            <a class="card__link" href="/articulos/baterias-para-autoconsumo">Bater&#xED;as para autoconsumo: cu&#xE1;ndo compensan</a>
-        </h3>
-
-            <p class="card-split__excerpt">Qu&#xE9; mirar antes de a&#xF1;adir almacenamiento a tu instalaci&#xF3;n.</p>
-
-        <div class="card-split__meta">
-                <span class="card-split__meta-item">
-                    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path stroke-linecap="round" d="M3.5 10h17M8 3v4m8-4v4" /></svg>
-
-                    <time datetime="2025-02-28">28 feb. 2025</time>
-                </span>
-                <span class="card-split__meta-item">
-                    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5V12l3 2" /></svg>
-
-                    <span>1 min de lectura</span>
-                </span>
-                <span class="card-split__meta-item" title="55 lecturas">
-                    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-
-                    <span>55</span>
-                    <span class="sr-only">lecturas</span>
-                </span>
-        </div>
     </div>
 </article>
 
-        </li>
-</ul>
+            </li>
+    </ul>
 
                 <!-- ─── Paginación Modular Reutilizable ───────────────────────────── -->
                 
-        </main>
+        </section>
     </div>
 
 
 
     </main>
 
-    <!-- ─── Pie de Página Dinámico de 5 Columnas Unificado ───────────────────── -->
+    <!-- ─── Pie de página ───────────────────── -->
     
-<footer class="bg-brand-900 text-white pt-16 pb-12 mt-20 border-t border-white/10" id="acerca-de">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-white/10">
-            <!-- Columna Marca -->
-            <div class="lg:col-span-2 space-y-4">
-                <div class="flex items-center gap-3">
-                    <img src="/img/logos/logo-dark.svg" alt="" width="48" height="48" loading="lazy" decoding="async" class="w-12 h-12 object-contain" />
-                    <div>
-                        <span class="text-2xl font-heading font-extrabold uppercase tracking-tight text-white">unautonomo</span>
-                    </div>
-                </div>
-                <p class="text-sm text-blue-100/80 leading-relaxed max-w-sm">
-                    Información independiente sobre energía solar, baterías y autoconsumo.
-                </p>
-                <nav aria-label="Sobre el portal">
-                    <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                        <li>
-                            <a class="text-blue-200/70 hover:text-white transition" href="/quienes-somos">Quiénes somos</a>
-                        </li>
-                        <li>
-                            <a class="text-blue-200/70 hover:text-white transition" href="/contacto">Contacto</a>
-                        </li>
-                    </ul>
-                </nav>
+<footer class="site-footer" id="acerca-de">
+    <div class="container site-footer__inner">
+        <div class="site-footer__grid">
+            <div class="site-footer__brand">
+                <a class="site-footer__logo" href="/">
+                    <img src="/img/logos/logo-dark.svg" alt="" width="48" height="48" loading="lazy" decoding="async" />
+                    unautonomo
+                </a>
+                <p>Noticias de energía solar, baterías y autoconsumo. Guías prácticas sobre placas, ayudas, ahorro y trámites para viviendas y comunidades.</p>
             </div>
 
-            <!-- Columna Secciones (dinámica: más vistas y con mayor contenido) -->
-                <div>
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-accent mb-4">Secciones</h4>
-                    <ul class="space-y-2.5 text-sm text-blue-100/90">
-                            <li>
-                                <a class="text-blue-200/70 hover:text-white transition" href="/categoria/energia-solar">Energ&#xED;a solar</a>
-                            </li>
+                <nav aria-labelledby="footer-secciones">
+                    <h2 id="footer-secciones" class="site-footer__title">Secciones</h2>
+                    <ul role="list">
+                            <li><a href="/categoria/energia-solar">Energ&#xED;a solar</a></li>
                     </ul>
-                </div>
+                </nav>
 
-            <!-- Columna Institucional (solo si existen páginas configuradas) -->
-                <div>
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-accent mb-4">Legal</h4>
-                    <ul class="space-y-2.5 text-sm text-blue-100/90">
-                            <li>
-                                <a class="text-blue-200/70 hover:text-white transition" href="/info/aviso-legal">Aviso Legal</a>
-                            </li>
-                            <li>
-                                <a class="text-blue-200/70 hover:text-white transition" href="/info/politica-de-privacidad">Pol&#xED;tica de Privacidad</a>
-                            </li>
-                            <li>
-                                <a class="text-blue-200/70 hover:text-white transition" href="/info/politica-de-cookies">Pol&#xED;tica de Cookies</a>
-                            </li>
-                            <li>
-                                <a class="text-blue-200/70 hover:text-white transition" href="/info/terminos-de-uso">T&#xE9;rminos de Uso</a>
-                            </li>
-                    </ul>
-                </div>
+            <nav aria-labelledby="footer-proyecto">
+                <h2 id="footer-proyecto" class="site-footer__title">El proyecto</h2>
+                <ul role="list">
+                    <li><a href="/quienes-somos">Quiénes somos</a></li>
+                    <li><a href="/contacto">Contacto</a></li>
+                    <li><a href="/publicaciones">Publicaciones</a></li>
+                </ul>
+            </nav>
+
+            <nav aria-labelledby="footer-legal">
+                <h2 id="footer-legal" class="site-footer__title">Legal</h2>
+                <ul role="list">
+                        <li><a href="/info/aviso-legal">Aviso Legal</a></li>
+                        <li><a href="/info/politica-de-privacidad">Pol&#xED;tica de Privacidad</a></li>
+                        <li><a href="/info/politica-de-cookies">Pol&#xED;tica de Cookies</a></li>
+                        <li><a href="/info/terminos-de-uso">T&#xE9;rminos de Uso</a></li>
+                    <li><a class="site-footer__cookies" href="/info/politica-de-cookies#preferencias" data-site-preferences>Configurar cookies</a></li>
+                </ul>
+            </nav>
         </div>
 
-        <!-- Fila Inferior -->
-        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-200/70">
+        <div class="site-footer__bottom">
             <p>© {año} unautonomo. Todos los derechos reservados.</p>
+            <p>Contenido divulgativo: consulta a un profesional antes de invertir en una instalación.</p>
         </div>
     </div>
 </footer>
@@ -607,8 +508,6 @@
         <script src="/js/site-preferences.js?v={huella}" defer></script>
         <script src="/js/site.js?v={huella}" defer></script>
         
-        <script src="/js/reveal.js?v={huella}" defer></script>
-    
     </body>
 
 </html>

@@ -1,0 +1,12 @@
+@model PostCardViewModel
+@* Fecha y lecturas de una tarjeta. *@
+<p class="post-meta">
+    @if (Model.PublishedAt is DateTime date)
+    {
+        <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd MMM yyyy")</time>
+    }
+    @if (Model.ViewCount > 0)
+    {
+        <span>@Model.ViewCount.ToString("N0") lecturas</span>
+    }
+</p>

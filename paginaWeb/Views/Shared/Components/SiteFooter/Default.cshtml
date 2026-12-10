@@ -1,55 +1,24 @@
-@model (List<CategoryResponseDto> Sections, List<PageResponseDto> Pages, List<SocialProfileDto> SocialProfiles)
+@model (List<CategoryResponseDto> Sections, List<PageResponseDto> Pages, List<SocialProfileDto> SocialProfiles, bool HasCommunity)
 @using Domain.Entities
-@{
-    var footerSections = Model.Sections ?? new();
-    var footerPages = Model.Pages ?? new();
-    var socialProfiles = Model.SocialProfiles ?? new();
 
-    var hasSections = footerSections.Count > 0;
-    var hasPages = footerPages.Count > 0;
-    var secondaryColumns = (hasSections ? 1 : 0) + (hasPages ? 1 : 0);
-
-    // Ajusta la grilla según las columnas que realmente se van a mostrar.
-    var gridCols = secondaryColumns switch
-    {
-        0 => "lg:grid-cols-1",
-        1 => "lg:grid-cols-3",
-        _ => "lg:grid-cols-4"
-    };
-    var brandSpan = secondaryColumns > 0 ? "lg:col-span-2" : "lg:col-span-1";
-}
-
-<footer class="bg-brand-900 text-white pt-16 pb-12 mt-20 border-t border-white/10" id="acerca-de">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-2 @gridCols gap-10 pb-12 border-b border-white/10">
-            <!-- Columna Marca -->
-            <div class="@brandSpan space-y-4">
-                <div class="flex items-center gap-3">
-                    <img src="~/img/logos/logo-dark.svg" alt="" width="48" height="48"
-                         loading="lazy" decoding="async" class="w-12 h-12 object-contain" />
-                    <div>
-                        <span class="text-2xl font-heading font-extrabold uppercase tracking-tight text-white">@SiteBrand.Name</span>
-                    </div>
-                </div>
-                <p class="text-sm text-blue-100/80 leading-relaxed max-w-sm">
-                    Información independiente sobre energía solar, baterías y autoconsumo.
-                </p>
-                <nav aria-label="Sobre el portal">
-                    <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                        <li>
-                            <a asp-controller="Home" asp-action="QuienesSomos"
-                               class="text-blue-200/70 hover:text-white transition">Quiénes somos</a>
-                        </li>
-                        <li>
-                            <a asp-controller="Home" asp-action="Contacto"
-                               class="text-blue-200/70 hover:text-white transition">Contacto</a>
-                        </li>
-                    </ul>
-                </nav>
-                @if (socialProfiles.Count > 0)
+<footer class="site-footer" id="acerca-de">
+    <div class="container site-footer__inner">
+        <div class="site-footer__grid">
+            <div class="site-footer__brand">
+                <a class="site-footer__logo" asp-controller="Home" asp-action="Index">
+                    <img src="~/img/logos/logo-dark.svg" alt="" width="48" height="48" loading="lazy" decoding="async" />
+                    @SiteBrand.Name
+                </a>
+                <p>Noticias de energía solar, baterías y autoconsumo. Guías prácticas sobre placas, ayudas, ahorro y trámites para viviendas y comunidades.</p>
+                @if (Model.HasCommunity)
+                {
+                    <button type="button" class="site-footer__cta" data-open-whatsapp-groups aria-haspopup="dialog"
+                            aria-controls="whatsAppGroupsPublicModal">Únete a la comunidad</button>
+                }
+                @if (Model.SocialProfiles.Count > 0)
                 {
                     <div class="social-links">
-                        @foreach (var profile in socialProfiles)
+                        @foreach (var profile in Model.SocialProfiles)
                         {
                             <a href="@profile.Url" class="social-link"
                                aria-label="@SocialNetworks.ProfileLabel(profile.Platform)"
@@ -61,44 +30,43 @@
                 }
             </div>
 
-            <!-- Columna Secciones (dinámica: más vistas y con mayor contenido) -->
-            @if (hasSections)
+            @if (Model.Sections.Count > 0)
             {
-                <div>
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-accent mb-4">Secciones</h4>
-                    <ul class="space-y-2.5 text-sm text-blue-100/90">
-                        @foreach (var footerSection in footerSections)
+                <nav aria-labelledby="footer-secciones">
+                    <h2 id="footer-secciones" class="site-footer__title">Secciones</h2>
+                    <ul role="list">
+                        @foreach (var item in Model.Sections)
                         {
-                            <li>
-                                <a asp-controller="Category" asp-action="Categoria" asp-route-slug="@footerSection.Slug"
-                                   class="text-blue-200/70 hover:text-white transition">@footerSection.Name</a>
-                            </li>
+                            <li><a asp-controller="Category" asp-action="Categoria" asp-route-slug="@item.Slug">@item.Name</a></li>
                         }
                     </ul>
-                </div>
+                </nav>
             }
 
-            <!-- Columna Institucional (solo si existen páginas configuradas) -->
-            @if (hasPages)
-            {
-                <div>
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-accent mb-4">Legal</h4>
-                    <ul class="space-y-2.5 text-sm text-blue-100/90">
-                        @foreach (var pageItem in footerPages)
-                        {
-                            <li>
-                                <a asp-controller="Home" asp-action="Info" asp-route-slug="@pageItem.Slug"
-                                   class="text-blue-200/70 hover:text-white transition">@pageItem.Title</a>
-                            </li>
-                        }
-                    </ul>
-                </div>
-            }
+            <nav aria-labelledby="footer-proyecto">
+                <h2 id="footer-proyecto" class="site-footer__title">El proyecto</h2>
+                <ul role="list">
+                    <li><a asp-controller="Home" asp-action="QuienesSomos">Quiénes somos</a></li>
+                    <li><a asp-controller="Home" asp-action="Contacto">Contacto</a></li>
+                    <li><a asp-controller="Publicaciones" asp-action="Index">Publicaciones</a></li>
+                </ul>
+            </nav>
+
+            <nav aria-labelledby="footer-legal">
+                <h2 id="footer-legal" class="site-footer__title">Legal</h2>
+                <ul role="list">
+                    @foreach (var pageItem in Model.Pages)
+                    {
+                        <li><a asp-controller="Home" asp-action="Info" asp-route-slug="@pageItem.Slug">@pageItem.Title</a></li>
+                    }
+                    <li><a class="site-footer__cookies" href="/info/politica-de-cookies#preferencias" data-site-preferences>Configurar cookies</a></li>
+                </ul>
+            </nav>
         </div>
 
-        <!-- Fila Inferior -->
-        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-200/70">
+        <div class="site-footer__bottom">
             <p>© @DateTime.UtcNow.Year @SiteBrand.Name. Todos los derechos reservados.</p>
+            <p>Contenido divulgativo: consulta a un profesional antes de invertir en una instalación.</p>
         </div>
     </div>
 </footer>

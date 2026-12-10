@@ -1,7 +1,7 @@
 /**
  * Scripts para la Vista Detalle de Artículo
  * - Barra de progreso de lectura interactiva.
- * - Generación dinámica del índice de contenido ("En esta página") con IntersectionObserver.
+ * - Generación dinámica del índice de contenido ("En este artículo") con IntersectionObserver.
  * - Copiar enlace con feedback visual tipo Toast.
  */
 (function () {
@@ -19,7 +19,7 @@
         }, { passive: true });
     }
 
-    // 2. Índice Interactivo ("En esta página")
+    // 2. Índice Interactivo ("En este artículo")
     function initTableOfContents() {
         var body = document.getElementById('articleBody');
         // Índice de escritorio (sidebar) + índice plegable para móviles/tablets.
@@ -30,20 +30,17 @@
 
         var headings = body.querySelectorAll('h2, h3');
         if (headings.length === 0) {
-            tocs.forEach(function (toc) {
-                toc.innerHTML = '<span class="block px-3 text-blue-100 italic text-sm">Lectura corrida continua</span>';
-            });
+            var side = document.querySelector('.article-toc-side');
+            if (side) side.classList.add('hidden');
             var mobileWrapper = document.getElementById('mobileTocWrapper');
             if (mobileWrapper) mobileWrapper.classList.add('hidden');
             return;
         }
 
-        // Clases pensadas para fondo azul marino: alto contraste.
-        var activeClasses = ['bg-white/5', 'text-accent!', 'border-accent!'];
+        // Estilos en Styles/components/public-pages.css (.article-toc).
+        var activeClasses = ['is-active'];
         // La sección padre (H2) de un subtítulo activo queda marcada de forma más tenue.
-        var parentClasses = ['border-accent/40!'];
-        var baseClass = 'flex items-start gap-3 -ml-px border-l-2 border-transparent rounded-r-md py-1.5 pr-2 text-sm leading-snug font-body transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent ';
-        var numberClass = 'shrink-0 w-5 pt-px text-[11px] font-bold tabular-nums text-accent/70';
+        var parentClasses = ['is-parent'];
 
         headings.forEach(function (h, idx) {
             // El renderizador de bloques genera ids deterministas; se conservan
@@ -55,26 +52,11 @@
 
         tocs.forEach(function (toc) {
             toc.innerHTML = '';
-            var sectionNumber = 0;
             headings.forEach(function (h) {
                 var link = document.createElement('a');
                 link.href = '#' + h.id;
-                var isSub = h.tagName === 'H3';
-                link.className = baseClass +
-                    (isSub ? 'pl-12 text-[13px] font-medium text-blue-100' : 'pl-4 font-semibold text-white');
-                // Las secciones principales (H2) llevan número 01, 02…; los subtítulos van sangrados.
-                if (!isSub) {
-                    sectionNumber++;
-                    var number = document.createElement('span');
-                    number.className = numberClass;
-                    number.setAttribute('aria-hidden', 'true');
-                    number.textContent = (sectionNumber < 10 ? '0' : '') + sectionNumber;
-                    link.appendChild(number);
-                }
-                var text = document.createElement('span');
-                text.className = 'min-w-0';
-                text.textContent = h.innerText;
-                link.appendChild(text);
+                link.textContent = h.innerText;
+                if (h.tagName === 'H3') link.className = 'is-sub';
                 link.addEventListener('click', function () {
                     var details = toc.closest('details');
                     if (details) details.open = false;
@@ -130,14 +112,6 @@
             if (id === currentId) return;
             currentId = id;
             var parent = parentSectionOf(heading);
-
-            // Contador "3 / 12" en la cabecera del índice.
-            var counter = document.getElementById('tocCounter');
-            if (counter) {
-                counter.textContent = heading
-                    ? (headingList.indexOf(heading) + 1) + ' / ' + headingList.length
-                    : headingList.length + ' secciones';
-            }
 
             tocs.forEach(function (toc) {
                 toc.querySelectorAll('a').forEach(function (l) {
