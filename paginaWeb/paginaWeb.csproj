@@ -29,4 +29,14 @@
     <Exec Command="pnpm run build:css" Condition="$(OS) != 'Windows_NT'" />
   </Target>
 
+  <!-- TypeScript de Scripts/ a wwwroot/js/dist. Si no se indica SkipScripts, sigue a SkipTailwind. -->
+  <PropertyGroup>
+    <SkipScripts Condition="'$(SkipScripts)' == ''">$(SkipTailwind)</SkipScripts>
+  </PropertyGroup>
+
+  <Target Name="BuildScripts" BeforeTargets="Build" Condition="'$(SkipScripts)' != 'true'">
+    <Exec Command="pnpm.cmd run build:js" Condition="$(OS) == 'Windows_NT'" />
+    <Exec Command="pnpm run build:js" Condition="$(OS) != 'Windows_NT'" />
+  </Target>
+
 </Project>

@@ -21,3 +21,4 @@ Pantallas nuevas y reescritas en Blazor (Interactive Server) hasta retirar las v
 ## Consecuencias
 - Tipos TypeScript generados desde los bloques del dominio.
 - jQuery se retira pantalla a pantalla.
+- Ampliación (2026-12-10, cambio `base-typescript`): las mismas herramientas sirven a la web pública, empezando por la calculadora solar. Los scripts actuales de `wwwroot/js` no se migran.

@@ -1,5 +1,5 @@
 # ==============================================================================
-# Etapa 1: Compilación de Frontend (Tailwind CSS v4 con pnpm)
+# Etapa 1: Compilación de Frontend (Tailwind CSS v4 y TypeScript con pnpm)
 # ==============================================================================
 FROM node:22-alpine AS frontend
 WORKDIR /src/frontend
@@ -15,11 +15,13 @@ RUN pnpm config set dangerously-allow-all-builds true && pnpm install --frozen-l
 COPY paginaWeb/Styles ./Styles
 COPY paginaWeb/Views ./Views
 COPY paginaWeb/Areas ./Areas
+COPY paginaWeb/Components ./Components
 COPY paginaWeb/ViewComponents ./ViewComponents
 COPY paginaWeb/wwwroot ./wwwroot
+COPY paginaWeb/Scripts ./Scripts
 
-# Compilar CSS minificado para producción
-RUN pnpm run build:css
+# Compilar CSS y scripts minificados para producción (los tipos y las pruebas los comprueba el CI)
+RUN pnpm run build:css && pnpm run build:js
 
 # ==============================================================================
 # Etapa 2: Compilación y Publicación de .NET 10
@@ -43,8 +45,9 @@ COPY Infrastructure/ Infrastructure/
 COPY paginaWeb/ paginaWeb/
 COPY Worker/ Worker/
 
-# Inyectar el CSS compilado en la etapa frontend
+# Inyectar el CSS y los scripts compilados en la etapa frontend
 COPY --from=frontend /src/frontend/wwwroot/css/tailwind.css ./paginaWeb/wwwroot/css/tailwind.css
+COPY --from=frontend /src/frontend/wwwroot/js/dist ./paginaWeb/wwwroot/js/dist
 
 # Publicar los binarios de la aplicación optimizados para producción
 RUN dotnet publish "paginaWeb/paginaWeb.csproj" \

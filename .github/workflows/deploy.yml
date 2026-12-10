@@ -43,6 +43,13 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build:css
 
+      - name: Comprobar tipos, probar y compilar los scripts (TypeScript)
+        working-directory: ./paginaWeb
+        run: |
+          pnpm run check:js
+          pnpm run test:js
+          pnpm run build:js
+
       - name: Configurar .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:

@@ -282,6 +282,16 @@ Durante desarrollo, para recompilar el CSS automáticamente:
 pnpm run watch:css
 ```
 
+Scripts en TypeScript (`paginaWeb/Scripts`). El resultado, `wwwroot/js/dist`, no se guarda en git:
+
+| Orden | Qué hace |
+|---|---|
+| `pnpm run build:js` | Compila cada `Scripts/<página>/main.ts`. No comprueba tipos |
+| `pnpm run check:js` | Comprueba los tipos |
+| `pnpm run test:js` | Pasa las pruebas `*.test.ts` |
+
+`dotnet build` compila estilos y scripts. Con `-p:SkipTailwind=true` omite los dos; para omitir solo los scripts, usa `-p:SkipScripts=true`.
+
 ### 4.4. Compilar la solución
 
 ```powershell
@@ -594,6 +604,9 @@ Se ejecuta en `ubuntu-latest` y hace:
 ```text
 pnpm install --frozen-lockfile
 pnpm run build:css
+pnpm run check:js
+pnpm run test:js
+pnpm run build:js
 dotnet restore paginaWeb.slnx
 dotnet build paginaWeb.slnx -c Release --no-restore -p:SkipTailwind=true
 ```
@@ -1244,6 +1257,7 @@ sudo systemctl reload nginx
 - [ ] El worktree está limpio: `git status`.
 - [ ] La rama está actualizada contra `origin/main`: `git rev-list --left-right --count origin/main...HEAD` muestra `0` a la izquierda.
 - [ ] `pnpm run build:css` funciona.
+- [ ] `pnpm run check:js` y `pnpm run test:js` funcionan.
 - [ ] `dotnet build paginaWeb.slnx -c Release --no-restore -p:SkipTailwind=true` funciona.
 - [ ] Las pruebas pasan.
 - [ ] El PR tiene descripción y revisión.

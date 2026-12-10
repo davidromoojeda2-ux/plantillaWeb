@@ -2,7 +2,7 @@
 
 > **Estado: propuesta, pendiente de validar por una persona.** Fecha: 10 de diciembre de 2026.
 > Entrega 1 (motor y datos) implementada e integrada en `proyecto-en-desarrollo`; nada visible. Las cifras siguen sin firmar: `docs/operacion/calculadora-solar.md`. C1 y C8 están decididas; C2–C7 siguen pendientes (sección 11).
-> Entregas 2a y 2b: cambios `base-typescript` y `calculadora-solar-pagina` redactados en `openspec/changes/`, pendientes de aprobar. Dejan fuera de la primera versión la lista de qué dato pesa más en el resultado.
+> Entrega 2a (cambio `base-typescript`) implementada en su rama, pendiente de integrar. Entrega 2b (cambio `calculadora-solar-pagina`) redactada, pendiente de implementar; deja fuera de la primera versión la lista de qué dato pesa más en el resultado.
 
 ## 1. Qué se construye y por qué
 
