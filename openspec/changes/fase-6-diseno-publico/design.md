@@ -69,3 +69,9 @@ Los bloques del cuerpo se pintan con un solo parcial. El hueco va a mitad del cu
 - **Conflicto con `paginas-fijas-en-bd`** en `HomeController`, `ContentServiceTests` e instantáneas de contacto y quiénes somos → zonas distintas y aviso en el cierre.
 - **Se pierden textos de la portada** («Explora nuestros artículos por categoría») → los sustituyen enlaces a todas las categorías con su recuento.
 - **El admin cambia de tono** sin revisión pantalla a pantalla → solo color, contraste igual o mejor (`#003566` sobre blanco, 12:1).
+
+## Ajustes durante la implementación
+
+- En la columna del artículo el anuncio va antes del índice: el índice queda fijo al bajar y, en el orden de la maqueta, taparía el anuncio (contrario a las políticas de AdSense).
+- Las tarjetas ya no aparecen con animación al hacer scroll: el contenido se ve aunque el script no cargue. Se retira `reveal.js`.
+- `Contacto` y `QuienesSomos` conservan su `main` interno; los sustituye el cambio `paginas-fijas-en-bd`, que debe usar `div` en la plantilla nueva.

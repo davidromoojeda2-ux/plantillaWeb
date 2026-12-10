@@ -44,7 +44,7 @@ Fase 6 del plan (`docs/plan-refactorizacion-proyecto-actual.md`, secciones 4.3 y
 - `paginaWeb/PublicSite/AdSlots.cs`, `paginaWeb/ViewComponents/AdSlotViewComponent.cs`, `paginaWeb/Views/Shared/Components/AdSlot/Default.cshtml`
 - `paginaWeb/Styles/components/public-pages.css`
 - `paginaWeb/Views/Shared/Partials/_MostRead.cshtml`, `paginaWeb/Views/Shared/Partials/_SectionHeader.cshtml`
-- `tests/Architecture.Tests/ColoresDeMarcaTests.cs`, `tests/Web.IntegrationTests/RedisenoPublicoTests.cs`
+- `tests/Architecture.Tests/ColoresDeMarcaTests.cs`, `tests/Web.IntegrationTests/PublicRedesignTests.cs`
 
 **Modificados**
 - `paginaWeb/Styles/**`, `paginaWeb/wwwroot/css/tailwind.css`, `paginaWeb/wwwroot/css/admin.css`, `paginaWeb/wwwroot/js/{article,app-dialogs,document-manager}.js`

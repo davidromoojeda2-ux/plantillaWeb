@@ -196,8 +196,10 @@ cambio, para que sea fácil de revisar y de integrar en otras ramas (decisión D
 
 ### 4.3 Estilos
 
-- **Tokens de diseño** en el `@theme` de Tailwind v4: `brand-900` (#00296B), `brand-700` (#003F88),
-  `brand-500` (#00509D), `accent-500` (#FDC500), `accent-400` (#FFD500)…
+- **Tokens de diseño** en el `@theme` de Tailwind v4, con la paleta de la maqueta (fase 6): `brand-ink` (#000E24),
+  `brand-950` (#001933), `brand-900` (#003566), `brand-700` (#00427F), `brand-500` (#004F99), `brand-300`
+  (#1565C0), `brand-100` (#CCE6FF), `brand-50` (#E5F3FF), `accent` (#FFC300), `accent-light` (#FFD500) y
+  `accent-ink` (#664E00, texto secundario sobre amarillo).
 - Sustitución de las ≈ 370 clases con hexadecimal por tokens mediante un script de reemplazo revisado,
   con comparación visual antes y después (P10).
 - División de `home.css`, `editor.css` y `article-prose.css` por componente; retirada de
@@ -305,9 +307,10 @@ idénticos a los de hoy antes de desplegar.
 - **Lectura**: índice de contenidos, barra de progreso, fecha de «última actualización», resumen inicial y
   FAQ con datos estructurados.
 - **Confianza (E-E-A-T)**: páginas de autor, fuentes citadas al final, página de política editorial.
-- **Valor propio**: calculadoras como bloques del CMS (ahorro solar, amortización, baterías).
+- **Valor propio**: calculadoras como bloques del CMS (ahorro solar, amortización, baterías). La calculadora de la maqueta
+  queda en un cambio aparte, cuando una persona revise las cifras que usa.
 - **Búsqueda**: resultados con resaltado, sugerencias y página sin resultados útil.
-- **Accesibilidad WCAG 2.1 AA**: contraste (revisar el amarillo `#FDC500` sobre blanco), foco visible,
+- **Accesibilidad WCAG 2.1 AA**: contraste (el amarillo `accent` nunca como texto sobre blanco), foco visible,
   enlace «saltar al contenido», etiquetas ARIA en menús y diálogos.
 - **Consentimiento** coordinado con el mensaje RGPD de Google para no mostrar dos avisos en la UE.
 
@@ -434,6 +437,8 @@ IndexNow y llevar el despacho del outbox al worker (ver ADR-004). Siguiente: PR 
 | **8. Servidor MCP** | `/mcp` con claves con ámbitos; herramientas de lectura y borradores; auditoría. | S–M | 2 |
 
 **Fase 3 hecha** (adelantada en paralelo con la fase 2, cambio `fase-3-vistas-publicas`, pendiente de PR): controladores públicos finos sobre consultas de página y `IPublicContentReader`; vistas públicas sin `@inject`; `_Layout` dividido en parciales y View Components; Tag Helpers `<json-ld>` y `<safe-html>`; caché de salida con etiquetas invalidada por el bus de cambios; catálogo en `/dev/componentes`; reglas de arquitectura nuevas y estrictas (vistas sin `@inject`, controladores de páginas y View Components solo con casos de uso). El HTML público no cambia. Pendiente para otras fases: `<ad-slot>` (fase 4), `<responsive-image>`, `<breadcrumbs>` y el rediseño de los prototipos (fase 6), y la invalidación de páginas y ajustes por eventos (fase 2).
+
+**Fase 6, primera entrega implementada en local** (adelantada a la fase 4, cambio `fase-6-diseno-publico`, pendiente de PR): paleta en tokens y prueba que impide códigos de marca sueltos (P10); portada por secciones, listados, artículo y pie según la maqueta; «Saltar al contenido», un solo `main`, índice claro, fecha de actualización y búsqueda sin resultados con sugerencias; menos pesos de fuente. Los huecos de anuncio (`AdSlot`) tienen ya su espacio reservado, pero solo se pintan con `AdSlots:ShowReserved` (desarrollo): la fase 4 pondrá las unidades reales. Pendiente: calculadora solar, rediseño del admin (fase 7), páginas de autor, política editorial, resaltado de resultados y terminar la división del CSS (P11).
 
 ```mermaid
 gantt

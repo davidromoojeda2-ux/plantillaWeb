@@ -27,3 +27,8 @@ View Component si la pieza tiene datos propios, Tag Helper si es marcado con ló
 - Los View Components y los controladores de páginas solo llaman a casos de uso (`GetSiteChromeQuery` y las consultas de página), nunca a servicios.
 - Tag Helpers `<json-ld>` y `<safe-html>`. Dentro de un bloque de código Razor (`@if { }`) se sigue usando `@JsonLd.Render(...)`, porque una etiqueta añadiría su indentación y su salto de línea al HTML.
 - Los tokens de color quedan para la fase 6, junto con el rediseño de los prototipos.
+
+## Aplicación (fase 6, `fase-6-diseno-publico`)
+- La paleta vive solo en `@theme` (`paginaWeb/Styles/tailwind.css`). Vistas, estilos, componentes y scripts usan los tokens; las transparencias, `color-mix`. Lo vigila `tests/Architecture.Tests/ColoresDeMarcaTests.cs`.
+- Los estilos de las páginas públicas están en `Styles/components/public-pages.css`, con una clase por componente. Las utilidades de Tailwind quedan para casos sueltos.
+- `AdSlot` es un View Component porque depende de la configuración; la fase 4 le dará las unidades de anuncio.
