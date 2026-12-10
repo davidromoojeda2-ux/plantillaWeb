@@ -42,7 +42,8 @@ public class ArticulosIaController : Controller
                 message = issue.Message,
                 field = issue.Field,
                 blockIndexes = issue.BlockIndexes,
-                url = issue.Url
+                url = issue.Url,
+                isInternal = issue.Url is not null && report.InternalLinkUrls.Contains(issue.Url)
             }),
             blockIssues = report.BlockIssues.Select(issue => new
             {
@@ -50,7 +51,8 @@ public class ArticulosIaController : Controller
                 code = issue.Code,
                 message = issue.Message,
                 blockIndexes = issue.BlockIndexes,
-                url = issue.Url
+                url = issue.Url,
+                isInternal = issue.Url is not null && report.InternalLinkUrls.Contains(issue.Url)
             }),
             links = report.Links.Select(link => new
             {
@@ -58,7 +60,8 @@ public class ArticulosIaController : Controller
                 link.StatusCode,
                 link.Status,
                 link.Detail,
-                link.IsBroken
+                link.IsBroken,
+                isInternal = report.InternalLinkUrls.Contains(link.Url)
             }),
             checkedAt = DateTime.Now.ToString("dd/MM/yyyy HH:mm")
         });
@@ -73,7 +76,9 @@ public class ArticulosIaController : Controller
         if (request is null)
             return BadRequest(new { message = "Solicitud de corrección no válida." });
 
-        var issues = (request.Issues ?? []).Select(issue => (issue.Code, issue.Message)).ToList();
+        var issues = (request.Issues ?? [])
+            .Select(issue => new ArticleCorrectionIssue(issue.Code, issue.Message, issue.Severity, issue.Url))
+            .ToList();
         var result = await correct.HandleAsync(
             new CorrectArticleWithAiCommand(request.Title, request.Summary, request.BlocksJson, issues, BaseUri()),
             HttpContext.RequestAborted);

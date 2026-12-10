@@ -14,7 +14,11 @@ public sealed record ArticleValidationRequest(
     string? BlocksJson);
 
 /// <summary>Observación enviada al corrector de IA.</summary>
-public sealed record ArticleCorrectionObservation(string? Code, string? Message);
+public sealed record ArticleCorrectionObservation(
+    string? Code,
+    string? Message,
+    string? Severity = null,
+    string? Url = null);
 
 /// <summary>
 /// Datos del editor para pedir una corrección con IA. Las observaciones son los

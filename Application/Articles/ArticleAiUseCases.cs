@@ -27,7 +27,8 @@ public sealed record ArticleValidationReport(
     IReadOnlyList<ArticleValidationIssue> BlockIssues,
     IReadOnlyList<string> Errors,
     IReadOnlyList<string> Warnings,
-    IReadOnlyList<ArticleLinkCheckResult> Links);
+    IReadOnlyList<ArticleLinkCheckResult> Links,
+    IReadOnlySet<string> InternalLinkUrls);
 
 internal sealed class ValidateArticleHandler(IArticleLinkChecker checker, IAutomationService automation)
     : IQueryHandler<ValidateArticleQuery, ArticleValidationReport>
@@ -90,18 +91,28 @@ internal sealed class ValidateArticleHandler(IArticleLinkChecker checker, IAutom
             .ThenBy(issue => issue.Code, StringComparer.Ordinal)
             .ToList();
 
+        // La corrección con IA no toca los enlaces internos; el editor necesita saber cuáles son.
+        var internalLinkUrls = issues.Select(issue => issue.Url)
+            .Concat(links.Select(link => link.Url))
+            .Where(url => url is not null && ArticleFormValidator.IsInternalLink(url, baseUri))
+            .Select(url => url!)
+            .ToHashSet(StringComparer.Ordinal);
+
         var (errors, warnings) = ArticleFormValidator.SplitBySeverity(issues);
-        return new ArticleValidationReport(issues, blockIssues, errors, warnings, links);
+        return new ArticleValidationReport(issues, blockIssues, errors, warnings, links, internalLinkUrls);
     }
 }
 
 // ─── Corrección con IA (propone; la persona confirma en el editor) ─────────────
 
+/// <summary>Observación del panel de validación que se manda a corregir.</summary>
+public sealed record ArticleCorrectionIssue(string? Code, string? Message, string? Severity = null, string? Url = null);
+
 public sealed record CorrectArticleWithAiCommand(
     string? Title,
     string? Summary,
     string? BlocksJson,
-    IReadOnlyList<(string? Code, string? Message)> Issues,
+    IReadOnlyList<ArticleCorrectionIssue> Issues,
     Uri BaseUri) : ICommand<ArticleCorrectionProposal>;
 
 public sealed record ProposedLinkAction(string Type, string Url, string? Replacement, string? Reason, bool Verified, string Validation);
@@ -133,10 +144,13 @@ internal sealed class CorrectArticleWithAiHandler(
 
         var plan = ArticleGenerationPlanner.FromSettings(settings);
         var internalLinks = await articles.GetInternalLinkCandidatesAsync(command.Title ?? string.Empty) ?? [];
+        var baseUri = command.BaseUri;
 
         var issues = command.Issues
             // El panel agrupa el estilo en mensajes sin bloque; el pipeline los regenera con el índice y el detalle exactos.
             .Where(issue => !(issue.Code?.StartsWith("style-", StringComparison.Ordinal) ?? false))
+            // Los enlaces internos no se corrigen con IA: se conservan tal cual.
+            .Where(issue => !ShouldSkipIssue(issue, baseUri))
             .Select(issue => issue.Message?.Trim())
             .Where(message => !string.IsNullOrWhiteSpace(message))
             .Select(message => message!)
@@ -167,16 +181,32 @@ internal sealed class CorrectArticleWithAiHandler(
         }
 
         var corrected = outcome.Article;
-        var baseUri = command.BaseUri;
 
         // La IA propone cambios, pero no se aplican aquí: se validan y se devuelven para que el usuario
         // los confirme. Antes, se restauran los href originales por si el modelo los cambió por su cuenta.
         ArticleFormValidator.RestoreLinkHrefs(corrected.Blocks, blocks);
-        var correctedLinks = ArticleFormValidator.ExtractLinks(corrected.Blocks);
+
+        // La IA no debe inventar enlaces internos: solo se admiten artículos que existen y los internos que ya estaban.
+        var preservedInternalLinks = ArticleFormValidator.ExtractLinks(blocks)
+            .Where(link => ArticleFormValidator.IsInternalLink(link, baseUri))
+            .Select(link => ArticleFormValidator.CanonicalizeLink(link, baseUri))
+            .Where(canonical => canonical is not null)
+            .Select(canonical => canonical!)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var allowedSlugs = internalLinks.Select(link => link.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        ArticleFormValidator.RemoveUnknownInternalLinks(corrected.Blocks, allowedSlugs, preservedInternalLinks, baseUri);
+
+        // Solo se consideran enlaces externos: los internos se dejan intactos.
+        var externalActions = corrected.LinkActions
+            .Where(action => !ArticleFormValidator.IsInternalLink(action.Url, baseUri))
+            .ToList();
+        var correctedLinks = ArticleFormValidator.ExtractLinks(corrected.Blocks)
+            .Where(link => !ArticleFormValidator.IsInternalLink(link, baseUri))
+            .ToList();
 
         var checks = await ArticleLinkTools.CheckLinkMapAsync(
             checker,
-            corrected.LinkActions.SelectMany(action => new[] { action.Url, action.Replacement }).Concat(correctedLinks),
+            externalActions.SelectMany(action => new[] { action.Url, action.Replacement }).Concat(correctedLinks),
             baseUri,
             ct);
 
@@ -188,9 +218,15 @@ internal sealed class CorrectArticleWithAiHandler(
         }
 
         var proposed = new List<ProposedLinkAction>();
-        foreach (var action in corrected.LinkActions)
+        foreach (var action in externalActions)
         {
             var type = action.Type.Trim().ToLowerInvariant();
+            if (type is not ("replace" or "remove")) continue;
+
+            // Solo se proponen cambios para enlaces externos caídos que sigan en el artículo corregido.
+            var originalCheck = ArticleLinkTools.Find(checks, action.Url, baseUri);
+            if (!ExistsInBody(action.Url) || originalCheck?.IsBroken != true) continue;
+
             if (type == "replace")
             {
                 var replacement = action.Replacement?.Trim();
@@ -201,26 +237,19 @@ internal sealed class CorrectArticleWithAiHandler(
                 }
 
                 var check = ArticleLinkTools.Find(checks, replacement, baseUri);
-                var exists = ExistsInBody(action.Url);
-                var verified = exists && check is not null && !check.IsBroken;
-                var validation = !exists
-                    ? "El enlace original ya no está en el artículo."
-                    : check is null
-                        ? "No se pudo comprobar el reemplazo."
-                        : check.IsBroken
-                            ? "El reemplazo no responde."
-                            : $"Reemplazo verificado ({check.StatusCode?.ToString() ?? check.Status}).";
+                var verified = check is not null && !check.IsBroken;
+                var validation = check is null
+                    ? "No se pudo comprobar el reemplazo."
+                    : check.IsBroken
+                        ? "El reemplazo no responde."
+                        : $"Reemplazo verificado ({check.StatusCode?.ToString() ?? check.Status}).";
 
                 proposed.Add(new("replace", action.Url, replacement, action.Reason, verified, validation));
             }
-            else if (type == "remove")
+            else
             {
-                var check = ArticleLinkTools.Find(checks, action.Url, baseUri);
-                var exists = ExistsInBody(action.Url);
-                var verified = exists && check?.Status == ArticleLinkTools.BrokenStatus;
-                var validation = !exists
-                    ? "El enlace original ya no está en el artículo."
-                    : verified ? "Enlace caído confirmado." : "El enlace no está caído; no se quitará.";
+                var verified = originalCheck.Status == ArticleLinkTools.BrokenStatus;
+                var validation = verified ? "Enlace caído confirmado." : "El enlace no está caído; no se quitará.";
 
                 proposed.Add(new("remove", action.Url, null, action.Reason, verified, validation));
             }
@@ -266,6 +295,21 @@ internal sealed class CorrectArticleWithAiHandler(
             linkActions,
             outcome.RemainingFindings.Count,
             outcome.Attempts);
+    }
+
+    /// <summary>
+    /// La IA solo recibe errores de enlaces externos caídos: los avisos de enlaces restringidos y los
+    /// enlaces internos se quedan fuera del prompt.
+    /// </summary>
+    private static bool ShouldSkipIssue(ArticleCorrectionIssue issue, Uri baseUri)
+    {
+        if (!string.Equals(issue.Code, "link", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (!string.Equals(issue.Severity, ArticleIssueSeverity.Error, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return issue.Url is not null && ArticleFormValidator.IsInternalLink(issue.Url, baseUri);
     }
 }
 

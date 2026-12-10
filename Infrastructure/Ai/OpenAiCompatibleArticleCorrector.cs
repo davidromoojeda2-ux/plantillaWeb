@@ -115,7 +115,9 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
             ParagraphStyle.DescribeForPrompt(profile) + "\n" +
             links +
             "No modifiques los href de las etiquetas <a> dentro de los bloques: los cambios de enlaces se proponen aparte en \"linkActions\" y el usuario los confirmará.\n" +
-            "Para cada enlace caído propone UNA acción: \"replace\" con un enlace interno disponible o una URL válida que conozcas, o \"remove\" si no hay un reemplazo fiable. Indica el motivo y no inventes URLs.\n" +
+            "Conserva todos los enlaces internos existentes con su etiqueta <a> y su texto: no los elimines ni los conviertas en texto plano.\n" +
+            "Para cada enlace caído EXTERNO propone UNA acción: \"replace\" con un enlace interno disponible o una URL válida que conozcas, o \"remove\" si no hay un reemplazo fiable. Indica el motivo y no inventes URLs.\n" +
+            "No propongas cambios para enlaces internos del propio sitio (rutas que empiezan por \"/\", \"~/\", \"#\" o del mismo dominio): se conservan exactamente como están.\n" +
             "Puedes dividir, fusionar o añadir párrafos y añadir encabezados, listas o citas para cumplir las reglas; conserva el orden lógico y la información relevante.\n" +
             "En el texto cada bloque aparece precedido por su número (por ejemplo, [Bloque 7]); usa esa referencia para localizar cada observación.\n" +
             "No copies las marcas [Bloque N] en los textos del JSON de salida: son solo referencias internas.\n" +

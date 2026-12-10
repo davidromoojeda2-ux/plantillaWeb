@@ -40,9 +40,11 @@ internal sealed class RemoveBrokenLinksHandler(IArticleLinkChecker checker)
 
         var checkedLinks = await checker.CheckAsync(urls, command.BaseUri, ct);
 
-        // Solo se quitan los 404/410 confirmados en este momento.
+        // Solo se quitan los 404/410 externos confirmados en este momento. Los internos se conservan
+        // aunque la comprobación no los resuelva.
         var broken = checkedLinks
             .Where(link => link.Status == ArticleLinkTools.BrokenStatus)
+            .Where(link => !ArticleFormValidator.IsInternalLink(link.Url, command.BaseUri))
             .Select(link => link.Url)
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -65,11 +67,15 @@ internal sealed class ApplyLinkActionsHandler(IArticleLinkChecker checker)
         if (!ArticleLinkTools.TryReadBlocks(command.BlocksJson, out var blocks, out var blocksError))
             return Error.Validation(blocksError!);
 
-        var actions = command.Actions;
+        var baseUri = command.BaseUri;
+
+        // Los enlaces internos no se modifican nunca desde este flujo.
+        var actions = command.Actions
+            .Where(action => !ArticleFormValidator.IsInternalLink(action.Url, baseUri))
+            .ToList();
         if (actions.Count == 0)
             return new LinkEditResult(ContentBlockJson.Serialize(blocks), 0, 0);
 
-        var baseUri = command.BaseUri;
         var checks = await ArticleLinkTools.CheckLinkMapAsync(
             checker, actions.SelectMany(action => new[] { action.Url, action.Replacement }), baseUri, ct);
 
@@ -80,6 +86,13 @@ internal sealed class ApplyLinkActionsHandler(IArticleLinkChecker checker)
 
         foreach (var action in actions)
         {
+            // Solo se cambian enlaces externos que estén realmente caídos.
+            if (ArticleLinkTools.Find(checks, action.Url, baseUri)?.IsBroken != true)
+            {
+                skipped++;
+                continue;
+            }
+
             if (action.Type == "replace")
             {
                 var check = ArticleLinkTools.Find(checks, action.Replacement, baseUri);

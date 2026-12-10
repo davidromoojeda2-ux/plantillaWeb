@@ -171,7 +171,15 @@
         const MANUAL_ONLY_CODES = new Set(['category', 'cover', 'status']);
 
         function correctableIssues() {
-            return lastIssues.filter(issue => !MANUAL_ONLY_CODES.has(issue.code));
+            return lastIssues.filter(issue => {
+                if (MANUAL_ONLY_CODES.has(issue.code)) return false;
+                // La IA solo corrige enlaces externos caídos; los internos y los
+                // avisos de enlaces restringidos requieren revisión manual.
+                if (issue.code === 'link') {
+                    return issue.severity === 'error' && !issue.isInternal;
+                }
+                return true;
+            });
         }
 
         // Usa el diálogo estándar del sistema (app-dialogs.js). Si por alguna razón
@@ -270,6 +278,7 @@
                 item.appendChild(arrow);
 
                 if (issue.code === 'link' && issue.severity === 'error' && issue.url
+                    && !issue.isInternal
                     && Array.isArray(issue.blockIndexes) && issue.blockIndexes.length > 0) {
                     const removeLink = document.createElement('button');
                     removeLink.type = 'button';
@@ -655,7 +664,12 @@
                 title: document.getElementById('titleInput')?.value || '',
                 summary: document.getElementById('Summary')?.value || '',
                 blocksJson: document.getElementById('BlocksJsonInput')?.value || '[]',
-                issues: issues.map(issue => ({ code: issue.code || null, message: issue.message }))
+                issues: issues.map(issue => ({
+                    code: issue.code || null,
+                    message: issue.message,
+                    severity: issue.severity || null,
+                    url: issue.url || null
+                }))
             };
 
             aiButton.disabled = true;
