@@ -564,6 +564,115 @@ public static class ArticleFormValidator
         CanonicalLink(link, baseUri);
 
     /// <summary>
+    /// Indica si un enlace pertenece al propio sitio (ruta relativa, ancla o mismo
+    /// dominio). La corrección con IA solo puede proponer cambios para los enlaces
+    /// externos; los internos se conservan tal como están.
+    /// </summary>
+    public static bool IsInternalLink(string? link, Uri? baseUri = null)
+    {
+        if (string.IsNullOrWhiteSpace(link)) return false;
+
+        var raw = WebUtility.HtmlDecode(link.Trim());
+        if (raw.StartsWith('#')) return true;
+        if (raw.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("tel:", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
+            raw.StartsWith("ftp:", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (raw.StartsWith("//", StringComparison.Ordinal))
+        {
+            if (baseUri is null) return false;
+            raw = $"{baseUri.Scheme}:{raw}";
+        }
+        else if (raw.StartsWith("~/", StringComparison.Ordinal))
+        {
+            raw = raw[1..];
+        }
+
+        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri))
+        {
+            // Una ruta sin esquema es interna al sitio.
+            return true;
+        }
+
+        if (uri.Scheme is not ("http" or "https")) return true;
+        if (baseUri is null) return false;
+
+        return string.Equals(NormalizeHost(uri.Host), NormalizeHost(baseUri.Host),
+                   StringComparison.OrdinalIgnoreCase)
+               && uri.Port == baseUri.Port;
+    }
+
+    /// <summary>
+    /// Quita únicamente los enlaces internos NUEVOS que apuntan a un artículo
+    /// inexistente. Los enlaces internos que ya estaban en el artículo se conservan
+    /// aunque estén caídos, tal como exige el flujo de corrección.
+    /// </summary>
+    public static int RemoveUnknownInternalLinks(
+        IReadOnlyList<ContentBlockDto> blocks,
+        IReadOnlySet<string> knownSlugs,
+        IReadOnlySet<string> preservedUrls,
+        Uri? baseUri = null)
+    {
+        var removed = 0;
+
+        string Transform(string? html)
+        {
+            if (string.IsNullOrWhiteSpace(html)) return html ?? string.Empty;
+
+            return AnchorRegex.Replace(html, match =>
+            {
+                var raw = WebUtility.HtmlDecode(ExtractHrefValue(match)).Trim();
+                if (!IsInternalLink(raw, baseUri)) return match.Value;
+
+                var canonical = CanonicalLink(raw, baseUri);
+                if (canonical is not null && preservedUrls.Contains(canonical))
+                    return match.Value;
+
+                var slug = ExtractArticleSlug(raw, baseUri);
+                if (slug is null || knownSlugs.Contains(slug)) return match.Value;
+
+                removed++;
+                return match.Groups[4].Value;
+            });
+        }
+
+        TransformHtmlFields(blocks, Transform);
+        return removed;
+    }
+
+    private static string? ExtractArticleSlug(string raw, Uri? baseUri)
+    {
+        var value = WebUtility.HtmlDecode(raw.Trim());
+
+        if (value.StartsWith("//", StringComparison.Ordinal) && baseUri is not null)
+            value = $"{baseUri.Scheme}:{value}";
+        else if (value.StartsWith("~/", StringComparison.Ordinal))
+            value = value[1..];
+
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+            (baseUri is null || !Uri.TryCreate(baseUri, value, out uri)))
+        {
+            return null;
+        }
+
+        var segments = uri.AbsolutePath
+            .Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        return segments.Length >= 2 &&
+               string.Equals(segments[0], "articulos", StringComparison.OrdinalIgnoreCase)
+            ? segments[1]
+            : null;
+    }
+
+    private static string NormalizeHost(string host) =>
+        host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? host[4..] : host;
+
+    /// <summary>
     /// Forma canónica de un enlace para comparar el href del contenido con la URL
     /// normalizada que devuelve el comprobador (sin fragmento ni barra final).
     /// </summary>

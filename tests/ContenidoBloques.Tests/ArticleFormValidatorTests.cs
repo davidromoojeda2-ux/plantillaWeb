@@ -361,6 +361,60 @@ public class ArticleFormValidatorTests
         Assert.DoesNotContain("/articulos/inventado", text);
     }
 
+    [Fact]
+    public void Distingue_enlaces_internos_de_externos()
+    {
+        var baseUri = new Uri("https://unautonomo.com");
+
+        Assert.True(ArticleFormValidator.IsInternalLink("/articulos/placas", baseUri));
+        Assert.True(ArticleFormValidator.IsInternalLink("~/articulos/placas", baseUri));
+        Assert.True(ArticleFormValidator.IsInternalLink("#seccion", baseUri));
+        Assert.True(ArticleFormValidator.IsInternalLink(
+            "https://unautonomo.com/articulos/placas", baseUri));
+        Assert.True(ArticleFormValidator.IsInternalLink(
+            "https://www.unautonomo.com/articulos/placas", baseUri));
+        Assert.True(ArticleFormValidator.IsInternalLink(
+            "articulos/sin-barra-inicial", baseUri));
+
+        Assert.False(ArticleFormValidator.IsInternalLink(
+            "https://example.com/fuente", baseUri));
+        Assert.False(ArticleFormValidator.IsInternalLink(
+            "https://unautonomo.com.otro-sitio.com/fuente", baseUri));
+    }
+
+    [Fact]
+    public void Quita_solo_los_enlaces_internos_nuevos_a_articulos_inexistentes()
+    {
+        var baseUri = new Uri("https://unautonomo.com");
+        var blocks = new List<ContentBlockDto>
+        {
+            new ContentParagraphBlockDto
+            {
+                Text = "Existente <a href=\"/articulos/existente\">ok</a>, " +
+                       "inventado <a href=\"/articulos/inventado\">mal</a>, " +
+                       "original <a href=\"/articulos/viejo\">viejo</a>, " +
+                       "externo <a href=\"https://example.com/fuente\">fuente</a>."
+            }
+        };
+
+        var knownSlugs = new HashSet<string>(["existente"], StringComparer.OrdinalIgnoreCase);
+        var preserved = new HashSet<string>(
+            [ArticleFormValidator.CanonicalizeLink("/articulos/viejo", baseUri)!],
+            StringComparer.OrdinalIgnoreCase);
+
+        var removed = ArticleFormValidator.RemoveUnknownInternalLinks(
+            blocks, knownSlugs, preserved, baseUri);
+
+        var text = ((ContentParagraphBlockDto)blocks[0]).Text;
+
+        Assert.Equal(1, removed);
+        Assert.Contains("href=\"/articulos/existente\"", text);
+        Assert.Contains("href=\"/articulos/viejo\"", text);
+        Assert.Contains("href=\"https://example.com/fuente\"", text);
+        Assert.DoesNotContain("/articulos/inventado", text);
+        Assert.Contains("inventado mal", text);
+    }
+
     private static List<ContentBlockDto> ValidBlocks() =>
     [
         new ContentParagraphBlockDto
