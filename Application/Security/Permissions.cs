@@ -17,6 +17,7 @@ public enum Permission
     CommentsModerate,
     RedirectsManage,
     SettingsManage,
+    AdvertisingManage,
     AutomationRun,
     AutomationConfigure,
     ApiKeysManage,
@@ -30,7 +31,7 @@ public static class RolePermissions
     private static readonly IReadOnlySet<Permission> Everything = Enum.GetValues<Permission>().ToHashSet();
 
     private static readonly IReadOnlySet<Permission> Editor = Everything.Except(
-        [Permission.AutomationConfigure, Permission.ApiKeysManage, Permission.UsersManage, Permission.AuditView]).ToHashSet();
+        [Permission.AdvertisingManage, Permission.AutomationConfigure, Permission.ApiKeysManage, Permission.UsersManage, Permission.AuditView]).ToHashSet();
 
     private static readonly IReadOnlySet<Permission> Author =
         new HashSet<Permission> { Permission.ArticlesWrite, Permission.MediaUpload };
