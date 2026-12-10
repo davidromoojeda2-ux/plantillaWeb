@@ -8,7 +8,7 @@ quien tiene el rol Administrador.
 | Rol | Puede |
 |---|---|
 | Administrador | Todo |
-| Editor | Escribir, aprobar, publicar y borrar contenido; comentarios, medios, páginas, categorías, redirecciones y ejecutar la automatización. No configura la automatización ni ve usuarios, claves de API o auditoría |
+| Editor | Escribir, aprobar, publicar y borrar contenido; comentarios, medios, páginas, categorías, autores, redirecciones y ejecutar la automatización. No configura la automatización ni ve usuarios, claves de API o auditoría |
 | Autor | Escribir sus artículos, subir imágenes y enviarlos a revisión. No publica, ni edita los artículos de otras personas, ni los suyos cuando ya están publicados |
 | Revisor | Aprobar los artículos en revisión y moderar comentarios |
 
@@ -56,5 +56,5 @@ intervenir en la colección `users` de la base: no hay recuperación por correo.
 ## Auditoría
 
 `/admin/auditoria` muestra quién hizo qué: accesos, bloqueos, cuentas, artículos, borrados, ajustes, automatización,
-claves de API y redirecciones. Se conserva un año (índice TTL de `audit_log`). No guarda contenido, correos ni
+claves de API, autores y redirecciones. Se conserva un año (índice TTL de `audit_log`). No guarda contenido, correos ni
 direcciones IP. Las llamadas de los agentes al servidor MCP tienen su propio registro en `/admin/claves-api`.

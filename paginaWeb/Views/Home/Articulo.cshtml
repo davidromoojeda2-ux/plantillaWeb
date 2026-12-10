@@ -22,7 +22,8 @@ ImageMapper.GetBestUrl(coverImage);
     ViewData["BodyImages"] = Model.Images;
     ViewData["BodyDocuments"] = Model.BodyDocuments;
     ViewData["AdBeforeBlock"] = ContentBlockViewHelpers.AdPosition(Model.Article.Blocks);
-    var authorInitial = Model.Article.Author.Length > 0 ? Model.Article.Author[..1].ToUpper() : "A";
+    var author = Model.Author;
+    var authorInitial = author.Name.Length > 0 ? author.Name[..1].ToUpper() : "A";
     var updatedAt = Model.Article.PublishedAt is { } published && Model.Article.UpdatedAt.Date > published.Date
         ? Model.Article.UpdatedAt
         : (DateTime?)null;
@@ -75,16 +76,23 @@ ImageMapper.GetBestUrl(coverImage);
 
         <div class="article-head__bar">
             <div class="article-author">
-                @if (!string.IsNullOrWhiteSpace(Model.Article.AuthorAvatarUrl))
+                @if (!string.IsNullOrWhiteSpace(author.PhotoUrl))
                 {
-                    <img class="article-author__avatar" src="@Model.Article.AuthorAvatarUrl" alt="" width="44" height="44" decoding="async" />
+                    <img class="article-author__avatar" src="@author.PhotoUrl" alt="" width="44" height="44" decoding="async" />
                 }
                 else
                 {
                     <span class="article-author__avatar" aria-hidden="true">@authorInitial</span>
                 }
                 <div>
-                    <p class="article-author__name">@Model.Article.Author</p>
+                    @if (author.PublicPath is not null)
+                    {
+                        <p class="article-author__name"><a href="@author.PublicPath" rel="author">@author.Name</a></p>
+                    }
+                    else
+                    {
+                        <p class="article-author__name">@author.Name</p>
+                    }
                     <p class="post-meta">
                         @if (Model.Article.PublishedAt is { } date)
                         {
@@ -141,7 +149,7 @@ ImageMapper.GetBestUrl(coverImage);
             }
 
             <partial name="Partials/_ArticleDocuments" model="documents" />
-            <partial name="Partials/_AuthorBioCard" model="AuthorMapper.ToAuthorDto(Model.Article)" />
+            <partial name="Partials/_AuthorBioCard" model="author" />
             <partial name="Partials/_ArticleNavigation" model="(Previous: previousArticle, Next: nextArticle)" />
         </div>
 
@@ -191,7 +199,7 @@ ImageMapper.GetBestUrl(coverImage);
         breadcrumbItems.Add(new(Model.Article.Title, $"/articulos/{Model.Article.Slug}"));
 
         var articleJsonLd = StructuredDataBuilder.BuildNewsArticle(
-            Model.Article, coverImage, category, subcategory,
+            Model.Article, author, coverImage, category, subcategory,
             structuredDataBaseUrl, SiteBrand.Name,
             SiteBrand.LogoPath, SiteBrand.LogoWidth, SiteBrand.LogoHeight);
         var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(breadcrumbItems, structuredDataBaseUrl);

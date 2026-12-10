@@ -24,10 +24,7 @@ public static class ArticleMapper
             Blocks = [.. blocks],
             SchemaVersion = ContentLimits.CurrentSchemaVersion,
             Author = dto.Author.Trim(),
-            AuthorBio = NullIfEmpty(dto.AuthorBio),
-            AuthorAvatarUrl = NullIfEmpty(dto.AuthorAvatarUrl),
-            AuthorRole = !string.IsNullOrWhiteSpace(dto.AuthorRole) ? dto.AuthorRole.Trim() : "Redacción Especial",
-            AuthorSocialUrl = NullIfEmpty(dto.AuthorSocialUrl),
+            AuthorId = NullIfEmpty(dto.AuthorId),
             CategoryId = NullIfEmpty(dto.CategoryId),
             SubcategoryId = NullIfEmpty(dto.SubcategoryId),
             Tags = dto.Tags.Select(t => t.Trim()).Where(t => t.Length > 0).ToList(),
@@ -48,10 +45,7 @@ public static class ArticleMapper
         existing.Blocks = [.. blocks];
         existing.SchemaVersion = ContentLimits.CurrentSchemaVersion;
         existing.Author = dto.Author.Trim();
-        existing.AuthorBio = NullIfEmpty(dto.AuthorBio);
-        existing.AuthorAvatarUrl = NullIfEmpty(dto.AuthorAvatarUrl);
-        existing.AuthorRole = !string.IsNullOrWhiteSpace(dto.AuthorRole) ? dto.AuthorRole.Trim() : "Redacción Especial";
-        existing.AuthorSocialUrl = NullIfEmpty(dto.AuthorSocialUrl);
+        existing.AuthorId = NullIfEmpty(dto.AuthorId);
         existing.CategoryId = NullIfEmpty(dto.CategoryId);
         existing.SubcategoryId = NullIfEmpty(dto.SubcategoryId);
         existing.Tags = dto.Tags.Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
@@ -73,10 +67,7 @@ public static class ArticleMapper
         Summary = article.Summary,
         Blocks = ContentBlockMapper.ToDtoList(article.Blocks),
         Author = article.Author,
-        AuthorBio = article.AuthorBio,
-        AuthorAvatarUrl = article.AuthorAvatarUrl,
-        AuthorRole = article.AuthorRole ?? "Redacción Especial",
-        AuthorSocialUrl = article.AuthorSocialUrl,
+        AuthorId = article.AuthorId,
         CategoryId = article.CategoryId,
         SubcategoryId = article.SubcategoryId,
         Tags = [.. article.Tags],
@@ -137,10 +128,7 @@ public static class ArticleMapper
         Summary = article.Summary,
         Blocks = [.. article.Blocks],
         Author = article.Author,
-        AuthorBio = article.AuthorBio,
-        AuthorAvatarUrl = article.AuthorAvatarUrl,
-        AuthorRole = article.AuthorRole,
-        AuthorSocialUrl = article.AuthorSocialUrl,
+        AuthorId = article.AuthorId,
         CategoryId = article.CategoryId,
         SubcategoryId = article.SubcategoryId,
         Tags = [.. article.Tags],

@@ -26,7 +26,7 @@ public class AdminAccessTests(SiteFactory factory)
     private static (string, string)[] ArticleForm(string slug, string status) =>
     [
         ("Title", "Artículo de una prueba de permisos"), ("Slug", slug),
-        ("Summary", "Resumen suficientemente largo para la prueba."), ("Author", "Redacción"), ("Status", status),
+        ("Summary", "Resumen suficientemente largo para la prueba."), ("AuthorId", TestData.AutorId), ("Status", status),
         ("CategoryId", TestData.CategoriaId), ("BlocksJson", """[{"type":"paragraph","text":"Texto."}]""")
     ];
 
@@ -41,6 +41,9 @@ public class AdminAccessTests(SiteFactory factory)
     [InlineData(AdminRole.Editor, "/admin/automatizacion", true)]
     [InlineData(AdminRole.Editor, "/admin/automatizacion/configuracion", false)]
     [InlineData(AdminRole.Editor, "/admin/redirecciones", true)]
+    [InlineData(AdminRole.Editor, "/admin/autores", true)]
+    [InlineData(AdminRole.Autor, "/admin/autores", false)]
+    [InlineData(AdminRole.Revisor, "/admin/autores", false)]
     [InlineData(AdminRole.Editor, "/admin/secciones", true)]
     [InlineData(AdminRole.Editor, "/admin/categorias", true)]
     [InlineData(AdminRole.Editor, "/admin/imagenes", true)]

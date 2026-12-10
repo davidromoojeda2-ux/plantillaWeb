@@ -221,4 +221,25 @@ public class ArticleRepository : IArticleRepository
         _col.Find(Builders<Article>.Filter.Eq(a => a.Status, ArticleStatus.Publicado) &
                   Builders<Article>.Filter.AnyEq(a => a.DocumentIds, documentId))
             .AnyAsync(ct);
+
+    public async Task<(List<Article> Items, long Total)> GetPublishedByAuthorAsync(
+        string authorId, int skip, int take, CancellationToken ct = default)
+    {
+        var published = Builders<Article>.Filter.Where(a => a.AuthorId == authorId && a.Status == ArticleStatus.Publicado);
+        var items = await _col.Find(published).SortByDescending(a => a.PublishedAt).Skip(skip).Limit(take).ToListAsync(ct);
+        return (items, await _col.CountDocumentsAsync(published, cancellationToken: ct));
+    }
+
+    public async Task<Dictionary<string, long>> CountByAuthorAsync(CancellationToken ct = default, ArticleStatus? status = null)
+    {
+        var filter = Builders<Article>.Filter.Ne(a => a.AuthorId, null);
+        if (status is { } value) filter &= Builders<Article>.Filter.Eq(a => a.Status, value);
+        var groups = await _col.Aggregate().Match(filter)
+            .Group(a => a.AuthorId, g => new { Id = g.Key, Count = g.LongCount() })
+            .ToListAsync(ct);
+        return groups.ToDictionary(g => g.Id!, g => g.Count);
+    }
+
+    public Task RenameAuthorAsync(string authorId, string name, CancellationToken ct = default) =>
+        _col.UpdateManyAsync(a => a.AuthorId == authorId, Builders<Article>.Update.Set(a => a.Author, name), cancellationToken: ct);
 }

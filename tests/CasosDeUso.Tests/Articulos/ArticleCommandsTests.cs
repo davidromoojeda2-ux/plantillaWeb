@@ -23,6 +23,7 @@ public class ArticleCommandsTests
     private readonly Dictionary<string, Article> _store = [];
     private readonly List<IDomainEvent> _published = [];
     private readonly Mock<IArticleRepository> _repo = new();
+    private readonly Mock<IAuthorRepository> _authors = new();
     private readonly Mock<IDomainEventPublisher> _events = new();
     private readonly Mock<IRedirectRegistrar> _redirects = new();
     private readonly Mock<IAuditTrail> _audit = new();
@@ -58,6 +59,7 @@ public class ArticleCommandsTests
         return new ArticleWriter(
             _repo.Object,
             categories.Object,
+            _authors.Object,
             new ContentBodySanitizer(html.Object, Options.Create(new ContentSecurityOptions())));
     }
 

@@ -25,6 +25,10 @@ public sealed class PantallasController : Controller
     [HasPermission(Permission.RedirectsManage)]
     public IActionResult Redirecciones() => Screen("Redirecciones", typeof(RedirectList));
 
+    [HttpGet("admin/autores")]
+    [HasPermission(Permission.AuthorsManage)]
+    public IActionResult Autores() => Screen("Autores", typeof(AuthorList));
+
     private ViewResult Screen(string title, Type component)
     {
         ViewData["Title"] = title;

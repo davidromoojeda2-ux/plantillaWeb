@@ -20,6 +20,8 @@ public static class TestData
     public const string BorradorSlug = "borrador-no-publicado";
 
     public const string CategoriaId = "c00000000000000000000001";
+    public const string AutorId = "a07000000000000000000099";
+    public const string AutorSlug = "redaccion-de-pruebas";
     private const string SubcategoriaId = "c00000000000000000000002";
 
     private static readonly DateTime Base = new(2025, 3, 10, 9, 0, 0, DateTimeKind.Utc);
@@ -50,6 +52,10 @@ public static class TestData
                 Description = "Instalaciones de autoconsumo y baterías.", Order = 1, CreatedAt = Base, UpdatedAt = Base
             }
         ]);
+
+        await context.Authors.InsertOneAsync(Author.Create(
+            new AuthorProfile("Redacción de pruebas", AutorSlug, AuthorKind.Equipo, "Equipo editorial",
+                "Equipo que escribe y contrasta las guías de prueba."), Base, AutorId));
 
         await context.Articles.InsertManyAsync(
         [
@@ -107,7 +113,7 @@ public static class TestData
             Slug = slug,
             Summary = summary,
             Author = "Redacción de pruebas",
-            AuthorRole = "Equipo editorial",
+            AuthorId = AutorId,
             CategoryId = categoryId,
             SubcategoryId = subcategoryId,
             Tags = ["solar", "autoconsumo"],

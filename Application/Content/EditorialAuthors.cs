@@ -1,15 +1,9 @@
+using Domain.Entities;
+
 namespace Application.Content;
 
-/// <summary>
-/// Perfil editorial con el que se firma un artículo: nombre público, cargo,
-/// biografía y datos opcionales de presentación.
-/// </summary>
-public sealed record EditorialAuthorProfile(
-    string Name,
-    string Role,
-    string Bio,
-    string? AvatarUrl = null,
-    string? SocialUrl = null);
+/// <summary>Datos iniciales de una firma de la automatización. Después se editan en el panel, por <paramref name="Id"/>.</summary>
+public sealed record EditorialAuthorProfile(string Id, string Name, AuthorKind Kind, string Role, string Bio);
 
 /// <summary>
 /// Firmas editoriales del portal. Kely Pantoja firma las secciones de guías por
@@ -19,14 +13,23 @@ public sealed record EditorialAuthorProfile(
 public static class EditorialAuthors
 {
     public static readonly EditorialAuthorProfile KelyPantoja = new(
+        "a07000000000000000000001",
         "Kely Pantoja",
+        AuthorKind.Persona,
         "Redactora",
         "Periodista especializada en energía y autoconsumo. Analiza ayudas, subvenciones y trámites para que cada instalación sea rentable, y explica con ejemplos reales cómo ahorrar en la factura o poner de acuerdo a una comunidad de vecinos.");
 
     public static readonly EditorialAuthorProfile EditorialGroup = new(
+        "a07000000000000000000002",
         "Grupo de Redactores de unautonomo",
+        AuthorKind.Equipo,
         "Equipo editorial",
         "Equipo de redacción de unautonomo dedicado a la divulgación técnica solar. Contrastamos equipos, precios y experiencias de instalación para ofrecer comparativas y guías prácticas sobre placas, baterías y mantenimiento.");
+
+    public static IReadOnlyList<EditorialAuthorProfile> All { get; } = [KelyPantoja, EditorialGroup];
+
+    /// <summary>La automatización firma con este autor: no se puede borrar.</summary>
+    public static bool IsEditorial(string? id) => All.Any(a => a.Id == id);
 
     /// <summary>Slugs de las secciones cuya autoría corresponde a Kely Pantoja.</summary>
     private static readonly HashSet<string> KelyCategorySlugs = new(StringComparer.OrdinalIgnoreCase)

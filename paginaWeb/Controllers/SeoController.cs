@@ -1,9 +1,11 @@
 using Domain.Content;
 using System.Text;
 using System.Xml.Linq;
+using Application.Common;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Mappers;
+using Application.PublicSite;
 using Application.Services;
 using Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -83,7 +85,8 @@ public class SeoController : Controller
     }
 
     [HttpGet("sitemaps/paginas.xml")]
-    public async Task<IActionResult> PagesSitemap()
+    public async Task<IActionResult> PagesSitemap(
+        [FromServices] IQueryHandler<GetIndexableAuthorsQuery, IReadOnlyList<AuthorDto>> indexableAuthors)
     {
         var pages = await _pageService.GetAllAsync();
         var articles = await _articleService.GetAllPublishedAsync();
@@ -96,6 +99,8 @@ public class SeoController : Controller
         var images = await _imageService.GetVariantsDictAsync(imageIds);
         var latestArticleUpdate = Latest(articles.Select(article => article.UpdatedAt));
 
+        var authors = await indexableAuthors.HandleAsync(new GetIndexableAuthorsQuery(), HttpContext.RequestAborted);
+
         var entries = new List<SitemapUrlEntry>
         {
             new("/", latestArticleUpdate),
@@ -106,6 +111,8 @@ public class SeoController : Controller
             FixedPages.PublicPath(page.Slug),
             page.UpdatedAt,
             BuildImagesFromBlocks(page.Blocks, images))));
+        if (authors.IsSuccess)
+            entries.AddRange(authors.Value.Select(author => new SitemapUrlEntry(author.PublicPath!, author.UpdatedAt)));
 
         return SitemapResult(SitemapDocumentBuilder.BuildUrlSet(GetBaseUrl(), entries));
     }

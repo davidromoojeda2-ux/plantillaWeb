@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Application.Articles;
+using Application.Authors;
 using Application.Common;
 using Application.Content;
 using Application.DTOs;
@@ -88,6 +89,7 @@ internal static class AgentDraftRules
 
 internal sealed class CreateAgentDraftHandler(
     ICommandHandler<CreateArticleCommand, ArticleResponseDto> create,
+    EditorialSignature signature,
     ICategoryRepository categories,
     IImageService images) : ICommandHandler<CreateAgentDraftCommand, AgentArticle>
 {
@@ -104,12 +106,7 @@ internal sealed class CreateAgentDraftHandler(
 
         // La firma depende de la sección, igual que en la automatización.
         var category = dto.CategoryId is null ? null : await categories.GetByIdAsync(dto.CategoryId);
-        var author = EditorialAuthors.Resolve(category?.Slug, category?.Name);
-        dto.Author = author.Name;
-        dto.AuthorRole = author.Role;
-        dto.AuthorBio = author.Bio;
-        dto.AuthorAvatarUrl = author.AvatarUrl;
-        dto.AuthorSocialUrl = author.SocialUrl;
+        await signature.ApplyAsync(dto, category?.Slug, category?.Name, ct);
 
         var result = await create.HandleAsync(new CreateArticleCommand(dto, new AiProposal(null, false)), ct);
         return result.IsFailure ? result.Error! : AgentArticle.From(result.Value);
@@ -144,7 +141,7 @@ internal sealed class UpdateAgentDraftHandler(
         if (article.PublishedAt is not null && dto.Slug != previousSlug)
             return Error.Conflict("El artículo estuvo publicado: cambiar su slug exige una redirección y se hace desde el admin.", nameof(dto.Slug));
 
-        var blocks = await writer.PrepareAsync(dto);
+        var blocks = await writer.PrepareAsync(dto, article.AuthorId);
         ArticleMapper.ApplyUpdate(article, dto, blocks);
         ArticleWriter.ApplyDerivedFields(article);
         article.ValidarInvariantes();

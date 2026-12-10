@@ -15,11 +15,12 @@ namespace Application.Articles;
 
 /// <summary>
 /// Reglas compartidas por los casos de uso que escriben artículos: saneado del cuerpo, coherencia de
-/// categoría y subcategoría, límite de documentos, campos derivados y elegibilidad para el Hero.
+/// categoría y subcategoría, autor, límite de documentos, campos derivados y elegibilidad para el Hero.
 /// </summary>
 public sealed class ArticleWriter(
     IArticleRepository articles,
     ICategoryRepository categories,
+    IAuthorRepository authors,
     ContentBodySanitizer sanitizer,
     IOptions<DocumentsOptions>? documentsOptions = null)
 {
@@ -32,9 +33,11 @@ public sealed class ArticleWriter(
         $"Límite alcanzado: El Hero principal solo permite un máximo de {ArticleDisplayLimits.HeroFeaturedLimit} artículos destacados. Debes desmarcar uno antes de designar otro.";
 
     /// <summary>Sanea los bloques y aplica las reglas previas a construir o actualizar la entidad.</summary>
-    public async Task<IReadOnlyList<ContentBlock>> PrepareAsync(ArticleDto dto)
+    /// <param name="currentAuthorId">Autor que ya firmaba: se admite aunque esté desactivado.</param>
+    public async Task<IReadOnlyList<ContentBlock>> PrepareAsync(ArticleDto dto, string? currentAuthorId = null)
     {
         await EnforceCategoryIntegrityAsync(dto);
+        await EnforceAuthorAsync(dto, currentAuthorId);
         var blocks = sanitizer.Sanitize(dto.Blocks);
         EnforceDocumentLimit(dto.DocumentIds, blocks);
         return blocks;
@@ -91,6 +94,19 @@ public sealed class ArticleWriter(
                 "El identificador de documento adjunto no es válido.",
                 nameof(ArticleDto.DocumentIds));
         }
+    }
+
+    /// <summary>Copia el nombre del autor elegido. Sin autor se conserva el nombre: lo enlaza la migración del arranque.</summary>
+    private async Task EnforceAuthorAsync(ArticleDto dto, string? currentAuthorId)
+    {
+        if (string.IsNullOrWhiteSpace(dto.AuthorId)) return;
+
+        var author = await authors.GetByIdAsync(dto.AuthorId)
+            ?? throw new DomainValidationException("El autor elegido no existe.", nameof(ArticleDto.AuthorId));
+        if (!author.IsActive && author.Id != currentAuthorId)
+            throw new DomainValidationException($"{author.Name} está desactivado y no puede firmar artículos nuevos.", nameof(ArticleDto.AuthorId));
+
+        dto.Author = author.Name;
     }
 
     /// <summary>Una subcategoría siempre se guarda con su categoría padre, elija lo que elija el formulario.</summary>

@@ -78,7 +78,7 @@ public class AdminViewModelTests
             Slug = "articulo-de-prueba",
             Summary = "Resumen de prueba con longitud suficiente.",
             Author = "Autora",
-            AuthorRole = "Editora",
+            AuthorId = "author-1",
             CategoryId = "category-1",
             Tags = ["uno", "dos"],
             CoverImageId = "cover-1",
