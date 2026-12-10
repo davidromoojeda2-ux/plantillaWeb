@@ -39,6 +39,8 @@ public static class DatabaseInitialization
             ctx, scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
             configuration[AdminUsersSetup.InitialPasswordKey], isProduction, logger);
 
+        await AuthorsSetup.EnsureAsync(ctx, logger);
+
         // El correo de la configuración solo es el valor inicial; después se edita en el admin.
         var contactEmail = configuration["Site:ContactEmail"];
         var createdPages = await FixedPagesSeed.EnsureAsync(ctx, contactEmail);

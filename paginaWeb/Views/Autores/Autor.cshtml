@@ -1,0 +1,115 @@
+@using paginaWeb.Models.Autores
+@using Domain.Entities
+@model AuthorPageViewModel
+@{
+    var author = Model.Author;
+    var description = string.Join(". ", new[] { author.Role, author.Bio }.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t!.TrimEnd('.')));
+    ViewData["Title"] = author.Name;
+    ViewData["MetaDescription"] = description.Length > 160 ? $"{description[..157].TrimEnd()}…" : description;
+    ViewData["OgImage"] = author.PhotoUrl;
+    // Sin artículos publicados no aporta nada a quien llega desde Google.
+    if (Model.TotalCount == 0)
+    {
+        ViewData["Robots"] = "noindex, follow";
+    }
+}
+
+<div class="public-page">
+    <header class="page-hero">
+        <div class="page-hero__veil" aria-hidden="true"></div>
+        <div class="page-hero__glow" aria-hidden="true"></div>
+        <div class="container page-hero__inner">
+            <nav class="page-hero__breadcrumb" aria-label="Migas de pan">
+                <a asp-controller="Home" asp-action="Index" class="inline-flex items-center gap-1 transition-colors">
+                    <partial name="_SvgIcon" model="@(new SvgIcon("home", "w-3.5 h-3.5", StrokeWidth: "2"))" />
+                    Inicio
+                </a>
+                <span>/</span>
+                <span class="page-hero__breadcrumb-current">@author.Name</span>
+            </nav>
+            <div class="author-hero">
+                @if (!string.IsNullOrWhiteSpace(author.PhotoUrl))
+                {
+                    <img class="author-hero__photo" src="@author.PhotoUrl" alt="@author.Name" width="128" height="128" decoding="async" />
+                }
+                else
+                {
+                    <span class="author-hero__photo" aria-hidden="true">@author.Name[..1].ToUpper()</span>
+                }
+                <div class="page-hero__content">
+                    <h1 class="page-hero__title">@author.Name</h1>
+                    @if (!string.IsNullOrWhiteSpace(author.Role))
+                    {
+                        <p class="page-hero__subtitle">@author.Role</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </header>
+
+    @if (Model.CurrentPage == 1)
+    {
+        <section class="page-section container author-about" aria-labelledby="sobre-autor">
+            <div>
+                <h2 id="sobre-autor" class="author-about__title">@(author.Kind == AuthorKind.Equipo ? "Sobre el equipo" : $"Sobre {author.Name}")</h2>
+                <p class="author-about__bio">@author.Bio</p>
+            </div>
+            @if (author.Credentials.Count > 0)
+            {
+                <div>
+                    <h3 class="author-about__subtitle">Formación y experiencia</h3>
+                    <ul class="author-about__list">
+                        @foreach (var credential in author.Credentials)
+                        {
+                            <li>@credential</li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (author.ProfileUrls.Count > 0)
+            {
+                <div>
+                    <h3 class="author-about__subtitle">Perfiles</h3>
+                    <ul class="author-about__links" role="list">
+                        @foreach (var link in author.ProfileUrls.Select(AuthorProfileLink.From))
+                        {
+                            <li><a href="@link.Url" target="_blank" rel="me noopener noreferrer">@link.Label</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+        </section>
+    }
+
+    <section class="page-section container" aria-labelledby="publicaciones-title">
+        @if (Model.Articles.Count == 0)
+        {
+            <h2 id="publicaciones-title" class="sr-only">Publicaciones</h2>
+            <partial name="Partials/_EmptyState"
+                     model="@(new EmptyStateViewModel(
+                         Title: "Todavía no hay publicaciones con esta firma",
+                         Text: "Mientras tanto, puedes leer el resto de nuestras guías.",
+                         ActionText: "Ver todas las publicaciones",
+                         ActionHref: Url.Action("Index", "Publicaciones")))" />
+        }
+        else
+        {
+            <partial name="Partials/_SectionHeader"
+                     model="@(new SectionHeaderViewModel("publicaciones-title", "Publicaciones", $"{Model.TotalCount} {(Model.TotalCount == 1 ? "artículo" : "artículos")} de {author.Name}."))" />
+            <partial name="Partials/_PostGrid" model="new PostGridViewModel(Model.Articles, PrioritizeFirst: false)" />
+            <partial name="Partials/_Pagination"
+                     model="PaginationViewModel.ForAuthor(Model.CurrentPage, Model.TotalPages, author.Slug)" />
+        }
+    </section>
+</div>
+
+@section StructuredData {
+    @{
+        var baseUrl = ViewData.Site().BaseUrl;
+        var profileJsonLd = StructuredDataBuilder.BuildProfilePage(author, SiteBrand.Name, baseUrl);
+        var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(
+            [new("Inicio", "/"), new(author.Name, author.PublicPath)], baseUrl);
+    }
+    <json-ld graph="profileJsonLd" />
+    <json-ld graph="breadcrumbJsonLd" />
+}

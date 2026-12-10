@@ -49,6 +49,28 @@ public interface IArticleRepository
     Task<(Article? Previous, Article? Next)> GetAdjacentArticlesAsync(string currentArticleId, DateTime? publishedAt);
     Task<List<Article>> GetScheduledToPublishAsync(DateTime now);
     Task<bool> IsDocumentReferencedByPublishedArticleAsync(string documentId, CancellationToken ct = default);
+
+    /// <summary>Publicados de un autor, del más reciente al más antiguo, y su total.</summary>
+    Task<(List<Article> Items, long Total)> GetPublishedByAuthorAsync(string authorId, int skip, int take, CancellationToken ct = default);
+
+    /// <summary>Artículos de cada autor. Sin <paramref name="status"/>, en cualquier estado.</summary>
+    Task<Dictionary<string, long>> CountByAuthorAsync(CancellationToken ct = default, ArticleStatus? status = null);
+
+    /// <summary>Actualiza el nombre del autor en sus artículos, sin cambiar su fecha de actualización.</summary>
+    Task RenameAuthorAsync(string authorId, string name, CancellationToken ct = default);
+}
+
+// ─── Author Repository Interface ─────────────────────────────────────────────
+
+public interface IAuthorRepository
+{
+    /// <summary>Todos, por nombre.</summary>
+    Task<List<Author>> GetAllAsync(CancellationToken ct = default);
+    Task<Author?> GetByIdAsync(string id, CancellationToken ct = default);
+    Task<Author?> GetBySlugAsync(string slug, CancellationToken ct = default);
+    Task InsertAsync(Author author, CancellationToken ct = default);
+    Task UpdateAsync(Author author, CancellationToken ct = default);
+    Task DeleteAsync(string id, CancellationToken ct = default);
 }
 
 // ─── Comment Repository Interface ─────────────────────────────────────────────

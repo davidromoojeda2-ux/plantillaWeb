@@ -41,7 +41,10 @@ public enum AuditAction
     ApiKeyCreated,
     ApiKeyRevoked,
     RedirectCreated,
-    RedirectDeleted
+    RedirectDeleted,
+    AuthorCreated,
+    AuthorUpdated,
+    AuthorDeleted
 }
 
 /// <summary>Acción sensible registrada. No guarda IP, correos ni contenido: solo quién, qué y cuándo.</summary>

@@ -1,4 +1,5 @@
 using Application.Articles;
+using Application.Authors;
 using Application.Automation;
 using Application.Common;
 using System.Text.Json;
@@ -37,6 +38,7 @@ public sealed class ArticleAutomationService : IAutomationService
     private readonly ITopicCountryValidator _countryValidator;
     private readonly IArticleService _articleService;
     private readonly ICommandHandler<CreateArticleCommand, ArticleResponseDto> _createArticle;
+    private readonly EditorialSignature _signature;
     private readonly IArticleRepository _articleRepository;
     private readonly ICategoryService _categoryService;
     private readonly IAutomationStateRepository _state;
@@ -51,6 +53,7 @@ public sealed class ArticleAutomationService : IAutomationService
         ITopicCountryValidator countryValidator,
         IArticleService articleService,
         ICommandHandler<CreateArticleCommand, ArticleResponseDto> createArticle,
+        EditorialSignature signature,
         IArticleRepository articleRepository,
         ICategoryService categoryService,
         IAutomationStateRepository state,
@@ -64,6 +67,7 @@ public sealed class ArticleAutomationService : IAutomationService
         _countryValidator = countryValidator;
         _articleService = articleService;
         _createArticle = createArticle;
+        _signature = signature;
         _articleRepository = articleRepository;
         _categoryService = categoryService;
         _state = state;
@@ -730,7 +734,6 @@ public sealed class ArticleAutomationService : IAutomationService
         if (string.IsNullOrEmpty(slug)) return null;
 
         var category = await ResolveCategoryAsync(generated.CategorySuggestion, settings);
-        var author = EditorialAuthors.Resolve(category?.Slug, category?.Name);
 
         var summary = new[] { generated.Summary, generated.MetaDescription, generated.Title }
             .First(s => !string.IsNullOrWhiteSpace(s));
@@ -743,15 +746,12 @@ public sealed class ArticleAutomationService : IAutomationService
             Slug = slug,
             Summary = Truncate(summary.Trim(), 500),
             Blocks = generated.Blocks,
-            Author = author.Name,
-            AuthorRole = author.Role,
-            AuthorBio = author.Bio,
-            AuthorAvatarUrl = author.AvatarUrl,
-            AuthorSocialUrl = author.SocialUrl,
             CategoryId = category?.Id,
             Tags = generated.Tags.Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList(),
             Status = "EnRevision"
         };
+
+        await _signature.ApplyAsync(dto, category?.Slug, category?.Name);
 
         var result = await _createArticle.HandleAsync(new CreateArticleCommand(dto, proposal));
         if (result.IsFailure)

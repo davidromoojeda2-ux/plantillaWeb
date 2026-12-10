@@ -7,6 +7,7 @@ namespace paginaWeb.Models.Article;
 public sealed record ArticlePageViewModel(ArticlePageData Page)
 {
     public ArticleResponseDto Article => Page.Article;
+    public AuthorDto Author => Page.Author;
     public CategoryResponseDto? Category => Page.Category;
     public CategoryResponseDto? Subcategory => Page.Subcategory;
     public ImageMetadataResponseDto? CoverImage => Page.CoverImage;

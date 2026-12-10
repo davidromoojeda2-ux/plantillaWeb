@@ -128,6 +128,10 @@ public class PaginationViewModel
         };
         return new PaginationViewModel(currentPage, totalPages, "Categoria", "Category", routes);
     }
+
+    /// <summary>Paginación de los artículos de un autor.</summary>
+    public static PaginationViewModel ForAuthor(int currentPage, int totalPages, string slug) =>
+        new(currentPage, totalPages, "Autor", "Autores", new Dictionary<string, string?> { ["slug"] = slug });
 }
 
 /// <summary>

@@ -22,8 +22,6 @@ public static class ComponentCatalogSamples
         Slug = $"articulo-de-ejemplo-{n}",
         Summary = "Resumen de ejemplo para comprobar cómo se ven dos o tres líneas de bajada en la tarjeta.",
         Author = "Redacción unautonomo",
-        AuthorRole = "Equipo editorial",
-        AuthorBio = "Escribimos guías prácticas sobre energía solar, baterías y autoconsumo.",
         Status = "Publicado",
         PublishedAt = Fecha.AddDays(-n),
         UpdatedAt = Fecha.AddDays(-n),

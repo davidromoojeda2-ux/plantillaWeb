@@ -7,6 +7,7 @@ namespace Application.PublicSite;
 /// <summary>Todo lo que pinta la página de un artículo publicado.</summary>
 public sealed record ArticlePageData(
     ArticleResponseDto Article,
+    AuthorDto Author,
     CategoryResponseDto? Category,
     CategoryResponseDto? Subcategory,
     ImageMetadataResponseDto? CoverImage,
@@ -44,6 +45,9 @@ public sealed class GetArticlePageHandler(IPublicContentReader reader) : IQueryH
         var subcategory = !string.IsNullOrEmpty(article.SubcategoryId)
             ? await reader.GetCategoryByIdAsync(article.SubcategoryId, ct)
             : null;
+        // Un artículo sin enlazar todavía con su autor muestra solo el nombre.
+        var author = (!string.IsNullOrEmpty(article.AuthorId) ? await reader.GetAuthorAsync(article.AuthorId, ct) : null)
+                     ?? new AuthorDto { Name = article.Author };
         var coverImage = !string.IsNullOrEmpty(article.CoverImageId)
             ? await reader.GetImageAsync(article.CoverImageId, ct)
             : null;
@@ -97,7 +101,7 @@ public sealed class GetArticlePageHandler(IPublicContentReader reader) : IQueryH
         var chrome = await reader.GetSiteChromeAsync(ct);
 
         return new ArticlePageData(
-            article, category, subcategory, coverImage, comments, recommended, previous, next,
+            article, author, category, subcategory, coverImage, comments, recommended, previous, next,
             images, attachedDocuments, documentsById, chrome.ShareNetworks);
     }
 }

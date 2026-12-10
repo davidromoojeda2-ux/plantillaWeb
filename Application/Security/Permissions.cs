@@ -10,6 +10,7 @@ public enum Permission
     ArticlesPublish,
     ArticlesDelete,
     CategoriesManage,
+    AuthorsManage,
     PagesManage,
     MediaUpload,
     MediaManage,

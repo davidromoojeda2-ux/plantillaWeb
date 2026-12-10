@@ -44,7 +44,7 @@ public static class ArticleFormValidator
 
         ValidateRequiredText(title, 5, 250, "El título", "titleInput", issues);
         ValidateRequiredText(summary, 20, 500, "El resumen", "Summary", issues);
-        ValidateRequiredText(author, 1, 100, "La firma o autor", "Author", issues);
+        ValidateRequiredText(author, 1, 100, "El autor", "AuthorId", issues);
         ValidateSlug(slug, issues);
         ValidateTaxonomy(categoryId, coverImageUrl, status, issues);
         ValidateBlocks(blocks, issues);

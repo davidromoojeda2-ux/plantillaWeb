@@ -1,5 +1,6 @@
 using System.Globalization;
 using Application.DTOs;
+using Domain.Entities;
 
 namespace paginaWeb.Seo;
 
@@ -88,6 +89,7 @@ public static class StructuredDataBuilder
 
     public static Dictionary<string, object?> BuildNewsArticle(
         ArticleResponseDto article,
+        AuthorDto author,
         ImageMetadataResponseDto? coverImage,
         CategoryResponseDto? category,
         CategoryResponseDto? subcategory,
@@ -113,7 +115,7 @@ public static class StructuredDataBuilder
             ["dateModified"] = FormatIso8601(article.UpdatedAt),
             ["inLanguage"] = Language,
             ["isAccessibleForFree"] = true,
-            ["author"] = BuildAuthor(article, siteName, baseUrl),
+            ["author"] = BuildAuthor(author, siteName, baseUrl),
             ["publisher"] = BuildPublisher(siteName, baseUrl, logoUrl, logoWidth, logoHeight)
         };
 
@@ -158,6 +160,23 @@ public static class StructuredDataBuilder
             graph["timeRequired"] = $"PT{article.ReadingTimeMinutes}M";
 
         return Wrap(graph);
+    }
+
+    /// <summary>Página de autor (<c>ProfilePage</c>) con la persona o el equipo como entidad principal.</summary>
+    public static Dictionary<string, object?> BuildProfilePage(AuthorDto author, string siteName, string baseUrl)
+    {
+        var entity = BuildAuthor(author, siteName, baseUrl);
+        if (!string.IsNullOrWhiteSpace(author.Bio))
+            entity["description"] = author.Bio;
+
+        return Wrap(new Dictionary<string, object?>
+        {
+            ["@type"] = "ProfilePage",
+            ["url"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, author.PublicPath ?? "/"),
+            ["dateModified"] = FormatIso8601(author.UpdatedAt),
+            ["inLanguage"] = Language,
+            ["mainEntity"] = entity
+        });
     }
 
     public static Dictionary<string, object?> BuildBreadcrumbList(
@@ -257,11 +276,11 @@ public static class StructuredDataBuilder
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static Dictionary<string, object?> BuildAuthor(
-        ArticleResponseDto article,
+        AuthorDto profile,
         string siteName,
         string baseUrl)
     {
-        if (string.IsNullOrWhiteSpace(article.Author))
+        if (string.IsNullOrWhiteSpace(profile.Name))
         {
             return new Dictionary<string, object?>
             {
@@ -273,15 +292,22 @@ public static class StructuredDataBuilder
 
         var author = new Dictionary<string, object?>
         {
-            ["@type"] = "Person",
-            ["name"] = article.Author
+            ["@type"] = profile.Kind == AuthorKind.Equipo ? "Organization" : "Person",
+            ["name"] = profile.Name
         };
 
-        if (!string.IsNullOrWhiteSpace(article.AuthorSocialUrl))
-            author["url"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, article.AuthorSocialUrl);
+        if (profile.PublicPath is not null)
+            author["url"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, profile.PublicPath);
 
-        if (!string.IsNullOrWhiteSpace(article.AuthorAvatarUrl))
-            author["image"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, article.AuthorAvatarUrl);
+        if (!string.IsNullOrWhiteSpace(profile.PhotoUrl))
+            author["image"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, profile.PhotoUrl);
+
+        // jobTitle solo existe en Person.
+        if (profile.Kind == AuthorKind.Persona && !string.IsNullOrWhiteSpace(profile.Role))
+            author["jobTitle"] = profile.Role;
+
+        if (profile.ProfileUrls.Count > 0)
+            author["sameAs"] = profile.ProfileUrls;
 
         return author;
     }

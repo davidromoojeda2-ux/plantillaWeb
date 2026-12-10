@@ -1,19 +1,24 @@
 using Application.DTOs;
+using Domain.Content;
+using Domain.Entities;
 
 namespace Application.Mappers;
 
-/// <summary>
-/// Provee métodos de mapeo especializados para el autor editorial entre
-/// los DTOs de artículo y el modelo AuthorDto.
-/// </summary>
 public static class AuthorMapper
 {
-    public static AuthorDto ToAuthorDto(ArticleResponseDto article) => new()
+    public static AuthorDto ToDto(Author author) => new()
     {
-        Name = article.Author,
-        Bio = article.AuthorBio,
-        AvatarUrl = article.AuthorAvatarUrl,
-        Role = article.AuthorRole ?? "Redacción Especial",
-        SocialUrl = article.AuthorSocialUrl
+        Id = author.Id,
+        Name = author.Name,
+        Slug = author.Slug,
+        Kind = author.Kind,
+        Role = author.Role,
+        Bio = author.Bio,
+        PhotoUrl = author.PhotoUrl,
+        Credentials = [.. author.Credentials],
+        ProfileUrls = [.. author.ProfileUrls],
+        IsActive = author.IsActive,
+        UpdatedAt = author.UpdatedAt,
+        PublicPath = author.HasPublicPage ? PublicPaths.Author(author.Slug) : null
     };
 }

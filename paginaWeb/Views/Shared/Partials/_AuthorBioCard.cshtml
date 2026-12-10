@@ -3,9 +3,9 @@
 @if (Model != null && !string.IsNullOrWhiteSpace(Model.Name))
 {
     <section class="author-card" aria-label="Sobre el autor">
-        @if (!string.IsNullOrWhiteSpace(Model.AvatarUrl))
+        @if (!string.IsNullOrWhiteSpace(Model.PhotoUrl))
         {
-            <img class="article-author__avatar" src="@Model.AvatarUrl" alt="" width="56" height="56" loading="lazy" decoding="async" />
+            <img class="article-author__avatar" src="@Model.PhotoUrl" alt="" width="56" height="56" loading="lazy" decoding="async" />
         }
         else
         {
@@ -22,9 +22,9 @@
             {
                 <p class="author-card__bio">@Model.Bio</p>
             }
-            @if (!string.IsNullOrWhiteSpace(Model.SocialUrl))
+            @if (Model.PublicPath is not null)
             {
-                <a class="author-card__link" href="@Model.SocialUrl" target="_blank" rel="noopener noreferrer">Ver perfil</a>
+                <a class="author-card__link" href="@Model.PublicPath" rel="author">Ver perfil y artículos</a>
             }
         </div>
     </section>

@@ -110,6 +110,7 @@ public static class MongoClassMaps
             SetObjectIdRepresentation(cm.GetMemberMap(a => a.CategoryId));
             SetObjectIdRepresentation(cm.GetMemberMap(a => a.SubcategoryId));
             SetObjectIdRepresentation(cm.GetMemberMap(a => a.CoverImageId));
+            SetObjectIdRepresentation(cm.GetMemberMap(a => a.AuthorId));
             SetObjectIdRepresentation(cm.GetMemberMap(a => a.ImageIds));
             SetObjectIdRepresentation(cm.GetMemberMap(a => a.DocumentIds));
             SetStringRepresentation(cm.GetMemberMap(a => a.Status));
@@ -151,6 +152,14 @@ public static class MongoClassMaps
             cm.SetIgnoreExtraElements(true);
             MapObjectIdId(cm);
             SetStringRepresentation(cm.GetMemberMap(e => e.Action));
+        });
+
+        BsonClassMap.RegisterClassMap<Author>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+            MapObjectIdId(cm);
+            SetStringRepresentation(cm.GetMemberMap(a => a.Kind));
         });
 
         RegisterSimpleEntity<Redirect>();

@@ -12,6 +12,7 @@ public sealed class HtmlSnapshotTests(SiteFactory factory)
     [Theory]
     [InlineData("portada", "/")]
     [InlineData("articulo", "/articulos/" + TestData.ArticuloSlug)]
+    [InlineData("autor", "/autores/redaccion-de-pruebas")]
     [InlineData("categoria", "/categoria/" + TestData.CategoriaSlug)]
     [InlineData("publicaciones", "/publicaciones")]
     [InlineData("politica-de-privacidad", "/info/politica-de-privacidad")]

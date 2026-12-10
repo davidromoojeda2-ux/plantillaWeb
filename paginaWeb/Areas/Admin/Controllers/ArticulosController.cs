@@ -1,4 +1,5 @@
 using Application.Articles;
+using Application.Authors;
 using Application.Common;
 using Application.Content;
 using Application.DTOs;
@@ -29,14 +30,17 @@ public class ArticulosController : Controller
     private readonly IImageService _imageService;
     private readonly IDocumentService _documentService;
     private readonly ISiteSettingsService _siteSettingsService;
+    private readonly IQueryHandler<GetAuthorOptionsQuery, IReadOnlyList<AuthorOption>> _authorOptions;
 
     public ArticulosController(
         IArticleService articleService,
         ICategoryService categoryService,
         IImageService imageService,
         IDocumentService documentService,
-        ISiteSettingsService siteSettingsService)
+        ISiteSettingsService siteSettingsService,
+        IQueryHandler<GetAuthorOptionsQuery, IReadOnlyList<AuthorOption>> authorOptions)
     {
+        _authorOptions = authorOptions;
         _articleService = articleService;
         _categoryService = categoryService;
         _imageService = imageService;
@@ -106,11 +110,12 @@ public class ArticulosController : Controller
     {
         var model = new ArticleFormViewModel
         {
-            Author = User.DisplayName() is { Length: > 0 } name ? name : "Redacción",
             // Quien no puede publicar empieza por un borrador y lo envía a revisión.
             Status = User.Can(Permission.ArticlesPublish) ? "Publicado" : "Borrador"
         };
         await PopulateCollectionsAsync(model);
+        // Si quien escribe tiene autor con su nombre, se propone; si no, lo elige.
+        model.AuthorId = model.Authors.FirstOrDefault(a => string.Equals(a.Name, User.DisplayName(), StringComparison.OrdinalIgnoreCase))?.Id;
         return View(model);
     }
 
@@ -279,6 +284,8 @@ public class ArticulosController : Controller
         var allCategories = await _categoryService.GetAllAsync();
         model.ParentCategories = allCategories.Where(c => c.ParentId is null).OrderBy(c => c.Order).ToList();
         model.SubCategories = allCategories.Where(c => c.ParentId is not null).OrderBy(c => c.Order).ToList();
+        var authors = await _authorOptions.HandleAsync(new GetAuthorOptionsQuery(model.AuthorId), HttpContext.RequestAborted);
+        model.Authors = authors.IsSuccess ? authors.Value : [];
         model.LinkedImages = !string.IsNullOrEmpty(id) ? await _imageService.GetByArticleIdAsync(id) : [];
         model.AvailableImages = await GetImagesWithArticleUsageAsync();
 

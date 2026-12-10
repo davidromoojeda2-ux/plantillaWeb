@@ -400,11 +400,12 @@
 
         async function validateArticle() {
             const token = getToken();
+            const authorSelect = document.getElementById('AuthorId');
             const payload = {
                 title: document.getElementById('titleInput')?.value || document.getElementById('Title')?.value || '',
                 summary: document.getElementById('Summary')?.value || '',
                 slug: document.getElementById('slugInput')?.value || document.getElementById('Slug')?.value || '',
-                author: document.getElementById('Author')?.value || '',
+                author: authorSelect?.value ? authorSelect.selectedOptions[0].text : '',
                 categoryId: document.getElementById('categorySelect')?.value || document.getElementById('CategoryId')?.value || '',
                 coverImageUrl: document.getElementById('coverImageUrlInput')?.value || document.getElementById('CoverImageUrl')?.value || '',
                 status: document.getElementById('Status')?.value || '',
