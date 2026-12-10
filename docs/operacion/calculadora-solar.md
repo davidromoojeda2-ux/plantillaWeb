@@ -1,0 +1,84 @@
+# Calculadora solar: cifras y datos
+
+> **Las cifras no están revisadas.** Son puntos de partida. Mientras nadie las firme, la estimación devuelve `ParametersReviewed = false` y la página no debe activarse.
+
+La calculadora usa dos archivos incrustados en `Infrastructure/Solar/Data/`:
+
+| Archivo | Qué contiene | Cómo se cambia |
+|---|---|---|
+| `parametros-solares.json` | Precios, costes, ayudas y curvas de consumo | A mano, en un PR |
+| `produccion-solar.json` | Producción de PVGIS por localidad y superficie | Solo con `tools/solar/generar_produccion.py` (ver su [README](../../tools/solar/README.md)) |
+
+## Firmar las cifras
+
+1. Contrasta cada fila de las tablas siguientes con una fuente y anótala en `fuente`, `url` y `consultado`.
+2. Cambia `version` por la fecha del día.
+3. Rellena `revisadoPor` con el nombre de quien revisa y `fechaRevision` con la fecha (`AAAA-MM-DD`).
+4. Ejecuta `dotnet test tests/Solar.Tests -c Release`. Si un valor está incompleto o fuera de rango, el error dice cuál.
+5. Actualiza las tablas de esta página y abre un PR.
+
+Si cambias un valor más adelante, la firma anterior deja de servir: repite los pasos.
+
+## Valores
+
+Todos los importes llevan IVA.
+
+| Parámetro | Qué es | Valor | Fuente actual | Qué confirmar |
+|---|---|---|---|---|
+| `precioEnergia` | Precio de la energía | 0,2 €/kWh | Supuesto de la maqueta, sin contrastar | Precio medio actual con peajes, impuesto eléctrico e IVA. Comparar con facturas recientes y con el PVPC publicado por Red Eléctrica. |
+| `precioExcedentes` | Pago por excedentes | 0,06 €/kWh | Supuesto de la maqueta, sin contrastar | Precio de compensación actual de varias comercializadoras y del PVPC. |
+| `potenciaContratada` | Potencia contratada | 4 kW | Supuesto editorial para una vivienda | Potencia habitual de una vivienda. |
+| `costeFijoPorKw` | Parte fija de la factura por kW contratado | 60 €/kW al año | Ajuste a la maqueta: 25 % de una factura de 80 € con 4 kW, sin contrastar | Término de potencia de la 2.0TD, alquiler del contador e impuestos. |
+| `costeFijoInstalacion` | Instalación, parte fija | 1.000 € | Ajuste propio a precios comerciales de 1.000 a 1.500 €/kWp, sin contrastar | Reparto entre parte fija y coste por kWp con presupuestos reales. |
+| `costeInstalacionPorKwp` | Instalación, por potencia | 1.050 €/kWp | Ajuste propio a precios comerciales de 1.000 a 1.500 €/kWp, sin contrastar | Informes originales de APPA y UNEF y presupuestos reales. |
+| `costeBateria` | Batería instalada | 4.000 € | Supuesto de la maqueta, sin contrastar | Presupuestos reales; no se ha encontrado una fuente oficial. |
+| `capacidadBateria` | Capacidad útil de la batería | 5 kWh | Supuesto de la maqueta | Capacidad **útil**, no nominal, de un modelo habitual. |
+| `potenciaBateria` | Potencia de la batería | 2,5 kW | Supuesto editorial | Ficha técnica de un modelo habitual. |
+| `rendimientoBateria` | Rendimiento de la batería, ida y vuelta | 90 % | Supuesto editorial | Ficha técnica, incluido el inversor. |
+| `potenciaPlaca` | Potencia de cada placa | 450 W | Supuesto de la maqueta | Potencia habitual de las placas que se venden hoy. |
+| `superficiePlaca` | Superficie por placa, con separación | 2,5 m² | Supuesto editorial | Medidas de la placa más la separación y los pasillos. |
+| `potenciaMaxima` | Potencia máxima que calcula la herramienta | 15 kWp | Límite de la calculadora | Es un límite nuestro: con más potencia cambian tarifa y trámites. |
+| `placasMaximasPiso` | Placas máximas de un piso en una instalación compartida | 4 placas | Supuesto de la maqueta | Parte razonable de una cubierta comunitaria. |
+| `mantenimiento` | Mantenimiento | 50 € al año | Supuesto editorial, sin contrastar | Precio de una revisión y periodicidad. |
+| `degradacion` | Pérdida de producción de las placas | 0,5 % al año | Supuesto editorial, sin contrastar | Garantía de producción de los fabricantes. |
+| `anoCambioInversor` | Cambio del inversor | Año 13 | Supuesto editorial, sin contrastar | Vida útil y garantía habituales. |
+| `costeCambioInversor` | Coste de cambiar el inversor | 250 €/kWp | Supuesto editorial, sin contrastar | Precio con mano de obra. |
+| `anoCambioBateria` | Cambio de la batería | Año 13 | Supuesto editorial, sin contrastar | Garantía en años y ciclos. |
+| `costeCambioBateria` | Coste de cambiar la batería | 3.000 € | Supuesto editorial, sin contrastar | Precio previsto; es una suposición sobre el futuro. |
+
+## Escenarios
+
+| Escenario | Producción | Precio de la luz y excedentes | Inversión |
+|---|---|---|---|
+| Prudente | −8 % | −10 % | +15 % |
+| Favorable | +5 % | +10 % | −10 % |
+
+Supuesto editorial. El presupuesto que aporte el visitante no varía entre escenarios.
+
+## Curvas de consumo
+
+`dia`, `repartido` y `noche` son supuestos editoriales: no se ha localizado el perfil 2.0TD oficial ni su licencia. Los pesos son relativos y no tienen que sumar 100.
+
+## Ayudas
+
+| Identificador | Ayuda | Importe | Vigencia |
+|---|---|---|---|
+| `irpf-autoconsumo-vivienda` | Deducción del IRPF por autoconsumo (10 %) | 10 % de hasta 5.000 € | 2026-03-22 a 2026-12-31 |
+| `irpf-autoconsumo-edificio` | Deducción del IRPF por autoconsumo en edificios residenciales (20 %) | 20 % de hasta 5.000 € | 2026-03-22 a 2026-12-31 |
+
+Salen del [Real Decreto-ley 7/2026](https://www.boe.es/eli/es/rdl/2026/03/20/7/con), **leído solo en resumen**. Hay que confirmar en el texto vigente:
+
+- las fechas de inicio y fin, y si se ha prorrogado; la fecha de inicio es una estimación;
+- el porcentaje, la base máxima y si se aplica por vivienda o por edificio;
+- si un piso con autoconsumo compartido entra en la deducción de edificios;
+- si incluye las baterías.
+
+Desde el 1 de enero de 2027 la calculadora deja de mostrarlas sola.
+
+## Reglas del cálculo que también hay que confirmar
+
+- **Compensación**: los excedentes de un mes no pueden valer más que la energía tomada de la red ese mes, ni reducir la parte fija. Procede del artículo 14 del [RD 244/2019](https://www.boe.es/buscar/act.php?id=BOE-A-2019-5089), leído en resumen.
+- **Precio único**: no distingue punta, llano y valle.
+- **Precio de la luz constante** durante 25 años y sin descuento financiero.
+- **Piso**: se calcula tu parte de las placas, sin el reparto horario con los vecinos.
+- **Tres días tipo por mes**: suele exagerar algo el ahorro. Una prueba limita la desviación al 5 %.
