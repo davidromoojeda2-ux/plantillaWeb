@@ -1,3 +1,5 @@
+using Domain.Exceptions;
+using Domain.Content;
 using System.Security.Cryptography;
 using System.Text;
 using Application.DTOs;
@@ -162,8 +164,14 @@ public class PageService : IPageService
         var page = await _repo.GetByIdAsync(id)
             ?? throw new NotFoundException("Sección", id);
 
+        var previousSlug = page.Slug;
         var blocks = _contentSanitizer.Sanitize(dto.Blocks);
         PageMapper.ApplyUpdate(page, dto, blocks);
+
+        if (FixedPages.IsFixed(previousSlug) && page.Slug != previousSlug)
+            throw new DomainValidationException(
+                "La dirección de esta página es fija: el pie del sitio la enlaza.", nameof(InformativePage.Slug));
+
         page.ValidarInvariantes();
 
         if (await _repo.SlugExistsAsync(page.Slug, id))
@@ -175,8 +183,13 @@ public class PageService : IPageService
 
     public async Task DeleteAsync(string id)
     {
-        _ = await _repo.GetByIdAsync(id)
+        var page = await _repo.GetByIdAsync(id)
             ?? throw new NotFoundException("Sección", id);
+
+        if (FixedPages.IsFixed(page.Slug))
+            throw new DomainValidationException(
+                $"«{page.Title}» no se puede eliminar: el pie del sitio la enlaza. Puedes editar su contenido.");
+
         await _repo.DeleteAsync(id);
     }
 }

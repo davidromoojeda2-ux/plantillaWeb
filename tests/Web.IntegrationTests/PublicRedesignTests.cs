@@ -18,6 +18,8 @@ public sealed partial class PublicRedesignTests(SiteFactory factory)
     [InlineData("/categoria/" + TestData.CategoriaSlug)]
     [InlineData("/publicaciones")]
     [InlineData("/info/politica-de-cookies")]
+    [InlineData("/quienes-somos")]
+    [InlineData("/contacto")]
     public async Task Hay_un_solo_main_y_el_primer_enlace_lleva_a_el(string path)
     {
         using var client = factory.CreatePublicClient();

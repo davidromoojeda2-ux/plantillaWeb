@@ -74,4 +74,4 @@ Los bloques del cuerpo se pintan con un solo parcial. El hueco va a mitad del cu
 
 - En la columna del artículo el anuncio va antes del índice: el índice queda fijo al bajar y, en el orden de la maqueta, taparía el anuncio (contrario a las políticas de AdSense).
 - Las tarjetas ya no aparecen con animación al hacer scroll: el contenido se ve aunque el script no cargue. Se retira `reveal.js`.
-- `Contacto` y `QuienesSomos` conservan su `main` interno; los sustituye el cambio `paginas-fijas-en-bd`, que debe usar `div` en la plantilla nueva.
+- Al integrar `paginas-fijas-en-bd`, `PaginaFija.cshtml` usa `div` en lugar de un segundo `main` y las pantallas de «Secciones» pasan a los tokens.

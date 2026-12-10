@@ -6,10 +6,9 @@ using paginaWeb.Seo;
 namespace paginaWeb.PublicSite;
 
 /// <summary>
-/// Datos de la petición que necesitan las vistas públicas (URL base para enlaces absolutos y correo
-/// de contacto). Sustituye al <c>@inject IConfiguration</c> de las vistas.
+/// Datos de la petición que necesitan las vistas públicas (URL base para enlaces absolutos). Sustituye al <c>@inject IConfiguration</c> de las vistas.
 /// </summary>
-public sealed record SiteRequestContext(string BaseUrl, string? ContactEmail);
+public sealed record SiteRequestContext(string BaseUrl);
 
 /// <summary>Pone el <see cref="SiteRequestContext"/> en el <c>ViewData</c> de cada vista.</summary>
 public sealed class SiteRequestContextFilter(IConfiguration configuration) : IAsyncResultFilter
@@ -26,8 +25,7 @@ public sealed class SiteRequestContextFilter(IConfiguration configuration) : IAs
         if (viewData is not null)
         {
             viewData[SiteViewData.Key] = new SiteRequestContext(
-                SiteUrl.Resolve(context.HttpContext, configuration),
-                configuration["Site:ContactEmail"]);
+                SiteUrl.Resolve(context.HttpContext, configuration));
         }
 
         return next();

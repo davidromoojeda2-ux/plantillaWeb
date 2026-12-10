@@ -1,0 +1,6 @@
+- [x] 1.1 `FixedPages` en el dominio y protección en `PageService`, con pruebas.
+- [x] 1.2 Siembra de las páginas que falten al arrancar.
+- [x] 2.1 Vista única `PaginaFija` con los bloques de la base de datos y redirección desde `/info/`.
+- [x] 2.2 Sitemap sin duplicados.
+- [x] 2.3 Admin: ruta pública correcta, sin eliminar ni cambiar slug.
+- [x] 3.1 Instantáneas revisadas, suite completa en verde y comprobación en el navegador.

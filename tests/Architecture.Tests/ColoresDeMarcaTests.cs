@@ -12,18 +12,6 @@ public sealed partial class ColoresDeMarcaTests
     private static readonly string[] Carpetas = ["Views", "Areas", "Components", "Styles", "Helpers", "wwwroot/js"];
     private static readonly string[] Extensiones = [".cshtml", ".razor", ".css", ".js", ".cs"];
 
-    /// <summary>
-    /// Archivos que el cambio <c>paginas-fijas-en-bd</c> elimina o reescribe a la vez que esta fase.
-    /// Se quitan de aquí al integrarlo.
-    /// </summary>
-    private static readonly string[] EnOtroCambio =
-    [
-        "Views/Home/Contacto.cshtml",
-        "Views/Home/PaginaFija.cshtml",
-        "Areas/Admin/Views/Secciones/Index.cshtml",
-        "Areas/Admin/Views/Secciones/_PageForm.cshtml"
-    ];
-
     [Fact]
     public void Los_codigos_de_marca_solo_estan_en_los_tokens()
     {
@@ -32,7 +20,7 @@ public sealed partial class ColoresDeMarcaTests
             .SelectMany(carpeta => Directory.EnumerateFiles(Path.Combine(web, carpeta), "*", SearchOption.AllDirectories))
             .Where(archivo => Extensiones.Contains(Path.GetExtension(archivo)))
             .Select(archivo => Path.GetRelativePath(web, archivo).Replace('\\', '/'))
-            .Where(archivo => archivo != "Styles/tailwind.css" && !EnOtroCambio.Contains(archivo))
+            .Where(archivo => archivo != "Styles/tailwind.css")
             .ToList();
         Assert.NotEmpty(archivos);
 
