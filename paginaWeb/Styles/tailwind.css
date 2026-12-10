@@ -4,6 +4,7 @@
 @source "../Areas";
 @source "../Components";
 @source "../wwwroot/js";
+@source not "../wwwroot/js/dist"; /* compilado: las clases se leen de ../Scripts */
 
 /* ─── Tokens de diseño corporativo (Fuente única de verdad) ───────────────────── */
 @theme static {
