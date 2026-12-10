@@ -2,6 +2,7 @@ using System.Net;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Domain.Content;
+using Domain.Entities;
 using Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,7 +71,7 @@ public sealed class FixedPagesTests(SiteFactory factory)
     {
         var context = factory.Services.GetRequiredService<MongoDbContext>();
         var original = await context.Pages.Find(p => p.Slug == FixedPages.Contacto).SingleAsync();
-        using var client = factory.CreatePublicClient();
+        using var client = await AdminClient.SignInAsync(factory, AdminRole.Editor, followRedirects: true);
         var parser = new HtmlParser();
 
         async Task<Dictionary<string, string>> FormAsync(string path, string selector)
@@ -88,12 +89,6 @@ public sealed class FixedPagesTests(SiteFactory factory)
 
         try
         {
-            // Usuario inicial que siembra MongoDbIndexer en una base vacía.
-            var login = await FormAsync("/admin/login", "form");
-            login["Username"] = "admin";
-            login["Password"] = "Admin123!";
-            (await client.PostAsync("/admin/login", new FormUrlEncodedContent(login))).EnsureSuccessStatusCode();
-
             var list = await client.GetStringAsync("/admin/secciones");
             Assert.Contains($"/admin/secciones/editar/{original.Id}", list);
             Assert.DoesNotContain($"/admin/secciones/eliminar/{original.Id}", list);

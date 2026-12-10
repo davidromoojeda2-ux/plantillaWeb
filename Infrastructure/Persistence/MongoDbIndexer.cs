@@ -92,6 +92,17 @@ public static class MongoDbIndexer
                 Builders<Domain.Entities.ApiKeyCall>.IndexKeys.Descending(c => c.At),
                 new CreateIndexOptions { Name = "ttl_api_key_calls", ExpireAfter = TimeSpan.FromDays(180) }));
 
+        // ─── audit_log y redirects (fase 7) ─────────────────────────────────────
+        await context.AuditLog.Indexes.CreateOneAsync(
+            new CreateIndexModel<Domain.Entities.AuditEntry>(
+                Builders<Domain.Entities.AuditEntry>.IndexKeys.Descending(e => e.At),
+                new CreateIndexOptions { Name = "ttl_audit_log", ExpireAfter = TimeSpan.FromDays(365) }));
+
+        await context.Redirects.Indexes.CreateOneAsync(
+            new CreateIndexModel<Domain.Entities.Redirect>(
+                Builders<Domain.Entities.Redirect>.IndexKeys.Ascending(r => r.FromPath),
+                new CreateIndexOptions { Unique = true, Name = "ux_redirects_from" }));
+
         // ─── comments ─────────────────────────────────────────────────────────
         await context.Comments.Indexes.CreateManyAsync(
         [
@@ -182,22 +193,6 @@ public static class MongoDbIndexer
 
     public static async Task EnsureSeedDataAsync(MongoDbContext context)
     {
-        // ─── Usuario Admin Inicial ─────────────────────────────────────────────
-        var adminCount = await context.Users.CountDocumentsAsync(Builders<Domain.Entities.AdminUser>.Filter.Empty);
-        if (adminCount == 0)
-        {
-            var adminUser = new Domain.Entities.AdminUser
-            {
-                Username = "admin",
-                Email = "admin@portalnoticias.com",
-                DisplayName = "Administrador del Sistema",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
-            await context.Users.InsertOneAsync(adminUser);
-        }
-
         // ─── Páginas informativas ──────────────────────────────────────────────
         // La sección institucional se siembra manualmente con
         // InstitutionalPagesSeed, no de forma automática al arrancar.

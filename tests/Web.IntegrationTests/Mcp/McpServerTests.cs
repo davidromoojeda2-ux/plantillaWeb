@@ -1,19 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Claims;
 using System.Text;
-using System.Text.Encodings.Web;
 using Application.ApiKeys;
 using Application.Common;
 using Domain.Entities;
 using Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -35,9 +28,9 @@ public class McpServerTests(SiteFactory factory)
 
     private async Task<string> CreateKeyAsync(string name, params string[] scopes)
     {
-        using var scope = factory.Services.CreateScope();
+        using var scope = factory.CreateSystemScope();
         var create = scope.ServiceProvider.GetRequiredService<ICommandHandler<CreateApiKeyCommand, CreatedApiKey>>();
-        return (await create.HandleAsync(new CreateApiKeyCommand(name, scopes, null, "pruebas"))).Value.Secret;
+        return (await create.HandleAsync(new CreateApiKeyCommand(name, scopes, null))).Value.Secret;
     }
 
     private static HttpClient ClientFor(WebApplicationFactory<Program> site, string? secret)
@@ -102,7 +95,7 @@ public class McpServerTests(SiteFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await PostListAsync(http)).StatusCode);
 
         var id = (await Db.ApiKeys.Find(k => k.Name == name).FirstAsync()).Id;
-        using (var scope = factory.Services.CreateScope())
+        using (var scope = factory.CreateSystemScope())
             await scope.ServiceProvider.GetRequiredService<ICommandHandler<RevokeApiKeyCommand, Unit>>().HandleAsync(new RevokeApiKeyCommand(id));
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await PostListAsync(http)).StatusCode);
@@ -115,8 +108,7 @@ public class McpServerTests(SiteFactory factory)
         var admin = await ClientFor(factory, key).GetAsync("/admin/claves-api");
         Assert.Equal(HttpStatusCode.Redirect, admin.StatusCode);
 
-        await using var site = AdminSession.SignedIn(factory);
-        var http = ClientFor(site, null);
+        var http = await AdminClient.SignInAsync(factory, AdminRole.Administrador);
         Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/admin/claves-api")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await PostListAsync(http)).StatusCode);
     }
@@ -277,29 +269,5 @@ public class McpServerTests(SiteFactory factory)
         using var unknown = await http.PostAsync("/no-existe", new StringContent("{}"));
         Assert.Equal(unknown.StatusCode, response.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/mcp")).StatusCode);
-    }
-}
-
-/// <summary>Sesión del admin simulada: sustituye la cookie por un esquema que siempre autentica.</summary>
-internal static class AdminSession
-{
-    private const string SchemeName = "AdminDePruebas";
-
-    public static WebApplicationFactory<Program> SignedIn(SiteFactory factory) =>
-        factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.AddAuthentication(options =>
-                {
-                    options.DefaultScheme = SchemeName;
-                    options.DefaultAuthenticateScheme = SchemeName;
-                    options.DefaultChallengeScheme = SchemeName;
-                })
-                .AddScheme<AuthenticationSchemeOptions, Handler>(SchemeName, null)));
-
-    private sealed class Handler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
-        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
-    {
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
-            Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(
-                new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "admin-pruebas")], SchemeName)), SchemeName)));
     }
 }

@@ -1,0 +1,13 @@
+@* Resultado de la última acción de una pantalla del panel. *@
+@if (!string.IsNullOrWhiteSpace(Text))
+{
+    <div role="@(IsError ? "alert" : "status")"
+         class="rounded-xl px-4 py-3 text-sm font-semibold border @(IsError ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-emerald-50 text-emerald-800 border-emerald-200")">
+        @Text
+    </div>
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public bool IsError { get; set; }
+}

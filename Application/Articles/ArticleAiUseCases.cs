@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Application.Common;
+using Application.Security;
 using Application.DTOs;
 using Application.DTOs.Automation;
 using Application.DTOs.ContentBlocks;
@@ -108,6 +109,7 @@ internal sealed class ValidateArticleHandler(IArticleLinkChecker checker, IAutom
 /// <summary>Observación del panel de validación que se manda a corregir.</summary>
 public sealed record ArticleCorrectionIssue(string? Code, string? Message, string? Severity = null, string? Url = null);
 
+[RequiresPermission(Permission.ArticlesWrite)]
 public sealed record CorrectArticleWithAiCommand(
     string? Title,
     string? Summary,
@@ -315,6 +317,7 @@ internal sealed class CorrectArticleWithAiHandler(
 
 // ─── Reescritura con IA (crea un artículo nuevo en revisión) ───────────────────
 
+[RequiresPermission(Permission.ArticlesWrite)]
 public sealed record RewriteArticleWithAiCommand(string Id) : ICommand<ArticleRewriteResult>;
 
 /// <summary>Artículo reescrito y avisos de estilo de párrafo (nunca impiden guardar).</summary>

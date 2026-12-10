@@ -1,4 +1,5 @@
 using Application.Common;
+using Application.Security;
 using Application.Interfaces;
 using Application.Serialization;
 using Application.Services;
@@ -9,12 +10,14 @@ namespace Application.Articles;
 public sealed record LinkEditResult(string BlocksJson, int Applied, int Skipped);
 
 /// <summary>Quita del cuerpo los enlaces indicados que estén caídos (404/410) en este momento.</summary>
+[NoPermissionRequired("Transforma el texto del editor; no guarda nada.")]
 public sealed record RemoveBrokenLinksCommand(string? BlocksJson, IReadOnlyList<string>? Urls, bool Confirmed, Uri BaseUri)
     : ICommand<LinkEditResult>;
 
 public sealed record LinkActionInput(string Type, string Url, string? Replacement);
 
 /// <summary>Aplica las sustituciones y eliminaciones de enlaces confirmadas que se puedan verificar.</summary>
+[NoPermissionRequired("Transforma el texto del editor; no guarda nada.")]
 public sealed record ApplyLinkActionsCommand(string? BlocksJson, IReadOnlyList<LinkActionInput> Actions, bool Confirmed, Uri BaseUri)
     : ICommand<LinkEditResult>;
 

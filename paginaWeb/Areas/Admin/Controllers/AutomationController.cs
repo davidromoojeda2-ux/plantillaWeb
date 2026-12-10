@@ -1,16 +1,17 @@
 using Application.Automation;
 using Application.Common;
 using Application.Interfaces;
+using Application.Security;
 using Application.Services;
 using Domain.Entities;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize]
+[HasPermission(Permission.AutomationRun)]
 [Route("admin/automatizacion")]
 public class AutomationController : Controller
 {
@@ -79,6 +80,7 @@ public class AutomationController : Controller
     }
 
     [HttpPost("toggle-pausa")]
+    [HasPermission(Permission.AutomationConfigure)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> TogglePause()
     {
@@ -111,6 +113,7 @@ public class AutomationController : Controller
     }
 
     [HttpGet("configuracion")]
+    [HasPermission(Permission.AutomationConfigure)]
     public async Task<IActionResult> Configuracion()
     {
         var settings = await _automation.GetSettingsAsync();
@@ -121,6 +124,7 @@ public class AutomationController : Controller
     }
 
     [HttpPost("configuracion")]
+    [HasPermission(Permission.AutomationConfigure)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Configuracion(AutomationConfigViewModel model, bool exit = false)
     {

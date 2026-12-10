@@ -1,16 +1,17 @@
 using Application.Exceptions;
+using Application.Security;
 using Application.Services;
 using Domain.Exceptions;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Helpers;
 using paginaWeb.Models;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize]
+[HasPermission(Permission.PagesManage)]
 [Route("admin/secciones")]
 public class SeccionesController : Controller
 {

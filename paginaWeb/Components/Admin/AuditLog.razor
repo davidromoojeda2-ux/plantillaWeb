@@ -1,0 +1,113 @@
+@inherits AdminScreenBase
+@inject IQueryHandler<GetAuditLogQuery, AuditPage> GetLog
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs">
+        <div class="p-6 pb-0">
+            <h3 class="font-bold text-slate-800 text-lg">Acciones del panel</h3>
+            <p class="text-xs text-slate-500 mt-2">Se conservan un año. No guarda contenido, correos ni direcciones IP.</p>
+        </div>
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500 p-6">Cargando…</p>
+        }
+        else if (_page.Items.Count == 0)
+        {
+            <p class="text-center py-10 text-slate-500 text-sm">Todavía no hay acciones registradas.</p>
+        }
+        else
+        {
+            <div class="overflow-x-auto p-6">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-100">
+                        <tr class="@HeadRowClass">
+                            <th class="py-3.5 pr-4">Fecha</th>
+                            <th class="py-3.5 pr-4">Quién</th>
+                            <th class="py-3.5 pr-4">Acción</th>
+                            <th class="py-3.5">Detalle</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var entry in _page.Items)
+                        {
+                            <tr>
+                                <td class="py-3 pr-4 text-slate-600 whitespace-nowrap">@Fecha(entry.At)</td>
+                                <td class="py-3 pr-4 font-semibold text-slate-800">@entry.ActorName</td>
+                                <td class="py-3 pr-4 text-slate-600">@Label(entry.Action)</td>
+                                <td class="py-3 text-slate-600 break-words">@entry.Summary</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <AdminPagination CurrentPage="_current" TotalPages="TotalPages" TotalCount="(int)_page.Total" PageSize="PageSize"
+                             ItemLabel="acciones" AriaLabel="Páginas de la auditoría" OnPageChanged="GoToAsync" />
+        }
+    </section>
+</div>
+
+@code {
+    private const int PageSize = 50;
+    private AuditPage _page = new([], 0);
+    private int _current = 1;
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(_page.Total / (double)PageSize));
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var result = await GetLog.HandleAsync(new GetAuditLogQuery(_current, PageSize));
+        if (result.IsSuccess) _page = result.Value;
+        return result.Error;
+    }
+
+    private async Task GoToAsync(int page)
+    {
+        _current = page;
+        await LoadAsync();
+    }
+
+    private static string Label(AuditAction action) => action switch
+    {
+        AuditAction.SignedIn => "Entró en el panel",
+        AuditAction.AccountLocked => "Cuenta bloqueada por intentos fallidos",
+        AuditAction.PasswordChanged => "Cambió su contraseña",
+        AuditAction.UserCreated => "Creó una cuenta",
+        AuditAction.UserUpdated => "Editó una cuenta",
+        AuditAction.UserActivated => "Activó una cuenta",
+        AuditAction.UserDeactivated => "Desactivó una cuenta",
+        AuditAction.UserPasswordReset => "Restableció una contraseña",
+        AuditAction.ArticleCreated => "Creó un artículo",
+        AuditAction.ArticleUpdated => "Editó un artículo",
+        AuditAction.ArticleSentToReview => "Envió un artículo a revisión",
+        AuditAction.ArticleApproved => "Aprobó un artículo",
+        AuditAction.ArticlePublished => "Publicó un artículo",
+        AuditAction.ArticleScheduled => "Programó un artículo",
+        AuditAction.ArticleUnpublished => "Retiró un artículo",
+        AuditAction.ArticleFeatured => "Destacó un artículo",
+        AuditAction.ArticleUnfeatured => "Quitó un artículo de destacados",
+        AuditAction.ArticleDeleted => "Borró un artículo",
+        AuditAction.CategoryCreated => "Creó una categoría",
+        AuditAction.CategoryUpdated => "Editó una categoría",
+        AuditAction.CategoryDeleted => "Borró una categoría",
+        AuditAction.PageCreated => "Creó una página",
+        AuditAction.PageUpdated => "Editó una página",
+        AuditAction.PageDeleted => "Borró una página",
+        AuditAction.CommentApproved => "Aprobó un comentario",
+        AuditAction.CommentRejected => "Rechazó un comentario",
+        AuditAction.CommentDeleted => "Borró un comentario",
+        AuditAction.ImageDeleted => "Borró una imagen",
+        AuditAction.DocumentDeleted => "Borró un documento",
+        AuditAction.SettingsChanged => "Cambió los ajustes del sitio",
+        AuditAction.AutomationStarted => "Ejecutó la automatización",
+        AuditAction.AutomationStopped => "Detuvo la automatización",
+        AuditAction.AutomationDecided => "Decidió sobre un tema de la automatización",
+        AuditAction.AutomationConfigured => "Cambió la configuración de la automatización",
+        AuditAction.ApiKeyCreated => "Creó una clave de API",
+        AuditAction.ApiKeyRevoked => "Revocó una clave de API",
+        AuditAction.RedirectCreated => "Creó una redirección",
+        AuditAction.RedirectDeleted => "Borró una redirección",
+        _ => action.ToString()
+    };
+}

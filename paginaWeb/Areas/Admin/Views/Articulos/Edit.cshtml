@@ -31,7 +31,7 @@
 
 <partial name="_ArticleForm" model="Model" />
 
-@if (ViewData["IsEdit"] as bool? == true)
+@if (User.Can(Permission.SettingsManage))
 {
     <partial name="_ShareNetworksModal" model="(List<string>?)ViewBag.EnabledShareNetworks" />
 }

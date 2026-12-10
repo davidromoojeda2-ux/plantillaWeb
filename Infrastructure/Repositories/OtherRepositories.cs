@@ -156,22 +156,3 @@ public class ImageMetadataRepository : IImageMetadataRepository
     }
 }
 
-
-public class AdminUserRepository : IAdminUserRepository
-{
-    private readonly IMongoCollection<AdminUser> _col;
-
-    public AdminUserRepository(MongoDbContext ctx) => _col = ctx.Users;
-
-    public async Task<AdminUser?> GetByUsernameAsync(string username) =>
-        await _col.Find(u => u.Username == username && u.IsActive).FirstOrDefaultAsync();
-
-    public async Task<AdminUser?> GetByIdAsync(string id) =>
-        await _col.Find(u => u.Id == id).FirstOrDefaultAsync();
-
-    public async Task InsertAsync(AdminUser user) => await _col.InsertOneAsync(user);
-
-    public async Task UpdateLastLoginAsync(string id) =>
-        await _col.UpdateOneAsync(u => u.Id == id,
-            Builders<AdminUser>.Update.Set(u => u.LastLoginAt, DateTime.UtcNow));
-}

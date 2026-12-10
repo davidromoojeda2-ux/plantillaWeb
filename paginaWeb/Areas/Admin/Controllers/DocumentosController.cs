@@ -3,6 +3,7 @@ using Application.DTOs;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Security;
 using Application.Services;
 using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Helpers;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
@@ -33,6 +35,7 @@ public class DocumentosController : Controller
     }
 
     [HttpGet("")]
+    [HasPermission(Permission.MediaManage)]
     public async Task<IActionResult> Index(
         int page = 1,
         string? search = null,
@@ -74,6 +77,7 @@ public class DocumentosController : Controller
     }
 
     [HttpPost("subir")]
+    [HasPermission(Permission.MediaUpload)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Upload(
         IFormFile file,
@@ -101,6 +105,7 @@ public class DocumentosController : Controller
     }
 
     [HttpPost("subir-ajax")]
+    [HasPermission(Permission.MediaUpload)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UploadAjax(
         IFormFile file,
@@ -140,6 +145,7 @@ public class DocumentosController : Controller
     }
 
     [HttpPost("renombrar")]
+    [HasPermission(Permission.MediaManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Rename(string id, string displayName, string? description, bool isPublic = false)
     {
@@ -165,6 +171,7 @@ public class DocumentosController : Controller
     }
 
     [HttpPost("eliminar/{id}")]
+    [HasPermission(Permission.MediaManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string id)
     {
@@ -182,6 +189,7 @@ public class DocumentosController : Controller
     }
 
     [HttpPost("eliminar-ajax/{id}")]
+    [HasPermission(Permission.MediaManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAjax(string id)
     {

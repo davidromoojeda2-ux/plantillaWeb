@@ -1,12 +1,13 @@
 using Application.DTOs;
+using Application.Security;
 using Application.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize]
+[HasPermission(Permission.SettingsManage)]
 [Route("admin/ajustes")]
 public class SiteSettingsController : Controller
 {

@@ -19,7 +19,7 @@ public static class TestData
     public const string ArticuloSubcategoriaSlug = "baterias-para-autoconsumo";
     public const string BorradorSlug = "borrador-no-publicado";
 
-    private const string CategoriaId = "c00000000000000000000001";
+    public const string CategoriaId = "c00000000000000000000001";
     private const string SubcategoriaId = "c00000000000000000000002";
 
     private static readonly DateTime Base = new(2025, 3, 10, 9, 0, 0, DateTimeKind.Utc);

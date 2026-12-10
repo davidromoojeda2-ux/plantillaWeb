@@ -2,6 +2,9 @@ using Application.Common;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Redirects;
+using Application.Security;
+using Domain.Content;
 using Domain.Entities;
 using Domain.Events;
 using Domain.Exceptions;
@@ -13,13 +16,17 @@ namespace Application.Articles;
 public sealed record AiProposal(DateTime? ProposedPublishAt, bool PublishOnApproval);
 
 /// <summary>Crea un artículo. Con <paramref name="GeneratedByAi"/> queda en revisión y el estado del DTO se ignora.</summary>
+[RequiresPermission(Permission.ArticlesWrite)]
 public sealed record CreateArticleCommand(ArticleDto Article, AiProposal? GeneratedByAi = null) : ICommand<ArticleResponseDto>;
 
+[NoPermissionRequired("Depende de quién creó el artículo y de su estado: lo comprueba el handler con ArticleAccess.")]
 public sealed record UpdateArticleCommand(string Id, ArticleDto Article) : ICommand<ArticleResponseDto>;
 
+[RequiresPermission(Permission.ArticlesDelete)]
 public sealed record DeleteArticleCommand(string Id) : ICommand<Unit>;
 
 /// <summary>Marca o desmarca el artículo como destacado del Hero. Devuelve el nuevo valor.</summary>
+[RequiresPermission(Permission.ArticlesPublish)]
 public sealed record ToggleFeaturedArticleCommand(string Id) : ICommand<bool>;
 
 public enum ApprovalDecision
@@ -30,22 +37,48 @@ public enum ApprovalDecision
 }
 
 /// <summary>Aprobación humana de un artículo generado con IA, con la publicación que decida la persona.</summary>
+[RequiresPermission(Permission.ArticlesApprove)]
 public sealed record ApproveArticleCommand(string Id, string Reviewer, ApprovalDecision Decision, DateTime? ScheduledAt = null)
     : ICommand<ArticleResponseDto>;
 
 /// <summary>Publica los artículos programados cuya fecha ya llegó. Devuelve cuántos se publicaron.</summary>
+[RequiresPermission(Permission.ArticlesPublish)]
 public sealed record PublishScheduledArticlesCommand : ICommand<int>;
+
+internal static class ArticleAudit
+{
+    /// <summary>Acción que describe la llegada a un estado.</summary>
+    public static AuditAction ActionFor(ArticleStatus status) => status switch
+    {
+        ArticleStatus.Publicado => AuditAction.ArticlePublished,
+        ArticleStatus.Programado => AuditAction.ArticleScheduled,
+        ArticleStatus.EnRevision => AuditAction.ArticleSentToReview,
+        _ => AuditAction.ArticleUnpublished
+    };
+}
 
 internal sealed class CreateArticleHandler(
     IArticleRepository articles,
     ArticleWriter writer,
     IDomainEventPublisher events,
+    ICurrentActor currentActor,
+    IAuditTrail audit,
     TimeProvider clock) : ICommandHandler<CreateArticleCommand, ArticleResponseDto>
 {
     public async Task<Result<ArticleResponseDto>> HandleAsync(CreateArticleCommand command, CancellationToken ct = default)
     {
         var dto = command.Article;
         var now = clock.GetUtcNow().UtcDateTime;
+        var actor = await currentActor.GetAsync(ct);
+
+        if (command.GeneratedByAi is null
+            && ArticleAccess.CheckTransition(actor, ArticleStatus.Borrador, ArticleMapper.ParseStatus(dto.Status)) is { } denied)
+        {
+            return denied;
+        }
+
+        if (!actor.Can(Permission.ArticlesPublish))
+            dto.Featured = false;
 
         var blocks = await writer.PrepareAsync(dto);
         if (dto.Featured && command.GeneratedByAi is null
@@ -55,6 +88,7 @@ internal sealed class CreateArticleHandler(
         }
 
         var article = ArticleMapper.ToEntity(dto, blocks);
+        article.CreatedById = actor.Kind == ActorKind.User ? actor.Id : null;
         ArticleWriter.ApplyDerivedFields(article);
 
         if (command.GeneratedByAi is { } proposal)
@@ -68,6 +102,9 @@ internal sealed class CreateArticleHandler(
         await articles.InsertAsync(article);
         article.Raise(new ArticleCreated(article.Id, now));
         await events.PublishAsync(article, ct);
+        await audit.RecordAsync(AuditAction.ArticleCreated, article.Id, article.Title, ct);
+        if (article.Status != ArticleStatus.Borrador)
+            await audit.RecordAsync(ArticleAudit.ActionFor(article.Status), article.Id, article.Title, ct);
         return ArticleMapper.ToDto(article);
     }
 }
@@ -76,6 +113,9 @@ internal sealed class UpdateArticleHandler(
     IArticleRepository articles,
     ArticleWriter writer,
     IDomainEventPublisher events,
+    IRedirectRegistrar redirects,
+    ICurrentActor currentActor,
+    IAuditTrail audit,
     TimeProvider clock) : ICommandHandler<UpdateArticleCommand, ArticleResponseDto>
 {
     public async Task<Result<ArticleResponseDto>> HandleAsync(UpdateArticleCommand command, CancellationToken ct = default)
@@ -86,6 +126,16 @@ internal sealed class UpdateArticleHandler(
         var existing = await articles.GetByIdAsync(command.Id);
         if (existing is null)
             return Error.NotFound("El artículo no existe.");
+
+        var actor = await currentActor.GetAsync(ct);
+        var previousStatus = existing.Status;
+        var previousSlug = existing.Slug;
+        if (!ArticleAccess.CanEdit(actor, existing))
+            return ArticleAccess.EditDenied;
+        if (ArticleAccess.CheckTransition(actor, previousStatus, ArticleMapper.ParseStatus(dto.Status)) is { } denied)
+            return denied;
+        if (!actor.Can(Permission.ArticlesPublish))
+            dto.Featured = existing.Featured;
 
         var blocks = await writer.PrepareAsync(dto);
         if (dto.Featured
@@ -100,9 +150,16 @@ internal sealed class UpdateArticleHandler(
         existing.ValidarInvariantes();
         await writer.EnsureUniqueSlugAsync(existing.Slug, command.Id);
 
+        // PublishedAt se conserva al despublicar: indica que la dirección llegó a ser pública.
+        if (existing.PublishedAt is not null && existing.Slug != previousSlug)
+            await redirects.SlugChangedAsync(PublicPaths.Article(previousSlug), PublicPaths.Article(existing.Slug), ct);
+
         await articles.UpdateAsync(existing);
         existing.Raise(new ArticleUpdated(existing.Id, now));
         await events.PublishAsync(existing, ct);
+        await audit.RecordAsync(
+            existing.Status == previousStatus ? AuditAction.ArticleUpdated : ArticleAudit.ActionFor(existing.Status),
+            existing.Id, existing.Title, ct);
         return ArticleMapper.ToDto(existing);
     }
 }
@@ -110,15 +167,18 @@ internal sealed class UpdateArticleHandler(
 internal sealed class DeleteArticleHandler(
     IArticleRepository articles,
     IDomainEventPublisher events,
+    IAuditTrail audit,
     TimeProvider clock) : ICommandHandler<DeleteArticleCommand, Unit>
 {
     public async Task<Result<Unit>> HandleAsync(DeleteArticleCommand command, CancellationToken ct = default)
     {
-        if (await articles.GetByIdAsync(command.Id) is null)
+        var article = await articles.GetByIdAsync(command.Id);
+        if (article is null)
             return Error.NotFound("El artículo no existe.");
 
         await articles.DeleteAsync(command.Id);
         await events.PublishAsync([new ArticleDeleted(command.Id, clock.GetUtcNow().UtcDateTime)], ct);
+        await audit.RecordAsync(AuditAction.ArticleDeleted, command.Id, article.Title, ct);
         return Unit.Value;
     }
 }
@@ -127,6 +187,7 @@ internal sealed class ToggleFeaturedArticleHandler(
     IArticleRepository articles,
     ArticleWriter writer,
     IDomainEventPublisher events,
+    IAuditTrail audit,
     TimeProvider clock) : ICommandHandler<ToggleFeaturedArticleCommand, bool>
 {
     public async Task<Result<bool>> HandleAsync(ToggleFeaturedArticleCommand command, CancellationToken ct = default)
@@ -149,6 +210,8 @@ internal sealed class ToggleFeaturedArticleHandler(
         await articles.UpdateAsync(article);
         article.Raise(new ArticleUpdated(article.Id, now));
         await events.PublishAsync(article, ct);
+        await audit.RecordAsync(
+            willBeFeatured ? AuditAction.ArticleFeatured : AuditAction.ArticleUnfeatured, article.Id, article.Title, ct);
         return willBeFeatured;
     }
 }
@@ -156,6 +219,7 @@ internal sealed class ToggleFeaturedArticleHandler(
 internal sealed class ApproveArticleHandler(
     IArticleRepository articles,
     IDomainEventPublisher events,
+    IAuditTrail audit,
     TimeProvider clock) : ICommandHandler<ApproveArticleCommand, ArticleResponseDto>
 {
     public async Task<Result<ArticleResponseDto>> HandleAsync(ApproveArticleCommand command, CancellationToken ct = default)
@@ -187,6 +251,9 @@ internal sealed class ApproveArticleHandler(
 
         await articles.UpdateAsync(article);
         await events.PublishAsync(article, ct);
+        await audit.RecordAsync(AuditAction.ArticleApproved, article.Id, article.Title, ct);
+        if (article.Status != ArticleStatus.Borrador)
+            await audit.RecordAsync(ArticleAudit.ActionFor(article.Status), article.Id, article.Title, ct);
         return ArticleMapper.ToDto(article);
     }
 }
@@ -194,6 +261,7 @@ internal sealed class ApproveArticleHandler(
 internal sealed class PublishScheduledArticlesHandler(
     IArticleRepository articles,
     IDomainEventPublisher events,
+    IAuditTrail audit,
     TimeProvider clock,
     ILogger<PublishScheduledArticlesHandler> logger) : ICommandHandler<PublishScheduledArticlesCommand, int>
 {
@@ -217,6 +285,7 @@ internal sealed class PublishScheduledArticlesHandler(
 
             await articles.UpdateAsync(article);
             await events.PublishAsync(article, ct);
+            await audit.RecordAsync(AuditAction.ArticlePublished, article.Id, article.Title, ct);
             published++;
         }
 

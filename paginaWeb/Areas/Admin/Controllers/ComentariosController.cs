@@ -1,11 +1,12 @@
+using Application.Security;
 using Application.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize]
+[HasPermission(Permission.CommentsModerate)]
 [Route("admin/comentarios")]
 public class ComentariosController : Controller
 {

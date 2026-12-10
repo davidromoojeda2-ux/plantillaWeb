@@ -1,3 +1,5 @@
+using Application.Exceptions;
+
 namespace Application.Common;
 
 /// <summary>Tipo de error de un caso de uso; el adaptador de entrada decide cómo mostrarlo (vista, 404, mensaje…).</summary>
@@ -6,6 +8,7 @@ public enum ErrorType
     Validation,
     NotFound,
     Conflict,
+    Forbidden,
     Failure
 }
 
@@ -20,6 +23,9 @@ public sealed record Error(string Code, string Message, ErrorType Type, string? 
 
     public static Error Conflict(string message, string? field = null) =>
         new("conflict", message, ErrorType.Conflict, field);
+
+    public static Error Forbidden(string? message = null) =>
+        new("forbidden", message ?? PermissionDeniedException.DefaultMessage, ErrorType.Forbidden);
 
     public static Error Failure(string message) =>
         new("failure", message, ErrorType.Failure);

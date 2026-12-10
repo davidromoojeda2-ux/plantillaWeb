@@ -1,11 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using Application.Common;
+using Application.Security;
 using Application.DTOs;
 using Application.Services;
 
 namespace Application.PublicSite;
 
 /// <summary>Comentario de un visitante; queda pendiente de moderación.</summary>
+[NoPermissionRequired("Lo envían los visitantes; queda pendiente de moderación.")]
 public sealed record SubmitCommentCommand(CommentSubmissionDto Comment, string VisitorIp) : ICommand<Unit>;
 
 public sealed class SubmitCommentHandler(ICommentService comments) : ICommandHandler<SubmitCommentCommand, Unit>

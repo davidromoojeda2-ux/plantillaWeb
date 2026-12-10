@@ -1,3 +1,4 @@
+using Application.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -33,8 +34,13 @@ public static class DatabaseInitialization
 
         await MongoDbIndexer.EnsureSeedDataAsync(ctx);
 
+        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        await AdminUsersSetup.EnsureAsync(
+            ctx, scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
+            configuration[AdminUsersSetup.InitialPasswordKey], isProduction, logger);
+
         // El correo de la configuración solo es el valor inicial; después se edita en el admin.
-        var contactEmail = scope.ServiceProvider.GetRequiredService<IConfiguration>()["Site:ContactEmail"];
+        var contactEmail = configuration["Site:ContactEmail"];
         var createdPages = await FixedPagesSeed.EnsureAsync(ctx, contactEmail);
         if (createdPages > 0)
             logger.LogInformation("Páginas fijas creadas: {Count}.", createdPages);

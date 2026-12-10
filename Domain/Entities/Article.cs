@@ -92,6 +92,9 @@ public class Article : IHasDomainEvents
     /// <summary>Un artículo de IA sin aprobar no puede publicarse ni programarse.</summary>
     public bool RequiresReview => Origin == ArticleOrigin.Ia && ReviewedAt is null;
 
+    /// <summary>Cuenta que lo creó; <c>null</c> en los anteriores a la fase 7 y en los de la automatización.</summary>
+    public string? CreatedById { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
@@ -307,6 +310,19 @@ public class Article : IHasDomainEvents
         Raise(new ArticleSentToReview(Id, now));
     }
 
+    /// <summary>Entrega un borrador escrito por una persona para que otra lo apruebe.</summary>
+    public void EnviarARevision(DateTime now)
+    {
+        if (Status != ArticleStatus.Borrador)
+            throw new DomainValidationException("Solo se pueden enviar a revisión los borradores.", nameof(Status));
+
+        Status = ArticleStatus.EnRevision;
+        ReviewedBy = null;
+        ReviewedAt = null;
+        UpdatedAt = now;
+        Raise(new ArticleSentToReview(Id, now));
+    }
+
     /// <summary>Registra la aprobación humana; el artículo queda como borrador revisado.</summary>
     public void Aprobar(string revisor, DateTime now)
     {
@@ -350,7 +366,8 @@ public class Article : IHasDomainEvents
                 PasarABorrador(now);
                 break;
             case ArticleStatus.EnRevision:
-                throw new DomainValidationException("Solo la automatización envía artículos a revisión.", nameof(Status));
+                EnviarARevision(now);
+                break;
         }
     }
 

@@ -1,6 +1,7 @@
 using Application.Automation;
 using Application.Interfaces;
 using Application.Realtime;
+using Application.Security;
 using Domain.Entities;
 using Domain.Events;
 using Moq;
@@ -55,7 +56,7 @@ public class AutomationRunControlTests
     [Fact]
     public async Task Start_Marca_La_Peticion_Y_Encola_Una_Corrida_Manual()
     {
-        var result = await new StartAutomationRunHandler(_lock.Object, _jobs.Object)
+        var result = await new StartAutomationRunHandler(_lock.Object, _jobs.Object, Mock.Of<IAuditTrail>())
             .HandleAsync(new StartAutomationRunCommand());
 
         Assert.True(result.IsSuccess);
@@ -68,7 +69,7 @@ public class AutomationRunControlTests
     {
         _lock.Setup(l => l.IsBusyAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        var result = await new StartAutomationRunHandler(_lock.Object, _jobs.Object)
+        var result = await new StartAutomationRunHandler(_lock.Object, _jobs.Object, Mock.Of<IAuditTrail>())
             .HandleAsync(new StartAutomationRunCommand());
 
         Assert.True(result.IsFailure);
@@ -82,7 +83,7 @@ public class AutomationRunControlTests
     {
         _lock.Setup(l => l.RequestStopAsync(It.IsAny<CancellationToken>())).ReturnsAsync(running);
 
-        var result = await new StopAutomationRunHandler(_lock.Object).HandleAsync(new StopAutomationRunCommand());
+        var result = await new StopAutomationRunHandler(_lock.Object, Mock.Of<IAuditTrail>()).HandleAsync(new StopAutomationRunCommand());
 
         Assert.Equal(running, result.Value);
     }
@@ -161,10 +162,5 @@ public class AutomationRunControlTests
     {
         _state.Setup(s => s.GetSettingsAsync()).ReturnsAsync(Settings());
         _state.Setup(s => s.GetRunsAsync(0, 1)).ReturnsAsync([new AutomationRun { StartedAt = Now.AddMinutes(-minutes) }]);
-    }
-
-    private sealed class FixedClock(DateTime now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(now);
     }
 }

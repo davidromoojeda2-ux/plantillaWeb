@@ -4,6 +4,7 @@ using Application.Common;
 using Application.Configuration;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
+using Application.Security;
 using Application.Services;
 using Domain.Entities;
 using Domain.Events;
@@ -44,12 +45,12 @@ public class AgentDraftTests
 
     private Task<Result<AgentArticle>> CreateAsync(AgentDraft draft) =>
         new CreateAgentDraftHandler(
-            new CreateArticleHandler(_articles.Object, Writer(), _events.Object, _clock), _categories.Object, _images.Object)
+            new CreateArticleHandler(_articles.Object, Writer(), _events.Object, FakeActor.System, Mock.Of<IAuditTrail>(), _clock), _categories.Object, _images.Object)
             .HandleAsync(new CreateAgentDraftCommand(draft));
 
     private Task<Result<AgentArticle>> UpdateAsync(string id, AgentDraft draft) =>
         new DomainExceptionCommandDecorator<UpdateAgentDraftCommand, AgentArticle>(new UpdateAgentDraftHandler(
-            _articles.Object, Writer(), _categories.Object, _images.Object, _events.Object, _clock))
+            _articles.Object, Writer(), _categories.Object, _images.Object, _events.Object, Mock.Of<IAuditTrail>(), _clock))
             .HandleAsync(new UpdateAgentDraftCommand(id, draft));
 
     private static AgentDraft Draft() => new(
@@ -126,10 +127,5 @@ public class AgentDraftTests
 
         Assert.Equal(ErrorType.Conflict, result.Error!.Type);
         _articles.Verify(r => r.UpdateAsync(It.IsAny<Article>()), Times.Never);
-    }
-
-    private sealed class FixedClock(DateTime now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(now, TimeSpan.Zero);
     }
 }

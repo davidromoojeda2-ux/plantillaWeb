@@ -444,6 +444,8 @@ auditoría y pantalla `/admin/claves-api`; quedan fuera `ads_settings_get` (hast
 
 **Fase 6, primera entrega implementada en local** (adelantada a la fase 4, cambio `fase-6-diseno-publico`, pendiente de PR): paleta en tokens y prueba que impide códigos de marca sueltos (P10); portada por secciones, listados, artículo y pie según la maqueta; «Saltar al contenido», un solo `main`, índice claro, fecha de actualización y búsqueda sin resultados con sugerencias; menos pesos de fuente. Los huecos de anuncio (`AdSlot`) tienen ya su espacio reservado, pero solo se pintan con `AdSlots:ShowReserved` (desarrollo): la fase 4 pondrá las unidades reales. Pendiente: calculadora solar, rediseño del admin (fase 7), páginas de autor, política editorial, resaltado de resultados y terminar la división del CSS (P11).
 
+**Fase 7, entregas 1 y 2 implementadas en local** (pendientes de PR): usuarios, roles, cambio de contraseña y auditoría (cambio `fase-7-usuarios-y-permisos`, guía `docs/operacion/usuarios-admin.md`) y redirecciones 301 con alta automática (cambio `fase-7-redirecciones-301`, guía `docs/operacion/redirecciones.md`). Los permisos se comprueban en la capa de aplicación; una prueba de arquitectura exige que todo comando declare el suyo. Las claves de API pasan a Blazor y la línea base de arquitectura queda vacía. Siguientes entregas: autores, historial de versiones, editor en TypeScript, bloques nuevos, resto de pantallas en Blazor, y panel SEO y medios.
+
 ```mermaid
 gantt
     dateFormat  YYYY-MM-DD
