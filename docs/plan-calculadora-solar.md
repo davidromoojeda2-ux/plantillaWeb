@@ -2,6 +2,7 @@
 
 > **Estado: propuesta, pendiente de validar por una persona.** Fecha: 10 de diciembre de 2026.
 > Entrega 1 (motor y datos) implementada e integrada en `proyecto-en-desarrollo`; nada visible. Las cifras siguen sin firmar: `docs/operacion/calculadora-solar.md`. C1 y C8 están decididas; C2–C7 siguen pendientes (sección 11).
+> Entregas 2a y 2b: cambios `base-typescript` y `calculadora-solar-pagina` redactados en `openspec/changes/`, pendientes de aprobar. Dejan fuera de la primera versión la lista de qué dato pesa más en el resultado.
 
 ## 1. Qué se construye y por qué
 
@@ -254,7 +255,7 @@ Cada una es un cambio de OpenSpec con su PR.
 |---|---|---|---|
 | **1. Motor y datos** | Herramienta PVGIS, parámetros, dominio, caso de uso y pruebas. Sin nada visible | M | Los casos de referencia y la comparación con 8.760 horas pasan |
 | **2a. Base de TypeScript** | esbuild, `tsc` y Vitest en local, CI y Docker, con un módulo mínimo. Sin nada visible | S | La imagen de Docker contiene el módulo compilado y el CI falla con un error de tipos |
-| **2b. Página pública** | Vista, interfaz en TypeScript, ubicación opcional, gráficos, endpoint, SEO y enlace en el menú, tras el interruptor | M | Funciona en móvil y teclado; una persona ha firmado cifras y textos |
+| **2b. Página pública** | Vista, interfaz en TypeScript, ubicación opcional, gráficos, endpoint, SEO y enlace en el menú, tras el interruptor | M | Funciona en móvil y teclado. Se integra apagada; para encenderla, una persona debe firmar cifras y textos |
 | **2c. Informe en PDF** | Caso de uso, generador, fuentes, endpoint y botón de descarga | S–M | El PDF coincide con la pantalla, se genera en el contenedor Linux y se lee bien en móvil e impreso |
 | **3. Admin de parámetros** | Pantalla Blazor con historial, aviso de vigencia próxima y auditoría | S–M | Se cambia un precio sin desplegar |
 | **4. Bloque para artículos** | Bloque «calculadora» en versión corta: factura y provincia, con enlace a la completa | S–M | Se inserta desde el editor y no mueve el contenido |
