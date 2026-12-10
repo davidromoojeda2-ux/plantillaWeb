@@ -9,7 +9,7 @@
     <div class="flex items-center justify-between mb-5">
         <h3 class="font-bold text-slate-800 text-lg">Historial de corridas</h3>
         <a asp-area="Admin" asp-controller="Automation" asp-action="Index"
-           class="text-xs font-semibold text-[#00509D] hover:underline">Volver al panel</a>
+           class="text-xs font-semibold text-brand-500 hover:underline">Volver al panel</a>
     </div>
 
     @if (!Model.Any())
@@ -60,7 +60,7 @@
                             <td class="py-3.5 pr-4 text-slate-600">@run.PendingDecisions.Count</td>
                             <td class="py-3.5 text-right">
                                 <a asp-area="Admin" asp-controller="Automation" asp-action="Detalle" asp-route-id="@run.Id"
-                                   class="text-xs font-semibold text-[#00509D] hover:underline">Detalle</a>
+                                   class="text-xs font-semibold text-brand-500 hover:underline">Detalle</a>
                             </td>
                         </tr>
                     }

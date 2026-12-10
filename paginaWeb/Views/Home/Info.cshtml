@@ -24,7 +24,7 @@
                 <span class="page-hero__breadcrumb-current">@Model.Page.Title</span>
             </nav>
 
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#FDC500] text-xs font-bold tracking-wider uppercase backdrop-blur-xs border border-white/10 w-fit">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-accent text-xs font-bold tracking-wider uppercase backdrop-blur-xs border border-white/10 w-fit">
                 <span>ACTUALIZACIÓN:</span>
                 <span>@Model.Page.UpdatedAt.ToString("dd 'de' MMMM 'de' yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</span>
             </div>
@@ -50,7 +50,7 @@
     <main class="page-content-section container">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             <!-- Menú Lateral Institucional (escritorio) -->
-            <aside class="hidden lg:block lg:col-span-4 bg-[#00296B] text-white p-5 rounded-2xl shadow-lg shadow-[#00296B]/20 space-y-4 sticky top-28 z-10">
+            <aside class="hidden lg:block lg:col-span-4 bg-brand-900 text-white p-5 rounded-2xl shadow-lg shadow-brand-900/20 space-y-4 sticky top-28 z-10">
                 <h4 class="pb-3 border-b border-white/15">
                     <partial name="Partials/_MenuBrand" model="institutionalHeader.Title" />
                 </h4>
@@ -59,7 +59,7 @@
 
             <!-- Menú desplegable Institucional (móvil y tablet) -->
             <details id="institutionalMenu" open
-                     class="lg:hidden lg:col-span-4 group overflow-hidden bg-[#00296B] text-white rounded-2xl shadow-lg shadow-[#00296B]/20">
+                     class="lg:hidden lg:col-span-4 group overflow-hidden bg-brand-900 text-white rounded-2xl shadow-lg shadow-brand-900/20">
                 <partial name="Partials/_CollapsibleMenuHeader" model="institutionalHeader" />
                 <partial name="Partials/_InstitutionalNav" model="institutionalNavMobile" />
             </details>
@@ -79,14 +79,14 @@
                 {
                     <div id="preferencias"
                          class="mt-10 rounded-2xl border border-slate-200 bg-slate-50/80 p-6 sm:p-7">
-                        <h2 class="text-lg font-bold text-[#00296B]">Gestionar tus preferencias</h2>
+                        <h2 class="text-lg font-bold text-brand-900">Gestionar tus preferencias</h2>
                         <p class="mt-2 text-sm text-slate-600 leading-relaxed">
                             Puedes aceptar o rechazar las categorías opcionales en cualquier momento. Tu elección
                             se guarda durante 12 meses y puedes cambiarla cuando quieras.
                         </p>
                         <a href="/info/politica-de-cookies#preferencias"
                            data-site-preferences
-                           class="mt-4 inline-flex items-center justify-center rounded-xl bg-[#00296B] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#00509D]">
+                           class="mt-4 inline-flex items-center justify-center rounded-xl bg-brand-900 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-500">
                             Configurar cookies
                         </a>
                     </div>

@@ -28,14 +28,14 @@ ImageMapper.GetBestUrl(coverImage);
 
 <!-- ─── Barra de Progreso de Lectura ──────────────────────────────────────── -->
 <div id="readingProgress"
-     class="fixed top-0 left-0 h-1 bg-gradient-to-r from-[#FDC500] to-[#FFD500] shadow-[0_0_10px_rgb(253_197_0/0.6)] z-50 w-0 transition-all duration-75"></div>
+     class="fixed top-0 left-0 h-1 bg-gradient-to-r from-accent to-accent-light shadow-[0_0_10px_color-mix(in_srgb,var(--color-accent)_60%,transparent)] z-50 w-0 transition-all duration-75"></div>
 
 <!-- ─── Toast de copia de enlace ─────────────────────────────────────────── -->
 <div id="copyToast"
      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300"
      role="status" aria-live="polite">
-    <div class="flex items-center gap-2.5 bg-[#00296B] text-white text-sm font-semibold pl-3 pr-5 py-2.5 rounded-full shadow-2xl ring-1 ring-white/10">
-        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-[#FDC500] text-[#00296B]">
+    <div class="flex items-center gap-2.5 bg-brand-900 text-white text-sm font-semibold pl-3 pr-5 py-2.5 rounded-full shadow-2xl ring-1 ring-white/10">
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-accent text-brand-900">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
             </svg>
@@ -51,7 +51,7 @@ ImageMapper.GetBestUrl(coverImage);
         <div class="flex flex-col gap-3 text-xs font-medium text-slate-500 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
             <nav aria-label="Ruta de navegación" class="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
                 <a asp-controller="Home" asp-action="Index"
-                   class="inline-flex items-center gap-1 hover:text-[#00296B] transition-colors">
+                   class="inline-flex items-center gap-1 hover:text-brand-900 transition-colors">
                     <partial name="_SvgIcon" model="@(new SvgIcon("home", "w-3.5 h-3.5", StrokeWidth: "2"))" />
                     Inicio
                 </a>
@@ -61,7 +61,7 @@ ImageMapper.GetBestUrl(coverImage);
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                     </svg>
                     <a asp-controller="Category" asp-action="Categoria" asp-route-slug="@category.Slug"
-                       class="text-[#00509D] hover:text-[#00296B] font-semibold transition-colors">@category.Name</a>
+                       class="text-brand-500 hover:text-brand-900 font-semibold transition-colors">@category.Name</a>
                 }
                 @if (subcategory != null)
                 {
@@ -69,7 +69,7 @@ ImageMapper.GetBestUrl(coverImage);
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                     </svg>
                     <a asp-controller="Category" asp-action="Categoria" asp-route-slug="@subcategory.Slug"
-                       class="text-[#00509D] hover:text-[#00296B] font-semibold transition-colors">@subcategory.Name</a>
+                       class="text-brand-500 hover:text-brand-900 font-semibold transition-colors">@subcategory.Name</a>
                 }
                 <svg class="w-3 h-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
@@ -86,7 +86,7 @@ ImageMapper.GetBestUrl(coverImage);
                         <a id="nav-prev-quick" asp-controller="Home" asp-action="Articulo"
                            asp-route-slug="@previousArticle.Slug" title="Artículo anterior: @previousArticle.Title"
                            aria-label="Artículo anterior: @previousArticle.Title" rel="prev"
-                           class="group inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-600 transition-all hover:bg-[#00296B] hover:text-[#FDC500] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDC500] lg:flex-none lg:rounded-full lg:py-1.5">
+                           class="group inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-600 transition-all hover:bg-brand-900 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:flex-none lg:rounded-full lg:py-1.5">
                             <svg class="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" fill="none"
                                  stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -102,7 +102,7 @@ ImageMapper.GetBestUrl(coverImage);
                     {
                         <a id="nav-next-quick" asp-controller="Home" asp-action="Articulo" asp-route-slug="@nextArticle.Slug"
                            title="Artículo siguiente: @nextArticle.Title" aria-label="Artículo siguiente: @nextArticle.Title" rel="next"
-                           class="group inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-600 transition-all hover:bg-[#00296B] hover:text-[#FDC500] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDC500] lg:flex-none lg:rounded-full lg:py-1.5">
+                           class="group inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-600 transition-all hover:bg-brand-900 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:flex-none lg:rounded-full lg:py-1.5">
                             <span>Siguiente</span>
                             <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none"
                                  stroke="currentColor" viewBox="0 0 24 24">
@@ -119,15 +119,15 @@ ImageMapper.GetBestUrl(coverImage);
         {
             <div class="flex justify-center pt-2">
                 <a asp-controller="Category" asp-action="Categoria" asp-route-slug="@badgeCategory.Slug"
-                   class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FDC500] text-[#00296B] text-[11px] font-extrabold uppercase tracking-[0.14em] shadow-sm hover:bg-[#FFD500] transition-colors">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#00296B]" aria-hidden="true"></span>
+                   class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-accent text-brand-900 text-[11px] font-extrabold uppercase tracking-[0.14em] shadow-sm hover:bg-accent-light transition-colors">
+                    <span class="w-1.5 h-1.5 rounded-full bg-brand-900" aria-hidden="true"></span>
                     @badgeCategory.Name
                 </a>
             </div>
         }
 
         <!-- H1 Principal -->
-        <h1 class="text-[2.25rem] min-[400px]:text-[2.6rem] sm:text-6xl lg:text-7xl xl:text-[5rem] font-sans font-black text-[#00296B] tracking-tight leading-[1.05] text-balance break-words hyphens-auto">
+        <h1 class="text-[2.25rem] min-[400px]:text-[2.6rem] sm:text-6xl lg:text-7xl xl:text-[5rem] font-sans font-black text-brand-900 tracking-tight leading-[1.05] text-balance break-words hyphens-auto">
             @Model.Article.Title
         </h1>
 
@@ -143,16 +143,16 @@ ImageMapper.GetBestUrl(coverImage);
                 {
                     <img src="@Model.Article.AuthorAvatarUrl" alt="@Model.Article.Author"
                          width="36" height="36" decoding="async"
-                         class="w-9 h-9 rounded-full object-cover ring-2 ring-[#FDC500] ring-offset-2 ring-offset-white" />
+                         class="w-9 h-9 rounded-full object-cover ring-2 ring-accent ring-offset-2 ring-offset-white" />
                 }
                 else
                 {
-                    <div class="w-9 h-9 rounded-full bg-[#00296B] text-[#FDC500] flex items-center justify-center font-black text-sm ring-2 ring-[#FDC500] ring-offset-2 ring-offset-white">
+                    <div class="w-9 h-9 rounded-full bg-brand-900 text-accent flex items-center justify-center font-black text-sm ring-2 ring-accent ring-offset-2 ring-offset-white">
                         @(Model.Article.Author.Length > 0 ? Model.Article.Author.Substring(0, 1).ToUpper() : "A")
                     </div>
                 }
                 <div class="text-left leading-tight">
-                    <span class="block font-bold text-sm text-[#00296B]">@Model.Article.Author</span>
+                    <span class="block font-bold text-sm text-brand-900">@Model.Article.Author</span>
                     <span class="block text-[11px] text-slate-400">@(Model.Article.AuthorRole ?? "Redacción Especial")</span>
                 </div>
             </div>
@@ -160,7 +160,7 @@ ImageMapper.GetBestUrl(coverImage);
             <div class="hidden sm:block h-7 w-px bg-slate-200" aria-hidden="true"></div>
 
             <div class="flex items-center gap-2 text-left leading-tight">
-                <svg class="w-4 h-4 text-[#00509D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
@@ -173,7 +173,7 @@ ImageMapper.GetBestUrl(coverImage);
 
             <div class="hidden sm:block h-7 w-px bg-slate-200" aria-hidden="true"></div>
 
-            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#00296B]/5 text-[#003F88] font-bold">
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-900/5 text-brand-700 font-bold">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -190,8 +190,8 @@ ImageMapper.GetBestUrl(coverImage);
     @if (!string.IsNullOrEmpty(coverUrl))
     {
         <figure class="relative w-full">
-            <div class="absolute inset-x-6 -bottom-3 top-10 rounded-3xl bg-gradient-to-br from-[#00296B]/10 to-[#FDC500]/20 blur-2xl -z-10" aria-hidden="true"></div>
-            <div class="overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl shadow-[#00296B]/15 ring-1 ring-slate-900/5 bg-slate-100">
+            <div class="absolute inset-x-6 -bottom-3 top-10 rounded-3xl bg-gradient-to-br from-brand-900/10 to-accent/20 blur-2xl -z-10" aria-hidden="true"></div>
+            <div class="overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl shadow-brand-900/15 ring-1 ring-slate-900/5 bg-slate-100">
                 <img src="@coverUrl" srcset="@coverSrcSet"
                      sizes="(min-width: 1024px) 1200px, 100vw"
                      alt="@(!string.IsNullOrWhiteSpace(coverImage?.Alt) ? coverImage.Alt : Model.Article.Title)"
@@ -209,8 +209,8 @@ ImageMapper.GetBestUrl(coverImage);
     <!-- ─── Layout a Dos Columnas de Ancho Completo (Índice Adhesivo + Contenido) ─ -->
     <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-10 items-start">
         <!-- Columna Izquierda Adhesiva (Índice "En esta página") -->
-        <aside class="hidden lg:block lg:col-span-3 sticky top-28 z-10 overflow-hidden bg-[#00296B] text-white rounded-2xl shadow-xl shadow-[#00296B]/20">
-            <div class="h-1 bg-gradient-to-r from-[#FDC500] to-[#FFD500]" aria-hidden="true"></div>
+        <aside class="hidden lg:block lg:col-span-3 sticky top-28 z-10 overflow-hidden bg-brand-900 text-white rounded-2xl shadow-xl shadow-brand-900/20">
+            <div class="h-1 bg-gradient-to-r from-accent to-accent-light" aria-hidden="true"></div>
             <div class="p-6 space-y-4">
                 <h4 class="flex items-center gap-2.5 pb-4 border-b border-white/15">
                     <partial name="Partials/_MenuBrand" model="tocHeader.Title" />
@@ -225,7 +225,7 @@ ImageMapper.GetBestUrl(coverImage);
 
         <!-- Índice plegable para móviles y tablets -->
         <details id="mobileTocWrapper"
-                 class="lg:hidden group overflow-hidden bg-[#00296B] text-white rounded-2xl shadow-lg shadow-[#00296B]/20">
+                 class="lg:hidden group overflow-hidden bg-brand-900 text-white rounded-2xl shadow-lg shadow-brand-900/20">
             <partial name="Partials/_CollapsibleMenuHeader" model="tocHeader" />
             <nav id="tableOfContentsMobile" aria-label="Índice del artículo (móvil)"
                  class="space-y-1 px-3 pb-4 pt-1 border-t border-white/15 max-h-[60vh] overflow-y-auto">
@@ -244,8 +244,8 @@ ImageMapper.GetBestUrl(coverImage);
                 @if (Model.Article.Tags.Any())
                 {
                     <div class="mt-14 pt-8 border-t border-slate-200 flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[#00296B] mr-2">
-                            <svg class="w-4 h-4 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-brand-900 mr-2">
+                            <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M7 7h.01M7 3h5a1.99 1.99 0 011.41.59l7 7a2 2 0 010 2.82l-7 7a2 2 0 01-2.82 0l-7-7A1.99 1.99 0 013 12V7a4 4 0 014-4z" />
                             </svg>
@@ -253,7 +253,7 @@ ImageMapper.GetBestUrl(coverImage);
                         </span>
                         @foreach (var tag in Model.Article.Tags)
                         {
-                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#00296B]/5 text-[#003F88] border border-[#00296B]/10 hover:bg-[#FDC500] hover:text-[#00296B] hover:border-[#FDC500] transition-colors cursor-default">
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-900/5 text-brand-700 border border-brand-900/10 hover:bg-accent hover:text-brand-900 hover:border-accent transition-colors cursor-default">
                                 #@tag
                             </span>
                         }
@@ -282,14 +282,14 @@ ImageMapper.GetBestUrl(coverImage);
     <section class="max-w-3xl mx-auto space-y-8 bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-8 sm:p-10">
         <div class="flex flex-wrap items-end justify-between gap-3 pb-6 border-b border-slate-100">
             <div class="space-y-2">
-                <span class="block h-1 w-10 rounded-full bg-[#FDC500]" aria-hidden="true"></span>
-                <h3 class="font-serif font-black text-2xl text-[#00296B] flex items-center gap-3">
+                <span class="block h-1 w-10 rounded-full bg-accent" aria-hidden="true"></span>
+                <h3 class="font-serif font-black text-2xl text-brand-900 flex items-center gap-3">
                     Comentarios
-                    <span class="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-full bg-[#00296B] text-[#FDC500] text-sm font-sans font-bold">@comments.Count</span>
+                    <span class="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-full bg-brand-900 text-accent text-sm font-sans font-bold">@comments.Count</span>
                 </h3>
             </div>
             <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200 rounded-full px-3 py-1">
-                <svg class="w-3.5 h-3.5 text-[#00509D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-3.5 h-3.5 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>

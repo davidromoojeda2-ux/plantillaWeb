@@ -8,7 +8,7 @@
 
 @section HeaderActions {
     <a asp-area="Admin" asp-controller="Automation" asp-action="Configuracion"
-       class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00509D] hover:bg-[#003F88] text-white font-semibold text-sm shadow-sm transition-all">
+       class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all">
         Configuración
     </a>
 }
@@ -31,7 +31,7 @@
               data-loading="Iniciando…">
             @Html.AntiForgeryToken()
             <button type="submit"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FDC500] hover:bg-[#FFD500] text-[#00296B] font-semibold text-sm shadow-sm transition-all">
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent hover:bg-accent-light text-brand-900 font-semibold text-sm shadow-sm transition-all">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                 </svg>
@@ -61,13 +61,13 @@
               data-loading="Procesando…">
             @Html.AntiForgeryToken()
             <button type="submit"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00509D] hover:bg-[#003F88] text-white font-semibold text-sm shadow-sm transition-all">
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all">
                 @(status.Paused ? "Reanudar" : "Pausar")
             </button>
         </form>
 
         <a asp-area="Admin" asp-controller="Automation" asp-action="Historial"
-           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00296B] hover:bg-[#003F88] text-white font-semibold text-sm shadow-sm transition-all">
+           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-900 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all">
             Ver historial
         </a>
     </div>

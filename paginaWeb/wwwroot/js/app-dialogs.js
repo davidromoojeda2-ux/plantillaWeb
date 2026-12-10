@@ -42,7 +42,7 @@
             case 'danger': return ICON_BASE + ' bg-red-600';
             case 'success': return ICON_BASE + ' bg-green-600';
             case 'warning': return ICON_BASE + ' bg-amber-500';
-            default: return ICON_BASE + ' bg-[#00296B]';
+            default: return ICON_BASE + ' bg-brand-900';
         }
     }
 
@@ -51,7 +51,7 @@
             case 'danger': return ACCEPT_BASE + ' bg-red-600 hover:bg-red-700 focus:ring-red-500';
             case 'success': return ACCEPT_BASE + ' bg-green-600 hover:bg-green-700 focus:ring-green-500';
             case 'warning': return ACCEPT_BASE + ' bg-amber-500 hover:bg-amber-600 focus:ring-amber-400';
-            default: return ACCEPT_BASE + ' bg-[#00296B] hover:bg-[#003F88] focus:ring-[#00509D]';
+            default: return ACCEPT_BASE + ' bg-brand-900 hover:bg-brand-700 focus:ring-brand-500';
         }
     }
 

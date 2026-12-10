@@ -16,7 +16,7 @@
 <body class="h-full font-sans text-slate-800 antialiased flex flex-col md:flex-row">
 
     <!-- ─── Sidebar de Administración ────────────────────────────────────────── -->
-    <aside class="w-full md:w-64 bg-[#00296B] text-white flex-shrink-0 flex flex-col min-h-screen">
+    <aside class="w-full md:w-64 bg-brand-900 text-white flex-shrink-0 flex flex-col min-h-screen">
         <div class="p-6 border-b border-white/10 flex items-center justify-between">
             <div class="flex items-center space-x-3">
                 <img src="~/img/logos/logo-dark.svg" alt="" width="40" height="40"
@@ -31,33 +31,33 @@
         <!-- Navegación -->
         <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
             <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                 Dashboard
             </a>
 
             <a asp-area="Admin" asp-controller="Articulos" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-.586-1.414l-4.5-4.5A2 2 0 0015.5 3H5"/></svg>
+                <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-.586-1.414l-4.5-4.5A2 2 0 0015.5 3H5"/></svg>
                 Artículos
             </a>
 
             <a asp-area="Admin" asp-controller="Documentos" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                 Documentos
             </a>
 
             <a asp-area="Admin" asp-controller="Comentarios" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
                 Comentarios
                 <component type="typeof(CommentPendingBadge)" render-mode="Server" />
             </a>
 
             <a asp-area="Admin" asp-controller="Secciones" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 Páginas Informativas
             </a>
 
             <a asp-area="Admin" asp-controller="Automation" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                 Automatización
             </a>
 
@@ -72,7 +72,7 @@
         <!-- Perfil y Salida -->
         <div class="p-4 border-t border-white/10 flex items-center justify-between bg-black/20">
             <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-full bg-[#00509D] flex items-center justify-center text-xs font-bold text-white uppercase">
+                <div class="w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center text-xs font-bold text-white uppercase">
                     @(User.Identity?.Name?.Substring(0, 1) ?? "A")
                 </div>
                 <div class="truncate max-w-[110px]">
@@ -119,7 +119,7 @@
         <div class="relative flex min-h-full items-center justify-center p-4">
             <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
                 <div class="flex items-start gap-4 p-6">
-                    <div id="appDialogIcon" class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#00296B] text-white">
+                    <div id="appDialogIcon" class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-brand-900 text-white">
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
@@ -133,7 +133,7 @@
                 <div id="appDialogInputWrap" class="hidden px-6 pb-5">
                     <label for="appDialogInput" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500">Valor</label>
                     <input id="appDialogInput" type="text" autocomplete="off"
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#00509D] focus:outline-none focus:ring-2 focus:ring-[#00509D]/20" />
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20" />
                     <p id="appDialogInputError" class="mt-1 hidden text-xs font-semibold text-red-600"></p>
                 </div>
 
@@ -143,7 +143,7 @@
                         Cancelar
                     </button>
                     <button type="button" id="appDialogAccept"
-                            class="inline-flex items-center justify-center rounded-xl bg-[#00296B] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#003F88] focus:outline-none focus:ring-2 focus:ring-[#00509D] focus:ring-offset-2">
+                            class="inline-flex items-center justify-center rounded-xl bg-brand-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                         Aceptar
                     </button>
                 </div>
@@ -162,7 +162,7 @@
                 var colors = {
                     success: 'bg-green-600 text-white border-green-700',
                     error: 'bg-red-600 text-white border-red-700',
-                    info: 'bg-[#00509D] text-white border-[#003F88]'
+                    info: 'bg-brand-500 text-white border-brand-700'
                 };
                 var icons = {
                     success: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>',
@@ -243,7 +243,7 @@
                  style="animation: wSlideUp 350ms cubic-bezier(.22,.68,0,1.2) both;">
 
                 @* Header con gradiente *@
-                <div class="relative bg-gradient-to-br from-[#001D4A] via-[#00296B] to-[#003F88] px-8 pt-10 pb-14 text-center overflow-hidden">
+                <div class="relative bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 px-8 pt-10 pb-14 text-center overflow-hidden">
                     @* Orbes decorativos *@
                     <div class="pointer-events-none absolute -top-8 -right-8 w-40 h-40 rounded-full bg-white/5"></div>
                     <div class="pointer-events-none absolute -bottom-6 -left-6 w-28 h-28 rounded-full bg-yellow-400/10"></div>
@@ -264,9 +264,9 @@
                     <p class="mt-2 text-xs font-medium text-slate-400" id="welcomeClock"></p>
 
                     <button id="welcomeClose" type="button"
-                            class="mt-5 w-full rounded-xl bg-[#FDC500] py-2.5 px-4 text-sm font-bold text-[#00296B] shadow-md
-                                   transition-all hover:bg-[#FFD500] hover:scale-[1.02] active:scale-[0.98]
-                                   focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FDC500] focus-visible:ring-offset-2">
+                            class="mt-5 w-full rounded-xl bg-accent py-2.5 px-4 text-sm font-bold text-brand-900 shadow-md
+                                   transition-all hover:bg-accent-light hover:scale-[1.02] active:scale-[0.98]
+                                   focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
                         Ir al panel &rarr;
                     </button>
                 </div>

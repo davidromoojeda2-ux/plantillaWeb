@@ -158,7 +158,7 @@
             var selected = selectedIds.has(doc.id);
             var row = document.createElement('div');
             row.className = 'flex items-center gap-3 rounded-xl border bg-white p-3 shadow-2xs transition ' +
-                (selected ? 'border-[#00509D] ring-1 ring-[#00509D]/30' : 'border-slate-200 hover:border-slate-300');
+                (selected ? 'border-brand-500 ring-1 ring-brand-500/30' : 'border-slate-200 hover:border-slate-300');
 
             var usage = doc.isUsed && doc.usedInArticleTitle
                 ? ' · En: ' + escapeHtml(doc.usedInArticleTitle)
@@ -166,7 +166,7 @@
 
             row.innerHTML =
                 '<label class="flex min-w-0 flex-1 cursor-pointer items-center gap-3">' +
-                    '<input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-[#00296B] focus:ring-[#00296B]" ' +
+                    '<input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-900 focus:ring-brand-900" ' +
                         (selected ? 'checked' : '') + ' />' +
                     documentIcon(doc.extension) +
                     '<span class="min-w-0">' +

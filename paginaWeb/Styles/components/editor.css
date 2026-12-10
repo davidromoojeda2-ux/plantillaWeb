@@ -16,10 +16,10 @@
     --cbe-line-strong: #d8dee9;
     --cbe-surface: #ffffff;
     --cbe-surface-soft: #f8fafc;
-    --cbe-accent: var(--color-brand-900, #00296b);
-    --cbe-accent-soft: var(--color-brand-500, #00509d);
+    --cbe-accent: var(--color-brand-900);
+    --cbe-accent-soft: var(--color-brand-500);
     --cbe-accent-tint: #eef3fb;
-    --cbe-ring: rgb(0 80 157 / 0.14);
+    --cbe-ring: color-mix(in srgb, var(--color-brand-500) 14%, transparent);
     --cbe-danger: #c0333f;
     --cbe-radius: 12px;
     --cbe-radius-sm: 8px;
@@ -601,7 +601,7 @@
     border: 1px solid var(--cbe-line, #e7eaf0);
     border-radius: 7px;
     background: #f8fafc;
-    color: var(--cbe-accent-soft, #00509d);
+    color: var(--cbe-accent-soft, var(--color-brand-500));
   }
 
   .cbe-inserter-icon .cbe-type-glyph {
@@ -831,7 +831,7 @@
 
   .cbe-rich::selection,
   .cbe-rich *::selection {
-    background: rgb(0 80 157 / 0.22);
+    background: color-mix(in srgb, var(--color-brand-500) 22%, transparent);
     color: inherit;
   }
 
@@ -860,7 +860,7 @@
   .cbe-rich mark {
     padding: 0 0.1em;
     color: inherit;
-    background: linear-gradient(transparent 58%, rgb(253 197 0 / 0.5) 58%);
+    background: linear-gradient(transparent 58%, color-mix(in srgb, var(--color-accent) 50%, transparent) 58%);
     border-radius: 2px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
@@ -869,7 +869,7 @@
   .cbe-rich a {
     color: var(--cbe-accent-soft);
     text-decoration: underline;
-    text-decoration-color: rgb(0 80 157 / 0.35);
+    text-decoration-color: color-mix(in srgb, var(--color-brand-500) 35%, transparent);
     text-underline-offset: 3px;
   }
 
@@ -902,7 +902,7 @@
     padding: 0.15rem 0.3rem;
     border: 1px solid transparent;
     background: transparent;
-    color: var(--color-brand-900, #00296b);
+    color: var(--color-brand-900);
     font-family: var(--font-heading);
     font-size: 1.5rem;
     font-weight: 800;
@@ -920,16 +920,16 @@
     height: 3px;
     margin: 0 0 0.4rem 0.3rem;
     border-radius: 999px;
-    background: var(--color-accent, #fdc500);
+    background: var(--color-accent);
   }
 
   .cbe-block[data-level="3"] .cbe-row-heading {
     padding-left: 0.7rem;
-    border-left: 3px solid rgb(0 80 157 / 0.55);
+    border-left: 3px solid color-mix(in srgb, var(--color-brand-500) 55%, transparent);
   }
 
   .cbe-block[data-level="3"] .cbe-heading-input {
-    color: var(--color-brand-500, #00509d);
+    color: var(--color-brand-500);
     font-size: 1.15rem;
     font-weight: 700;
     letter-spacing: -0.01em;
@@ -967,7 +967,7 @@
   .cbe-list-item .cbe-rich > strong:first-child,
   .cbe-list-item .cbe-rich > b:first-child,
   .cbe-list-item .cbe-rich > .cbe-list-lead {
-    color: var(--color-brand-700, #003f88);
+    color: var(--color-brand-700);
     font-weight: 800;
   }
 
@@ -1049,7 +1049,7 @@
   /* ── Cita ────────────────────────────────────────────────────────────── */
   .cbe-quote {
     padding: 0.5rem 0 0.4rem 1.1rem;
-    border-left: 3px solid var(--color-accent, #fdc500);
+    border-left: 3px solid var(--color-accent);
     border-radius: 0;
     background: transparent;
     gap: 0.2rem;
@@ -1057,7 +1057,7 @@
 
   .cbe-quote .cbe-rich {
     padding: 0.15rem 0.4rem;
-    color: var(--color-brand-900, #00296b);
+    color: var(--color-brand-900);
     font-family: var(--font-serif);
     font-size: 1.15rem;
     font-style: normal;
@@ -1406,8 +1406,8 @@
 
   .cbe-media-card:hover,
   .cbe-media-card.is-selected {
-    border-color: var(--cbe-accent-soft, #00509d);
-    box-shadow: 0 0 0 3px rgb(0 80 157 / 0.12);
+    border-color: var(--cbe-accent-soft, var(--color-brand-500));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-500) 12%, transparent);
   }
 
   .cbe-media-thumb {
@@ -1520,7 +1520,7 @@
 
   .cbe-document-card:not(.is-empty) .cbe-document-icon {
     background: #e0edff;
-    color: #003f88;
+    color: var(--color-brand-700);
   }
 
   .cbe-document-copy {
@@ -1532,7 +1532,7 @@
   }
 
   .cbe-document-name {
-    color: var(--color-brand-900, #00296b);
+    color: var(--color-brand-900);
     font-family: var(--font-heading, "Inter", system-ui, sans-serif);
     font-size: 0.88rem;
     font-weight: 900;

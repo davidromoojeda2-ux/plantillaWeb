@@ -2,8 +2,8 @@
 
 ## 1. Tokens
 
-- [ ] 1.1 Paleta de la maqueta en `@theme` y sustitución mecánica de códigos por tokens.
-- [ ] 1.2 Prueba de arquitectura que impide códigos de marca sueltos.
+- [x] 1.1 Paleta de la maqueta en `@theme` y sustitución mecánica de códigos por tokens.
+- [x] 1.2 Prueba de arquitectura que impide códigos de marca sueltos.
 
 ## 2. Datos de las páginas
 

@@ -38,12 +38,12 @@
             return;
         }
 
-        // Clases pensadas para fondo azul marino (#00296B): alto contraste.
-        var activeClasses = ['bg-white/5', 'text-[#FDC500]!', 'border-[#FDC500]!'];
+        // Clases pensadas para fondo azul marino: alto contraste.
+        var activeClasses = ['bg-white/5', 'text-accent!', 'border-accent!'];
         // La sección padre (H2) de un subtítulo activo queda marcada de forma más tenue.
-        var parentClasses = ['border-[#FDC500]/40!'];
-        var baseClass = 'flex items-start gap-3 -ml-px border-l-2 border-transparent rounded-r-md py-1.5 pr-2 text-sm leading-snug font-body transition-colors duration-200 hover:text-[#FDC500] focus-visible:outline-2 focus-visible:outline-[#FDC500] ';
-        var numberClass = 'shrink-0 w-5 pt-px text-[11px] font-bold tabular-nums text-[#FDC500]/70';
+        var parentClasses = ['border-accent/40!'];
+        var baseClass = 'flex items-start gap-3 -ml-px border-l-2 border-transparent rounded-r-md py-1.5 pr-2 text-sm leading-snug font-body transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent ';
+        var numberClass = 'shrink-0 w-5 pt-px text-[11px] font-bold tabular-nums text-accent/70';
 
         headings.forEach(function (h, idx) {
             // El renderizador de bloques genera ids deterministas; se conservan

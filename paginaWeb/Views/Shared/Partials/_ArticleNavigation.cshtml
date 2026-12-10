@@ -9,7 +9,7 @@
 <nav class="mt-12 pt-8 border-t border-slate-200" aria-label="Navegación entre artículos">
     <div class="flex items-center justify-between mb-5">
         <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#00509D]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 font-sans">
                 Navegación entre artículos
             </h3>
@@ -35,17 +35,17 @@
                asp-route-slug="@Model.Previous.Slug"
                rel="prev"
                aria-label="Artículo anterior: @Model.Previous.Title"
-               class="group relative flex items-center gap-4 p-4 sm:p-5 rounded-2xl border border-slate-200/90 bg-white hover:border-[#00509D]/50 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-white shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5">
-                <div class="w-11 h-11 rounded-full bg-slate-100 group-hover:bg-[#00296B] text-slate-600 group-hover:text-[#FDC500] flex items-center justify-center shrink-0 transition-all duration-300 group-hover:-translate-x-1 shadow-xs">
+               class="group relative flex items-center gap-4 p-4 sm:p-5 rounded-2xl border border-slate-200/90 bg-white hover:border-brand-500/50 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-white shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5">
+                <div class="w-11 h-11 rounded-full bg-slate-100 group-hover:bg-brand-900 text-slate-600 group-hover:text-accent flex items-center justify-center shrink-0 transition-all duration-300 group-hover:-translate-x-1 shadow-xs">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
                     </svg>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-[#00509D] transition-colors flex items-center gap-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-brand-500 transition-colors flex items-center gap-1">
                         ← Anterior
                     </span>
-                    <h4 class="font-serif font-bold text-slate-900 group-hover:text-[#00296B] text-sm sm:text-base leading-snug line-clamp-2 transition-colors mt-0.5">
+                    <h4 class="font-serif font-bold text-slate-900 group-hover:text-brand-900 text-sm sm:text-base leading-snug line-clamp-2 transition-colors mt-0.5">
                         @Model.Previous.Title
                     </h4>
                     <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-1">
@@ -95,7 +95,7 @@
                asp-route-slug="@Model.Next.Slug"
                rel="next"
                aria-label="Artículo siguiente: @Model.Next.Title"
-               class="group relative flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-slate-200/90 bg-white hover:border-[#00509D]/50 hover:bg-gradient-to-l hover:from-blue-50/30 hover:to-white shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 text-right">
+               class="group relative flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-slate-200/90 bg-white hover:border-brand-500/50 hover:bg-gradient-to-l hover:from-blue-50/30 hover:to-white shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 text-right">
                 @if (!string.IsNullOrWhiteSpace(nextUrl))
                 {
                     <div class="w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-slate-200/60 hidden sm:block order-first">
@@ -105,10 +105,10 @@
                     </div>
                 }
                 <div class="flex-1 min-w-0">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-[#00509D] transition-colors flex items-center justify-end gap-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-brand-500 transition-colors flex items-center justify-end gap-1">
                         Siguiente →
                     </span>
-                    <h4 class="font-serif font-bold text-slate-900 group-hover:text-[#00296B] text-sm sm:text-base leading-snug line-clamp-2 transition-colors mt-0.5">
+                    <h4 class="font-serif font-bold text-slate-900 group-hover:text-brand-900 text-sm sm:text-base leading-snug line-clamp-2 transition-colors mt-0.5">
                         @Model.Next.Title
                     </h4>
                     <div class="flex items-center justify-end gap-2 text-[11px] text-slate-400 mt-1">
@@ -120,7 +120,7 @@
                         <span>@Model.Next.ReadingTimeMinutes min lectura</span>
                     </div>
                 </div>
-                <div class="w-11 h-11 rounded-full bg-slate-100 group-hover:bg-[#00296B] text-slate-600 group-hover:text-[#FDC500] flex items-center justify-center shrink-0 transition-all duration-300 group-hover:translate-x-1 shadow-xs">
+                <div class="w-11 h-11 rounded-full bg-slate-100 group-hover:bg-brand-900 text-slate-600 group-hover:text-accent flex items-center justify-center shrink-0 transition-all duration-300 group-hover:translate-x-1 shadow-xs">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                     </svg>
