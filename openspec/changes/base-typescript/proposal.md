@@ -41,5 +41,5 @@ Al revisar el `Dockerfile` ha aparecido un fallo en la misma etapa: no copia `pa
 **Modificados**
 - `paginaWeb/package.json`, `paginaWeb/pnpm-lock.yaml`, `paginaWeb/pnpm-workspace.yaml`
 - `paginaWeb/paginaWeb.csproj`, `paginaWeb/Styles/tailwind.css` (excluir los scripts compilados)
-- `Dockerfile`, `.github/workflows/deploy.yml`, `.gitignore`
-- `CLAUDE.md`, `GUIA_COMANDOS.md`, `docs/adr/ADR-006-admin-blazor-editor-typescript.md`, `docs/plan-calculadora-solar.md`
+- `Dockerfile`, `.dockerignore`, `.github/workflows/deploy.yml`, `.gitignore`
+- `CLAUDE.md`, `FLUJO_TRABAJO_DESPLIEGUE.md`, `docs/adr/ADR-006-admin-blazor-editor-typescript.md`, `docs/plan-calculadora-solar.md`

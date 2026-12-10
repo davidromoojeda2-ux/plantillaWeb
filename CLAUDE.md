@@ -17,6 +17,7 @@ según el plan validado; la fase 0 crea la red de seguridad.
 - `Domain/` (dominio), `Application/` (casos de uso y puertos), `Infrastructure/` (MongoDB, R2/S3, IA, Serper, imágenes), `paginaWeb/` (sitio público, área `Admin`, componentes Blazor, worker embebido). Renombrados en la fase 1 desde `Domine/` y `Aplication/` (decisión D1).
 - Pruebas en `tests/`: unitarias por área, `Web.IntegrationTests` (aplicación completa con MongoDB efímero e instantáneas HTML en `Instantaneas/`) y `Architecture.Tests` (reglas de dependencia con línea base).
 - Estilos con Tailwind v4 en `paginaWeb/Styles` (se compilan con `pnpm` antes de `Build`).
+- Scripts nuevos en TypeScript en `paginaWeb/Scripts/<página>/main.ts`; salen a `wwwroot/js/dist`, que no va al repositorio. `SkipTailwind=true` también los omite.
 - Solución: `paginaWeb.slnx`.
 
 ## Agentes y skills (`.claude/agents/`, `.claude/skills/`)
@@ -59,6 +60,7 @@ Un cambio de punta a punta: `/historia <id-del-cambio>`. Las skills de OpenSpec 
 - Tareas del cambio de OpenSpec marcadas y especificaciones al día.
 - `dotnet build paginaWeb.slnx -c Release -p:SkipTailwind=true` sin errores y `dotnet test paginaWeb.slnx -c Release` en verde (unitarias, integración, instantáneas y arquitectura).
 - Si cambian estilos: `pnpm run build:css` en `paginaWeb/`.
+- Si cambian scripts de `paginaWeb/Scripts`: `pnpm run check:js` y `pnpm run test:js` en `paginaWeb/`.
 - Documentación, ADR y plan actualizados cuando cambia el comportamiento o el diseño.
 
 ## Entorno local
