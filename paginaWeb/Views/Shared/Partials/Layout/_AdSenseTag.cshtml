@@ -1,3 +1,7 @@
-@* Script de Google AdSense. La fase 4 lo pasará a la configuración de «Publicidad y scripts». *@
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6449877021454477"
+@* Script de Google AdSense, según la configuración de /admin/publicidad. *@
+@{ var ads = ViewData.Site().Ads; }
+@if (ads.LoadsAdSense)
+{
+<script nonce="@ads.Nonce" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=@ads.Config.AdClient"
             crossorigin="anonymous"></script>
+}

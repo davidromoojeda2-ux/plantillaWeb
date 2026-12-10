@@ -14,7 +14,7 @@
 {
     if (index > 0)
     {
-        @await Component.InvokeAsync("AdSlot", new { format = AdSlotFormat.Leaderboard })
+        @await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.Listados })
     }
     <ul class="post-grid" role="list">
         @foreach (var item in block)

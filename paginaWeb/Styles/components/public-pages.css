@@ -624,10 +624,29 @@
         display: grid;
         place-items: center;
         width: 100%;
+    }
+
+    /* Caja de muestra: solo en desarrollo, donde no hay unidad. */
+    .ad-slot__box--sample {
         border: 1px dashed #cbd5e1;
         background: #f8fafc;
         color: #64748b;
         font-size: 0.8125rem;
+    }
+
+    .ad-slot__unit {
+        display: block;
+        width: 100%;
+        height: 100%;
+        text-align: center;
+    }
+
+    .ad-slot--in-article .ad-slot__unit {
+        height: auto;
+    }
+
+    .ad-slot--desktop {
+        display: none;
     }
 
     .ad-slot--leaderboard .ad-slot__box {
@@ -653,6 +672,19 @@
             max-width: 970px;
             height: 90px;
         }
+
+        .ad-slot--desktop {
+            display: grid;
+        }
+
+        .ad-slot--mobile {
+            display: none;
+        }
+    }
+
+    /* Sin anuncio de Google, el hueco no deja un blanco. */
+    .ad-slot:has([data-ad-status="unfilled"]) {
+        display: none;
     }
 
     /* ─── Artículo: cabecera ────────────────────────────────────────────────── */

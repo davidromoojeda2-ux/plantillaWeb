@@ -6,14 +6,14 @@ using paginaWeb.Seo;
 namespace paginaWeb.PublicSite;
 
 /// <summary>
-/// Datos de la petición que necesitan las vistas públicas (URL base para enlaces absolutos). Sustituye al <c>@inject IConfiguration</c> de las vistas.
+/// Datos de la petición que necesitan las vistas públicas (URL base para enlaces absolutos y publicidad). Sustituye al <c>@inject IConfiguration</c> de las vistas.
 /// </summary>
-public sealed record SiteRequestContext(string BaseUrl);
+public sealed record SiteRequestContext(string BaseUrl, PublicAdvertising Ads);
 
 /// <summary>Pone el <see cref="SiteRequestContext"/> en el <c>ViewData</c> de cada vista.</summary>
-public sealed class SiteRequestContextFilter(IConfiguration configuration) : IAsyncResultFilter
+public sealed class SiteRequestContextFilter(IConfiguration configuration, IWebHostEnvironment environment) : IAsyncResultFilter
 {
-    public Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
+    public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
     {
         var viewData = context.Result switch
         {
@@ -25,10 +25,11 @@ public sealed class SiteRequestContextFilter(IConfiguration configuration) : IAs
         if (viewData is not null)
         {
             viewData[SiteViewData.Key] = new SiteRequestContext(
-                SiteUrl.Resolve(context.HttpContext, configuration));
+                SiteUrl.Resolve(context.HttpContext, configuration),
+                new PublicAdvertising(await context.HttpContext.GetAdvertisingAsync(), testAds: !environment.IsProduction()));
         }
 
-        return next();
+        await next();
     }
 }
 

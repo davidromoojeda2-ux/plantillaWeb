@@ -349,7 +349,7 @@ idénticos a los de hoy antes de desplegar.
 | `seo_audit_url`, `content_health`, `automation_status` | Lectura |
 | `articles_create_draft`, `articles_update_draft`, `media_import_from_url` | Escritura (borradores) |
 | `automation_run` | Escritura con ámbito específico |
-| `ads_settings_get` (fase 4), `comments_moderate` | Pendientes (ver ADR-008) |
+| `ads_settings_get`, `comments_moderate` | Pendientes (ver ADR-008) |
 
 ---
 
@@ -441,6 +441,8 @@ auditoría y pantalla `/admin/claves-api`; quedan fuera `ads_settings_get` (hast
 | **8. Servidor MCP** | `/mcp` con claves con ámbitos; herramientas de lectura y borradores; auditoría. | S–M | 2 |
 
 **Fase 3 hecha** (adelantada en paralelo con la fase 2, cambio `fase-3-vistas-publicas`, pendiente de PR): controladores públicos finos sobre consultas de página y `IPublicContentReader`; vistas públicas sin `@inject`; `_Layout` dividido en parciales y View Components; Tag Helpers `<json-ld>` y `<safe-html>`; caché de salida con etiquetas invalidada por el bus de cambios; catálogo en `/dev/componentes`; reglas de arquitectura nuevas y estrictas (vistas sin `@inject`, controladores de páginas y View Components solo con casos de uso). El HTML público no cambia. Pendiente para otras fases: `<ad-slot>` (fase 4), `<responsive-image>`, `<breadcrumbs>` y el rediseño de los prototipos (fase 6), y la invalidación de páginas y ajustes por eventos (fase 2).
+
+**Fase 4 implementada en local** (cambio `fase-4-publicidad`, pendiente de PR): `/admin/publicidad` con AdSense, unidades, GTM, GA4, regiones, verificaciones, `ads.txt` y scripts por dominio permitido; interruptor de emergencia, vista previa e historial; CSP con nonce, que empieza desactivada. Sin cambios en el HTML público con los valores iniciales. Más estricta que la sección 7 en dos puntos: sin código en línea y con la lista de dominios en el código (ADR-007). Quedan fuera el bloque «Anuncio», que va con los bloques nuevos de la fase 7, y `ads_settings_get`. Guía `docs/operacion/publicidad.md`.
 
 **Fase 6, primera entrega implementada en local** (adelantada a la fase 4, cambio `fase-6-diseno-publico`, pendiente de PR): paleta en tokens y prueba que impide códigos de marca sueltos (P10); portada por secciones, listados, artículo y pie según la maqueta; «Saltar al contenido», un solo `main`, índice claro, fecha de actualización y búsqueda sin resultados con sugerencias; menos pesos de fuente. Los huecos de anuncio (`AdSlot`) tienen ya su espacio reservado, pero solo se pintan con `AdSlots:ShowReserved` (desarrollo): la fase 4 pondrá las unidades reales. Pendiente: página de la calculadora solar (motor y datos ya integrados, ver `docs/plan-calculadora-solar.md`), rediseño del admin (fase 7), política editorial, resaltado de resultados y terminar la división del CSS (P11).
 

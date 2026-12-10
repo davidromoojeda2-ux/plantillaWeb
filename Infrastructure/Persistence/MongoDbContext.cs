@@ -87,6 +87,10 @@ public class MongoDbContext
     public IMongoCollection<ContentVersion> ContentVersions =>
         _database.GetCollection<ContentVersion>("content_versions");
 
+    /// <summary>Versiones de la publicidad y las etiquetas (ADR-007).</summary>
+    public IMongoCollection<AdvertisingVersion> Advertising =>
+        _database.GetCollection<AdvertisingVersion>("ad_settings");
+
     public IMongoCollection<SiteSettings> SiteSettings =>
         _database.GetCollection<SiteSettings>("site_settings");
 }

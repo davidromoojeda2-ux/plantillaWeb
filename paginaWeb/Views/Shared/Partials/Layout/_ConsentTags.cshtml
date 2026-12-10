@@ -6,7 +6,12 @@
           permite la publicidad, como exige el resto de normativas aplicables.
         - Si el usuario ya eligió en una visita anterior, se aplica su elección al instante.
     *@
-<script>
+@{
+    var ads = ViewData.Site().Ads;
+    // GTM reparte el nonce a las etiquetas que carga.
+    var nonceCopy = ads.Nonce is null ? string.Empty : "var n = d.querySelector('[nonce]'); n && j.setAttribute('nonce', n.nonce); ";
+}
+<script nonce="@ads.Nonce">
         window.dataLayer = window.dataLayer || [];
         function gtag() { dataLayer.push(arguments); }
         gtag('consent', 'default', {
@@ -17,9 +22,7 @@
             functionality_storage: 'granted',
             security_storage: 'granted',
             wait_for_update: 500,
-            region: ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT',
-                     'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO',
-                     'GB', 'CH']
+            region: [@Html.Raw(ads.ConsentRegionsScript("\n                     "))]
         });
         gtag('consent', 'default', {
             ad_storage: 'granted',
@@ -39,12 +42,27 @@
         } catch (e) { /* almacenamiento no disponible */ }
     </script>
 
+@if (ads.Config.GtmContainerId is { } gtm)
+{
     <!-- Google Tag Manager -->
-    <script>
+    <script nonce="@ads.Nonce">
         (function (w, d, s, l, i) {
             w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
             var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : '';
-            j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
-        })(window, document, 'script', 'dataLayer', 'GTM-PMSZK9SR');
+            j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; @Html.Raw(nonceCopy)f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', '@gtm');
     </script>
     <!-- End Google Tag Manager -->
+}
+@if (ads.Config.AnalyticsId is { } analytics)
+{
+    <script nonce="@ads.Nonce" async src="https://www.googletagmanager.com/gtag/js?id=@analytics"></script>
+    <script nonce="@ads.Nonce">
+        gtag('js', new Date());
+        gtag('config', '@analytics');
+    </script>
+}
+@foreach (var item in ads.Config.Verifications)
+{
+    <meta name="@item.Name" content="@item.Content" />
+}

@@ -123,6 +123,11 @@ public static class MongoDbIndexer
                     .Descending(v => v.Number),
                 new CreateIndexOptions { Unique = true, Name = "ux_content_versions_number" }));
 
+        await context.Advertising.Indexes.CreateOneAsync(
+            new CreateIndexModel<Domain.Entities.AdvertisingVersion>(
+                Builders<Domain.Entities.AdvertisingVersion>.IndexKeys.Descending(v => v.Number),
+                new CreateIndexOptions { Unique = true, Name = "ux_ad_settings_number" }));
+
         // ─── comments ─────────────────────────────────────────────────────────
         await context.Comments.Indexes.CreateManyAsync(
         [
