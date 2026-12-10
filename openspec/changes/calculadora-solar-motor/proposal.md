@@ -48,4 +48,5 @@ Nada de esto es visible: no hay página, ruta, menú ni pantalla.
 **Modificados**
 - `Infrastructure/DependencyInjection.cs` e `Infrastructure/Infrastructure.csproj`
 - `paginaWeb.slnx`
+- `.gitignore` (caché de la herramienta de datos)
 - `docs/adr/README.md`, `docs/plan-calculadora-solar.md`, `docs/plan-refactorizacion-proyecto-actual.md`

@@ -41,7 +41,7 @@ Rama: `feature/calculadora-solar-motor`, desde `proyecto-en-desarrollo`. Cada ta
 ## 6. Precisión y cierre
 
 - [ ] 6.1 Simulación hora a hora solo en las pruebas, con las series de Madrid y Bilbao comprimidas; verificar una desviación máxima del 5 %.
-- [ ] 6.2 Cuatro hogares resueltos aparte en una hoja de cálculo; verificar que coinciden con el motor antes de redondear, con un margen de 0,01 €.
+- [ ] 6.2 Cuatro hogares resueltos aparte con fracciones exactas (`hogares.py`); verificar que coinciden con el motor antes de redondear, con un margen de 0,01 €.
 - [ ] 6.3 Medir la estimación más costosa (15 kW y comparación); verificar menos de 100 ms en Release y anotar la medida en el ADR.
 - [ ] 6.4 `dotnet build paginaWeb.slnx -c Release -p:SkipTailwind=true` y `dotnet test paginaWeb.slnx -c Release` en verde, sin cambios en las instantáneas ni en la línea base de arquitectura.
 - [ ] 6.5 Actualizar el estado en `docs/plan-calculadora-solar.md` y `docs/plan-refactorizacion-proyecto-actual.md`.
