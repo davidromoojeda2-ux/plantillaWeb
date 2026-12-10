@@ -27,8 +27,8 @@
 <body class="h-full font-sans text-slate-800 antialiased flex flex-col md:flex-row">
 
     <!-- ─── Sidebar de Administración ────────────────────────────────────────── -->
-    <aside class="w-full md:w-64 bg-brand-900 text-white flex-shrink-0 flex flex-col min-h-screen">
-        <div class="p-6 border-b border-white/10 flex items-center justify-between">
+    <aside class="relative z-40 md:static md:z-auto w-full md:w-64 bg-brand-900 text-white flex-shrink-0 flex flex-col md:min-h-screen">
+        <div class="p-4 md:p-6 border-b border-white/10 flex items-center justify-between">
             <div class="flex items-center space-x-3">
                 <img src="~/img/logos/logo-dark.svg" alt="" width="40" height="40"
                      decoding="async" class="w-10 h-10 object-contain" />
@@ -37,8 +37,15 @@
                     <p class="text-xs text-blue-200">Panel de administración</p>
                 </div>
             </div>
+            <button type="button" id="adminMenuToggle" aria-label="Menú" aria-controls="adminMenu" aria-expanded="false"
+                    class="group md:hidden p-2.5 rounded-lg text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <svg class="w-6 h-6 group-aria-expanded:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <svg class="w-6 h-6 hidden group-aria-expanded:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
+        @* En móvil es un panel plegado bajo la barra (admin-menu.js); desde md, md:contents lo deja fuera del diseño. *@
+        <div id="adminMenu" class="hidden flex-col absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] bg-brand-900 shadow-xl md:contents">
         <!-- Navegación -->
         <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
             <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
@@ -118,16 +125,17 @@
                 </button>
             </form>
         </div>
+        </div>
     </aside>
 
     <!-- ─── Contenedor Principal ─────────────────────────────────────────────── -->
-    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+    <main class="relative md:static flex-1 flex flex-col min-w-0 overflow-y-auto">
         <!-- Top bar -->
-        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+        <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap gap-3 md:flex-nowrap md:gap-0 items-center justify-between sticky top-0 z-30 shadow-xs">
             <div class="flex items-center gap-4">
                 <h2 class="text-xl font-bold text-slate-800">@ViewData["Title"]</h2>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap md:flex-nowrap items-center gap-3">
                 @await RenderSectionAsync("HeaderActions", required: false)
             </div>
         </header>
@@ -246,6 +254,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
     <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/js/admin-menu.js" asp-append-version="true"></script>
     <script src="~/js/app-dialogs.js" asp-append-version="true"></script>
     <script src="~/js/admin-modals.js" asp-append-version="true"></script>
     <script src="~/js/admin-tooltips.js" asp-append-version="true" defer></script>
