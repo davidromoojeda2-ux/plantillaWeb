@@ -45,7 +45,10 @@ public sealed record SolarCalculatorPageData(
     IReadOnlyList<SolarLocation> Locations,
     EstimateSolarSavingsQuery ExampleAnswers,
     SolarEstimateDto Example,
-    IReadOnlyList<ArticleResponseDto> RelatedArticles);
+    SolarRelatedArticles? Related);
+
+public sealed record SolarRelatedArticles(
+    string CategoryName, IReadOnlyList<ArticleResponseDto> Articles, IReadOnlyDictionary<string, ImageMetadataResponseDto> Images);
 
 public sealed record GetSolarCalculatorPageQuery : IQuery<SolarCalculatorPageData>;
 
@@ -90,12 +93,17 @@ public sealed class GetSolarCalculatorPageHandler(
             await GetRelatedArticlesAsync(ct));
     }
 
-    private async Task<IReadOnlyList<ArticleResponseDto>> GetRelatedArticlesAsync(CancellationToken ct)
+    private async Task<SolarRelatedArticles?> GetRelatedArticlesAsync(CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(options.Value.RelatedCategorySlug)
             || await reader.GetCategoryBySlugAsync(options.Value.RelatedCategorySlug, ct) is not { } category)
-            return [];
+            return null;
 
-        return (await reader.GetArticlesByCategoryAsync(category.Id, 1, RelatedArticles, ct)).Items;
+        var (articles, _) = await reader.GetArticlesByCategoryAsync(category.Id, 1, RelatedArticles, ct);
+        if (articles.Count == 0)
+            return null;
+
+        var covers = articles.Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id)).ToArray();
+        return new SolarRelatedArticles(category.Name, articles, await reader.GetImagesAsync(covers!, ct));
     }
 }

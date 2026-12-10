@@ -8,4 +8,5 @@ public class NavbarViewModel
 {
     public List<MenuCategory> Menu { get; set; } = [];
     public List<WhatsAppGroupDto> WhatsAppGroups { get; set; } = [];
+    public bool HasSolarCalculator { get; set; }
 }

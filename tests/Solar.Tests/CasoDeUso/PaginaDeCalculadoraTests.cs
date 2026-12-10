@@ -78,21 +78,25 @@ public class PaginaDeCalculadoraTests
                 new EmbeddedSolarProductionCatalog(), new EmbeddedSolarParametersSource(), TimeProvider.System)
             .HandleAsync(pagina.ExampleAnswers);
         Assert.Equal(directa.Value.Proposals[0].Central, pagina.Example.Proposals[0].Central);
-        Assert.Empty(pagina.RelatedArticles);
+        Assert.Null(pagina.Related);
     }
 
     [Fact]
     public async Task Los_articulos_relacionados_salen_de_la_categoria_indicada()
     {
         _reader.Setup(r => r.GetCategoryBySlugAsync("ayudas", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CategoryResponseDto { Id = "c1" });
+            .ReturnsAsync(new CategoryResponseDto { Id = "c1", Name = "Ayudas" });
         _reader.Setup(r => r.GetArticlesByCategoryAsync("c1", 1, 3, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(([new ArticleResponseDto { Id = "a1" }], 1));
+            .ReturnsAsync(([new ArticleResponseDto { Id = "a1", CoverImageId = "i1" }], 1));
+        _reader.Setup(r => r.GetImagesAsync(new[] { "i1" }, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, ImageMetadataResponseDto> { ["i1"] = new() { Id = "i1" } });
 
         var pagina = (await Pagina(Firmadas, new() { Enabled = true, RelatedCategorySlug = "ayudas" })).Value;
-        Assert.Equal("a1", Assert.Single(pagina.RelatedArticles).Id);
+        Assert.Equal("a1", Assert.Single(pagina.Related!.Articles).Id);
+        Assert.Equal("Ayudas", pagina.Related.CategoryName);
+        Assert.Contains("i1", pagina.Related.Images.Keys);
 
-        Assert.Empty((await Pagina(Firmadas, new() { Enabled = true, RelatedCategorySlug = "no-existe" })).Value.RelatedArticles);
+        Assert.Null((await Pagina(Firmadas, new() { Enabled = true, RelatedCategorySlug = "no-existe" })).Value.Related);
     }
 
     [Fact]

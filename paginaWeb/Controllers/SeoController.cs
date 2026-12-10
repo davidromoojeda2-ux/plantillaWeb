@@ -6,6 +6,7 @@ using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Mappers;
 using Application.PublicSite;
+using Application.Solar;
 using Application.Services;
 using Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -86,7 +87,8 @@ public class SeoController : Controller
 
     [HttpGet("sitemaps/paginas.xml")]
     public async Task<IActionResult> PagesSitemap(
-        [FromServices] IQueryHandler<GetIndexableAuthorsQuery, IReadOnlyList<AuthorDto>> indexableAuthors)
+        [FromServices] IQueryHandler<GetIndexableAuthorsQuery, IReadOnlyList<AuthorDto>> indexableAuthors,
+        [FromServices] IQueryHandler<GetSolarCalculatorStatusQuery, SolarCalculatorStatus> calculatorStatus)
     {
         var pages = await _pageService.GetAllAsync();
         var articles = await _articleService.GetAllPublishedAsync();
@@ -113,6 +115,10 @@ public class SeoController : Controller
             BuildImagesFromBlocks(page.Blocks, images))));
         if (authors.IsSuccess)
             entries.AddRange(authors.Value.Select(author => new SitemapUrlEntry(author.PublicPath!, author.UpdatedAt)));
+
+        var calculator = (await calculatorStatus.HandleAsync(new GetSolarCalculatorStatusQuery(), HttpContext.RequestAborted)).Value;
+        if (calculator is { IsAvailable: true, IsPreview: false, ReviewedOn: { } reviewedOn })
+            entries.Add(new SitemapUrlEntry(CalculadoraController.Path, reviewedOn.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)));
 
         return SitemapResult(SitemapDocumentBuilder.BuildUrlSet(GetBaseUrl(), entries));
     }

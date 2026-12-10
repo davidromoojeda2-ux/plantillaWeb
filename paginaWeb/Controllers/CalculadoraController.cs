@@ -3,7 +3,9 @@ using Application.Common;
 using Application.Solar;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.RateLimiting;
+using paginaWeb.Models;
 using paginaWeb.Models.Calculadora;
 using paginaWeb.PublicSite;
 
@@ -11,10 +13,21 @@ namespace paginaWeb.Controllers;
 
 [Route("calculadora-solar")]
 public class CalculadoraController(
+    IQueryHandler<GetSolarCalculatorPageQuery, SolarCalculatorPageData> calculatorPage,
     IQueryHandler<GetSolarCalculatorStatusQuery, SolarCalculatorStatus> calculatorStatus,
     IQueryHandler<EstimateSolarSavingsQuery, SolarEstimateDto> estimateSavings) : Controller
 {
+    public const string Path = "/calculadora-solar";
+
     private const long MaxEstimateBytes = 4096;
+
+    [HttpGet("")]
+    [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
+    public async Task<IActionResult> Index(CancellationToken ct)
+    {
+        var result = await calculatorPage.HandleAsync(new GetSolarCalculatorPageQuery(), ct);
+        return result.IsSuccess ? View(result.Value.ToViewModel()) : NotFound();
+    }
 
     /// <summary>Sin antiforgery: no hay sesión ni escribe nada. Las respuestas no se guardan ni se registran.</summary>
     [HttpPost("estimacion")]
