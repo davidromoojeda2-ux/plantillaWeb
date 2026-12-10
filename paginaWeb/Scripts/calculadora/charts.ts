@@ -4,7 +4,7 @@ import { h, svg } from './dom.ts';
 const WIDTH = 480;
 const HEIGHT = 190;
 const TOP = 10;
-const BOTTOM = HEIGHT - 22; // deja sitio a los nombres del eje
+const BOTTOM = HEIGHT - 26; // deja sitio a los nombres del eje
 
 /** Producción y consumo de cada mes, en barras emparejadas. */
 export function monthsChart(months: Month[]): HTMLElement {

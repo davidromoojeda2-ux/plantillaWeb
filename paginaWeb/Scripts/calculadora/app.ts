@@ -80,7 +80,10 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
     clearTimeout(timer);
     progress = target;
     refreshSteps();
-    panels[progress.current - 1]?.querySelector<HTMLElement>('.calc-panel__title')?.focus();
+    // Inmediato: el desplazamiento suave del sitio se corta si la página cambia de alto a la vez.
+    const title = panels[progress.current - 1]?.querySelector<HTMLElement>('.calc-panel__title');
+    title?.focus({ preventScroll: true });
+    title?.scrollIntoView({ block: 'start', behavior: 'instant' });
     if (progress.current === RESULT_STEP) void calculate();
   }
 
@@ -118,7 +121,7 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
     refreshAnswers();
     if (progress.current === RESULT_STEP) {
       clearTimeout(timer);
-      timer = setTimeout(() => void calculate(), DEBOUNCE_MS);
+      timer = setTimeout(() => void calculate({ typing: true }), DEBOUNCE_MS);
     }
   }
 
@@ -160,9 +163,11 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
     return find(`[data-field="${field}"]`);
   }
 
-  function showProblem({ field, message }: AnswerProblem): void {
+  /** Con `typing` no se mueve el foco: quien está escribiendo no debe perder su sitio. */
+  function showProblem({ field, message }: AnswerProblem, { typing } = { typing: false }): void {
     const step = FIELD_STEPS[field];
-    if (step !== progress.current) {
+    const elsewhere = step !== progress.current;
+    if (elsewhere) {
       clearTimeout(timer);
       progress = { current: step, reached: Math.max(step, progress.reached) };
       refreshSteps();
@@ -176,7 +181,12 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
     error.hidden = false;
     const control = box.querySelector<HTMLElement>(`[name="${field}"]`)!;
     control.setAttribute('aria-invalid', 'true');
-    control.focus();
+    if (typing && !elsewhere) {
+      summary.textContent = message;
+      return;
+    }
+    control.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 
   function clearProblem(field: Field): void {
@@ -187,12 +197,12 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
 
   // ─── Cálculo ─────────────────────────────────────────────────────────────
 
-  async function calculate(): Promise<void> {
+  async function calculate(options = { typing: false }): Promise<void> {
     clearTimeout(timer);
     const { request, problems } = readAnswers(new FormData(form));
     if (problems[0]) {
       show(null);
-      showProblem(problems[0]);
+      showProblem(problems[0], options);
       return;
     }
 
@@ -204,12 +214,12 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
     if (outcome.kind === 'replaced') return;
     result.removeAttribute('aria-busy');
     // Si ya está cambiando una respuesta, no se le interrumpe: al volver se calcula otra vez.
-    if (progress.current === RESULT_STEP) showOutcome(outcome);
+    if (progress.current === RESULT_STEP) showOutcome(outcome, options);
   }
 
-  function showOutcome(outcome: Exclude<Outcome, { kind: 'replaced' }>): void {
+  function showOutcome(outcome: Exclude<Outcome, { kind: 'replaced' }>, options: { typing: boolean }): void {
     show(outcome.kind === 'ok' ? outcome.estimate : null);
-    if (outcome.kind === 'invalid') showProblem(outcome);
+    if (outcome.kind === 'invalid') showProblem(outcome, options);
     if (outcome.kind === 'failed') {
       find('[data-failure-text]').textContent = outcome.message;
       failure.hidden = false;
@@ -218,6 +228,7 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
 
   function show(estimate: EstimateResponse | null): void {
     shown = estimate;
+    if (estimate) for (const field of Object.keys(FIELD_STEPS)) clearProblem(field as Field);
     result.replaceChildren(...(estimate ? [renderResult(estimate)] : []));
     summary.textContent = estimate ? spokenSummary(estimate) : '';
     copyButton.hidden = estimate === null || !copy;

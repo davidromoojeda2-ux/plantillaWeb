@@ -88,6 +88,7 @@
 
     .calc-steps__button {
         position: relative;
+        z-index: 1; /* los números, por encima de la línea */
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -210,6 +211,7 @@
     .calc-options,
     .calc-field {
         min-width: 0;
+        scroll-margin-top: 6rem;
         margin-top: 1.5rem;
     }
 
@@ -580,6 +582,7 @@
 
     .calc-chart svg {
         display: block;
+        overflow: visible; /* la última etiqueta del eje sobresale un poco */
         width: 100%;
         height: auto;
         margin-top: 0.5rem;
@@ -632,8 +635,9 @@
     }
 
     .calc-chart__label {
+        /* En unidades del dibujo (480 de ancho): se lee a unos 11 px en móvil. */
         fill: var(--color-ink-muted);
-        font-size: 11px;
+        font-size: 17px;
     }
 
     .calc-chart__mark {
@@ -830,9 +834,8 @@
         }
 
         .calc-trail {
-            align-self: stretch;
             padding: 2rem;
-            border-radius: 0 35px 0 0;
+            border-radius: 0 35px 24px 0;
         }
 
         .calc-proposals--two {
@@ -841,6 +844,14 @@
 
         .calc-proposals--two .calc-figures {
             grid-template-columns: 1fr;
+        }
+
+        .calc-chart__label {
+            font-size: 12px;
+        }
+
+        .calc-proposals--two .calc-chart__label {
+            font-size: 20px;
         }
 
         .calc-method {

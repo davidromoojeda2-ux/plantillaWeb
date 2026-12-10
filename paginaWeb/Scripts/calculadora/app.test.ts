@@ -175,6 +175,24 @@ describe('resultado', () => {
     expect($('[data-copy]').hidden).toBe(true);
   });
 
+  test('mientras se escribe, un error se señala sin quitar el foco', async () => {
+    start();
+    await reachResult();
+    fetcher.mockResolvedValueOnce(reply(400, { title: 'x', errors: { panels: ['Indica cuántas placas.'] } }));
+    $('[name="quote"]').focus();
+    write('quote', '6000');
+    await settle();
+
+    expect(errorOf('panels').textContent).toBe('Indica cuántas placas.');
+    expect(document.activeElement).toBe($('[name="quote"]'));
+    expect($('[data-summary]').textContent).toBe('Indica cuántas placas.');
+
+    // Al borrar el presupuesto, las placas dejan de hacer falta.
+    write('quote', '');
+    await settle();
+    expect(errorOf('panels').hidden).toBe(true);
+  });
+
   test('si el servidor falla, conserva las respuestas y deja reintentar', async () => {
     fetcher.mockRejectedValueOnce(new TypeError('red'));
     start();
