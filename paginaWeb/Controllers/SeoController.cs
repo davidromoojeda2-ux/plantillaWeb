@@ -1,3 +1,4 @@
+using Domain.Content;
 using System.Text;
 using System.Xml.Linq;
 using Application.DTOs;
@@ -98,13 +99,11 @@ public class SeoController : Controller
         var entries = new List<SitemapUrlEntry>
         {
             new("/", latestArticleUpdate),
-            new("/publicaciones", latestArticleUpdate),
-            new("/quienes-somos", null),
-            new("/contacto", null)
+            new("/publicaciones", latestArticleUpdate)
         };
 
         entries.AddRange(pages.Select(page => new SitemapUrlEntry(
-            $"/info/{page.Slug}",
+            FixedPages.PublicPath(page.Slug),
             page.UpdatedAt,
             BuildImagesFromBlocks(page.Blocks, images))));
 

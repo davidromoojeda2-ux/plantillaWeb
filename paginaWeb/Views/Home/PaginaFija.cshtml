@@ -1,0 +1,54 @@
+@using Domain.Content
+@model paginaWeb.Models.Info.InfoPageViewModel
+@{
+    var pagina = Model.Page;
+    ViewData["Title"] = pagina.Title;
+    ViewData["BodyImages"] = Model.BodyImages;
+    if (!string.IsNullOrWhiteSpace(pagina.Subtitle))
+    {
+        ViewData["MetaDescription"] = pagina.Subtitle;
+    }
+}
+
+<div class="public-page">
+    <header class="page-hero">
+        <div class="page-hero__glow" aria-hidden="true"></div>
+
+        <div class="container page-hero__inner">
+            <nav class="page-hero__breadcrumb" aria-label="Migas de pan">
+                <a asp-controller="Home" asp-action="Index">Inicio</a>
+                <span>/</span>
+                <span class="page-hero__breadcrumb-current">@pagina.Title</span>
+            </nav>
+
+            <h1 class="page-hero__title">@pagina.Title</h1>
+            @if (!string.IsNullOrWhiteSpace(pagina.Subtitle))
+            {
+                <p class="page-hero__subtitle">@pagina.Subtitle</p>
+            }
+        </div>
+    </header>
+
+    <main class="page-content-section container">
+        <article class="max-w-4xl mx-auto bg-white p-8 sm:p-12 rounded-2xl border border-slate-200/90 shadow-xs">
+            <div class="article-prose max-w-none">
+                <partial name="Partials/ContentBlocks/_ContentBlocks" model="pagina.Blocks" />
+            </div>
+        </article>
+    </main>
+</div>
+
+@section StructuredData {
+    @{
+        var structuredDataBaseUrl = ViewData.Site().BaseUrl;
+        var path = FixedPages.PublicPath(pagina.Slug);
+        var schemaType = pagina.Slug == FixedPages.Contacto ? "ContactPage" : "AboutPage";
+        var pageJsonLd = StructuredDataBuilder.BuildWebPage(
+            pagina.Title, pagina.Subtitle, path, null, structuredDataBaseUrl, schemaType);
+        var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(
+            new List<BreadcrumbItem> { new("Inicio", "/"), new(pagina.Title, path) },
+            structuredDataBaseUrl);
+    }
+    <json-ld graph="pageJsonLd" />
+    <json-ld graph="breadcrumbJsonLd" />
+}
