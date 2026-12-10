@@ -10,7 +10,7 @@ según el plan validado; la fase 0 crea la red de seguridad.
 - `docs/plan-futuro-cms-api.md`: plan **aplazado** del CMS como API multi-sitio. No se implementa nada de él sin que se retome.
 - `docs/adr/`: decisiones de arquitectura (ADR-001 a ADR-009).
 - `openspec/changes/<id>/`: cambio en curso (propuesta, diseño, especificaciones, tareas). `openspec/specs/`: especificaciones vigentes.
-- `docs/operacion/`: base de datos de desarrollo, despliegue sin corte, worker, servidor MCP, usuarios del admin, autores, redirecciones y monitor de disponibilidad.
+- `docs/operacion/`: base de datos de desarrollo, despliegue sin corte, worker, servidor MCP, usuarios del admin, autores, historial de versiones, redirecciones y monitor de disponibilidad.
 - `FLUJO_TRABAJO_DESPLIEGUE.md` y `GUIA_COMANDOS.md`: flujo de ramas, PR y despliegue.
 
 ## Estructura y nombres
