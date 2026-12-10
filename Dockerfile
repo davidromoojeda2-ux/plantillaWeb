@@ -15,6 +15,7 @@ RUN pnpm config set dangerously-allow-all-builds true && pnpm install --frozen-l
 COPY paginaWeb/Styles ./Styles
 COPY paginaWeb/Views ./Views
 COPY paginaWeb/Areas ./Areas
+COPY paginaWeb/Components ./Components
 COPY paginaWeb/ViewComponents ./ViewComponents
 COPY paginaWeb/wwwroot ./wwwroot
 
