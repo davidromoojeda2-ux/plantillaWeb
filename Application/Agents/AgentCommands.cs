@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Application.Articles;
 using Application.Authors;
 using Application.Common;
+using Application.History;
 using Application.Content;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
@@ -120,6 +121,7 @@ internal sealed class UpdateAgentDraftHandler(
     IImageService images,
     IDomainEventPublisher events,
     IAuditTrail audit,
+    ContentHistory history,
     TimeProvider clock) : ICommandHandler<UpdateAgentDraftCommand, AgentArticle>
 {
     public async Task<Result<AgentArticle>> HandleAsync(UpdateAgentDraftCommand command, CancellationToken ct = default)
@@ -131,6 +133,7 @@ internal sealed class UpdateAgentDraftHandler(
 
         var now = clock.GetUtcNow().UtcDateTime;
         var previousSlug = article.Slug;
+        var before = ContentState.Of(article);
 
         // Antes de tocar nada: si está publicado o programado, aquí termina.
         article.MarcarEditadoPorIa(now);
@@ -147,7 +150,9 @@ internal sealed class UpdateAgentDraftHandler(
         article.ValidarInvariantes();
         await writer.EnsureUniqueSlugAsync(article.Slug, article.Id);
 
+        await history.KeepAsync(before, ct);
         await articles.UpdateAsync(article);
+        await history.RecordAsync(ContentState.Of(article), VersionChange.Edicion);
         article.Raise(new ArticleUpdated(article.Id, now));
         await events.PublishAsync(article, ct);
         await audit.RecordAsync(AuditAction.ArticleUpdated, article.Id, article.Title, ct);

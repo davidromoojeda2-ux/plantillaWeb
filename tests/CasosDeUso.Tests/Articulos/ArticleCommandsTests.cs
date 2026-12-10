@@ -28,6 +28,7 @@ public class ArticleCommandsTests
     private readonly Mock<IRedirectRegistrar> _redirects = new();
     private readonly Mock<IAuditTrail> _audit = new();
     private readonly FixedClock _clock = new(Now);
+    private readonly InMemoryVersions _versions = new();
 
     public ArticleCommandsTests()
     {
@@ -64,10 +65,10 @@ public class ArticleCommandsTests
     }
 
     private CreateArticleHandler Create(ICurrentActor? actor = null) =>
-        new(_repo.Object, Writer(), _events.Object, actor ?? FakeActor.System, _audit.Object, _clock);
+        new(_repo.Object, Writer(), _events.Object, actor ?? FakeActor.System, _audit.Object, FakeHistory.Create(_versions), _clock);
     private UpdateArticleHandler Update(ICurrentActor? actor = null) =>
-        new(_repo.Object, Writer(), _events.Object, _redirects.Object, actor ?? FakeActor.System, _audit.Object, _clock);
-    private ApproveArticleHandler Approve() => new(_repo.Object, _events.Object, _audit.Object, _clock);
+        new(_repo.Object, Writer(), _events.Object, _redirects.Object, actor ?? FakeActor.System, _audit.Object, FakeHistory.Create(_versions), _clock);
+    private ApproveArticleHandler Approve() => new(_repo.Object, _events.Object, _audit.Object, FakeHistory.Create(_versions), _clock);
     private PublishScheduledArticlesHandler PublishScheduled() =>
         new(_repo.Object, _events.Object, _audit.Object, _clock, NullLogger<PublishScheduledArticlesHandler>.Instance);
 

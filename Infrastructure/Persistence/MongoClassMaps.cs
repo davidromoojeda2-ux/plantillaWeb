@@ -162,6 +162,20 @@ public static class MongoClassMaps
             SetStringRepresentation(cm.GetMemberMap(a => a.Kind));
         });
 
+        BsonClassMap.RegisterClassMap<ContentSnapshot>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+        });
+        BsonClassMap.RegisterClassMap<ContentVersion>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+            MapObjectIdId(cm);
+            SetStringRepresentation(cm.GetMemberMap(v => v.Kind));
+            SetStringRepresentation(cm.GetMemberMap(v => v.Change));
+        });
+
         RegisterSimpleEntity<Redirect>();
         RegisterSimpleEntity<Visitor>();
         RegisterSimpleEntity<DocumentMetadata>();

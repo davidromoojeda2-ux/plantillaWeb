@@ -3,11 +3,13 @@ using Application.Common;
 using Application.Configuration;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
+using Application.History;
 using Application.Interfaces;
 using Application.Security;
 using Application.Services;
 using Domain.Entities;
 using Infrastructure.Security;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using Moq;
@@ -39,7 +41,11 @@ public class ContentServiceTests
             Mock.Of<IDomainEventPublisher>(),
             SystemActor(),
             Mock.Of<IAuditTrail>(),
+            History(),
             TimeProvider.System);
+
+    private static ContentHistory History() =>
+        new(Mock.Of<IContentVersionRepository>(), SystemActor(), TimeProvider.System, NullLogger<ContentHistory>.Instance);
 
     private static ICurrentActor SystemActor()
     {
@@ -119,11 +125,13 @@ public class ContentServiceTests
             })));
     }
 
+    private static PageService Pages(FakePageRepository repo) => new(repo, Sanitizer(), History());
+
     [Fact]
     public async Task PageService_CreateSanitizesBlocksAndRequiresBody()
     {
         var repo = new FakePageRepository();
-        var service = new PageService(repo, Sanitizer());
+        var service = Pages(repo);
 
         await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(() =>
             service.CreateAsync(new PageDto
@@ -149,7 +157,7 @@ public class ContentServiceTests
     public async Task PageService_ProtegeLasPaginasFijasPeroPermiteEditarlas()
     {
         var repo = new FakePageRepository();
-        var service = new PageService(repo, Sanitizer());
+        var service = Pages(repo);
         PageDto Dto(string title, string slug) => new()
         {
             Title = title,

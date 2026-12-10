@@ -60,6 +60,27 @@ public interface IArticleRepository
     Task RenameAuthorAsync(string authorId, string name, CancellationToken ct = default);
 }
 
+// ─── Content Version Repository Interface ────────────────────────────────────
+
+/// <summary>Datos de una versión sin su contenido.</summary>
+public sealed record ContentVersionInfo(
+    int Number, DateTime At, string ActorName, VersionChange Change, int? RestoredFrom, bool NeedsReview, string Fingerprint);
+
+public interface IContentVersionRepository
+{
+    Task<ContentVersionInfo?> GetLatestAsync(VersionedContent kind, string contentId, CancellationToken ct = default);
+
+    /// <summary>De la más reciente a la más antigua.</summary>
+    Task<List<ContentVersionInfo>> GetAllAsync(VersionedContent kind, string contentId, CancellationToken ct = default);
+    Task<ContentVersion?> GetAsync(VersionedContent kind, string contentId, int number, CancellationToken ct = default);
+    Task<ContentVersion?> GetPreviousAsync(VersionedContent kind, string contentId, int number, CancellationToken ct = default);
+
+    /// <summary>Le da el número siguiente, la guarda y borra las que pasen del límite.</summary>
+    Task AppendAsync(ContentVersion version, CancellationToken ct = default);
+    Task MarkReviewedAsync(VersionedContent kind, string contentId, int number, CancellationToken ct = default);
+    Task DeleteAllAsync(VersionedContent kind, string contentId, CancellationToken ct = default);
+}
+
 // ─── Author Repository Interface ─────────────────────────────────────────────
 
 public interface IAuthorRepository

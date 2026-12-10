@@ -1,4 +1,8 @@
+using Application.Common;
+using Application.History;
 using Application.Security;
+using Domain.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Components.Admin;
 using paginaWeb.Security;
@@ -29,9 +33,37 @@ public sealed class PantallasController : Controller
     [HasPermission(Permission.AuthorsManage)]
     public IActionResult Autores() => Screen("Autores", typeof(AuthorList));
 
-    private ViewResult Screen(string title, Type component)
+    [HttpGet("admin/articulos/{id}/historial")]
+    [Authorize]
+    public Task<IActionResult> HistorialArticulo(
+        string id, [FromServices] IQueryHandler<GetContentHistoryQuery, ContentHistoryView> history) =>
+        HistorialAsync(VersionedContent.Articulo, id, history);
+
+    [HttpGet("admin/secciones/{id}/historial")]
+    [HasPermission(Permission.PagesManage)]
+    public Task<IActionResult> HistorialPagina(
+        string id, [FromServices] IQueryHandler<GetContentHistoryQuery, ContentHistoryView> history) =>
+        HistorialAsync(VersionedContent.Pagina, id, history);
+
+    /// <summary>Quien puede ver el historial depende del contenido: lo decide la consulta.</summary>
+    private async Task<IActionResult> HistorialAsync(
+        VersionedContent kind, string id, IQueryHandler<GetContentHistoryQuery, ContentHistoryView> history)
+    {
+        var result = await history.HandleAsync(new GetContentHistoryQuery(kind, id), HttpContext.RequestAborted);
+        if (result.IsFailure)
+            return result.Error!.Type == ErrorType.NotFound ? NotFound() : Forbid();
+
+        return Screen("Historial de versiones", typeof(VersionHistory), new Dictionary<string, object>
+        {
+            [nameof(VersionHistory.Kind)] = kind,
+            [nameof(VersionHistory.ContentId)] = id
+        });
+    }
+
+    private ViewResult Screen(string title, Type component, Dictionary<string, object>? parameters = null)
     {
         ViewData["Title"] = title;
+        ViewData["ComponentParameters"] = parameters ?? [];
         return View("Pantalla", component);
     }
 }

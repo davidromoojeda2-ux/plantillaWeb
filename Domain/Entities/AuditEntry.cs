@@ -44,7 +44,8 @@ public enum AuditAction
     RedirectDeleted,
     AuthorCreated,
     AuthorUpdated,
-    AuthorDeleted
+    AuthorDeleted,
+    VersionRestored
 }
 
 /// <summary>Acción sensible registrada. No guarda IP, correos ni contenido: solo quién, qué y cuándo.</summary>

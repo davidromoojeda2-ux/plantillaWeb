@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Application.DTOs;
 using Application.Exceptions;
+using Application.History;
 using Application.Interfaces;
 using Application.Mappers;
 using Application.Redirects;
@@ -114,7 +115,8 @@ public interface IPageService
     Task<PageResponseDto?> GetBySlugAsync(string slug);
     Task<PageResponseDto?> GetByIdAsync(string id);
     Task<PageResponseDto> CreateAsync(PageDto dto);
-    Task<PageResponseDto> UpdateAsync(string id, PageDto dto);
+    /// <param name="restoredFrom">Versión del historial de la que sale el contenido, si se está restaurando.</param>
+    Task<PageResponseDto> UpdateAsync(string id, PageDto dto, int? restoredFrom = null);
     Task DeleteAsync(string id);
 }
 
@@ -124,10 +126,13 @@ public class PageService : IPageService
     private readonly ContentBodySanitizer _contentSanitizer;
 
     private readonly IRedirectRegistrar? _redirects;
+    private readonly ContentHistory _history;
 
     public PageService(
-        IInformativePageRepository repo, ContentBodySanitizer contentSanitizer, IRedirectRegistrar? redirects = null)
+        IInformativePageRepository repo, ContentBodySanitizer contentSanitizer, ContentHistory history,
+        IRedirectRegistrar? redirects = null)
     {
+        _history = history;
         _redirects = redirects;
         _repo = repo;
         _contentSanitizer = contentSanitizer;
@@ -161,15 +166,17 @@ public class PageService : IPageService
             throw new DuplicateSlugException(page.Slug);
 
         await _repo.InsertAsync(page);
+        await _history.RecordAsync(ContentState.Of(page), VersionChange.Creacion);
         return PageMapper.ToDto(page);
     }
 
-    public async Task<PageResponseDto> UpdateAsync(string id, PageDto dto)
+    public async Task<PageResponseDto> UpdateAsync(string id, PageDto dto, int? restoredFrom = null)
     {
         var page = await _repo.GetByIdAsync(id)
             ?? throw new NotFoundException("Sección", id);
 
         var previousSlug = page.Slug;
+        var before = ContentState.Of(page);
         var blocks = _contentSanitizer.Sanitize(dto.Blocks);
         PageMapper.ApplyUpdate(page, dto, blocks);
 
@@ -182,10 +189,13 @@ public class PageService : IPageService
         if (await _repo.SlugExistsAsync(page.Slug, id))
             throw new DuplicateSlugException(page.Slug);
 
+        await _history.KeepAsync(before);
         if (page.Slug != previousSlug && _redirects is not null)
             await _redirects.SlugChangedAsync(PublicPaths.Page(previousSlug), PublicPaths.Page(page.Slug));
 
         await _repo.UpdateAsync(page);
+        await _history.RecordAsync(
+            ContentState.Of(page), restoredFrom is null ? VersionChange.Edicion : VersionChange.Restauracion, restoredFrom);
         return PageMapper.ToDto(page);
     }
 
@@ -199,6 +209,7 @@ public class PageService : IPageService
                 $"«{page.Title}» no se puede eliminar: el pie del sitio la enlaza. Puedes editar su contenido.");
 
         await _repo.DeleteAsync(id);
+        await _history.DeleteAsync(VersionedContent.Pagina, id);
     }
 }
 
