@@ -3,6 +3,7 @@ using Application.Automation;
 using Application.Common;
 using Application.Configuration;
 using Application.Interfaces;
+using Application.Security;
 using Application.Services;
 using Infrastructure.Agents;
 using Infrastructure.Ai;
@@ -59,10 +60,11 @@ public static class DependencyInjection
         services.AddScoped<IAutomationStateRepository, AutomationStateRepository>();
         services.AddScoped<ISiteSettingsRepository, SiteSettingsRepository>();
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+        services.AddScoped<IAuditRepository, AuditRepository>();
 
         // Seguridad y autenticación
         services.AddSingleton<IHtmlSanitizer, GanssHtmlSanitizer>();
-        services.AddScoped<IAuthService, AuthService>();
+        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
 
         // Almacenamiento y procesado de imágenes
         services.AddScoped<LocalStorage>();
@@ -70,13 +72,17 @@ public static class DependencyInjection
         services.AddScoped<CloudflareR2Storage>();
         services.AddScoped<IImageStorage>(sp => sp.GetRequiredService<S3Storage>());
         services.AddSingleton<IImageProcessor, MagickImageProcessor>();
-        services.AddScoped<IImageService, ImageService>();
+        services.AddScoped<ImageService>();
+        services.AddScoped<IImageService>(sp =>
+            new GuardedImageService(sp.GetRequiredService<ImageService>(), sp.GetRequiredService<AccessGuard>()));
 
         // Almacenamiento y servicio de documentos (el orden de IDocumentStorage se conserva: local y luego S3)
         services.AddScoped<LocalDocumentStorage>();
         services.AddScoped<IDocumentStorage>(sp => sp.GetRequiredService<LocalDocumentStorage>());
         services.AddScoped<IDocumentStorage>(sp => sp.GetRequiredService<S3Storage>());
-        services.AddScoped<IDocumentService, DocumentService>();
+        services.AddScoped<DocumentService>();
+        services.AddScoped<IDocumentService>(sp =>
+            new GuardedDocumentService(sp.GetRequiredService<DocumentService>(), sp.GetRequiredService<AccessGuard>()));
 
         // Automatización: Serper + IA
         services.AddHttpClient<ITopicDiscoveryService, SerperTopicDiscoveryService>();

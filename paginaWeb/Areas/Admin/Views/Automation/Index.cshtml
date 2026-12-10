@@ -7,10 +7,13 @@
 }
 
 @section HeaderActions {
+    @if (User.Can(Permission.AutomationConfigure))
+    {
     <a asp-area="Admin" asp-controller="Automation" asp-action="Configuracion"
        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all">
         Configuración
     </a>
+    }
 }
 
 <div class="space-y-6">
@@ -55,6 +58,8 @@
             </button>
         </form>
 
+        @if (User.Can(Permission.AutomationConfigure))
+        {
         <form method="post" asp-area="Admin" asp-controller="Automation" asp-action="TogglePause"
               data-confirm="@(status.Paused ? "¿Reanudar la automatización?" : "¿Pausar la automatización? Se detendrán las corridas programadas.")"
               data-confirm-type="@(status.Paused ? "success" : "warning")"
@@ -65,6 +70,7 @@
                 @(status.Paused ? "Reanudar" : "Pausar")
             </button>
         </form>
+        }
 
         <a asp-area="Admin" asp-controller="Automation" asp-action="Historial"
            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-900 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all">

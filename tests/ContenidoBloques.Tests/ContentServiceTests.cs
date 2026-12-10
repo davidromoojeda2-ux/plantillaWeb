@@ -4,6 +4,7 @@ using Application.Configuration;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
+using Application.Security;
 using Application.Services;
 using Domain.Entities;
 using Infrastructure.Security;
@@ -35,7 +36,16 @@ public class ContentServiceTests
                 Sanitizer(),
                 maxDocuments is int max ? Options.Create(new DocumentsOptions { MaxPerArticle = max }) : null),
             Mock.Of<IDomainEventPublisher>(),
+            SystemActor(),
+            Mock.Of<IAuditTrail>(),
             TimeProvider.System);
+
+    private static ICurrentActor SystemActor()
+    {
+        var actor = new Mock<ICurrentActor>();
+        actor.Setup(a => a.GetAsync(It.IsAny<CancellationToken>())).Returns(ValueTask.FromResult(Actor.System));
+        return actor.Object;
+    }
 
     [Fact]
     public async Task CreateArticle_SanitizesBodyAndCalculatesDerivedFields()

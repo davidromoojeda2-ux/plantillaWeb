@@ -11,6 +11,8 @@
         .Where(id => knownDocuments.ContainsKey(id))
         .Select(id => knownDocuments[id])
         .ToList();
+    var canPublish = User.Can(Permission.ArticlesPublish);
+    var canWrite = User.Can(Permission.ArticlesWrite);
     var inReview = string.Equals(Model.Status, "EnRevision", StringComparison.OrdinalIgnoreCase);
     const string DateTimeLocalFormat = "yyyy-MM-ddTHH:mm";
     var nowPortal = paginaWeb.Helpers.PortalTime.ToPortal(DateTime.UtcNow);
@@ -23,9 +25,9 @@
         : "KeepDraft";
 }
 
-@if (isEdit && inReview)
+@if (isEdit && inReview && User.Can(Permission.ArticlesApprove))
 {
-    <!-- ─── Revisión humana del contenido generado con IA ───────────────── -->
+    <!-- ─── Revisión humana antes de publicar ───────────────── -->
     <form method="post" asp-area="Admin" asp-controller="Articulos" asp-action="Approve" asp-route-id="@Model.Id"
           id="articleApprovalForm"
           class="mb-8 p-5 sm:p-6 rounded-2xl bg-violet-50 border border-violet-200 text-slate-800 space-y-4"
@@ -34,7 +36,7 @@
         <div class="flex items-start gap-3">
             <partial name="_SvgIcon" model="@(new SvgIcon("eye", "w-5 h-5 text-violet-700 mt-0.5 flex-shrink-0"))" />
             <div class="space-y-1">
-                <h3 class="font-bold text-sm text-violet-950">Generado con IA: pendiente de revisión</h3>
+                <h3 class="font-bold text-sm text-violet-950">@(Model.GeneratedByAi ? "Generado con IA: pendiente de revisión" : "Pendiente de revisión")</h3>
                 <p class="text-xs text-violet-900/80 leading-relaxed">
                     Revisa el texto, guarda tus cambios con «Actualizar Noticia» y después apruébalo.
                     Mientras esté en revisión no se puede publicar ni programar.
@@ -179,7 +181,7 @@
 
         <!-- ─── Columna Lateral (Metadatos y Publicación) ───────────────────── -->
         <div class="space-y-6">
-            @if (isEdit)
+            @if (isEdit && User.Can(Permission.SettingsManage))
             {
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-3">
                     <div class="flex items-center justify-between gap-2">
@@ -210,8 +212,18 @@
                     {
                         <input type="hidden" asp-for="Status" />
                         <p class="w-full text-sm rounded-xl border border-violet-200 bg-violet-50 text-violet-900 px-3 py-2">
-                            En revisión · apruébalo arriba para publicarlo o programarlo
+                            @(User.Can(Permission.ArticlesApprove)
+                                ? "En revisión · apruébalo arriba para publicarlo o programarlo"
+                                : "En revisión · lo publicará quien lo apruebe")
                         </p>
+                    }
+                    else if (!canPublish)
+                    {
+                        <select asp-for="Status" class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                            <option value="Borrador">Guardar como borrador</option>
+                            <option value="EnRevision">Enviar a revisión</option>
+                        </select>
+                        <p class="mt-1 text-[11px] text-slate-500">Cuando lo envíes, otra persona lo revisará y lo publicará.</p>
                     }
                     else
                     {
@@ -223,7 +235,7 @@
                     }
                 </div>
 
-                @if (!inReview)
+                @if (!inReview && canPublish)
                 {
                     <div id="scheduledAtField" class="@(string.Equals(Model.Status, "Programado", StringComparison.OrdinalIgnoreCase) ? null : "hidden")">
                         <label asp-for="ScheduledAtLocal" class="block text-xs font-semibold text-slate-600 mb-1">Fecha y hora de publicación</label>
@@ -305,6 +317,8 @@
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100 gap-2">
                     <h4 class="font-bold text-slate-800 text-sm">Taxonomía</h4>
+                    @if (User.Can(Permission.CategoriesManage))
+                    {
                     <button type="button" data-open-category-manager
                             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-700 font-bold text-[11px] transition">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -312,6 +326,7 @@
                         </svg>
                         Gestionar categorías
                     </button>
+                    }
                 </div>
 
                 <div>
@@ -515,7 +530,7 @@
     </div>
 </form>
 
-@if (isEdit)
+@if (isEdit && canWrite)
 {
     <form method="post" asp-area="Admin" asp-controller="ArticulosIa" asp-action="Reescribir" asp-route-id="@Model.Id"
           class="mt-4 flex flex-wrap items-center gap-3"
@@ -534,6 +549,9 @@
     </form>
 }
 
-<partial name="_CategoryManagerModal" />
+@if (User.Can(Permission.CategoriesManage))
+{
+    <partial name="_CategoryManagerModal" />
+}
 <partial name="_ImageManagerModal" model="@(new ImageManagerModalViewModel { CurrentArticleId = Model.Id })" />
 <partial name="_DocumentManagerModal" model="@(new DocumentManagerModalViewModel { CurrentArticleId = Model.Id, SelectedIds = Model.DocumentIds })" />

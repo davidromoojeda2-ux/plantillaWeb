@@ -1,6 +1,7 @@
 @inherits RealtimeComponentBase
 @inject IArticleService ArticleService
 @inject ICategoryService CategoryService
+@inject ICurrentActor CurrentActor
 @inject Application.Interfaces.IImageService ImageService
 @inject Application.Common.ICommandHandler<Application.Articles.ToggleFeaturedArticleCommand, bool> ToggleFeatured
 @inject Application.Common.ICommandHandler<Application.Articles.DeleteArticleCommand, Application.Common.Unit> DeleteArticle
@@ -176,7 +177,7 @@
                                                     @Thumbnail(art)
                                                     <div class="min-w-0 flex-1">
                                                         <div class="flex items-center flex-wrap gap-2">
-                                                            <a href="@($"/admin/articulos/editar/{art.Id}")"
+                                                            <a href="@EditUrl(art)"
                                                                class="font-semibold text-slate-800 hover:text-brand-500 line-clamp-1 text-sm transition-colors"
                                                                title="@art.Title">@art.Title</a>
                                                             @if (art.Featured)
@@ -214,7 +215,7 @@
                                     <div class="flex items-start gap-3">
                                         @Thumbnail(art)
                                         <div class="min-w-0 flex-1">
-                                            <a href="@($"/admin/articulos/editar/{art.Id}")"
+                                            <a href="@EditUrl(art)"
                                                class="font-semibold text-slate-800 hover:text-brand-500 line-clamp-2 text-sm leading-snug">@art.Title</a>
                                             <span class="block mt-0.5 text-[11px] text-slate-400 font-mono truncate">/@art.Slug</span>
                                         </div>
@@ -257,10 +258,18 @@
     private bool _categoryMenuOpen;
     private int _page = 1;
     private string? _message;
+    private Actor _actor = Actor.Anonymous;
+
+    // Sin permiso para editarlo, el título no enlaza a ninguna parte.
+    private string? EditUrl(ArticleResponseDto article) =>
+        Application.Articles.ArticleAccess.CanEdit(_actor, article.Status, article.CreatedById, article.PublishedAt)
+            ? $"/admin/articulos/editar/{article.Id}"
+            : null;
     private bool _busy;
 
     protected override async Task OnInitializedAsync()
     {
+        _actor = await CurrentActor.GetAsync();
         await RefreshAsync();
     }
 
@@ -613,7 +622,7 @@
         else if (InReview(art))
         {
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-800 border border-violet-200"
-                  title="Generado con IA: necesita revisión humana antes de publicarse">
+                  title="Necesita la aprobación de una persona antes de publicarse">
                 <Icon Name="eye" Class="w-3.5 h-3.5" /> En revisión
             </span>
         }
@@ -659,6 +668,7 @@
         <button type="button" @onclick="() => ToggleFeaturedAsync(art)"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs @(art.Featured ? "bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200" : "bg-slate-100 text-slate-500 border border-slate-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300")"
                 title="@(art.Featured ? "Quitar del Hero principal" : "Fijar en Hero principal")"
+                disabled="@(!_actor.Can(Permission.ArticlesPublish))"
                 aria-pressed="@(art.Featured ? "true" : "false")">
             <Icon Name="star" Filled="art.Featured" Class="w-3.5 h-3.5" />
             @(art.Featured ? "Destacado" : "Normal")
@@ -673,16 +683,22 @@
                title="Ver en portal público" aria-label="Ver @art.Title en el portal público">
                 <Icon Name="external" Class="w-4 h-4" />
             </a>
-            <a href="@($"/admin/articulos/editar/{art.Id}")"
+            @if (EditUrl(art) is not null)
+            {
+            <a href="@EditUrl(art)"
                class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition"
                title="Editar artículo" aria-label="Editar @art.Title">
                 <Icon Name="edit" Class="w-4 h-4" />
             </a>
+            }
+            @if (_actor.Can(Permission.ArticlesDelete))
+            {
             <button type="button" @onclick="() => DeleteAsync(art)"
                     class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition"
                     title="Eliminar artículo" aria-label="Eliminar @art.Title">
                 <Icon Name="trash" Class="w-4 h-4" />
             </button>
+            }
         </div>
     };
 

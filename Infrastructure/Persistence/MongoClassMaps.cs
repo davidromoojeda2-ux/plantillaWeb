@@ -137,7 +137,22 @@ public static class MongoClassMaps
             SetStringRepresentation(cm.GetMemberMap(c => c.Status));
         });
 
-        RegisterSimpleEntity<AdminUser>();
+        BsonClassMap.RegisterClassMap<AdminUser>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+            MapObjectIdId(cm);
+            SetStringRepresentation(cm.GetMemberMap(u => u.Role));
+        });
+
+        BsonClassMap.RegisterClassMap<AuditEntry>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+            MapObjectIdId(cm);
+            SetStringRepresentation(cm.GetMemberMap(e => e.Action));
+        });
+
         RegisterSimpleEntity<Visitor>();
         RegisterSimpleEntity<DocumentMetadata>();
         RegisterSimpleEntity<OutboxMessage>();

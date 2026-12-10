@@ -1,0 +1,29 @@
+using Application.Security;
+using Microsoft.AspNetCore.Mvc;
+using paginaWeb.Components.Admin;
+using paginaWeb.Security;
+
+namespace paginaWeb.Areas.Admin.Controllers;
+
+/// <summary>Pantallas hechas enteras en Blazor (ADR-006): la vista solo pone el marco y el componente.</summary>
+[Area("Admin")]
+public sealed class PantallasController : Controller
+{
+    [HttpGet("admin/usuarios")]
+    [HasPermission(Permission.UsersManage)]
+    public IActionResult Usuarios() => Screen("Usuarios", typeof(UserList));
+
+    [HttpGet("admin/auditoria")]
+    [HasPermission(Permission.AuditView)]
+    public IActionResult Auditoria() => Screen("Auditoría", typeof(AuditLog));
+
+    [HttpGet("admin/claves-api")]
+    [HasPermission(Permission.ApiKeysManage)]
+    public IActionResult ClavesApi() => Screen("Claves de API", typeof(ApiKeyList));
+
+    private ViewResult Screen(string title, Type component)
+    {
+        ViewData["Title"] = title;
+        return View("Pantalla", component);
+    }
+}

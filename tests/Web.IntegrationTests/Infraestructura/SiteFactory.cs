@@ -1,3 +1,4 @@
+using Application.Security;
 using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -49,6 +50,14 @@ public sealed class SiteFactory : WebApplicationFactory<Program>, IAsyncLifetime
             AllowAutoRedirect = followRedirects
         });
 
+    /// <summary>Ámbito que actúa como el sistema, igual que un trabajo en segundo plano.</summary>
+    public IServiceScope CreateSystemScope()
+    {
+        var scope = Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<SystemExecution>().Enter();
+        return scope;
+    }
+
     private MongoDbContext CreateContext() =>
         new(Options.Create(new MongoDbSettings
         {
@@ -69,6 +78,8 @@ public sealed class SiteFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 ["MongoDB:ClaimAsDevelopment"] = "true",
                 ["Site:BaseUrl"] = BaseUrl,
                 ["Storage:Provider"] = "Local",
+                // Las pruebas entran muchas veces desde la misma dirección.
+                ["Admin:LoginAttemptsPerMinute"] = "1000",
                 // Sin servidores de Hangfire: la automatización llamaría a proveedores externos de IA y búsqueda.
                 ["Worker:Mode"] = "External"
             }));

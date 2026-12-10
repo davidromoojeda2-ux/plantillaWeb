@@ -1,6 +1,7 @@
 using Application.Articles;
 using Application.Automation;
 using Application.Common;
+using Application.Security;
 using Application.Services;
 using Domain.Entities;
 using Hangfire;
@@ -22,12 +23,28 @@ public static class JobQueues
 /// Trabajos que ejecuta Hangfire. Solo adaptan: la lógica está en los casos de uso.
 /// Sin reintentos automáticos: una corrida fallida gasta créditos de IA y los periódicos vuelven en un minuto.
 /// </summary>
-public sealed class BackgroundJobs(
-    IAutomationService automation,
-    ICommandHandler<ScheduleDueAutomationRunCommand, bool> scheduleDue,
-    ICommandHandler<PublishScheduledArticlesCommand, int> publishScheduled,
-    ILogger<BackgroundJobs> logger)
+public sealed class BackgroundJobs
 {
+    private readonly IAutomationService automation;
+    private readonly ICommandHandler<ScheduleDueAutomationRunCommand, bool> scheduleDue;
+    private readonly ICommandHandler<PublishScheduledArticlesCommand, int> publishScheduled;
+    private readonly ILogger<BackgroundJobs> logger;
+
+    public BackgroundJobs(
+        SystemExecution system,
+        IAutomationService automation,
+        ICommandHandler<ScheduleDueAutomationRunCommand, bool> scheduleDue,
+        ICommandHandler<PublishScheduledArticlesCommand, int> publishScheduled,
+        ILogger<BackgroundJobs> logger)
+    {
+        // Hangfire crea un ámbito de servicios por trabajo: todo lo que haga este lo hace el sistema.
+        system.Enter();
+        this.automation = automation;
+        this.scheduleDue = scheduleDue;
+        this.publishScheduled = publishScheduled;
+        this.logger = logger;
+    }
+
     [AutomaticRetry(Attempts = 0)]
     public async Task RunAutomationAsync(AutomationTrigger trigger, CancellationToken ct)
     {

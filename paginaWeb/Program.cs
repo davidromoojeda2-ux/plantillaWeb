@@ -6,7 +6,6 @@ using Hangfire;
 using Infrastructure;
 using Infrastructure.BackgroundJobs;
 using Infrastructure.Persistence;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http.Features;
@@ -60,19 +59,8 @@ builder.Services.Configure<HostOptions>(options =>
     options.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore);
 
 
-// ─── Autenticación por cookies ────────────────────────────────────────────────
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.LoginPath = "/admin/login";
-        options.LogoutPath = "/admin/logout";
-        options.AccessDeniedPath = "/admin/login";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        options.Cookie.SameSite = SameSiteMode.Strict;
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.SlidingExpiration = true;
-    });
+// ─── Sesión, roles y permisos del panel ───────────────────────────────────────
+builder.Services.AddAdminSecurity();
 
 // ─── Servidor MCP en /mcp, con claves de API propias (ADR-008) ────────────────
 builder.Services.AddCmsMcpServer(builder.Configuration);
@@ -162,12 +150,13 @@ if (!string.IsNullOrWhiteSpace(customUploadsPath))
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseRateLimiter(); // solo /mcp: el límite es por clave, así que va después de autenticar
+app.UsePendingPasswordRedirect();
+app.UseRateLimiter(); // /mcp limita por clave, así que va después de autenticar; el login, por IP
 app.UseAntiforgery();
 app.UseOutputCache();
 app.MapStaticAssets();
 
-// Panel de trabajos de Hangfire, solo para la sesión del admin.
+// Panel de trabajos de Hangfire, solo para administradores.
 app.UseHangfireDashboard("/admin/trabajos", new DashboardOptions
 {
     Authorization = [new AdminDashboardAuthorizationFilter()],

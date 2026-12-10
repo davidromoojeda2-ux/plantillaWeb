@@ -94,9 +94,21 @@ public class ArticleTransitionsTests
     }
 
     [Fact]
-    public void El_formulario_no_puede_enviar_a_revision()
+    public void El_formulario_envia_un_borrador_a_revision()
     {
         var article = NewArticle();
+
+        article.CambiarEstado(ArticleStatus.EnRevision, null, Now);
+
+        Assert.Equal(ArticleStatus.EnRevision, article.Status);
+        Assert.Throws<DomainValidationException>(() => article.CambiarEstado(ArticleStatus.Publicado, null, Now));
+    }
+
+    [Fact]
+    public void Un_articulo_publicado_no_se_envia_a_revision()
+    {
+        var article = NewArticle();
+        article.Publicar(Now);
 
         Assert.Throws<DomainValidationException>(() => article.CambiarEstado(ArticleStatus.EnRevision, null, Now));
     }

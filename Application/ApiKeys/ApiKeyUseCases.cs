@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Application.Common;
 using Application.Interfaces;
+using Application.Security;
 using Domain.Entities;
 
 namespace Application.ApiKeys;
@@ -30,16 +31,21 @@ public sealed record CreatedApiKey(string Name, string Secret);
 /// <summary>Identidad de una petición autenticada con clave.</summary>
 public sealed record ApiKeyIdentity(string Id, string Name, IReadOnlyList<string> Scopes);
 
-public sealed record CreateApiKeyCommand(string? Name, IReadOnlyList<string>? Scopes, DateTime? ExpiresAt, string CreatedBy)
+[RequiresPermission(Permission.ApiKeysManage)]
+public sealed record CreateApiKeyCommand(string? Name, IReadOnlyList<string>? Scopes, DateTime? ExpiresAt)
     : ICommand<CreatedApiKey>;
 
+[RequiresPermission(Permission.ApiKeysManage)]
 public sealed record RevokeApiKeyCommand(string Id) : ICommand<Unit>;
 
+[NoPermissionRequired("Es la propia autenticación del agente.")]
 public sealed record AuthenticateApiKeyCommand(string? Secret) : ICommand<ApiKeyIdentity>;
 
+[NoPermissionRequired("Registro interno del servidor MCP.")]
 public sealed record RecordApiKeyCallCommand(
     string KeyId, string KeyName, string Tool, string? Target, bool Succeeded, TimeSpan Duration) : ICommand<Unit>;
 
+[RequiresPermission(Permission.ApiKeysManage)]
 public sealed record GetApiKeysQuery(int RecentCalls = 50) : IQuery<ApiKeysOverview>;
 
 /// <summary>Formato y hash del secreto. Con 256 bits aleatorios basta SHA-256: no hay nada que adivinar.</summary>
@@ -61,7 +67,8 @@ internal static class ApiKeySecret
         secret is not null && secret.Length == Length && secret.StartsWith(Marker, StringComparison.Ordinal);
 }
 
-internal sealed class CreateApiKeyHandler(IApiKeyRepository keys, TimeProvider clock)
+internal sealed class CreateApiKeyHandler(
+    IApiKeyRepository keys, ICurrentActor currentActor, IAuditTrail audit, TimeProvider clock)
     : ICommandHandler<CreateApiKeyCommand, CreatedApiKey>
 {
     public async Task<Result<CreatedApiKey>> HandleAsync(CreateApiKeyCommand command, CancellationToken ct = default)
@@ -69,14 +76,15 @@ internal sealed class CreateApiKeyHandler(IApiKeyRepository keys, TimeProvider c
         var secret = ApiKeySecret.Generate();
         var key = ApiKey.Create(
             command.Name, command.Scopes, ApiKeySecret.PrefixOf(secret), ApiKeySecret.HashOf(secret),
-            command.CreatedBy, command.ExpiresAt, clock.GetUtcNow().UtcDateTime);
+            (await currentActor.GetAsync(ct)).Name, command.ExpiresAt, clock.GetUtcNow().UtcDateTime);
 
         await keys.InsertAsync(key, ct);
+        await audit.RecordAsync(AuditAction.ApiKeyCreated, key.Id, key.Name, ct);
         return new CreatedApiKey(key.Name, secret);
     }
 }
 
-internal sealed class RevokeApiKeyHandler(IApiKeyRepository keys, TimeProvider clock)
+internal sealed class RevokeApiKeyHandler(IApiKeyRepository keys, IAuditTrail audit, TimeProvider clock)
     : ICommandHandler<RevokeApiKeyCommand, Unit>
 {
     public async Task<Result<Unit>> HandleAsync(RevokeApiKeyCommand command, CancellationToken ct = default)
@@ -87,6 +95,7 @@ internal sealed class RevokeApiKeyHandler(IApiKeyRepository keys, TimeProvider c
 
         key.Revocar(clock.GetUtcNow().UtcDateTime);
         await keys.SaveRevocationAsync(key, ct);
+        await audit.RecordAsync(AuditAction.ApiKeyRevoked, key.Id, key.Name, ct);
         return Unit.Value;
     }
 }

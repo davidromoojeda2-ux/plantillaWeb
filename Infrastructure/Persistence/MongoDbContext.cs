@@ -74,6 +74,10 @@ public class MongoDbContext
     public IMongoCollection<ApiKeyCall> ApiKeyCalls =>
         _database.GetCollection<ApiKeyCall>("api_key_calls");
 
+    /// <summary>Acciones sensibles del panel.</summary>
+    public IMongoCollection<AuditEntry> AuditLog =>
+        _database.GetCollection<AuditEntry>("audit_log");
+
     public IMongoCollection<SiteSettings> SiteSettings =>
         _database.GetCollection<SiteSettings>("site_settings");
 }

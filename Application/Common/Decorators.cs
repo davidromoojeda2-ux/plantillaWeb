@@ -29,6 +29,10 @@ internal static class DomainExceptionTranslation
         {
             return Error.NotFound(ex.Message);
         }
+        catch (PermissionDeniedException ex)
+        {
+            return Error.Forbidden(ex.Message);
+        }
     }
 }
 

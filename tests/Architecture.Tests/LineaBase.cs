@@ -27,11 +27,8 @@ internal static class LineaBase
         [Regla.WorkerSinWeb] = [],
         // Vaciada en la fase 1: la web usa IImageService en lugar de Infrastructure.Storage.ImageService.
         [Regla.WebSinInfraestructura] = [],
-        // Fase 2: la revalidación de la sesión del admin pasa a un caso de uso.
-        [Regla.WebSinRepositorios] =
-        [
-            "paginaWeb.Realtime.RevalidatingAdminAuthenticationStateProvider"
-        ]
+        // Vaciada en la fase 7: la sesión del admin se revalida con GetAdminSessionQuery.
+        [Regla.WebSinRepositorios] = []
     };
 
     public static IReadOnlySet<string> Para(Regla regla) =>

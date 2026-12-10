@@ -27,6 +27,8 @@ services:
       - Documents__LocalPath=${DOCUMENTS_LOCAL_PATH:-/app/storage/documents}
       # InProcess (defecto): la web ejecuta los trabajos. External: los ejecuta el servicio worker.
       - Worker__Mode=${WORKER_MODE:-InProcess}
+      # Solo para crear la primera cuenta en una base vacía; bórrala después (docs/operacion/usuarios-admin.md).
+      - Admin__InitialPassword=${ADMIN_INITIAL_PASSWORD:-}
     volumes:
       # Persistencia de imágenes y documentos cuando se usa almacenamiento local.
       # En el VPS los documentos viven en /opt/portal-noticias/documents.

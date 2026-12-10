@@ -1,11 +1,13 @@
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Security;
 using Application.Services;
 using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Helpers;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
@@ -25,6 +27,7 @@ public class ArticulosMediosController : Controller
     }
 
     [HttpPost("upload-inline")]
+    [HasPermission(Permission.MediaUpload)]
     public async Task<IActionResult> UploadInline(IFormFile file, string? articleId = null)
     {
         if (file is null || file.Length == 0)

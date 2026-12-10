@@ -37,6 +37,9 @@ public class ArticleResponseDto
     public bool PublishOnApproval { get; set; }
     /// <summary>Generado con IA y todavía sin aprobar.</summary>
     public bool RequiresReview { get; set; }
+    /// <summary>Cuenta que lo creó, si se conoce.</summary>
+    public string? CreatedById { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public long ViewCount { get; set; }

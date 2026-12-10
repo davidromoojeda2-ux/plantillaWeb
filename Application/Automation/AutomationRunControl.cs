@@ -1,4 +1,5 @@
 using Application.Common;
+using Application.Security;
 using Application.Interfaces;
 using Domain.Entities;
 
@@ -54,18 +55,21 @@ public static class AutomationSchedule
 }
 
 /// <summary>«Ejecutar ahora»: encola una corrida manual. Falla si ya hay una en curso o pedida.</summary>
+[RequiresPermission(Permission.AutomationRun)]
 public sealed record StartAutomationRunCommand : ICommand<bool>;
 
 /// <summary>«Detener»: pide parar la corrida en curso. Devuelve si había una.</summary>
+[RequiresPermission(Permission.AutomationRun)]
 public sealed record StopAutomationRunCommand : ICommand<bool>;
 
 /// <summary>
 /// Comprobación periódica: si toca una corrida programada y no hay otra en curso ni pedida, la encola.
 /// Devuelve si encoló una corrida.
 /// </summary>
+[RequiresPermission(Permission.AutomationRun)]
 public sealed record ScheduleDueAutomationRunCommand : ICommand<bool>;
 
-internal sealed class StartAutomationRunHandler(IAutomationRunLock runLock, IBackgroundJobQueue jobs)
+internal sealed class StartAutomationRunHandler(IAutomationRunLock runLock, IBackgroundJobQueue jobs, IAuditTrail audit)
     : ICommandHandler<StartAutomationRunCommand, bool>
 {
     public async Task<Result<bool>> HandleAsync(StartAutomationRunCommand command, CancellationToken ct = default)
@@ -76,6 +80,7 @@ internal sealed class StartAutomationRunHandler(IAutomationRunLock runLock, IBac
 
         await runLock.MarkRequestedAsync(ct);
         await jobs.EnqueueAutomationRunAsync(AutomationTrigger.Manual, ct);
+        await audit.RecordAsync(AuditAction.AutomationStarted, null, null, ct);
         return true;
     }
 }
@@ -104,9 +109,14 @@ internal sealed class ScheduleDueAutomationRunHandler(
     }
 }
 
-internal sealed class StopAutomationRunHandler(IAutomationRunLock runLock)
+internal sealed class StopAutomationRunHandler(IAutomationRunLock runLock, IAuditTrail audit)
     : ICommandHandler<StopAutomationRunCommand, bool>
 {
-    public async Task<Result<bool>> HandleAsync(StopAutomationRunCommand command, CancellationToken ct = default) =>
-        await runLock.RequestStopAsync(ct);
+    public async Task<Result<bool>> HandleAsync(StopAutomationRunCommand command, CancellationToken ct = default)
+    {
+        var stopped = await runLock.RequestStopAsync(ct);
+        if (stopped)
+            await audit.RecordAsync(AuditAction.AutomationStopped, null, null, ct);
+        return stopped;
+    }
 }

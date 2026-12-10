@@ -1,4 +1,5 @@
 using System.Reflection;
+using Application.Security;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Application.Common;
@@ -6,7 +7,7 @@ namespace Application.Common;
 /// <summary>
 /// Registra los handlers de un ensamblado envueltos en los decoradores comunes (ADR-002). Se hace a mano,
 /// sin Scrutor, porque la capa de aplicación solo depende de <c>Microsoft.Extensions.*</c>.
-/// Orden de ejecución: logging → excepciones de dominio → handler.
+/// Orden de ejecución: logging → permiso → excepciones de dominio → handler.
 /// </summary>
 public static class UseCaseRegistration
 {
@@ -27,11 +28,17 @@ public static class UseCaseRegistration
             var loggingDecorator = (isCommand ? typeof(LoggingCommandDecorator<,>) : typeof(LoggingQueryDecorator<,>))
                 .MakeGenericType(args);
 
+            var authorizationDecorator = (isCommand ? typeof(AuthorizationCommandDecorator<,>) : typeof(AuthorizationQueryDecorator<,>))
+                .MakeGenericType(args);
+            var permission = args[0].GetCustomAttribute<RequiresPermissionAttribute>()?.Permission;
+
             services.AddScoped(implementation);
             services.AddScoped(service, sp =>
             {
                 var handler = sp.GetRequiredService(implementation);
                 var translated = ActivatorUtilities.CreateInstance(sp, exceptionDecorator, handler);
+                if (permission is { } required)
+                    translated = ActivatorUtilities.CreateInstance(sp, authorizationDecorator, translated, required);
                 return ActivatorUtilities.CreateInstance(sp, loggingDecorator, translated);
             });
         }

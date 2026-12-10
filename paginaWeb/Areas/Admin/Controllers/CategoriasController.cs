@@ -1,10 +1,12 @@
 using Application.DTOs;
 using Application.Exceptions;
+using Application.Security;
 using Application.Services;
 using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
@@ -23,6 +25,7 @@ public class CategoriasController : Controller
     }
 
     [HttpGet("")]
+    [HasPermission(Permission.CategoriesManage)]
     public async Task<IActionResult> Index()
     {
         var all = await _categoryService.GetAllAsync();
@@ -34,6 +37,7 @@ public class CategoriasController : Controller
     }
 
     [HttpGet("nueva")]
+    [HasPermission(Permission.CategoriesManage)]
     public async Task<IActionResult> Create([FromQuery] string? parentId = null)
     {
         var parents = await GetParentsAsync();
@@ -49,6 +53,7 @@ public class CategoriasController : Controller
     }
 
     [HttpPost("nueva")]
+    [HasPermission(Permission.CategoriesManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CategoryFormViewModel model)
     {
@@ -81,6 +86,7 @@ public class CategoriasController : Controller
     }
 
     [HttpGet("editar/{id}")]
+    [HasPermission(Permission.CategoriesManage)]
     public async Task<IActionResult> Edit(string id)
     {
         var category = await _categoryService.GetByIdAsync(id);
@@ -93,6 +99,7 @@ public class CategoriasController : Controller
     }
 
     [HttpPost("editar/{id}")]
+    [HasPermission(Permission.CategoriesManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(string id, CategoryFormViewModel model)
     {
@@ -131,6 +138,7 @@ public class CategoriasController : Controller
     }
 
     [HttpPost("eliminar/{id}")]
+    [HasPermission(Permission.CategoriesManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string id)
     {
@@ -216,6 +224,7 @@ public class CategoriasController : Controller
     /// Crea o actualiza una categoría desde el modal de gestión.
     /// </summary>
     [HttpPost("guardar")]
+    [HasPermission(Permission.CategoriesManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Save([FromBody] CategorySaveRequest request)
     {
@@ -296,6 +305,7 @@ public class CategoriasController : Controller
     /// Elimina una categoría (y opcionalmente sus subcategorías) desde el modal de gestión.
     /// </summary>
     [HttpPost("eliminar-ajax/{id}")]
+    [HasPermission(Permission.CategoriesManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAjax(string id, bool deleteChildren = true)
     {

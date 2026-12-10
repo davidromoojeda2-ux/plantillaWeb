@@ -7,6 +7,7 @@ using Application.DTOs.ContentBlocks;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Security;
 using Application.Services;
 using Domain.Common;
 using Domain.Entities;
@@ -25,13 +26,16 @@ public sealed record AgentDraft(
     string? CoverImageId = null);
 
 /// <summary>Crea un artículo «En revisión», marcado como generado con IA.</summary>
+[RequiresPermission(Permission.ArticlesWrite)]
 public sealed record CreateAgentDraftCommand(AgentDraft Draft) : ICommand<AgentArticle>;
 
 /// <summary>Edita un artículo en borrador o en revisión y lo deja «En revisión».</summary>
+[RequiresPermission(Permission.ArticlesWrite)]
 public sealed record UpdateAgentDraftCommand(string? Id, AgentDraft Draft) : ICommand<AgentArticle>;
 
 public sealed record ImportedImage(string Id, string FileName, string Alt, int Width, int Height, string? Url);
 
+[RequiresPermission(Permission.MediaUpload)]
 public sealed record ImportImageCommand(string? Url, string? Alt, string? Name) : ICommand<ImportedImage>;
 
 /// <summary>Aplica y valida los datos de un borrador sobre el DTO del artículo.</summary>
@@ -118,6 +122,7 @@ internal sealed class UpdateAgentDraftHandler(
     ICategoryRepository categories,
     IImageService images,
     IDomainEventPublisher events,
+    IAuditTrail audit,
     TimeProvider clock) : ICommandHandler<UpdateAgentDraftCommand, AgentArticle>
 {
     public async Task<Result<AgentArticle>> HandleAsync(UpdateAgentDraftCommand command, CancellationToken ct = default)
@@ -148,6 +153,7 @@ internal sealed class UpdateAgentDraftHandler(
         await articles.UpdateAsync(article);
         article.Raise(new ArticleUpdated(article.Id, now));
         await events.PublishAsync(article, ct);
+        await audit.RecordAsync(AuditAction.ArticleUpdated, article.Id, article.Title, ct);
         return AgentArticle.From(ArticleMapper.ToDto(article));
     }
 }

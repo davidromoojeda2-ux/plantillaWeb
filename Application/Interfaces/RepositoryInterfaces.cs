@@ -140,6 +140,24 @@ public interface IAdminUserRepository
 {
     Task<AdminUser?> GetByUsernameAsync(string username);
     Task<AdminUser?> GetByIdAsync(string id);
+    Task<List<AdminUser>> GetAllAsync(CancellationToken ct = default);
     Task InsertAsync(AdminUser user);
-    Task UpdateLastLoginAsync(string id);
+
+    /// <summary>Guarda la cuenta entera.</summary>
+    Task UpdateAsync(AdminUser user, CancellationToken ct = default);
+
+    /// <summary>Suma un fallo de forma atómica y devuelve los fallos seguidos que lleva.</summary>
+    Task<int> IncrementFailedLoginsAsync(string id, CancellationToken ct = default);
+
+    /// <summary>Bloquea la cuenta y pone a cero los fallos.</summary>
+    Task LockAsync(string id, DateTime until, CancellationToken ct = default);
+
+    /// <summary>Anota el acceso y pone a cero los fallos.</summary>
+    Task RegisterLoginAsync(string id, DateTime now, CancellationToken ct = default);
+}
+
+public interface IAuditRepository
+{
+    Task InsertAsync(AuditEntry entry, CancellationToken ct = default);
+    Task<(List<AuditEntry> Items, long Total)> GetPageAsync(int skip, int take, CancellationToken ct = default);
 }

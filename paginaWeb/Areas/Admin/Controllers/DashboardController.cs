@@ -1,8 +1,10 @@
-using Application.Services;
-using Application.Mappers;
 using Application.Interfaces;
+using Application.Mappers;
+using Application.Security;
+using Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
@@ -37,7 +39,8 @@ public class DashboardController : Controller
         var articles = await _articleService.GetAllAdminAsync(1, 10);
         var (_, totalArticles) = await _articleService.GetPublishedAsync(1, 1);
         var categories = await _categoryService.GetAllAsync();
-        var pendingComments = await _commentService.GetPendingAsync();
+        // Los comentarios llevan datos de quien los escribe: solo los ve quien modera.
+        var pendingComments = User.Can(Permission.CommentsModerate) ? await _commentService.GetPendingAsync() : [];
 
         ViewBag.TotalArticles = totalArticles;
         ViewBag.TotalCategories = categories.Count;

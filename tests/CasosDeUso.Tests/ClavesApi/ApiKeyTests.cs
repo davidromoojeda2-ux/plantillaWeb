@@ -1,5 +1,6 @@
 using Application.ApiKeys;
 using Application.Interfaces;
+using Application.Security;
 using Domain.Entities;
 using Domain.Exceptions;
 using Moq;
@@ -25,8 +26,8 @@ public class ApiKeyTests
 
     private async Task<string> CreateAsync(DateTime? expiresAt = null)
     {
-        var result = await new CreateApiKeyHandler(_repo.Object, new FixedClock(Now))
-            .HandleAsync(new CreateApiKeyCommand(" Claude ", [ApiScopes.ContentRead], expiresAt, "admin"));
+        var result = await new CreateApiKeyHandler(_repo.Object, FakeActor.System, Mock.Of<IAuditTrail>(), new FixedClock(Now))
+            .HandleAsync(new CreateApiKeyCommand(" Claude ", [ApiScopes.ContentRead], expiresAt));
         return result.Value.Secret;
     }
 
@@ -70,7 +71,7 @@ public class ApiKeyTests
     public async Task Una_clave_revocada_deja_de_valer()
     {
         var secret = await CreateAsync();
-        await new RevokeApiKeyHandler(_repo.Object, new FixedClock(Now)).HandleAsync(new RevokeApiKeyCommand(_store[0].Id));
+        await new RevokeApiKeyHandler(_repo.Object, Mock.Of<IAuditTrail>(), new FixedClock(Now)).HandleAsync(new RevokeApiKeyCommand(_store[0].Id));
 
         Assert.True((await AuthenticateAsync(secret)).IsFailure);
     }
@@ -94,10 +95,5 @@ public class ApiKeyTests
         Assert.Throws<DomainValidationException>(() => Create("x", []));
         Assert.Throws<DomainValidationException>(() => Create("x", ["content:delete"]));
         Assert.Throws<DomainValidationException>(() => Create("x", [ApiScopes.ContentRead], Now));
-    }
-
-    private sealed class FixedClock(DateTime now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(now, TimeSpan.Zero);
     }
 }

@@ -2,14 +2,16 @@ using Application.Articles;
 using Application.Common;
 using Application.DTOs;
 using Application.Exceptions;
+using Application.Interfaces;
 using Application.Mappers;
+using Application.Security;
 using Application.Services;
 using Domain.Exceptions;
-using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Helpers;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
@@ -36,6 +38,7 @@ public class ImagenesController : Controller
     }
 
     [HttpGet("")]
+    [HasPermission(Permission.MediaManage)]
     public async Task<IActionResult> Index(
         int page = 1,
         string? search = null,
@@ -97,6 +100,7 @@ public class ImagenesController : Controller
     }
 
     [HttpPost("subir")]
+    [HasPermission(Permission.MediaUpload)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Upload(
         IFormFile file,
@@ -159,6 +163,7 @@ public class ImagenesController : Controller
     /// Subida desde el modal gestor de imágenes. Devuelve JSON para refrescar la galería sin recargar la página.
     /// </summary>
     [HttpPost("subir-ajax")]
+    [HasPermission(Permission.MediaUpload)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UploadAjax(
         IFormFile file,
@@ -200,6 +205,7 @@ public class ImagenesController : Controller
     }
 
     [HttpPost("renombrar")]
+    [HasPermission(Permission.MediaManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Rename(string id, string fileName)
     {
@@ -215,6 +221,7 @@ public class ImagenesController : Controller
     }
 
     [HttpPost("actualizar-alt")]
+    [HasPermission(Permission.MediaUpload)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateAlt(string id, string alt)
     {
@@ -224,6 +231,7 @@ public class ImagenesController : Controller
     }
 
     [HttpPost("actualizar-alt-ajax")]
+    [HasPermission(Permission.MediaUpload)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateAltAjax(string id, string alt)
     {
@@ -239,6 +247,7 @@ public class ImagenesController : Controller
     }
 
     [HttpPost("eliminar/{id}")]
+    [HasPermission(Permission.MediaManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string id)
     {
@@ -260,6 +269,7 @@ public class ImagenesController : Controller
     }
 
     [HttpPost("eliminar-ajax/{id}")]
+    [HasPermission(Permission.MediaManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAjax(string id)
     {

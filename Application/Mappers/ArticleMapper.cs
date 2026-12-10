@@ -94,6 +94,7 @@ public static class ArticleMapper
         ProposedPublishAt = article.ProposedPublishAt,
         PublishOnApproval = article.PublishOnApproval,
         RequiresReview = article.RequiresReview,
+        CreatedById = article.CreatedById,
         CreatedAt = article.CreatedAt,
         UpdatedAt = article.UpdatedAt,
         ViewCount = article.ViewCount,

@@ -4,11 +4,13 @@ using Application.Content;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Security;
 using Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Helpers;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
@@ -65,6 +67,7 @@ public class ArticulosController : Controller
     }
 
     [HttpPost("toggle-destacado/{id}")]
+    [HasPermission(Permission.ArticlesPublish)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleFeatured(
         string id,
@@ -98,18 +101,21 @@ public class ArticulosController : Controller
     }
 
     [HttpGet("nuevo")]
+    [HasPermission(Permission.ArticlesWrite)]
     public async Task<IActionResult> Create()
     {
         var model = new ArticleFormViewModel
         {
-            Author = User.Identity?.Name ?? "Redacción",
-            Status = "Publicado"
+            Author = User.DisplayName() is { Length: > 0 } name ? name : "Redacción",
+            // Quien no puede publicar empieza por un borrador y lo envía a revisión.
+            Status = User.Can(Permission.ArticlesPublish) ? "Publicado" : "Borrador"
         };
         await PopulateCollectionsAsync(model);
         return View(model);
     }
 
     [HttpPost("nuevo")]
+    [HasPermission(Permission.ArticlesWrite)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
         ArticleFormViewModel model,
@@ -138,6 +144,8 @@ public class ArticulosController : Controller
     {
         var article = await _articleService.GetByIdAsync(id);
         if (article is null) return NotFound();
+        if (!ArticleAccess.CanEdit(User.ToActor(), article.Status, article.CreatedById, article.PublishedAt))
+            return Forbid();
 
         var coverUrl = await ResolveCoverImageUrlAsync(article);
 
@@ -179,6 +187,7 @@ public class ArticulosController : Controller
     /// Aprobación humana de un artículo generado con IA: publicarlo ya, programarlo o dejarlo como borrador revisado.
     /// </summary>
     [HttpPost("aprobar/{id}")]
+    [HasPermission(Permission.ArticlesApprove)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(
         string id,
@@ -213,6 +222,7 @@ public class ArticulosController : Controller
     }
 
     [HttpPost("eliminar/{id}")]
+    [HasPermission(Permission.ArticlesDelete)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(
         string id,
@@ -235,7 +245,7 @@ public class ArticulosController : Controller
         "Publicado" => $"Artículo {verb} y publicado.",
         "Programado" when article.ScheduledAt is DateTime s =>
             $"Artículo {verb} y programado para el {PortalTime.ToPortal(s):dd/MM/yyyy HH:mm}.",
-        "EnRevision" => $"Artículo {verb}. Sigue en revisión: apruébalo para poder publicarlo.",
+        "EnRevision" => $"Artículo {verb}. Queda en revisión: se publicará cuando alguien lo apruebe.",
         _ => $"Artículo {verb} como borrador."
     };
 

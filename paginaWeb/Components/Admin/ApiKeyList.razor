@@ -1,0 +1,202 @@
+@using Application.ApiKeys
+@using paginaWeb.Mcp
+@inherits AdminScreenBase
+@inject IQueryHandler<GetApiKeysQuery, ApiKeysOverview> GetKeys
+@inject ICommandHandler<CreateApiKeyCommand, CreatedApiKey> CreateKey
+@inject ICommandHandler<RevokeApiKeyCommand, Unit> RevokeKey
+@inject TimeProvider Clock
+@inject IConfiguration Configuration
+@inject NavigationManager Navigation
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (_created is { } created)
+    {
+        <OneTimeSecret Title="@($"Clave «{created.Name}» creada")"
+                       Text="Cópiala ahora: no se puede volver a ver. Si la pierdes, revócala y crea otra."
+                       Secret="@created.Secret" Label="Clave de API" OnClose="() => _created = null" />
+    }
+
+    <section class="@SectionClass">
+        <h3 class="font-bold text-slate-800 text-lg">Nueva clave</h3>
+        <p class="text-sm text-slate-600 mt-2">
+            Permite que un agente como Claude use el portal en <span class="font-mono">@McpUrl</span>. Ninguna clave puede publicar ni borrar.
+        </p>
+
+        <form @onsubmit="CreateAsync" class="space-y-4 mt-4">
+            <div>
+                <label for="keyName" class="@LabelClass">Nombre</label>
+                <input id="keyName" @bind="_name" required maxlength="@ApiKey.MaxNameLength" placeholder="Claude en mi portátil" class="@FieldClass" />
+            </div>
+            <fieldset>
+                <legend class="@LabelClass">Permisos</legend>
+                @foreach (var (value, label) in Scopes)
+                {
+                    <label class="flex items-center gap-3 text-sm text-slate-700 mt-2">
+                        <input type="checkbox" checked="@_scopes.Contains(value)" @onchange="e => ToggleScope(value, e.Value is true)"
+                               class="h-4 w-4 rounded border-slate-300 text-brand-500" />
+                        @label
+                    </label>
+                }
+            </fieldset>
+            <div>
+                <label for="keyExpiration" class="@LabelClass">Caducidad</label>
+                <select id="keyExpiration" @bind="_days" class="@FieldClass">
+                    <option value="30">30 días</option>
+                    <option value="90">90 días</option>
+                    <option value="365">1 año</option>
+                    <option value="0">Sin caducidad</option>
+                </select>
+            </div>
+            <button type="submit" disabled="@Busy" class="@PrimaryButtonClass">Crear clave</button>
+        </form>
+    </section>
+
+    <section class="@SectionClass">
+        <h3 class="font-bold text-slate-800 text-lg">Claves</h3>
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500 mt-4">Cargando…</p>
+        }
+        else if (_overview.Keys.Count == 0)
+        {
+            <p class="text-center py-10 text-slate-500 text-sm">Todavía no hay claves. Sin claves, ningún agente puede entrar.</p>
+        }
+        else
+        {
+            <div class="overflow-x-auto mt-4">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-100">
+                        <tr class="@HeadRowClass">
+                            <th class="py-3.5 pr-4">Nombre</th>
+                            <th class="py-3.5 pr-4">Permisos</th>
+                            <th class="py-3.5 pr-4">Estado</th>
+                            <th class="py-3.5 pr-4">Último uso</th>
+                            <th class="py-3.5 pr-4">Caduca</th>
+                            <th class="py-3.5"><span class="sr-only">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var key in _overview.Keys)
+                        {
+                            <tr @key="key.Id">
+                                <td class="py-3.5 pr-4 text-slate-600">
+                                    <span class="font-semibold text-slate-800">@key.Name</span><br />
+                                    <span class="font-mono text-xs">@(key.Prefix)…</span>
+                                </td>
+                                <td class="py-3.5 pr-4 text-slate-600 text-xs">@string.Join(", ", key.Scopes)</td>
+                                <td class="py-3.5 pr-4">
+                                    @if (key.IsActive)
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Activa</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">@(key.RevokedAt is null ? "Caducada" : "Revocada")</span>
+                                    }
+                                </td>
+                                <td class="py-3.5 pr-4 text-slate-600">@Fecha(key.LastUsedAt)</td>
+                                <td class="py-3.5 pr-4 text-slate-600">@Fecha(key.ExpiresAt)</td>
+                                <td class="py-3.5 text-right">
+                                    @if (key.RevokedAt is null)
+                                    {
+                                        <button type="button" disabled="@Busy" @onclick="() => RevokeAsync(key)" aria-label="@($"Revocar la clave {key.Name}")"
+                                                class="text-xs font-semibold text-rose-700 hover:underline">Revocar</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="@SectionClass">
+        <h3 class="font-bold text-slate-800 text-lg">Últimas llamadas</h3>
+        <p class="text-xs text-slate-500 mt-2">Se conservan 180 días.</p>
+        @if (!Loading && _overview.RecentCalls.Count == 0)
+        {
+            <p class="text-center py-10 text-slate-500 text-sm">Ningún agente ha usado el portal todavía.</p>
+        }
+        else if (!Loading)
+        {
+            <div class="overflow-x-auto mt-4">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-100">
+                        <tr class="@HeadRowClass">
+                            <th class="py-3.5 pr-4">Fecha</th>
+                            <th class="py-3.5 pr-4">Clave</th>
+                            <th class="py-3.5 pr-4">Herramienta</th>
+                            <th class="py-3.5 pr-4">Objetivo</th>
+                            <th class="py-3.5 pr-4">Resultado</th>
+                            <th class="py-3.5">Duración</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var call in _overview.RecentCalls)
+                        {
+                            <tr>
+                                <td class="py-3 pr-4 text-slate-600 whitespace-nowrap">@Fecha(call.At)</td>
+                                <td class="py-3 pr-4 text-slate-600">@call.KeyName</td>
+                                <td class="py-3 pr-4 text-slate-600 font-mono text-xs">@call.Tool</td>
+                                <td class="py-3 pr-4 text-slate-600 text-xs"><span class="block max-w-xs truncate" title="@call.Target">@(call.Target ?? "—")</span></td>
+                                <td class="py-3 pr-4 font-semibold @(call.Succeeded ? "text-emerald-700" : "text-rose-700")">@(call.Succeeded ? "Correcta" : "Rechazada")</td>
+                                <td class="py-3 text-slate-600">@call.DurationMs ms</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly (string Value, string Label)[] Scopes =
+    [
+        (ApiScopes.ContentRead, "Leer contenido: artículos, páginas, categorías y comentarios sin datos personales"),
+        (ApiScopes.ContentWrite, "Crear y editar borradores e importar imágenes; siempre quedan en revisión"),
+        (ApiScopes.SettingsRead, "Ver el estado de la automatización"),
+        (ApiScopes.AutomationRun, "Ejecutar la automatización; consume créditos de IA")
+    ];
+
+    private readonly HashSet<string> _scopes = [];
+    private ApiKeysOverview _overview = new([], []);
+    private CreatedApiKey? _created;
+    private string? _name;
+    private int _days = 90;
+
+    private string McpUrl =>
+        (Configuration["Site:BaseUrl"] is { Length: > 0 } site ? site : Navigation.BaseUri).TrimEnd('/') + McpRegistration.Path;
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var result = await GetKeys.HandleAsync(new GetApiKeysQuery());
+        if (result.IsSuccess) _overview = result.Value;
+        return result.Error;
+    }
+
+    private void ToggleScope(string scope, bool selected)
+    {
+        if (selected) _scopes.Add(scope); else _scopes.Remove(scope);
+    }
+
+    private async Task CreateAsync()
+    {
+        _created = null;
+        DateTime? expiresAt = _days > 0 ? Clock.GetUtcNow().UtcDateTime.AddDays(_days) : null;
+        if (!await SubmitAsync(() => CreateKey.HandleAsync(new CreateApiKeyCommand(_name, _scopes.ToList(), expiresAt)),
+                "Clave creada.", created => _created = created)) return;
+
+        _name = null;
+        _scopes.Clear();
+    }
+
+    private async Task RevokeAsync(ApiKeyDto key)
+    {
+        if (await ConfirmAsync($"¿Revocar la clave «{key.Name}»? Dejará de funcionar al momento y no se puede recuperar.", "Revocar", "danger"))
+            await SubmitAsync(() => RevokeKey.HandleAsync(new RevokeApiKeyCommand(key.Id)), "Clave revocada. Ya no funciona.");
+    }
+}

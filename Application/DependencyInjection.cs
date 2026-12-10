@@ -3,7 +3,9 @@ using Application.Common;
 using Application.Interfaces;
 using Application.PublicSite;
 using Application.Realtime;
+using Application.Security;
 using Application.Services;
+using Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -22,17 +24,24 @@ public static class DependencyInjection
         services.AddScoped<ContentBodySanitizer>();
         services.AddScoped<DocumentValidator>();
 
+        // Permisos y auditoría. La web sustituye ICurrentActor por el de la sesión.
+        services.AddScoped<SystemExecution>();
+        services.TryAddScoped<ICurrentActor, BackgroundActor>();
+        services.AddScoped<IAuditTrail, AuditTrail>();
+        services.AddScoped<AccessGuard>();
+        services.AddScoped<PasswordCheck>();
+
         // Servicios de aplicación
         services.AddScoped<IMenuService, MenuService>();
-        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddGuarded<ICategoryService, CategoryService, GuardedCategoryService>();
         services.AddScoped<IArticleService, ArticleService>();
-        services.AddScoped<ICommentService, CommentService>();
-        services.AddScoped<IPageService, PageService>();
-        services.AddScoped<ISiteSettingsService, SiteSettingsService>();
+        services.AddGuarded<ICommentService, CommentService, GuardedCommentService>();
+        services.AddGuarded<IPageService, PageService, GuardedPageService>();
+        services.AddGuarded<ISiteSettingsService, SiteSettingsService, GuardedSiteSettingsService>();
         services.AddScoped<IPublicContentReader, PublicContentReader>();
 
         // Automatización
-        services.AddScoped<IAutomationService, ArticleAutomationService>();
+        services.AddGuarded<IAutomationService, ArticleAutomationService, GuardedAutomationService>();
         services.AddSingleton<AutomationLiveState>();
 
         // Casos de uso (ADR-002) y manejadores de eventos de dominio (ADR-003)
@@ -42,5 +51,14 @@ public static class DependencyInjection
         services.AddDomainEventHandlers(typeof(DependencyInjection).Assembly);
 
         return services;
+    }
+
+    private static void AddGuarded<TService, TImplementation, TGuard>(this IServiceCollection services)
+        where TService : class
+        where TImplementation : class, TService
+        where TGuard : class, TService
+    {
+        services.AddScoped<TImplementation>();
+        services.AddScoped<TService, TGuard>();
     }
 }

@@ -194,10 +194,3 @@ public class PageService : IPageService
     }
 }
 
-// ─── Auth Service (interfaz; implementación en Infrastructure.Auth) ───────────
-
-public interface IAuthService
-{
-    Task<bool> ValidateCredentialsAsync(string username, string password);
-    Task<AdminUserDto?> GetUserAsync(string username);
-}

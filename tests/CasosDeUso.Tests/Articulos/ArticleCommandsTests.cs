@@ -5,6 +5,7 @@ using Application.Configuration;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
+using Application.Security;
 using Application.Services;
 using Domain.Entities;
 using Domain.Events;
@@ -22,6 +23,7 @@ public class ArticleCommandsTests
     private readonly List<IDomainEvent> _published = [];
     private readonly Mock<IArticleRepository> _repo = new();
     private readonly Mock<IDomainEventPublisher> _events = new();
+    private readonly Mock<IAuditTrail> _audit = new();
     private readonly FixedClock _clock = new(Now);
 
     public ArticleCommandsTests()
@@ -57,11 +59,13 @@ public class ArticleCommandsTests
             new ContentBodySanitizer(html.Object, Options.Create(new ContentSecurityOptions())));
     }
 
-    private CreateArticleHandler Create() => new(_repo.Object, Writer(), _events.Object, _clock);
-    private UpdateArticleHandler Update() => new(_repo.Object, Writer(), _events.Object, _clock);
-    private ApproveArticleHandler Approve() => new(_repo.Object, _events.Object, _clock);
+    private CreateArticleHandler Create(ICurrentActor? actor = null) =>
+        new(_repo.Object, Writer(), _events.Object, actor ?? FakeActor.System, _audit.Object, _clock);
+    private UpdateArticleHandler Update(ICurrentActor? actor = null) =>
+        new(_repo.Object, Writer(), _events.Object, actor ?? FakeActor.System, _audit.Object, _clock);
+    private ApproveArticleHandler Approve() => new(_repo.Object, _events.Object, _audit.Object, _clock);
     private PublishScheduledArticlesHandler PublishScheduled() =>
-        new(_repo.Object, _events.Object, _clock, NullLogger<PublishScheduledArticlesHandler>.Instance);
+        new(_repo.Object, _events.Object, _audit.Object, _clock, NullLogger<PublishScheduledArticlesHandler>.Instance);
 
     private static ArticleDto Dto(string status = "Borrador", DateTime? scheduledAt = null) => new()
     {
@@ -93,6 +97,54 @@ public class ArticleCommandsTests
         Assert.Contains(_published, e => e is ArticleSentToReview);
         Assert.Contains(_published, e => e is ArticleCreated);
         Assert.Empty(stored.DomainEvents);
+    }
+
+    [Theory]
+    [InlineData("Publicado")]
+    [InlineData("Programado")]
+    public async Task Un_autor_no_puede_publicar_ni_programar(string status)
+    {
+        var result = await Create(FakeActor.User(AdminRole.Autor))
+            .HandleAsync(new CreateArticleCommand(Dto(status, Now.AddDays(1))));
+
+        Assert.Equal(ErrorType.Forbidden, result.Error!.Type);
+        Assert.Empty(_store);
+    }
+
+    [Fact]
+    public async Task Un_autor_envia_su_borrador_a_revision_y_queda_registrado()
+    {
+        var author = FakeActor.User(AdminRole.Autor);
+        var id = (await Create(author).HandleAsync(new CreateArticleCommand(Dto()))).Value.Id;
+
+        var result = await Update(author).HandleAsync(new UpdateArticleCommand(id, Dto("EnRevision")));
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Equal(ArticleStatus.EnRevision, _store[id].Status);
+        Assert.Contains(_published, e => e is ArticleSentToReview);
+        _audit.Verify(a => a.RecordAsync(AuditAction.ArticleSentToReview, id, It.IsAny<string>(), It.IsAny<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task Un_autor_no_puede_editar_el_articulo_de_otra_persona()
+    {
+        var id = (await Create(FakeActor.User(AdminRole.Autor, "b00000000000000000000002"))
+            .HandleAsync(new CreateArticleCommand(Dto()))).Value.Id;
+
+        var result = await Update(FakeActor.User(AdminRole.Autor)).HandleAsync(new UpdateArticleCommand(id, Dto()));
+
+        Assert.Equal(ErrorType.Forbidden, result.Error!.Type);
+    }
+
+    [Fact]
+    public async Task Un_autor_no_puede_destacar_su_articulo()
+    {
+        var dto = Dto();
+        dto.Featured = true;
+
+        var id = (await Create(FakeActor.User(AdminRole.Autor)).HandleAsync(new CreateArticleCommand(dto))).Value.Id;
+
+        Assert.False(_store[id].Featured);
     }
 
     [Fact]
@@ -188,12 +240,5 @@ public class ArticleCommandsTests
         Assert.Equal(1, result.Value);
         Assert.Equal(ArticleStatus.Publicado, _store[created.Value.Id].Status);
         Assert.Contains(_published, e => e is ArticlePublished);
-    }
-
-    private sealed class FixedClock(DateTime now) : TimeProvider
-    {
-        private DateTimeOffset _now = new(now, TimeSpan.Zero);
-        public void Advance(TimeSpan by) => _now = _now.Add(by);
-        public override DateTimeOffset GetUtcNow() => _now;
     }
 }
