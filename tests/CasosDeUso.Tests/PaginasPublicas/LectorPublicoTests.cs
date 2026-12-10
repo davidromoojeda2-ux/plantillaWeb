@@ -16,7 +16,8 @@ public sealed class LectorPublicoTests
 
     private PublicContentReader Lector() => new(
         _articles.Object, _categories.Object, Mock.Of<ICommentService>(), _pages.Object,
-        Mock.Of<IImageService>(), Mock.Of<IDocumentService>(), _settings.Object, _menu.Object);
+        Mock.Of<IImageService>(), Mock.Of<IDocumentService>(), _settings.Object, _menu.Object,
+        Mock.Of<IAuthorRepository>(), Mock.Of<IArticleRepository>());
 
     [Theory]
     [InlineData("Borrador")]

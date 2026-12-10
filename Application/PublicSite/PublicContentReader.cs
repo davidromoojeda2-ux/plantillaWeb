@@ -1,5 +1,6 @@
 using Application.DTOs;
 using Application.Interfaces;
+using Application.Mappers;
 using Application.Services;
 
 namespace Application.PublicSite;
@@ -17,7 +18,9 @@ public sealed class PublicContentReader(
     IImageService images,
     IDocumentService documents,
     ISiteSettingsService settings,
-    IMenuService menu) : IPublicContentReader
+    IMenuService menu,
+    IAuthorRepository authors,
+    IArticleRepository articleRepository) : IPublicContentReader
 {
     private const string PublishedStatus = "Publicado";
     private const int FooterSections = 4;
@@ -73,6 +76,25 @@ public sealed class PublicContentReader(
 
     public Task<CategoryResponseDto?> GetCategoryBySlugAsync(string slug, CancellationToken ct = default) =>
         categories.GetBySlugAsync(slug);
+
+    public async Task<AuthorDto?> GetAuthorAsync(string id, CancellationToken ct = default) =>
+        await authors.GetByIdAsync(id, ct) is { } author ? AuthorMapper.ToDto(author) : null;
+
+    public async Task<AuthorDto?> GetAuthorBySlugAsync(string slug, CancellationToken ct = default) =>
+        await authors.GetBySlugAsync(slug, ct) is { } author ? AuthorMapper.ToDto(author) : null;
+
+    public async Task<(List<ArticleResponseDto> Items, long Total)> GetArticlesByAuthorAsync(
+        string authorId, int page, int pageSize, CancellationToken ct = default)
+    {
+        var (items, total) = await articleRepository.GetPublishedByAuthorAsync(authorId, (page - 1) * pageSize, pageSize, ct);
+        return (ArticleMapper.ToDtoList(items), total);
+    }
+
+    public async Task<List<AuthorDto>> GetAuthorsWithPublishedArticlesAsync(CancellationToken ct = default)
+    {
+        var counts = await articleRepository.CountByAuthorAsync(ct, Domain.Entities.ArticleStatus.Publicado);
+        return (await authors.GetAllAsync(ct)).Where(a => counts.ContainsKey(a.Id)).Select(AuthorMapper.ToDto).ToList();
+    }
 
     public Task<PageResponseDto?> GetPageAsync(string slug, CancellationToken ct = default) =>
         pages.GetBySlugAsync(slug);

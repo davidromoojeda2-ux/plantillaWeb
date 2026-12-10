@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Application.Authors;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Serialization;
@@ -30,17 +31,8 @@ public class ArticleFormViewModel
     [Required(ErrorMessage = "El cuerpo del artículo es obligatorio.")]
     public string BlocksJson { get; set; } = "[]";
 
-    [Required(ErrorMessage = "El autor es obligatorio.")]
-    [StringLength(100, ErrorMessage = "El autor no puede superar los 100 caracteres.")]
-    public string Author { get; set; } = "Redacción";
-
-    public string? AuthorBio { get; set; }
-
-    public string? AuthorAvatarUrl { get; set; }
-
-    public string? AuthorRole { get; set; } = "Redacción Especial";
-
-    public string? AuthorSocialUrl { get; set; }
+    [Required(ErrorMessage = "Elige quién firma el artículo.")]
+    public string? AuthorId { get; set; }
 
     public string? CategoryId { get; set; }
 
@@ -83,6 +75,8 @@ public class ArticleFormViewModel
 
     public List<CategoryResponseDto> SubCategories { get; set; } = [];
 
+    public IReadOnlyList<AuthorOption> Authors { get; set; } = [];
+
     public List<ImageMetadataResponseDto> LinkedImages { get; set; } = [];
 
     public List<ImageMetadataResponseDto> AvailableImages { get; set; } = [];
@@ -97,11 +91,7 @@ public class ArticleFormViewModel
         Slug = Slug,
         Summary = Summary,
         Blocks = [.. blocks],
-        Author = Author,
-        AuthorBio = AuthorBio,
-        AuthorAvatarUrl = AuthorAvatarUrl,
-        AuthorRole = AuthorRole,
-        AuthorSocialUrl = AuthorSocialUrl,
+        AuthorId = AuthorId,
         CategoryId = CategoryId,
         SubcategoryId = SubcategoryId,
         Tags = Tags,
@@ -121,11 +111,7 @@ public class ArticleFormViewModel
         Slug = article.Slug,
         Summary = article.Summary,
         BlocksJson = ContentBlockJson.Serialize(article.Blocks),
-        Author = article.Author,
-        AuthorBio = article.AuthorBio,
-        AuthorAvatarUrl = article.AuthorAvatarUrl,
-        AuthorRole = article.AuthorRole,
-        AuthorSocialUrl = article.AuthorSocialUrl,
+        AuthorId = article.AuthorId,
         CategoryId = article.CategoryId,
         SubcategoryId = article.SubcategoryId,
         Tags = [.. article.Tags],

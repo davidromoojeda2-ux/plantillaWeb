@@ -1,6 +1,7 @@
 using Application.DTOs;
 using Application.Mappers;
 using Application.PublicSite;
+using paginaWeb.Models.Autores;
 using paginaWeb.Models.Category;
 using paginaWeb.Models.Publicaciones;
 
@@ -32,15 +33,26 @@ public static class PublicPageMappings
             CurrentPage: data.CurrentPage,
             TotalPages: data.TotalPages,
             TotalCount: data.TotalCount,
-            Items: Cards(data.Items, data),
-            Suggestions: Cards(data.Suggestions, data));
+            Items: Cards(data.Items, data.Images, data.CategoryNames),
+            Suggestions: Cards(data.Suggestions, data.Images, data.CategoryNames));
 
-    private static List<ArticleCardViewModel> Cards(IEnumerable<ArticleResponseDto> articles, PublicationsPageData data) =>
+    public static AuthorPageViewModel ToViewModel(this AuthorPageData data) =>
+        new(
+            Author: data.Author,
+            CurrentPage: data.CurrentPage,
+            TotalPages: data.TotalPages,
+            TotalCount: data.TotalCount,
+            Articles: Cards(data.Articles, data.Images, data.CategoryNames));
+
+    private static List<ArticleCardViewModel> Cards(
+        IEnumerable<ArticleResponseDto> articles,
+        IReadOnlyDictionary<string, ImageMetadataResponseDto> images,
+        IReadOnlyDictionary<string, string> categoryNames) =>
         articles
             .Select(article => Card(
                 article,
-                data.Images,
-                article.CategoryId != null && data.CategoryNames.TryGetValue(article.CategoryId, out var name) ? name : "General"))
+                images,
+                article.CategoryId != null && categoryNames.TryGetValue(article.CategoryId, out var name) ? name : "General"))
             .ToList();
 
     private static ArticleCardViewModel Card(

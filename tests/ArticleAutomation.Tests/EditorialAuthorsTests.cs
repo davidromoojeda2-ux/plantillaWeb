@@ -67,8 +67,6 @@ public class EditorialAuthorsTests
         var created = harness.LastCreated?.Article;
         Assert.NotNull(created);
         Assert.Equal("Kely Pantoja", created!.Author);
-        Assert.Equal("Redactora", created.AuthorRole);
-        Assert.Equal(EditorialAuthors.KelyPantoja.Bio, created.AuthorBio);
     }
 
     [Fact]
@@ -98,7 +96,5 @@ public class EditorialAuthorsTests
         var created = harness.LastCreated?.Article;
         Assert.NotNull(created);
         Assert.Equal("Grupo de Redactores de unautonomo", created!.Author);
-        Assert.Equal("Equipo editorial", created.AuthorRole);
-        Assert.Equal(EditorialAuthors.EditorialGroup.Bio, created.AuthorBio);
     }
 }

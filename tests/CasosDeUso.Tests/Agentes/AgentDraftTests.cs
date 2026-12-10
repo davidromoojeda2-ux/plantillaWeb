@@ -39,13 +39,14 @@ public class AgentDraftTests
         var html = new Mock<IHtmlSanitizer>();
         html.Setup(h => h.Sanitize(It.IsAny<string?>())).Returns((string? s) => s ?? string.Empty);
         html.Setup(h => h.ToPlainText(It.IsAny<string?>())).Returns((string? s) => s ?? string.Empty);
-        return new ArticleWriter(_articles.Object, _categories.Object,
+        return new ArticleWriter(_articles.Object, _categories.Object, Mock.Of<IAuthorRepository>(),
             new ContentBodySanitizer(html.Object, Options.Create(new ContentSecurityOptions())));
     }
 
     private Task<Result<AgentArticle>> CreateAsync(AgentDraft draft) =>
         new CreateAgentDraftHandler(
-            new CreateArticleHandler(_articles.Object, Writer(), _events.Object, FakeActor.System, Mock.Of<IAuditTrail>(), _clock), _categories.Object, _images.Object)
+            new CreateArticleHandler(_articles.Object, Writer(), _events.Object, FakeActor.System, Mock.Of<IAuditTrail>(), _clock),
+            new Application.Authors.EditorialSignature(Mock.Of<IAuthorRepository>()), _categories.Object, _images.Object)
             .HandleAsync(new CreateAgentDraftCommand(draft));
 
     private Task<Result<AgentArticle>> UpdateAsync(string id, AgentDraft draft) =>

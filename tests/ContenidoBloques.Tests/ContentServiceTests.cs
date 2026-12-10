@@ -33,6 +33,7 @@ public class ContentServiceTests
             new ArticleWriter(
                 repo,
                 new FakeCategoryRepository(),
+                Mock.Of<IAuthorRepository>(),
                 Sanitizer(),
                 maxDocuments is int max ? Options.Create(new DocumentsOptions { MaxPerArticle = max }) : null),
             Mock.Of<IDomainEventPublisher>(),
@@ -195,6 +196,9 @@ public class ContentServiceTests
         public Task<(Article? Previous, Article? Next)> GetAdjacentArticlesAsync(string currentArticleId, DateTime? publishedAt) => throw new NotImplementedException();
         public Task<List<Article>> GetScheduledToPublishAsync(DateTime now) => throw new NotImplementedException();
         public Task<bool> IsDocumentReferencedByPublishedArticleAsync(string documentId, CancellationToken ct = default) => Task.FromResult(false);
+        public Task<(List<Article> Items, long Total)> GetPublishedByAuthorAsync(string authorId, int skip, int take, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<Dictionary<string, long>> CountByAuthorAsync(CancellationToken ct = default, ArticleStatus? status = null) => throw new NotImplementedException();
+        public Task RenameAuthorAsync(string authorId, string name, CancellationToken ct = default) => throw new NotImplementedException();
     }
 
     private sealed class FakeCategoryRepository : ICategoryRepository

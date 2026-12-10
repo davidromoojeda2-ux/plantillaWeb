@@ -80,7 +80,8 @@ internal sealed class CreateArticleHandler(
         if (!actor.Can(Permission.ArticlesPublish))
             dto.Featured = false;
 
-        var blocks = await writer.PrepareAsync(dto);
+        // Lo que genera la IA conserva la firma del original aunque esa persona esté ya desactivada.
+        var blocks = await writer.PrepareAsync(dto, command.GeneratedByAi is null ? null : dto.AuthorId);
         if (dto.Featured && command.GeneratedByAi is null
             && await writer.CheckHeroEligibilityAsync(dto.CoverImageId, dto.CoverImageUrl, dto.Blocks, null) is { } heroError)
         {
@@ -137,7 +138,7 @@ internal sealed class UpdateArticleHandler(
         if (!actor.Can(Permission.ArticlesPublish))
             dto.Featured = existing.Featured;
 
-        var blocks = await writer.PrepareAsync(dto);
+        var blocks = await writer.PrepareAsync(dto, existing.AuthorId);
         if (dto.Featured
             && await writer.CheckHeroEligibilityAsync(dto.CoverImageId, dto.CoverImageUrl, dto.Blocks, command.Id) is { } heroError)
         {

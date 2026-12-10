@@ -18,7 +18,7 @@ public class RedirectsTests(SiteFactory factory)
     private static (string, string)[] Form(string slug) =>
     [
         ("Title", "Artículo que cambia de dirección"), ("Slug", slug),
-        ("Summary", "Resumen suficientemente largo para la prueba."), ("Author", "Redacción"), ("Status", "Publicado"),
+        ("Summary", "Resumen suficientemente largo para la prueba."), ("AuthorId", TestData.AutorId), ("Status", "Publicado"),
         ("CategoryId", TestData.CategoriaId), ("BlocksJson", """[{"type":"paragraph","text":"Texto."}]""")
     ];
 

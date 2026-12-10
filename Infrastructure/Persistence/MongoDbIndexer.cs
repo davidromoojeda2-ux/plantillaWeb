@@ -56,6 +56,13 @@ public static class MongoDbIndexer
                 new CreateIndexOptions { Name = "ix_articles_category_published" }),
 
             new CreateIndexModel<Domain.Entities.Article>(
+                Builders<Domain.Entities.Article>.IndexKeys
+                    .Ascending(a => a.AuthorId)
+                    .Ascending(a => a.Status)
+                    .Descending(a => a.PublishedAt),
+                new CreateIndexOptions { Name = "ix_articles_author_published" }),
+
+            new CreateIndexModel<Domain.Entities.Article>(
                 Builders<Domain.Entities.Article>.IndexKeys.Text(a => a.SearchText),
                 new CreateIndexOptions { Name = "tx_articles_search" }),
 
@@ -102,6 +109,11 @@ public static class MongoDbIndexer
             new CreateIndexModel<Domain.Entities.Redirect>(
                 Builders<Domain.Entities.Redirect>.IndexKeys.Ascending(r => r.FromPath),
                 new CreateIndexOptions { Unique = true, Name = "ux_redirects_from" }));
+
+        await context.Authors.Indexes.CreateOneAsync(
+            new CreateIndexModel<Domain.Entities.Author>(
+                Builders<Domain.Entities.Author>.IndexKeys.Ascending(a => a.Slug),
+                new CreateIndexOptions { Unique = true, Name = "ux_authors_slug" }));
 
         // ─── comments ─────────────────────────────────────────────────────────
         await context.Comments.Indexes.CreateManyAsync(

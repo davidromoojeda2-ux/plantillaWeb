@@ -255,8 +255,15 @@
                 }
 
                 <div>
-                    <label asp-for="Author" class="block text-xs font-semibold text-slate-600 mb-1">Firma / Autor</label>
-                    <input asp-for="Author" required class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2" />
+                    <label asp-for="AuthorId" class="block text-xs font-semibold text-slate-600 mb-1">Autor</label>
+                    <select asp-for="AuthorId" required class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                        <option value="">Elige quién firma</option>
+                        @foreach (var author in Model.Authors)
+                        {
+                            <option value="@author.Id">@author.Name@(author.IsActive ? null : " (desactivado)")</option>
+                        }
+                    </select>
+                    <span asp-validation-for="AuthorId" class="text-xs text-rose-600"></span>
                 </div>
             </div>
 

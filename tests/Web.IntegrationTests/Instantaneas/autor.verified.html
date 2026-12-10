@@ -1,0 +1,523 @@
+﻿<!DOCTYPE html>
+<html lang="es" class="h-full scroll-smooth">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('consent', 'default', {
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied',
+            analytics_storage: 'denied',
+            functionality_storage: 'granted',
+            security_storage: 'granted',
+            wait_for_update: 500,
+            region: ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT',
+                     'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO',
+                     'GB', 'CH']
+        });
+        gtag('consent', 'default', {
+            ad_storage: 'granted',
+            ad_user_data: 'granted',
+            ad_personalization: 'granted',
+            analytics_storage: 'denied',
+            functionality_storage: 'granted',
+            security_storage: 'granted'
+        });
+        gtag('set', 'ads_data_redaction', true);
+        gtag('set', 'url_passthrough', true);
+        try {
+            var storedConsent = JSON.parse(localStorage.getItem('unautonomo_cookie_consent_v1') || 'null');
+            if (storedConsent && storedConsent.analytics && new Date(storedConsent.expiresAt).getTime() > Date.now()) {
+                gtag('consent', 'update', { analytics_storage: 'granted' });
+            }
+        } catch (e) { /* almacenamiento no disponible */ }
+    </script>
+
+    <!-- Google Tag Manager -->
+    <script>
+        (function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : '';
+            j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', 'GTM-PMSZK9SR');
+    </script>
+    <!-- End Google Tag Manager -->
+
+    <title>Redacci&#xF3;n de pruebas - unautonomo</title>
+    <meta name="description"
+          content="Equipo editorial. Equipo que escribe y contrasta las gu&#xED;as de prueba" />
+    <link rel="icon" type="image/svg+xml" href="/img/logos/logo.svg" />
+        <link rel="canonical" href="https://unautonomo.com/autores/redaccion-de-pruebas" />
+
+    <meta property="og:title" content="Redacci&#xF3;n de pruebas" />
+    <meta property="og:description"
+          content="Equipo editorial. Equipo que escribe y contrasta las gu&#xED;as de prueba" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="unautonomo" />
+
+    
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap"
+    rel="stylesheet">
+    <link rel="stylesheet" href="/css/tailwind.css?v={huella}" />
+    
+
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6449877021454477"
+            crossorigin="anonymous"></script>
+
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"unautonomo","url":"https://unautonomo.com","logo":{"@type":"ImageObject","url":"https://unautonomo.com/img/logos/logo.png","width":512,"height":512}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"unautonomo","url":"https://unautonomo.com","inLanguage":"es-ES","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://unautonomo.com/publicaciones?q={search_term_string}"},"query-input":"required name=search_term_string"}}</script>
+    
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://unautonomo.com/autores/redaccion-de-pruebas","dateModified":"2025-03-10T09:00:00+00:00","inLanguage":"es-ES","mainEntity":{"@type":"Organization","name":"Redacción de pruebas","url":"https://unautonomo.com/autores/redaccion-de-pruebas","description":"Equipo que escribe y contrasta las guías de prueba."}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://unautonomo.com/"},{"@type":"ListItem","position":2,"name":"Redacción de pruebas","item":"https://unautonomo.com/autores/redaccion-de-pruebas"}]}</script>
+
+</head>
+
+<body class="min-h-full flex flex-col font-body text-slate-800 bg-white antialiased selection:bg-accent selection:text-brand-900">
+
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+    <!-- ─── Barra Superior de Navegación Unificada ───────────────────────────── -->
+    
+<header class="site-nav" id="site-nav" data-nav>
+    <div class="site-nav__inner">
+        <!-- ─── Logotipo de Marca ──────────────────────────────────────────────── -->
+        <a class="site-nav__brand" id="nav-brand" aria-label="unautonomo, ir al inicio" href="/">
+            <span class="site-nav__logo" aria-hidden="true">
+                <img src="/img/logos/logo.svg" alt="" width="48" height="48" decoding="async" />
+            </span>
+            <span class="site-nav__name">unautonomo</span>
+        </a>
+
+        <!-- ─── Menú Principal Central ─────────────────────────────────────────── -->
+        <nav class="site-nav__menu" id="site-nav-menu" aria-label="Principal">
+            <ul class="site-nav__links" role="list">
+                <li><a class="site-nav__link" id="nav-inicio" href="/">Inicio</a></li>
+                <li><a class="site-nav__link" id="nav-publicaciones" href="/publicaciones">Publicaciones</a></li>
+                        <li class="site-nav__dropdown site-nav__dropdown--mega" data-dropdown>
+                            <button type="button" class="site-nav__link site-nav__dropdown-btn" id="nav-categorias-btn"
+                                    aria-expanded="false" aria-controls="nav-categorias">
+                                <span>Categorías</span>
+                                <svg class="site-nav__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+
+                            <!-- Mega Menú Horizontal -->
+                            <div class="dropdown mega-menu" id="nav-categorias" role="region" aria-label="Explorar Categorías">
+                                <div class="mega-menu__container">
+                                    <!-- Grid de Columnas Horizontales -->
+                                    <div class="mega-menu__grid">
+                                            <div class="mega-menu__column">
+                                                <a class="mega-menu__header" href="/categoria/energia-solar">
+                                                    <span>Energ&#xED;a solar</span>
+                                                    <svg class="mega-menu__arrow" width="12" height="12" viewBox="0 0 24 24"
+                                                         fill="none" stroke="currentColor" stroke-width="2.5">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                    </svg>
+                                                </a>
+                                                    <ul class="mega-menu__sublist" role="list">
+                                                            <li>
+                                                                <a class="mega-menu__sublink" href="/categoria/autoconsumo">
+                                                                    <span class="mega-menu__bullet" aria-hidden="true"></span>
+                                                                    <span>Autoconsumo</span>
+                                                                </a>
+                                                            </li>
+                                                    </ul>
+                                            </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                </ul>
+            </nav>
+
+            <!-- ─── Acciones a la Derecha ──────────────────────────────────────────── -->
+            <div class="site-nav__actions">
+                <button type="button" class="btn--nav-cta btn--nav-cta--whatsapp site-nav__cta" id="btnOpenWhatsAppGroups"
+                        data-open-whatsapp-groups
+                        aria-haspopup="dialog" aria-controls="whatsAppGroupsPublicModal">
+                    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+                    </svg>
+                    <span>Únete</span>
+                </button>
+                <button type="button" class="site-nav__toggle" id="nav-toggle" aria-expanded="false"
+                        aria-controls="site-nav-menu" aria-label="Abrir menú">
+                    <span class="site-nav__toggle-bar" aria-hidden="true"></span>
+                    <span class="site-nav__toggle-bar" aria-hidden="true"></span>
+                    <span class="site-nav__toggle-bar" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ─── Modal público de Grupos de WhatsApp ────────────────────────────────── -->
+    <div id="whatsAppGroupsPublicModal"
+         class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+         role="dialog" aria-modal="true" aria-labelledby="whatsAppGroupsPublicModalTitle">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="bg-gradient-to-br from-[#075E54] to-[#128C7E] text-white p-5 sm:p-6 flex items-start justify-between gap-4">
+                <div class="flex items-start gap-3.5">
+                    <span class="w-11 h-11 rounded-xl bg-white/15 text-white flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#9FE870]">Comunidad</p>
+                        <h3 id="whatsAppGroupsPublicModalTitle" class="text-lg font-extrabold mt-1 text-white">Únete a nuestros grupos</h3>
+                        <p class="text-xs text-emerald-50/90 mt-1">Elige el grupo de WhatsApp que quieras seguir.</p>
+                    </div>
+                </div>
+                <button type="button" data-close-whatsapp-public
+                        class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition flex-shrink-0"
+                        aria-label="Cerrar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-3 overflow-y-auto">
+                    <div class="text-center py-10">
+                        <span class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-50 text-[#25D366] mb-3">
+                            <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+                            </svg>
+                        </span>
+                        <p class="text-slate-500 text-sm font-medium">Aún no tenemos grupo de WhatsApp.</p>
+                    </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ─── Contenido Principal ──────────────────────────────────────────────── -->
+    <main id="contenido" class="flex-1" tabindex="-1">
+        
+<div class="public-page">
+    <header class="page-hero">
+        <div class="page-hero__veil" aria-hidden="true"></div>
+        <div class="page-hero__glow" aria-hidden="true"></div>
+        <div class="container page-hero__inner">
+            <nav class="page-hero__breadcrumb" aria-label="Migas de pan">
+                <a class="inline-flex items-center gap-1 transition-colors" href="/">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10" /></svg>
+
+                    Inicio
+                </a>
+                <span>/</span>
+                <span class="page-hero__breadcrumb-current">Redacci&#xF3;n de pruebas</span>
+            </nav>
+            <div class="author-hero">
+                    <span class="author-hero__photo" aria-hidden="true">R</span>
+                <div class="page-hero__content">
+                    <h1 class="page-hero__title">Redacci&#xF3;n de pruebas</h1>
+                        <p class="page-hero__subtitle">Equipo editorial</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+        <section class="page-section container author-about" aria-labelledby="sobre-autor">
+            <div>
+                <h2 id="sobre-autor" class="author-about__title">Sobre el equipo</h2>
+                <p class="author-about__bio">Equipo que escribe y contrasta las gu&#xED;as de prueba.</p>
+            </div>
+        </section>
+
+    <section class="page-section container" aria-labelledby="publicaciones-title">
+            <div class="section-head">
+    <div>
+        <h2 id="publicaciones-title" class="section-head__title">Publicaciones</h2>
+            <p class="section-head__subtitle">3 art&#xED;culos de Redacci&#xF3;n de pruebas.</p>
+    </div>
+</div>
+
+                <ul class="post-grid" role="list">
+            <li>
+                
+<article class="post-card theme-solar">
+    <div class="post-card__media">
+            <div class="post-card__fallback energy-pattern" aria-hidden="true">
+                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
+
+            </div>
+    </div>
+    <div class="post-card__body">
+        <span class="post-badge">Energ&#xED;a solar</span>
+        <h3 class="post-card__title"><a class="stretched-link" href="/articulos/como-calcular-paneles-solares">C&#xF3;mo calcular cu&#xE1;ntos paneles solares necesitas</a></h3>
+        <p class="post-meta">
+        <time datetime="2025-03-10">10 mar. 2025</time>
+        <span>120 lecturas</span>
+</p>
+
+    </div>
+</article>
+
+            </li>
+            <li>
+                
+<article class="post-card theme-solar">
+    <div class="post-card__media">
+            <div class="post-card__fallback energy-pattern" aria-hidden="true">
+                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
+
+            </div>
+    </div>
+    <div class="post-card__body">
+        <span class="post-badge">Energ&#xED;a solar</span>
+        <h3 class="post-card__title"><a class="stretched-link" href="/articulos/ayudas-autoconsumo-2025">Ayudas al autoconsumo en 2025</a></h3>
+        <p class="post-meta">
+        <time datetime="2025-03-05">05 mar. 2025</time>
+        <span>340 lecturas</span>
+</p>
+
+    </div>
+</article>
+
+            </li>
+            <li>
+                
+<article class="post-card theme-solar">
+    <div class="post-card__media">
+            <div class="post-card__fallback energy-pattern" aria-hidden="true">
+                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
+
+            </div>
+    </div>
+    <div class="post-card__body">
+        <span class="post-badge">Energ&#xED;a solar</span>
+        <h3 class="post-card__title"><a class="stretched-link" href="/articulos/baterias-para-autoconsumo">Bater&#xED;as para autoconsumo: cu&#xE1;ndo compensan</a></h3>
+        <p class="post-meta">
+        <time datetime="2025-02-28">28 feb. 2025</time>
+        <span>55 lecturas</span>
+</p>
+
+    </div>
+</article>
+
+            </li>
+    </ul>
+
+            
+    </section>
+</div>
+
+
+    </main>
+
+    <!-- ─── Pie de página ───────────────────── -->
+    
+<footer class="site-footer" id="acerca-de">
+    <div class="container site-footer__inner">
+        <div class="site-footer__grid">
+            <div class="site-footer__brand">
+                <a class="site-footer__logo" href="/">
+                    <img src="/img/logos/logo-dark.svg" alt="" width="48" height="48" loading="lazy" decoding="async" />
+                    unautonomo
+                </a>
+                <p>Noticias de energía solar, baterías y autoconsumo. Guías prácticas sobre placas, ayudas, ahorro y trámites para viviendas y comunidades.</p>
+            </div>
+
+                <nav aria-labelledby="footer-secciones">
+                    <h2 id="footer-secciones" class="site-footer__title">Secciones</h2>
+                    <ul role="list">
+                            <li><a href="/categoria/energia-solar">Energ&#xED;a solar</a></li>
+                    </ul>
+                </nav>
+
+            <nav aria-labelledby="footer-proyecto">
+                <h2 id="footer-proyecto" class="site-footer__title">El proyecto</h2>
+                <ul role="list">
+                    <li><a href="/quienes-somos">Quiénes somos</a></li>
+                    <li><a href="/contacto">Contacto</a></li>
+                    <li><a href="/publicaciones">Publicaciones</a></li>
+                </ul>
+            </nav>
+
+            <nav aria-labelledby="footer-legal">
+                <h2 id="footer-legal" class="site-footer__title">Legal</h2>
+                <ul role="list">
+                        <li><a href="/info/aviso-legal">Aviso Legal</a></li>
+                        <li><a href="/info/politica-de-privacidad">Pol&#xED;tica de Privacidad</a></li>
+                        <li><a href="/info/politica-de-cookies">Pol&#xED;tica de Cookies</a></li>
+                        <li><a href="/info/terminos-de-uso">T&#xE9;rminos de Uso</a></li>
+                    <li><a class="site-footer__cookies" href="/info/politica-de-cookies#preferencias" data-site-preferences>Configurar cookies</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        <div class="site-footer__bottom">
+            <p>© {año} unautonomo. Todos los derechos reservados.</p>
+            <p>Contenido divulgativo: consulta a un profesional antes de invertir en una instalación.</p>
+        </div>
+    </div>
+</footer>
+
+
+    <!-- ─── Botón flotante de WhatsApp (solo pantallas chicas) ────────────────── -->
+    <div id="whatsAppFloat" class="min-[900px]:hidden fixed bottom-24 right-5 z-40 flex items-center gap-1.5">
+        <button type="button" id="btnToggleWhatsAppFloat"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/95 border border-slate-200 text-slate-500 shadow-sm backdrop-blur-xs transition-colors hover:text-[#128C7E]"
+                aria-expanded="true" aria-controls="btnWhatsAppFloat" aria-label="Ocultar botón de WhatsApp"
+                title="Ocultar WhatsApp">
+            <svg class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                 aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+            </svg>
+        </button>
+
+        <button type="button" id="btnWhatsAppFloat" data-open-whatsapp-groups aria-haspopup="dialog"
+                aria-controls="whatsAppGroupsPublicModal" aria-label="Únete a nuestros grupos de WhatsApp"
+                class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20BD5C] text-white shadow-[0_8px_24px_rgba(37,211,102,0.45)] ring-4 ring-white/30 transition-all duration-200 hover:scale-105 active:scale-95">
+            <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- ─── Aviso y preferencias de cookies ─────────────────────────────────── -->
+    <section id="siteNotice" class="site-notice" role="region" aria-labelledby="siteNoticeTitle"
+             aria-describedby="siteNoticeText" hidden>
+        <div class="site-notice__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 3l7 3v5.2c0 4.4-2.9 8.2-7 9.8-4.1-1.6-7-5.4-7-9.8V6l7-3z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.3 12.2l1.8 1.8 3.7-3.8" />
+            </svg>
+        </div>
+
+        <div class="site-notice__body">
+            <h2 id="siteNoticeTitle" class="site-notice__title">Tu privacidad, bajo control</h2>
+            <p id="siteNoticeText" class="site-notice__text">
+                En unautonomo.com usamos cookies técnicas necesarias para que el portal funcione y para recordar tu
+                decisión. Si nos das permiso, también guardaremos tus preferencias de interfaz y mediremos las visitas
+                con Google Analytics. El portal muestra publicidad de Google AdSense: el consentimiento para los
+                anuncios se gestiona en un aviso aparte de Google.
+            </p>
+            <a class="site-notice__policy" href="/info/politica-de-cookies">
+                Política de cookies
+            </a>
+
+            <div class="site-notice__actions">
+                <button type="button" class="pref-btn pref-btn--ghost" data-preferences-necessary>
+                    Solo necesarias
+                </button>
+                <button type="button" class="pref-btn pref-btn--primary" data-preferences-accept-all>
+                    Aceptar todas
+                </button>
+                <button type="button" class="pref-btn pref-btn--link" data-site-preferences>
+                    Configurar
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <div id="sitePreferences" class="site-preferences" hidden>
+        <div class="site-preferences__dialog" role="dialog" aria-modal="true" aria-labelledby="sitePreferencesTitle"
+             aria-describedby="sitePreferencesIntro" tabindex="-1">
+            <div class="site-preferences__header">
+                <div>
+                    <h2 id="sitePreferencesTitle" class="site-preferences__title">Preferencias de cookies</h2>
+                </div>
+                <button type="button" class="site-preferences__close" data-preferences-close
+                        aria-label="Cerrar preferencias">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                         aria-hidden="true">
+                        <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                </button>
+            </div>
+
+            <p id="sitePreferencesIntro" class="site-preferences__intro">
+                Tú decides qué datos de navegación podemos guardar en este dispositivo. Las cookies necesarias no se
+                pueden desactivar porque sin ellas el portal y los formularios no funcionan.
+            </p>
+
+            <div class="pref-category">
+                <div>
+                    <h3 class="pref-category__title">Técnicas necesarias</h3>
+                    <p class="pref-category__text">
+                        Seguridad, protección de formularios frente a envíos fraudulentos y registro de tu elección de
+                        cookies. No identifican ni perfilan al usuario.
+                    </p>
+                </div>
+                <span class="pref-category__always">Siempre activas</span>
+            </div>
+
+            <div class="pref-category">
+                <div>
+                    <h3 class="pref-category__title">Preferencias</h3>
+                    <p class="pref-category__text">
+                        Recuerdan tus elecciones de interfaz, como el estado del botón flotante de WhatsApp. Si no las
+                        aceptas, esas preferencias no se guardan entre visitas.
+                    </p>
+                </div>
+                <label class="pref-toggle">
+                    <span class="sr-only">Permitir cookies de preferencias</span>
+                    <input type="checkbox" data-preference-category="preferences" />
+                    <span class="pref-toggle__track" aria-hidden="true"></span>
+                </label>
+            </div>
+
+            <div class="pref-category">
+                <div>
+                    <h3 class="pref-category__title">Analítica</h3>
+                    <p class="pref-category__text">
+                        Medición agregada con Google Analytics para saber qué contenidos son útiles. Está
+                        desactivada por defecto: sin tu permiso no se guardan cookies de analítica.
+                    </p>
+                </div>
+                <label class="pref-toggle">
+                    <span class="sr-only">Permitir cookies de analítica</span>
+                    <input type="checkbox" data-preference-category="analytics" />
+                    <span class="pref-toggle__track" aria-hidden="true"></span>
+                </label>
+            </div>
+
+            <p class="site-preferences__note">
+                La publicidad la sirve Google AdSense. Google y sus socios pueden usar cookies para mostrar y medir
+                anuncios solo si lo aceptas en el aviso de privacidad de Google, que puedes reabrir con el botón
+                <strong>Publicidad de Google</strong>. Puedes cambiar tu elección en cualquier momento desde
+                <strong>Configurar cookies</strong> en el pie de página.
+                <a href="/info/politica-de-cookies">Ver la política
+                    completa</a>.
+                </p>
+
+                <div class="site-preferences__actions">
+                    <button type="button" class="pref-btn pref-btn--ghost" data-preferences-necessary>
+                        Solo necesarias
+                    </button>
+                    <button type="button" class="pref-btn pref-btn--primary" data-preferences-save>
+                        Guardar preferencias
+                    </button>
+                    <button type="button" class="pref-btn pref-btn--ghost" data-preferences-accept-all>
+                        Aceptar todas
+                    </button>
+                    <button type="button" class="pref-btn pref-btn--link" data-ads-consent hidden>
+                        Publicidad de Google
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p id="siteNoticeStatus" class="sr-only" role="status" aria-live="polite"></p>
+
+        <script src="/js/site-preferences.js?v={huella}" defer></script>
+        <script src="/js/site.js?v={huella}" defer></script>
+        
+    </body>
+
+</html>

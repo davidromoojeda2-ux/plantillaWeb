@@ -1,4 +1,5 @@
 using Application.Articles;
+using Application.Authors;
 using Application.Automation;
 using Application.Common;
 using Application.DTOs;
@@ -99,12 +100,16 @@ internal sealed class AutomationHarness
         return this;
     }
 
+    /// <summary>Sin autores: la firma queda con el nombre de la sección.</summary>
+    public Mock<IAuthorRepository> Authors { get; } = new();
+
     public ArticleAutomationService CreateService() => new(
         Discovery.Object,
         Ai.Object,
         CountryValidator.Object,
         Articles.Object,
         CreateArticle.Object,
+        new EditorialSignature(Authors.Object),
         ArticleRepo.Object,
         Categories.Object,
         State.Object,

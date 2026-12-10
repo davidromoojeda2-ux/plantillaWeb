@@ -24,10 +24,8 @@ public class ArticleDto
     [Required(ErrorMessage = "El autor es obligatorio.")]
     public string Author { get; set; } = string.Empty;
 
-    public string? AuthorBio { get; set; }
-    public string? AuthorAvatarUrl { get; set; }
-    public string? AuthorRole { get; set; } = "Redacción Especial";
-    public string? AuthorSocialUrl { get; set; }
+    /// <summary>Autor que firma; al guardar, <see cref="Author"/> toma su nombre.</summary>
+    public string? AuthorId { get; set; }
 
     public string? CategoryId { get; set; }
     public string? SubcategoryId { get; set; }

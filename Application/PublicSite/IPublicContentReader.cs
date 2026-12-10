@@ -43,6 +43,14 @@ public interface IPublicContentReader
 
     Task<CategoryResponseDto?> GetCategoryBySlugAsync(string slug, CancellationToken ct = default);
 
+    Task<AuthorDto?> GetAuthorAsync(string id, CancellationToken ct = default);
+
+    Task<AuthorDto?> GetAuthorBySlugAsync(string slug, CancellationToken ct = default);
+
+    Task<(List<ArticleResponseDto> Items, long Total)> GetArticlesByAuthorAsync(string authorId, int page, int pageSize, CancellationToken ct = default);
+
+    Task<List<AuthorDto>> GetAuthorsWithPublishedArticlesAsync(CancellationToken ct = default);
+
     Task<PageResponseDto?> GetPageAsync(string slug, CancellationToken ct = default);
 
     Task<ImageMetadataResponseDto?> GetImageAsync(string id, CancellationToken ct = default);
