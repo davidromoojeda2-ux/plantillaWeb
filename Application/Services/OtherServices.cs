@@ -6,6 +6,7 @@ using Application.DTOs;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Redirects;
 using Application.Realtime;
 using Domain.Entities;
 
@@ -122,8 +123,12 @@ public class PageService : IPageService
     private readonly IInformativePageRepository _repo;
     private readonly ContentBodySanitizer _contentSanitizer;
 
-    public PageService(IInformativePageRepository repo, ContentBodySanitizer contentSanitizer)
+    private readonly IRedirectRegistrar? _redirects;
+
+    public PageService(
+        IInformativePageRepository repo, ContentBodySanitizer contentSanitizer, IRedirectRegistrar? redirects = null)
     {
+        _redirects = redirects;
         _repo = repo;
         _contentSanitizer = contentSanitizer;
     }
@@ -176,6 +181,9 @@ public class PageService : IPageService
 
         if (await _repo.SlugExistsAsync(page.Slug, id))
             throw new DuplicateSlugException(page.Slug);
+
+        if (page.Slug != previousSlug && _redirects is not null)
+            await _redirects.SlugChangedAsync(PublicPaths.Page(previousSlug), PublicPaths.Page(page.Slug));
 
         await _repo.UpdateAsync(page);
         return PageMapper.ToDto(page);

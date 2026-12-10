@@ -3,6 +3,7 @@ using Application.Common;
 using Application.Interfaces;
 using Application.PublicSite;
 using Application.Realtime;
+using Application.Redirects;
 using Application.Security;
 using Application.Services;
 using Application.Users;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditTrail, AuditTrail>();
         services.AddScoped<AccessGuard>();
         services.AddScoped<PasswordCheck>();
+        services.AddScoped<IRedirectRegistrar, RedirectRegistrar>();
 
         // Servicios de aplicación
         services.AddScoped<IMenuService, MenuService>();

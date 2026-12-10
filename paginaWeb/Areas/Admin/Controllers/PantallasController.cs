@@ -21,6 +21,10 @@ public sealed class PantallasController : Controller
     [HasPermission(Permission.ApiKeysManage)]
     public IActionResult ClavesApi() => Screen("Claves de API", typeof(ApiKeyList));
 
+    [HttpGet("admin/redirecciones")]
+    [HasPermission(Permission.RedirectsManage)]
+    public IActionResult Redirecciones() => Screen("Redirecciones", typeof(RedirectList));
+
     private ViewResult Screen(string title, Type component)
     {
         ViewData["Title"] = title;

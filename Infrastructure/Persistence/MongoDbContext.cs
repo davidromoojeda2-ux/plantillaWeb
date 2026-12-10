@@ -78,6 +78,9 @@ public class MongoDbContext
     public IMongoCollection<AuditEntry> AuditLog =>
         _database.GetCollection<AuditEntry>("audit_log");
 
+    public IMongoCollection<Redirect> Redirects =>
+        _database.GetCollection<Redirect>("redirects");
+
     public IMongoCollection<SiteSettings> SiteSettings =>
         _database.GetCollection<SiteSettings>("site_settings");
 }

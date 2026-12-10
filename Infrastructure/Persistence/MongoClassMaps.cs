@@ -153,6 +153,7 @@ public static class MongoClassMaps
             SetStringRepresentation(cm.GetMemberMap(e => e.Action));
         });
 
+        RegisterSimpleEntity<Redirect>();
         RegisterSimpleEntity<Visitor>();
         RegisterSimpleEntity<DocumentMetadata>();
         RegisterSimpleEntity<OutboxMessage>();

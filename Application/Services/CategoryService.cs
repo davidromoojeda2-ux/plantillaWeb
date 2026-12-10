@@ -3,6 +3,8 @@ using Application.Exceptions;
 using Application.Interfaces;
 using Application.Mappers;
 using Application.Realtime;
+using Application.Redirects;
+using Domain.Content;
 
 namespace Application.Services;
 
@@ -29,12 +31,15 @@ public class CategoryService : ICategoryService
     private readonly ICategoryRepository _repo;
     private readonly IArticleRepository _articleRepo;
     private readonly ICmsChangePublisher? _changes;
+    private readonly IRedirectRegistrar? _redirects;
 
     public CategoryService(
         ICategoryRepository repo,
         IArticleRepository articleRepo,
-        ICmsChangePublisher? changes = null)
+        ICmsChangePublisher? changes = null,
+        IRedirectRegistrar? redirects = null)
     {
+        _redirects = redirects;
         _repo = repo;
         _articleRepo = articleRepo;
         _changes = changes;
@@ -153,12 +158,16 @@ public class CategoryService : ICategoryService
         var existing = await _repo.GetByIdAsync(id)
             ?? throw new NotFoundException("Categoría", id);
 
+        var previousSlug = existing.Slug;
         existing.AsignarPadre(dto.ParentId);
         CategoryMapper.ApplyUpdate(existing, dto);
         existing.ValidarInvariantes();
 
         if (await _repo.SlugExistsAsync(existing.Slug, id))
             throw new DuplicateSlugException(existing.Slug);
+
+        if (existing.Slug != previousSlug && _redirects is not null)
+            await _redirects.SlugChangedAsync(PublicPaths.Category(previousSlug), PublicPaths.Category(existing.Slug));
 
         await _repo.UpdateAsync(existing);
         _changes?.Publish(CmsModule.Categories, existing.Id, CmsChangeOperation.Updated);

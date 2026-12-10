@@ -2,7 +2,9 @@ using Application.Common;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Redirects;
 using Application.Security;
+using Domain.Content;
 using Domain.Entities;
 using Domain.Events;
 using Domain.Exceptions;
@@ -111,6 +113,7 @@ internal sealed class UpdateArticleHandler(
     IArticleRepository articles,
     ArticleWriter writer,
     IDomainEventPublisher events,
+    IRedirectRegistrar redirects,
     ICurrentActor currentActor,
     IAuditTrail audit,
     TimeProvider clock) : ICommandHandler<UpdateArticleCommand, ArticleResponseDto>
@@ -126,6 +129,7 @@ internal sealed class UpdateArticleHandler(
 
         var actor = await currentActor.GetAsync(ct);
         var previousStatus = existing.Status;
+        var previousSlug = existing.Slug;
         if (!ArticleAccess.CanEdit(actor, existing))
             return ArticleAccess.EditDenied;
         if (ArticleAccess.CheckTransition(actor, previousStatus, ArticleMapper.ParseStatus(dto.Status)) is { } denied)
@@ -145,6 +149,10 @@ internal sealed class UpdateArticleHandler(
         existing.CambiarEstado(ArticleMapper.ParseStatus(dto.Status), dto.ScheduledAt, now);
         existing.ValidarInvariantes();
         await writer.EnsureUniqueSlugAsync(existing.Slug, command.Id);
+
+        // PublishedAt se conserva al despublicar: indica que la dirección llegó a ser pública.
+        if (existing.PublishedAt is not null && existing.Slug != previousSlug)
+            await redirects.SlugChangedAsync(PublicPaths.Article(previousSlug), PublicPaths.Article(existing.Slug), ct);
 
         await articles.UpdateAsync(existing);
         existing.Raise(new ArticleUpdated(existing.Id, now));

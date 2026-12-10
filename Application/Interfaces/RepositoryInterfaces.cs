@@ -161,3 +161,20 @@ public interface IAuditRepository
     Task InsertAsync(AuditEntry entry, CancellationToken ct = default);
     Task<(List<AuditEntry> Items, long Total)> GetPageAsync(int skip, int take, CancellationToken ct = default);
 }
+
+public interface IRedirectRepository
+{
+    Task<Redirect?> GetByFromAsync(string fromPath, CancellationToken ct = default);
+    Task<List<Redirect>> GetAllAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Guarda la redirección sin dejar cadenas ni bucles: sustituye la que hubiera con el mismo origen,
+    /// borra la que salía del destino y reapunta al destino las que llevaban al origen.
+    /// </summary>
+    Task SaveFlattenedAsync(Redirect redirect, CancellationToken ct = default);
+
+    /// <summary>Borra la redirección y la devuelve, o <c>null</c> si no existe.</summary>
+    Task<Redirect?> DeleteAsync(string id, CancellationToken ct = default);
+
+    Task RegisterHitAsync(string id, DateTime now, CancellationToken ct = default);
+}

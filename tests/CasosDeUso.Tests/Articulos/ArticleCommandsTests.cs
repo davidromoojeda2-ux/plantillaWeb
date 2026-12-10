@@ -5,6 +5,7 @@ using Application.Configuration;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
+using Application.Redirects;
 using Application.Security;
 using Application.Services;
 using Domain.Entities;
@@ -23,6 +24,7 @@ public class ArticleCommandsTests
     private readonly List<IDomainEvent> _published = [];
     private readonly Mock<IArticleRepository> _repo = new();
     private readonly Mock<IDomainEventPublisher> _events = new();
+    private readonly Mock<IRedirectRegistrar> _redirects = new();
     private readonly Mock<IAuditTrail> _audit = new();
     private readonly FixedClock _clock = new(Now);
 
@@ -62,7 +64,7 @@ public class ArticleCommandsTests
     private CreateArticleHandler Create(ICurrentActor? actor = null) =>
         new(_repo.Object, Writer(), _events.Object, actor ?? FakeActor.System, _audit.Object, _clock);
     private UpdateArticleHandler Update(ICurrentActor? actor = null) =>
-        new(_repo.Object, Writer(), _events.Object, actor ?? FakeActor.System, _audit.Object, _clock);
+        new(_repo.Object, Writer(), _events.Object, _redirects.Object, actor ?? FakeActor.System, _audit.Object, _clock);
     private ApproveArticleHandler Approve() => new(_repo.Object, _events.Object, _audit.Object, _clock);
     private PublishScheduledArticlesHandler PublishScheduled() =>
         new(_repo.Object, _events.Object, _audit.Object, _clock, NullLogger<PublishScheduledArticlesHandler>.Instance);
@@ -145,6 +147,22 @@ public class ArticleCommandsTests
         var id = (await Create(FakeActor.User(AdminRole.Autor)).HandleAsync(new CreateArticleCommand(dto))).Value.Id;
 
         Assert.False(_store[id].Featured);
+    }
+
+    [Theory]
+    [InlineData("Publicado", true)]
+    [InlineData("Borrador", false)]
+    public async Task Cambiar_el_slug_crea_una_redireccion_solo_si_fue_publico(string status, bool expected)
+    {
+        var id = (await Create().HandleAsync(new CreateArticleCommand(Dto(status)))).Value.Id;
+        var dto = Dto(status);
+        dto.Slug = "baterias-en-casa";
+
+        Assert.True((await Update().HandleAsync(new UpdateArticleCommand(id, dto))).IsSuccess);
+
+        _redirects.Verify(r => r.SlugChangedAsync(
+            "/articulos/baterias-para-autoconsumo", "/articulos/baterias-en-casa", It.IsAny<CancellationToken>()),
+            expected ? Times.Once : Times.Never);
     }
 
     [Fact]
