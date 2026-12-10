@@ -1,0 +1,18 @@
+@model IReadOnlyList<Domain.Entities.CustomScript>
+@* Scripts de Google añadidos en /admin/publicidad: solo por URL, sin código. Los que piden permiso van
+   como text/plain y los activan site-preferences.js (analítica) o ad-slots.js (publicidad). *@
+@foreach (var script in Model)
+{
+    switch (script.Consent)
+    {
+        case Domain.Entities.ScriptConsent.Necesaria:
+            <script nonce="@ViewData.Site().Ads.Nonce" async src="@script.Url"></script>
+            break;
+        case Domain.Entities.ScriptConsent.Analitica:
+            <script type="text/plain" data-preference-category="analytics" async src="@script.Url"></script>
+            break;
+        default:
+            <script type="text/plain" data-ads-consent-script async src="@script.Url"></script>
+            break;
+    }
+}

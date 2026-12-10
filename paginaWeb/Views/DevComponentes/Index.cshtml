@@ -25,9 +25,9 @@
 
     <section class="space-y-4" id="anuncios">
         <h2 class="text-xl font-bold text-brand-900">Huecos de anuncio (<code>AdSlot</code>)</h2>
-        @foreach (var format in Enum.GetValues<AdSlotFormat>())
+        @foreach (var placement in Enum.GetValues<AdPlacement>())
         {
-            @await Component.InvokeAsync("AdSlot", new { format })
+            @await Component.InvokeAsync("AdSlot", new { placement })
         }
     </section>
 

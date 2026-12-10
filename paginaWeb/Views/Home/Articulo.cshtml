@@ -21,7 +21,7 @@ ImageMapper.GetBestUrl(coverImage);
     var documents = Model.Documents;
     ViewData["BodyImages"] = Model.Images;
     ViewData["BodyDocuments"] = Model.BodyDocuments;
-    ViewData["AdBeforeBlock"] = ContentBlockViewHelpers.AdPosition(Model.Article.Blocks);
+    ViewData["BodyAds"] = ContentBlockViewHelpers.BodyAds(Model.Article.Blocks, ViewData.Site().Ads.Units(AdPlacement.CuerpoArticulo));
     var author = Model.Author;
     var authorInitial = author.Name.Length > 0 ? author.Name[..1].ToUpper() : "A";
     var updatedAt = Model.Article.PublishedAt is { } published && Model.Article.UpdatedAt.Date > published.Date
@@ -122,7 +122,7 @@ ImageMapper.GetBestUrl(coverImage);
                  loading="eager"
                  fetchpriority="high"
                  decoding="async"
-                 onerror="this.closest('figure').remove()" />
+                 data-remove-figure-on-error />
         </figure>
     }
 
@@ -136,7 +136,7 @@ ImageMapper.GetBestUrl(coverImage);
 
             <div id="articleBody" class="article-prose max-w-none">
                 <partial name="Partials/ContentBlocks/_ContentBlocks" model="Model.Article.Blocks" />
-            </div>
+            </div>@await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.FinalArticulo })
 
             @if (Model.Article.Tags.Any())
             {
@@ -155,7 +155,7 @@ ImageMapper.GetBestUrl(coverImage);
 
         <aside class="article-layout__side" aria-label="Índice y publicidad">
             @* El anuncio va antes: el índice se queda fijo al bajar y nunca debe tapar un anuncio. *@
-            @await Component.InvokeAsync("AdSlot", new { format = AdSlotFormat.Sidebar })
+            @await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.LateralArticulo })
             <nav class="article-toc-side" aria-labelledby="tocTitle">
                 <h2 id="tocTitle" class="article-toc-side__title">En este artículo</h2>
                 <div id="tableOfContents" class="article-toc"></div>
@@ -209,5 +209,5 @@ ImageMapper.GetBestUrl(coverImage);
 }
 
 @section Scripts {
-    <script src="~/js/article.js" asp-append-version="true" defer></script>
+    <script nonce="@ViewData.Site().Ads.Nonce" src="~/js/article.js" asp-append-version="true" defer></script>
 }

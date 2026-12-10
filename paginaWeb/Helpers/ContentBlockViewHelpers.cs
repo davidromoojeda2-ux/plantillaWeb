@@ -1,4 +1,5 @@
 using Application.DTOs.ContentBlocks;
+using Domain.Entities;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -34,6 +35,34 @@ public static class ContentBlockViewHelpers
         return sections.Count < 3
             ? null
             : sections.Skip(1).MinBy(i => Math.Abs(i - blocks.Count / 2.0));
+    }
+
+    /// <summary>
+    /// Unidades del cuerpo según el bloque que las sigue. Sin unidades queda la posición por defecto, vacía,
+    /// que solo se ve en desarrollo. Un anuncio nunca cierra el artículo.
+    /// </summary>
+    public static IReadOnlyDictionary<int, IReadOnlyList<AdUnit>> BodyAds(
+        IReadOnlyList<ContentBlockDto> blocks, IReadOnlyList<AdUnit> units)
+    {
+        var middle = AdPosition(blocks);
+        if (units.Count == 0)
+            return middle is { } empty ? new Dictionary<int, IReadOnlyList<AdUnit>> { [empty] = [] } : new Dictionary<int, IReadOnlyList<AdUnit>>();
+
+        var paragraphs = Enumerable.Range(0, blocks.Count).Where(i => blocks[i] is ContentParagraphBlockDto).ToList();
+        var result = new SortedDictionary<int, IReadOnlyList<AdUnit>>();
+        foreach (var unit in units)
+        {
+            var position = unit.AfterParagraph is { } n
+                ? n <= paragraphs.Count && paragraphs[n - 1] + 1 < blocks.Count ? paragraphs[n - 1] + 1 : null
+                : middle;
+            if (position is not { } at) continue;
+
+            // Un párrafo fijo puede coincidir con la mitad: gana la primera y no se juntan dos anuncios.
+            var there = result.GetValueOrDefault(at, []);
+            if (!there.Any(unit.SharesDeviceWith)) result[at] = [.. there, unit];
+        }
+
+        return result;
     }
 
     /// <summary>

@@ -4,6 +4,7 @@
     Navbar (cabecera), SiteFooter (pie), _WhatsAppFloat y _CookieConsent.
     Las secciones de Razor solo se pueden pintar aquí.
 *@
+@{ var ads = ViewData.Site().Ads; }
 <!DOCTYPE html>
 <html lang="es" class="h-full scroll-smooth">
 
@@ -12,7 +13,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <partial name="Partials/Layout/_ConsentTags" />
-
     <partial name="Partials/Layout/_Head" />
     @await RenderSectionAsync("Preloads", required: false)
 
@@ -24,8 +24,7 @@
     <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 
-    <partial name="Partials/Layout/_AdSenseTag" />
-
+    <partial name="Partials/Layout/_AdSenseTag" /><partial name="Partials/Layout/_CustomScripts" model="ads.Scripts(inHead: true)" />
     @* JSON-LD *@
     @await Component.InvokeAsync("SiteStructuredData")
     @await RenderSectionAsync("StructuredData", required: false)
@@ -57,9 +56,13 @@
 *@
     <partial name="Partials/Layout/_CookieConsent" />
 
-        <script src="~/js/site-preferences.js" asp-append-version="true" defer></script>
-        <script src="~/js/site.js" asp-append-version="true" defer></script>
-        @await RenderSectionAsync("Scripts", required: false)
+        <script nonce="@ads.Nonce" src="~/js/site-preferences.js" asp-append-version="true" defer></script>
+        <script nonce="@ads.Nonce" src="~/js/site.js" asp-append-version="true" defer></script>
+        @if (ads.NeedsAdsScript)
+        {
+        <script nonce="@ads.Nonce" src="~/js/ad-slots.js" asp-append-version="true" defer></script>
+        }
+        <partial name="Partials/Layout/_CustomScripts" model="ads.Scripts(inHead: false)" />@await RenderSectionAsync("Scripts", required: false)
     </body>
 
 </html>

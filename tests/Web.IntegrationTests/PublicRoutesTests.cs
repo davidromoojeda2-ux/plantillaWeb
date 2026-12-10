@@ -77,7 +77,7 @@ public sealed class PublicRoutesTests(SiteFactory factory)
 
         var body = await client.GetStringAsync("/ads.txt");
 
-        Assert.Contains("google.com, pub-6449877021454477, DIRECT", body);
+        Assert.Equal("google.com, pub-6449877021454477, DIRECT, f08c47fec0942fa0", body); // el archivo estático de antes
     }
 
     [Fact]
