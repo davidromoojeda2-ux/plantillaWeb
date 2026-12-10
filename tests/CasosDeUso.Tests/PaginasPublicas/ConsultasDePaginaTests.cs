@@ -167,11 +167,44 @@ public sealed class ConsultasDePaginaTests
         _reader.Setup(r => r.GetFeaturedArticlesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([destacado]);
         _reader.Setup(r => r.GetMostReadArticlesAsync(GetHomePageHandler.MostReadCount, It.IsAny<CancellationToken>())).ReturnsAsync([leido]);
         _reader.Setup(r => r.GetPublishedArticlesAsync(1, GetHomePageHandler.RecentCount, It.IsAny<CancellationToken>())).ReturnsAsync(([reciente], 7L));
+        _reader.Setup(r => r.GetArticleCountsByCategoryAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<string, long> { ["cat"] = 7 });
 
         var page = (await new GetHomePageHandler(_reader.Object).HandleAsync(new GetHomePageQuery())).Value;
 
-        Assert.Equal(7, page.TotalPublished);
+        Assert.Equal(7, page.ArticleCounts["cat"]);
         Assert.Equal(["img-r", "img-d", "img-m"], page.Images.Keys);
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 0)]
+    public async Task Los_mas_leidos_de_la_categoria_solo_van_en_la_primera_pagina(int pagina, int esperados)
+    {
+        _reader.Setup(r => r.GetCategoryBySlugAsync("energia", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CategoryResponseDto { Id = "raiz", Slug = "energia", IsActive = true });
+        _reader.Setup(r => r.GetArticlesByCategoryAsync("raiz", pagina, GetCategoryPageHandler.PageSize, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ArticleResponseDto>(), 0L));
+        _reader.Setup(r => r.GetMostReadArticlesByCategoryAsync("raiz", GetCategoryPageHandler.MostReadCount, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Articulo("m1")]);
+
+        var page = (await new GetCategoryPageHandler(_reader.Object).HandleAsync(new GetCategoryPageQuery("energia", pagina))).Value;
+
+        Assert.Equal(esperados, page.MostRead.Count);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(3, 0)]
+    public async Task Solo_la_busqueda_sin_resultados_propone_los_mas_leidos(long total, int sugerencias)
+    {
+        _reader.Setup(r => r.SearchArticlesAsync("paneles", 1, GetPublicationsPageHandler.PageSize, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ArticleResponseDto>(), total));
+        _reader.Setup(r => r.GetMostReadArticlesAsync(GetPublicationsPageHandler.SuggestionCount, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Articulo("m1")]);
+
+        var page = (await new GetPublicationsPageHandler(_reader.Object).HandleAsync(new GetPublicationsPageQuery("paneles"))).Value;
+
+        Assert.Equal(sugerencias, page.Suggestions.Count);
     }
 
     private static ArticleResponseDto Articulo(string id, string? categoryId = null) => new()

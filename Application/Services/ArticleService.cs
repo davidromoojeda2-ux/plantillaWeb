@@ -19,6 +19,7 @@ public interface IArticleService
     Task IncrementViewCountAsync(string id);
     Task<List<ArticleResponseDto>> GetRecommendedAsync(string currentArticleId, string? categoryId, int take = 3);
     Task<List<ArticleResponseDto>> GetMostReadAsync(int take = 5);
+    Task<List<ArticleResponseDto>> GetMostReadByCategoryAsync(string categoryId, int take);
     Task<List<InternalLinkCandidate>> GetInternalLinkCandidatesAsync(string query, int take = 5);
     Task<HashSet<string>> GetCategoriesWithPublishedArticlesAsync();
     Task<(ArticleResponseDto? Previous, ArticleResponseDto? Next)> GetAdjacentArticlesAsync(string currentArticleId, DateTime? publishedAt);
@@ -91,6 +92,12 @@ public class ArticleService(IArticleRepository repo) : IArticleService
     public async Task<List<ArticleResponseDto>> GetMostReadAsync(int take = 5)
     {
         var items = await _repo.GetMostReadAsync(take);
+        return ArticleMapper.ToDtoList(items);
+    }
+
+    public async Task<List<ArticleResponseDto>> GetMostReadByCategoryAsync(string categoryId, int take)
+    {
+        var items = await _repo.GetMostReadByCategoryAsync(categoryId, take);
         return ArticleMapper.ToDtoList(items);
     }
 

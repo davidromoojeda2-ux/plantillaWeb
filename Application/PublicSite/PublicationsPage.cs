@@ -12,7 +12,9 @@ public sealed record PublicationsPageData(
     int PageSize,
     /// <summary>Nombre de cada categoría por identificador.</summary>
     Dictionary<string, string> CategoryNames,
-    Dictionary<string, ImageMetadataResponseDto> Images)
+    Dictionary<string, ImageMetadataResponseDto> Images,
+    /// <summary>Artículos más leídos que se proponen cuando una búsqueda no encuentra nada.</summary>
+    List<ArticleResponseDto> Suggestions)
 {
     public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
 }
@@ -22,6 +24,7 @@ public sealed record GetPublicationsPageQuery(string? Query, int Page = 1) : IQu
 public sealed class GetPublicationsPageHandler(IPublicContentReader reader) : IQueryHandler<GetPublicationsPageQuery, PublicationsPageData>
 {
     public const int PageSize = 9;
+    public const int SuggestionCount = 4;
 
     public async Task<Result<PublicationsPageData>> HandleAsync(GetPublicationsPageQuery query, CancellationToken ct = default)
     {
@@ -30,10 +33,14 @@ public sealed class GetPublicationsPageHandler(IPublicContentReader reader) : IQ
             ? await reader.GetPublishedArticlesAsync(query.Page, PageSize, ct)
             : await reader.SearchArticlesAsync(text, query.Page, PageSize, ct);
 
+        var suggestions = text.Length > 0 && total == 0
+            ? await reader.GetMostReadArticlesAsync(SuggestionCount, ct)
+            : [];
+
         var categoryNames = (await reader.GetCategoriesAsync(ct)).ToDictionary(c => c.Id, c => c.Name);
         var images = await reader.GetImagesAsync(
             items.Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id))!, ct);
 
-        return new PublicationsPageData(text, items, total, query.Page, PageSize, categoryNames, images);
+        return new PublicationsPageData(text, items, total, query.Page, PageSize, categoryNames, images, suggestions);
     }
 }

@@ -12,6 +12,12 @@ public interface ICategoryService
     Task<CategoryResponseDto?> GetByIdAsync(string id);
     Task<CategoryResponseDto?> GetBySlugAsync(string slug);
     Task<List<CategoryResponseDto>> GetFooterSectionsAsync(int take = 4);
+
+    /// <summary>
+    /// Artículos publicados de cada categoría principal, con los de sus subcategorías. Un artículo
+    /// asignado a la principal y a una subcategoría cuenta una vez.
+    /// </summary>
+    Task<Dictionary<string, long>> GetPublishedArticleCountsAsync();
     Task<bool> SlugExistsAsync(string slug, string? excludeId = null);
     Task<CategoryResponseDto> CreateAsync(CategoryDto dto);
     Task<CategoryResponseDto> UpdateAsync(string id, CategoryDto dto);
@@ -64,6 +70,29 @@ public class CategoryService : ICategoryService
 
         if (categories.Count == 0) return [];
 
+        var stats = await GetSectionStatsAsync(categories);
+
+        return categories
+            .Where(c => c.ParentId is null && stats.ContainsKey(c.Id))
+            .OrderByDescending(c => stats[c.Id].TotalViews)
+            .ThenByDescending(c => stats[c.Id].ArticleCount)
+            .ThenBy(c => c.Order)
+            .Take(take)
+            .Select(CategoryMapper.ToDto)
+            .ToList();
+    }
+
+    public async Task<Dictionary<string, long>> GetPublishedArticleCountsAsync()
+    {
+        var categories = (await _repo.GetAllAsync()).Where(c => c.IsActive).ToList();
+        if (categories.Count == 0) return [];
+
+        return (await GetSectionStatsAsync(categories)).ToDictionary(s => s.Key, s => s.Value.ArticleCount);
+    }
+
+    /// <summary>Artículos y lecturas por categoría principal, sin contar dos veces un artículo.</summary>
+    private async Task<Dictionary<string, SectionStat>> GetSectionStatsAsync(IReadOnlyList<Domain.Entities.Category> categories)
+    {
         var byId = categories.ToDictionary(c => c.Id, StringComparer.OrdinalIgnoreCase);
         var signals = await _articleRepo.GetPublishedCategorySignalsAsync();
         var stats = new Dictionary<string, SectionStat>(StringComparer.OrdinalIgnoreCase);
@@ -100,14 +129,7 @@ public class CategoryService : ICategoryService
             }
         }
 
-        return categories
-            .Where(c => c.ParentId is null && stats.ContainsKey(c.Id))
-            .OrderByDescending(c => stats[c.Id].TotalViews)
-            .ThenByDescending(c => stats[c.Id].ArticleCount)
-            .ThenBy(c => c.Order)
-            .Take(take)
-            .Select(CategoryMapper.ToDto)
-            .ToList();
+        return stats;
     }
 
     public Task<bool> SlugExistsAsync(string slug, string? excludeId = null) =>

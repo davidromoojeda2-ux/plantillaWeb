@@ -31,6 +31,11 @@ public class ArticleRepository : IArticleRepository
                   .Sort(Builders<Article>.Sort.Descending(a => a.ViewCount).Descending(a => a.PublishedAt))
                   .Limit(take).ToListAsync();
 
+    public async Task<List<Article>> GetMostReadByCategoryAsync(string categoryId, int take) =>
+        await _col.Find(a => a.Status == ArticleStatus.Publicado && (a.CategoryId == categoryId || a.SubcategoryId == categoryId))
+                  .Sort(Builders<Article>.Sort.Descending(a => a.ViewCount).Descending(a => a.PublishedAt))
+                  .Limit(take).ToListAsync();
+
     public async Task<List<Article>> GetByCategoryAsync(string categoryId, int skip = 0, int take = 9) =>
         await _col.Find(a => a.Status == ArticleStatus.Publicado && (a.CategoryId == categoryId || a.SubcategoryId == categoryId))
                   .SortByDescending(a => a.PublishedAt).Skip(skip).Limit(take).ToListAsync();

@@ -12,7 +12,9 @@ public sealed record CategoryPageData(
     long TotalCount,
     int CurrentPage,
     int PageSize,
-    Dictionary<string, ImageMetadataResponseDto> Images)
+    Dictionary<string, ImageMetadataResponseDto> Images,
+    /// <summary>Más leídos de la categoría; solo en la primera página.</summary>
+    List<ArticleResponseDto> MostRead)
 {
     public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
 }
@@ -23,6 +25,7 @@ public sealed class GetCategoryPageHandler(IPublicContentReader reader) : IQuery
 {
     /// <summary>1 destacada (en el hero) + 9 en la rejilla de 3 columnas, que queda completa.</summary>
     public const int PageSize = 10;
+    public const int MostReadCount = 4;
 
     public async Task<Result<CategoryPageData>> HandleAsync(GetCategoryPageQuery query, CancellationToken ct = default)
     {
@@ -48,9 +51,12 @@ public sealed class GetCategoryPageHandler(IPublicContentReader reader) : IQuery
             .ToList();
 
         var (articles, total) = await reader.GetArticlesByCategoryAsync(category.Id, query.Page, PageSize, ct);
+        var mostRead = query.Page <= 1
+            ? await reader.GetMostReadArticlesByCategoryAsync(category.Id, MostReadCount, ct)
+            : [];
         var images = await reader.GetImagesAsync(
             articles.Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id))!, ct);
 
-        return new CategoryPageData(category, parentCategory, subcategories, articles, total, query.Page, PageSize, images);
+        return new CategoryPageData(category, parentCategory, subcategories, articles, total, query.Page, PageSize, images, mostRead);
     }
 }
