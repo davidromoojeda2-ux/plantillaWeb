@@ -10,7 +10,7 @@ Desde la raíz del repositorio, con Python 3.12 (en Windows, además, `pip insta
 python tools/solar/generar_produccion.py
 ```
 
-- Son 572 combinaciones y tarda alrededor de una hora. Va de cuatro en cuatro, lejos del límite de PVGIS (30 peticiones por segundo).
+- Son 572 combinaciones y tarda unos 20 minutos. Va de cuatro en cuatro, lejos del límite de PVGIS (30 peticiones por segundo).
 - Guarda cada superficie en `tools/solar/.cache/`, que git ignora. Si se corta, vuelve a lanzarlo: sigue donde estaba.
 - Para rehacer los datos desde cero, borra antes esa carpeta.
 - Para probar con pocas localidades: `python tools/solar/generar_produccion.py madrid las-palmas --salida prueba.json`.
