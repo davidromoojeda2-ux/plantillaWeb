@@ -346,9 +346,10 @@ idénticos a los de hoy antes de desplegar.
 | Herramienta | Tipo |
 |---|---|
 | `articles_search`, `articles_get`, `pages_get`, `categories_list`, `comments_list` | Lectura |
-| `seo_audit_url`, `content_health`, `ads_settings_get`, `automation_status` | Lectura |
+| `seo_audit_url`, `content_health`, `automation_status` | Lectura |
 | `articles_create_draft`, `articles_update_draft`, `media_import_from_url` | Escritura (borradores) |
-| `comments_moderate`, `automation_run` | Escritura con ámbito específico |
+| `automation_run` | Escritura con ámbito específico |
+| `ads_settings_get` (fase 4), `comments_moderate` | Pendientes (ver ADR-008) |
 
 ---
 
@@ -422,7 +423,10 @@ Hangfire.Mongo, interruptor `Worker:Mode` (por defecto `InProcess`, como antes),
 MongoDB en lugar de `AutomationCoordinator`, progreso de la automatización por el outbox, panel en
 `/admin/trabajos` e imagen `-worker` en CI; la publicación de programados ya no depende de que la
 automatización esté habilitada. Quedan para otra iteración las colas `media` y `maintenance`, sitemap e
-IndexNow y llevar el despacho del outbox al worker (ver ADR-004). Siguiente: PR de las fases 1, 2 y 5.
+IndexNow y llevar el despacho del outbox al worker (ver ADR-004). Fase 8 implementada en local en el cambio
+`fase-8-servidor-mcp`: `/mcp` con claves con ámbitos, 12 herramientas, borradores siempre «En revisión»,
+auditoría y pantalla `/admin/claves-api`; quedan fuera `ads_settings_get` (hasta la fase 4) y
+`comments_moderate` (ver ADR-008). Siguiente: PR de las fases implementadas en local.
 
 | Fase | Contenido | Tamaño | Depende de |
 |---|---|---|---|

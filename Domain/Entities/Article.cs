@@ -289,6 +289,24 @@ public class Article : IHasDomainEvents
         Raise(new ArticleSentToReview(Id, now));
     }
 
+    /// <summary>
+    /// Un agente editó el artículo: pasa a ser contenido de IA y vuelve a revisión. Una aprobación
+    /// anterior deja de valer, porque no cubre el texto nuevo. Lo publicado o programado no se toca.
+    /// </summary>
+    public void MarcarEditadoPorIa(DateTime now)
+    {
+        if (Status is ArticleStatus.Publicado or ArticleStatus.Programado)
+            throw new DomainValidationException(
+                "Un artículo publicado o programado no se puede editar con IA sin pasarlo antes a borrador.", nameof(Status));
+
+        Origin = ArticleOrigin.Ia;
+        Status = ArticleStatus.EnRevision;
+        ReviewedBy = null;
+        ReviewedAt = null;
+        UpdatedAt = now;
+        Raise(new ArticleSentToReview(Id, now));
+    }
+
     /// <summary>Registra la aprobación humana; el artículo queda como borrador revisado.</summary>
     public void Aprobar(string revisor, DateTime now)
     {

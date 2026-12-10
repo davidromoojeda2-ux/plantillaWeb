@@ -53,7 +53,7 @@ public static class AutomationSchedule
     }
 }
 
-/// <summary>«Ejecutar ahora»: encola una corrida manual.</summary>
+/// <summary>«Ejecutar ahora»: encola una corrida manual. Falla si ya hay una en curso o pedida.</summary>
 public sealed record StartAutomationRunCommand : ICommand<bool>;
 
 /// <summary>«Detener»: pide parar la corrida en curso. Devuelve si había una.</summary>
@@ -70,6 +70,10 @@ internal sealed class StartAutomationRunHandler(IAutomationRunLock runLock, IBac
 {
     public async Task<Result<bool>> HandleAsync(StartAutomationRunCommand command, CancellationToken ct = default)
     {
+        // Otra corrida encolada se omitiría al no poder tomar el bloqueo: mejor decirlo ya.
+        if (await runLock.IsBusyAsync(ct))
+            return Error.Conflict("Ya hay una corrida de automatización en curso.");
+
         await runLock.MarkRequestedAsync(ct);
         await jobs.EnqueueAutomationRunAsync(AutomationTrigger.Manual, ct);
         return true;

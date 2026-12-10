@@ -21,3 +21,14 @@ Endpoint `/mcp` (Streamable HTTP, `ModelContextProtocol.AspNetCore`) que llama a
 ## Consecuencias
 - Se implementa después de la fase 2 (casos de uso).
 - En el plan futuro se traslada a `Cms.Host`.
+
+## Precisión (fase 8)
+Implementada en el cambio `fase-8-servidor-mcp`. Lo que se concretó o cambió respecto al plan:
+
+- **Autenticación**: esquema propio `McpApiKey`. La sesión del admin no abre `/mcp` y una clave no abre `/admin`.
+- **Claves**: 256 bits aleatorios, guardadas con SHA-256, con caducidad opcional; se gestionan en `/admin/claves-api`.
+- **Borradores**: todo lo que crea o edita un agente queda «En revisión». Editar un borrador ya aprobado anula la aprobación. Lo publicado o programado no se puede editar.
+- **Auditoría**: colección `api_key_calls`, 180 días, sin contenido ni datos personales. Se registra en un filtro de mensajes entrantes porque el SDK autoriza antes de los filtros de herramientas y, si no, las llamadas rechazadas no quedarían registradas.
+- **Peticiones salientes**: la importación de imágenes comprueba la IP al conectar; la auditoría SEO solo admite páginas del propio sitio.
+- **Sin estado**: no hay sesiones MCP en memoria, así que funciona con varias réplicas. El límite de peticiones sí se cuenta por réplica.
+- **Fuera de esta fase**: `ads_settings_get` (los ajustes de publicidad llegan en la fase 4) y `comments_moderate` (aprobar un comentario lo publica, y esta decisión empieza en lectura y borradores).

@@ -19,6 +19,11 @@ using Web.IntegrationTests.Infraestructura;
 namespace Web.IntegrationTests;
 
 /// <summary>Bloqueo de la automatización y trabajos de Hangfire contra un MongoDB real (ADR-004).</summary>
+/// <remarks>
+/// En la colección del sitio para no ejecutarse en paralelo con ella: Hangfire guarda su proveedor de logs en
+/// un estático y cerrar otra web a la vez lo dejaría apuntando a un <c>LoggerFactory</c> desechado.
+/// </remarks>
+[Collection(SiteCollection.Name)]
 public class BackgroundJobsTests : IAsyncLifetime
 {
     private static readonly AutomationLockTimings FastTimings = new(TimeSpan.FromSeconds(3), TimeSpan.FromMilliseconds(100));

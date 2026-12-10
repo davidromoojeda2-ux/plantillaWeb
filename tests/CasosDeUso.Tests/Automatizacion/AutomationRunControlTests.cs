@@ -63,6 +63,18 @@ public class AutomationRunControlTests
         _jobs.Verify(j => j.EnqueueAutomationRunAsync(AutomationTrigger.Manual, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task Start_No_Encola_Otra_Si_Ya_Hay_Una_En_Curso()
+    {
+        _lock.Setup(l => l.IsBusyAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var result = await new StartAutomationRunHandler(_lock.Object, _jobs.Object)
+            .HandleAsync(new StartAutomationRunCommand());
+
+        Assert.True(result.IsFailure);
+        _jobs.Verify(j => j.EnqueueAutomationRunAsync(It.IsAny<AutomationTrigger>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

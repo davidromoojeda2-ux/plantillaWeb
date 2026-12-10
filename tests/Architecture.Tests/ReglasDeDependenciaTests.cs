@@ -77,6 +77,19 @@ public sealed class ReglasDeDependenciaTests(ITestOutputHelper output)
                 .HaveDependencyOnAny(RepositoriosDeAplicacion())
                 .GetResult());
 
+    // Fase 8 (ADR-008): las herramientas MCP solo llaman a casos de uso, sin línea base.
+    [Fact]
+    public void Las_herramientas_MCP_solo_usan_casos_de_uso()
+    {
+        var resultado = Types.InAssembly(Capas.Web)
+            .That().ResideInNamespace("paginaWeb.Mcp")
+            .ShouldNot()
+            .HaveDependencyOnAny("Application.Services", "Application.Interfaces", Capas.NamespaceInfraestructura)
+            .GetResult();
+
+        Assert.True(resultado.IsSuccessful, string.Join(", ", resultado.FailingTypeNames ?? []));
+    }
+
     // Fase 5 (ADR-004): Hangfire es un detalle de infraestructura; la aplicación solo ve IBackgroundJobQueue.
     [Fact]
     public void El_dominio_y_la_aplicacion_no_dependen_de_Hangfire()
