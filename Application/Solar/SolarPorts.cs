@@ -80,10 +80,12 @@ public sealed record SolarAssumption(
     string Id, string Label, decimal Value, string Unit, bool? VatIncluded,
     string? SourceName, string? SourceUrl, DateOnly? CheckedOn, bool ProvidedByVisitor = false);
 
-/// <summary>Identificadores de los supuestos que el visitante puede sustituir.</summary>
+/// <summary>Supuestos que el visitante puede sustituir y años de cambio que explican el saldo.</summary>
 public static class SolarAssumptionIds
 {
     public const string EnergyPrice = "precioEnergia";
     public const string SurplusPrice = "precioExcedentes";
     public const string ContractedKw = "potenciaContratada";
+    public const string InverterReplacementYear = "anoCambioInversor";
+    public const string BatteryReplacementYear = "anoCambioBateria";
 }

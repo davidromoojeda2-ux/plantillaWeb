@@ -1,0 +1,50 @@
+using System.Text.Json;
+using Application.Common;
+using Application.Solar;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.RateLimiting;
+using paginaWeb.Models.Calculadora;
+using paginaWeb.PublicSite;
+
+namespace paginaWeb.Controllers;
+
+[Route("calculadora-solar")]
+public class CalculadoraController(
+    IQueryHandler<GetSolarCalculatorStatusQuery, SolarCalculatorStatus> calculatorStatus,
+    IQueryHandler<EstimateSolarSavingsQuery, SolarEstimateDto> estimateSavings) : Controller
+{
+    private const long MaxEstimateBytes = 4096;
+
+    /// <summary>Sin antiforgery: no hay sesión ni escribe nada. Las respuestas no se guardan ni se registran.</summary>
+    [HttpPost("estimacion")]
+    [Consumes("application/json")]
+    [MaxBody(MaxEstimateBytes)]
+    [EnableRateLimiting(SolarCalculatorRateLimit.Name)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Estimacion([FromBody] SolarEstimateInput? input, CancellationToken ct)
+    {
+        if (!(await calculatorStatus.HandleAsync(new GetSolarCalculatorStatusQuery(), ct)).Value.IsAvailable)
+            return NotFound();
+        if (input is null || !ModelState.IsValid)
+            return Invalid(UnreadableField(ModelState), "No hemos entendido este dato. Revísalo.");
+
+        var answers = input.ToQuery();
+        var result = await estimateSavings.HandleAsync(answers, ct);
+        return result.IsSuccess
+            ? Json(SolarEstimateResponse.From(result.Value, answers))
+            : Invalid(result.Error!.Field, result.Error.Message);
+    }
+
+    private BadRequestObjectResult Invalid(string? field, string message)
+    {
+        var problem = new ValidationProblemDetails { Status = StatusCodes.Status400BadRequest, Title = message };
+        if (!string.IsNullOrEmpty(field))
+            problem.Errors[JsonNamingPolicy.CamelCase.ConvertName(field)] = [message];
+        return BadRequest(problem);
+    }
+
+    /// <summary>El lector de JSON nombra el campo como «$.panels»; si falla el cuerpo entero, no hay campo.</summary>
+    private static string? UnreadableField(ModelStateDictionary modelState) =>
+        modelState.Keys.FirstOrDefault(k => k.StartsWith("$.", StringComparison.Ordinal))?[2..];
+}
