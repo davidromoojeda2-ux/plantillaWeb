@@ -24,6 +24,8 @@ Cada handler devuelve un registro de datos (`ArticlePageData`, `HomePageData`…
 ### D3. Registro compatible con la fase 2
 `AddPublicSite()` (en `paginaWeb`) registra el lector y, si nadie lo ha hecho ya, llama a `AddUseCases(...)`. La comprobación mira si ya existe el handler de la portada: cuando se integre la fase 2, que registra los casos de uso en `AddApplication()`, no hay doble registro.
 
+Al integrar la fase 3 en `proyecto-en-desarrollo` (con la fase 2 ya dentro) se quitó esa comprobación: `AddApplication()` registra `IPublicContentReader` y todos los casos de uso, y `Application/PublicSite/PublicSiteRegistration.cs` desaparece. Así el worker, que solo llama a `AddApplication()`, valida su contenedor completo.
+
 ### D4. Contexto de petición en lugar de `IConfiguration` en las vistas
 Un filtro de resultado global (`SiteRequestContextFilter`) pone en `ViewData` un `SiteRequestContext` con la URL base (`SiteUrl.Resolve`) y el correo de contacto. Las vistas lo leen con `ViewData.Site()`. Alternativa descartada: buscar el servicio desde la vista (`RequestServices`), que es un `@inject` escondido.
 

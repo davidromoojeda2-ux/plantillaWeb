@@ -1,14 +1,10 @@
-using Application.PublicSite;
-
 namespace paginaWeb.PublicSite;
 
-/// <summary>Registro del sitio público: lectura, contexto de las vistas y caché de salida.</summary>
+/// <summary>Registro del sitio público: contexto de las vistas y caché de salida. El lector público y los casos de uso los registra AddApplication().</summary>
 public static class PublicSiteRegistration
 {
     public static IServiceCollection AddPublicSite(this IServiceCollection services)
     {
-        services.AddPublicSiteReading();
-
         services.AddScoped<SiteRequestContextFilter>();
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
             options.Filters.AddService<SiteRequestContextFilter>());
