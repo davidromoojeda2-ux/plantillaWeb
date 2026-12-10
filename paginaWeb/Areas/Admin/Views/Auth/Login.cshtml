@@ -24,12 +24,12 @@
         /* Fondo animado con gradiente */
         .login-bg {
             min-height: 100dvh;
-            background: linear-gradient(135deg, #001233 0%, #001D4A 40%, #003F88 100%);
+            background: linear-gradient(135deg, #001233 0%, var(--color-brand-950) 40%, var(--color-brand-700) 100%);
         }
 
         /* Panel derecho — branding decorativo */
         .login-brand-panel {
-            background: linear-gradient(160deg, rgba(0,80,157,0.55) 0%, rgba(0,41,107,0.3) 100%);
+            background: linear-gradient(160deg, color-mix(in srgb, var(--color-brand-500) 55%, transparent) 0%, color-mix(in srgb, var(--color-brand-900) 30%, transparent) 100%);
             backdrop-filter: blur(2px);
         }
 
@@ -54,9 +54,9 @@
             outline: none;
         }
         .login-input:focus {
-            border-color: #00509D;
+            border-color: var(--color-brand-500);
             background: #ffffff;
-            box-shadow: 0 0 0 3px rgb(0 80 157 / 0.12);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-500) 12%, transparent);
         }
         .login-input::placeholder { color: #94a3b8; }
 
@@ -77,24 +77,24 @@
             padding: 0.8rem 1.25rem;
             border-radius: 0.85rem;
             border: none;
-            background: #FDC500;
-            color: #00296B;
+            background: var(--color-accent);
+            color: var(--color-brand-900);
             font-weight: 700;
             font-size: 0.875rem;
             letter-spacing: 0.03em;
             cursor: pointer;
             transition: background 160ms ease, transform 120ms ease, box-shadow 160ms ease;
-            box-shadow: 0 4px 14px rgb(253 197 0 / 0.35);
+            box-shadow: 0 4px 14px color-mix(in srgb, var(--color-accent) 35%, transparent);
         }
         .login-btn:hover {
-            background: #FFD500;
+            background: var(--color-accent-light);
             transform: scale(1.02);
-            box-shadow: 0 6px 20px rgb(253 197 0 / 0.45);
+            box-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 45%, transparent);
         }
         .login-btn:active { transform: scale(0.98); }
 
         /* Checkbox custom */
-        .login-check { accent-color: #00296B; width: 1rem; height: 1rem; cursor: pointer; }
+        .login-check { accent-color: var(--color-brand-900); width: 1rem; height: 1rem; cursor: pointer; }
 
         /* ── Estado de error en inputs (añadido por jQuery Unobtrusive Validation) ── */
         .login-input.input-validation-error {

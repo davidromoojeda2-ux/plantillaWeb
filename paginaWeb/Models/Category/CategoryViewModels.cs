@@ -28,4 +28,5 @@ public sealed record CategoryPageViewModel(
     long TotalCount,
     IReadOnlyList<ArticleCardViewModel> Articles,
     CategoryResponseDto? ParentCategory = null,
-    IReadOnlyList<CategoryResponseDto>? Subcategories = null);
+    IReadOnlyList<CategoryResponseDto>? Subcategories = null,
+    IReadOnlyList<ArticleCardViewModel>? MostRead = null);

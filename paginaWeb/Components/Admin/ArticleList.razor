@@ -50,7 +50,7 @@
                             }
 
                             <button type="button"
-                                    class="w-full flex items-center justify-between gap-2 text-xs rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#00509D] transition"
+                                    class="w-full flex items-center justify-between gap-2 text-xs rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 transition"
                                     @onclick="ToggleCategoryMenu"
                                     aria-haspopup="listbox"
                                     aria-expanded="@(_categoryMenuOpen ? "true" : "false")"
@@ -68,7 +68,7 @@
                                 <div class="absolute left-0 right-0 z-50 mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl ring-1 ring-slate-900/5"
                                      role="listbox" aria-label="Categorías">
                                     <button type="button"
-                                            class="w-full text-left px-3 py-2 text-xs transition @(string.IsNullOrEmpty(_categoryId) ? "bg-[#00296B] text-white font-semibold" : "text-slate-700 hover:bg-slate-50")"
+                                            class="w-full text-left px-3 py-2 text-xs transition @(string.IsNullOrEmpty(_categoryId) ? "bg-brand-900 text-white font-semibold" : "text-slate-700 hover:bg-slate-50")"
                                             @onclick='() => SelectCategory("")'
                                             role="option"
                                             aria-selected="@(string.IsNullOrEmpty(_categoryId) ? "true" : "false")">
@@ -78,7 +78,7 @@
                                     @foreach (var category in CategoryOptions())
                                     {
                                         <button type="button"
-                                                class="w-full text-left px-3 py-2 text-xs transition @(_categoryId == category.Id ? "bg-[#00296B] text-white font-semibold" : "text-slate-700 hover:bg-slate-50")"
+                                                class="w-full text-left px-3 py-2 text-xs transition @(_categoryId == category.Id ? "bg-brand-900 text-white font-semibold" : "text-slate-700 hover:bg-slate-50")"
                                                 @onclick='() => SelectCategory(category.Id)'
                                                 role="option"
                                                 aria-selected="@(_categoryId == category.Id ? "true" : "false")">
@@ -140,7 +140,7 @@
                                 <EmptyState Title="Todavía no hay artículos"
                                             Text="Crea la primera publicación para empezar a llenar el portal.">
                                     <a href="/admin/articulos/nuevo"
-                                       class="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FDC500] hover:bg-[#FFD500] text-[#00296B] font-bold text-xs shadow-sm transition">
+                                       class="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-light text-brand-900 font-bold text-xs shadow-sm transition">
                                         <Icon Name="plus" Class="w-3.5 h-3.5" /> Nuevo artículo
                                     </a>
                                 </EmptyState>
@@ -177,11 +177,11 @@
                                                     <div class="min-w-0 flex-1">
                                                         <div class="flex items-center flex-wrap gap-2">
                                                             <a href="@($"/admin/articulos/editar/{art.Id}")"
-                                                               class="font-semibold text-slate-800 hover:text-[#00509D] line-clamp-1 text-sm transition-colors"
+                                                               class="font-semibold text-slate-800 hover:text-brand-500 line-clamp-1 text-sm transition-colors"
                                                                title="@art.Title">@art.Title</a>
                                                             @if (art.Featured)
                                                             {
-                                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#FDC500] text-[#00296B] shadow-2xs">
+                                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-accent text-brand-900 shadow-2xs">
                                                                     <Icon Name="star" Filled="true" Class="w-3 h-3" /> HERO PRINCIPAL
                                                                 </span>
                                                             }
@@ -215,7 +215,7 @@
                                         @Thumbnail(art)
                                         <div class="min-w-0 flex-1">
                                             <a href="@($"/admin/articulos/editar/{art.Id}")"
-                                               class="font-semibold text-slate-800 hover:text-[#00509D] line-clamp-2 text-sm leading-snug">@art.Title</a>
+                                               class="font-semibold text-slate-800 hover:text-brand-500 line-clamp-2 text-sm leading-snug">@art.Title</a>
                                             <span class="block mt-0.5 text-[11px] text-slate-400 font-mono truncate">/@art.Slug</span>
                                         </div>
                                     </div>
@@ -669,7 +669,7 @@
     {
         <div class="inline-flex items-center gap-1">
             <a href="@($"/articulos/{art.Slug}")" target="_blank" rel="noopener"
-               class="p-2 text-slate-400 hover:text-[#00509D] hover:bg-blue-50 rounded-xl transition"
+               class="p-2 text-slate-400 hover:text-brand-500 hover:bg-blue-50 rounded-xl transition"
                title="Ver en portal público" aria-label="Ver @art.Title en el portal público">
                 <Icon Name="external" Class="w-4 h-4" />
             </a>
@@ -688,6 +688,6 @@
 
     private string TabClass(string filter) =>
         _filter == filter
-            ? "inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#00296B] text-white shadow-xs transition whitespace-nowrap"
+            ? "inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-900 text-white shadow-xs transition whitespace-nowrap"
             : "inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap";
 }

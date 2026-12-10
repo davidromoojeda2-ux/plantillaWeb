@@ -41,6 +41,9 @@ public interface IArticleRepository
     Task<bool> SlugExistsAsync(string slug, string? excludeId = null);
     Task<List<Article>> GetRecommendedAsync(string currentArticleId, string? categoryId, int take = 3);
     Task<List<Article>> GetMostReadAsync(int take = 5);
+
+    /// <summary>Publicados más leídos de una categoría o subcategoría.</summary>
+    Task<List<Article>> GetMostReadByCategoryAsync(string categoryId, int take);
     Task<HashSet<string>> GetCategoriesWithPublishedArticlesAsync();
     Task<List<CategoryArticleSignalDto>> GetPublishedCategorySignalsAsync();
     Task<(Article? Previous, Article? Next)> GetAdjacentArticlesAsync(string currentArticleId, DateTime? publishedAt);

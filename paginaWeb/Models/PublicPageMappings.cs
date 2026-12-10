@@ -22,7 +22,8 @@ public static class PublicPageMappings
             TotalCount: data.TotalCount,
             Articles: data.Articles.Select(article => Card(article, data.Images, categoryName)).ToList(),
             ParentCategory: data.ParentCategory,
-            Subcategories: data.Subcategories);
+            Subcategories: data.Subcategories,
+            MostRead: data.MostRead.Select(article => Card(article, data.Images, categoryName)).ToList());
     }
 
     public static PublicacionesPageViewModel ToViewModel(this PublicationsPageData data) =>
@@ -31,12 +32,16 @@ public static class PublicPageMappings
             CurrentPage: data.CurrentPage,
             TotalPages: data.TotalPages,
             TotalCount: data.TotalCount,
-            Items: data.Items
-                .Select(article => Card(
-                    article,
-                    data.Images,
-                    article.CategoryId != null && data.CategoryNames.TryGetValue(article.CategoryId, out var name) ? name : "General"))
-                .ToList());
+            Items: Cards(data.Items, data),
+            Suggestions: Cards(data.Suggestions, data));
+
+    private static List<ArticleCardViewModel> Cards(IEnumerable<ArticleResponseDto> articles, PublicationsPageData data) =>
+        articles
+            .Select(article => Card(
+                article,
+                data.Images,
+                article.CategoryId != null && data.CategoryNames.TryGetValue(article.CategoryId, out var name) ? name : "General"))
+            .ToList();
 
     private static ArticleCardViewModel Card(
         ArticleResponseDto article,

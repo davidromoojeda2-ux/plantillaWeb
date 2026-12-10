@@ -19,7 +19,7 @@
 
 @section HeaderActions {
     <button type="submit" form="automationConfigForm" name="exit" value="true"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FDC500] hover:bg-[#FFD500] text-[#00296B] font-semibold text-sm shadow-sm transition-all">
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent hover:bg-accent-light text-brand-900 font-semibold text-sm shadow-sm transition-all">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
         </svg>
@@ -49,7 +49,7 @@
                                 </svg>
                             </span>
                             <button type="button" data-key-change="SerperApiKey"
-                                    class="text-[11px] font-semibold text-[#00509D] hover:underline">Cambiar</button>
+                                    class="text-[11px] font-semibold text-brand-500 hover:underline">Cambiar</button>
                         </div>
                     </div>
                     <input asp-for="SerperApiKey" type="password" autocomplete="off"
@@ -70,7 +70,7 @@
                                 </svg>
                             </span>
                             <button type="button" data-key-change="AiApiKey"
-                                    class="text-[11px] font-semibold text-[#00509D] hover:underline">Cambiar</button>
+                                    class="text-[11px] font-semibold text-brand-500 hover:underline">Cambiar</button>
                         </div>
                     </div>
                     <input asp-for="AiApiKey" type="password" autocomplete="off" placeholder="Ingresa la clave de la IA"
@@ -122,7 +122,7 @@
                                 </div>
                                 <label class="flex items-center gap-3 text-sm text-slate-700 mt-4">
                                     <input type="checkbox" asp-for="SerperAutocorrect"
-                                           class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                           class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                     Autocorrección de Serper
                                 </label>
                                 <p class="text-xs text-slate-400 mt-2">La antigüedad filtra la información reciente; evita artículos con
@@ -167,12 +167,12 @@
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                                 <label class="flex items-center gap-3 text-sm text-slate-700">
                                                     <input type="checkbox" asp-for="AutoPublish"
-                                                           class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                           class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                     Publicar automáticamente (si no, quedan en borrador)
                                                 </label>
                                                 <label class="flex items-center gap-3 text-sm text-slate-700">
                                                     <input type="checkbox" asp-for="ScheduleEnabled"
-                                                           class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                           class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                     Programar publicación
                                                 </label>
                                             </div>
@@ -201,7 +201,7 @@
                                             <section class="bg-white rounded-2xl border border-slate-200/80 p-6">
                                                 <h3 class="font-bold text-slate-800 text-lg mb-4">General</h3>
                                                 <label class="flex items-center gap-3 text-sm text-slate-700 mb-4">
-                                                    <input type="checkbox" asp-for="Enabled" class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                    <input type="checkbox" asp-for="Enabled" class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                     Automatización habilitada
                                                 </label>
 
@@ -252,7 +252,7 @@
 
                                                                 <label class="flex items-center gap-3 text-sm text-slate-700 mt-4">
                                                                     <input type="checkbox" asp-for="RoundRobinTopics"
-                                                                           class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                           class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                     Repartir entre temáticas (round-robin)
                                                                 </label>
                                                                 <p class="text-xs text-slate-400 mt-1">Toma una noticia de cada temática base antes de repetir. Si el máximo por corrida es menor que el número de temáticas, se completa igualmente una por temática.</p>
@@ -290,7 +290,7 @@
                                                                         </div>
                                                                                                                                         <div class="mt-5">
                                                                         <label class="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 cursor-pointer">
-                                                                            <input type="checkbox" asp-for="DiscoverWithSerper" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                            <input type="checkbox" asp-for="DiscoverWithSerper" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                             <span>
                                                                                 <span class="block text-sm font-semibold text-slate-800">Descubrir tema con Serper (tendencias / más buscados)</span>
                                                                                 <span class="block text-xs text-slate-500 mt-0.5">Si está activo, el sistema busca con Serper y usa los resultados como keywords. Si lo desactivas, se generan artículos directamente con las temáticas base como keywords.</span>
@@ -308,9 +308,9 @@
                                                                                     obtener artículos más organizados.</p>
                                                                                 </div>
                                                                                 <label
-                                                                                    class="inline-flex items-center gap-3 text-sm font-semibold text-[#00509D] cursor-pointer select-none">
+                                                                                    class="inline-flex items-center gap-3 text-sm font-semibold text-brand-500 cursor-pointer select-none">
                                                                                     <input type="checkbox" id="advancedToggle"
-                                                                                           class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                           class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                     Mostrar configuración avanzada
                                                                                 </label>
                                                                             </div>
@@ -319,7 +319,7 @@
                                                                                 <label
                                                                                     class="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 mb-5 cursor-pointer">
                                                                                     <input type="checkbox" asp-for="AutoStandards"
-                                                                                           class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                           class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                     <span>
                                                                                         <span class="block text-sm font-semibold text-slate-800">Ajustar automáticamente según la
                                                                                             longitud</span>
@@ -429,34 +429,34 @@
                                                                                                                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
                                                                                                                     <label class="flex items-center gap-3 text-sm text-slate-700">
                                                                                                                         <input type="checkbox" asp-for="IncludeList"
-                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                                                         Incluir lista
                                                                                                                     </label>
                                                                                                                     <label class="flex items-center gap-3 text-sm text-slate-700">
                                                                                                                         <input type="checkbox" asp-for="IncludeTable"
-                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                                                         Incluir tabla
                                                                                                                     </label>
                                                                                                                     <label class="flex items-center gap-3 text-sm text-slate-700">
                                                                                                                         <input type="checkbox" asp-for="IncludeQuote"
-                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                                                         Incluir cita
                                                                                                                     </label>
                                                                                                                     <label class="flex items-center gap-3 text-sm text-slate-700">
                                                                                                                         <input type="checkbox" asp-for="IncludeConclusion"
-                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                                                         Incluir conclusión
                                                                                                                     </label>
                                                                                                                     <label class="flex items-center gap-3 text-sm text-slate-700">
-                                                                                                                        <input type="checkbox" asp-for="IncludeFaq" class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                                                        <input type="checkbox" asp-for="IncludeFaq" class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                                                         Incluir preguntas frecuentes
                                                                                                                     </label>
                                                                                                                     <label class="flex items-center gap-3 text-sm text-slate-700">
-                                                                                                                        <input type="checkbox" asp-for="IncludeCta" class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                                                        <input type="checkbox" asp-for="IncludeCta" class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                                                         Incluir llamada a la acción
                                                                                                                     </label>
                                                                                                                     <label class="flex items-center gap-3 text-sm text-slate-700">
-                                                                                                                        <input type="checkbox" asp-for="IncludeLinks" class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                                                        <input type="checkbox" asp-for="IncludeLinks" class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                                                         Incluir enlaces de referencia
                                                                                                                     </label>
                                                                                                                 </div>
@@ -468,7 +468,7 @@
                                                                                                             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                                                                                                                 <h3 class="font-bold text-slate-800 text-lg">Categorías habilitadas</h3>
                                                                                                                 <button type="button" data-open-category-manager
-                                                                                                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#003F88] font-bold text-[11px] transition">
+                                                                                                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-700 font-bold text-[11px] transition">
                                                                                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                                                                                                                     </svg>
@@ -483,7 +483,7 @@
                                                                                                                     <label class="flex items-center gap-2 text-sm text-slate-700 @(isSub ? "pl-4" : "")">
                                                                                                                         <input type="checkbox" name="CategoryIds" value="@cat.Id"
                                                                                                                                checked="@Model.CategoryIds.Contains(cat.Id)"
-                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                                                                                                                               class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                                                                                                                         @cat.Name
                                                                                                                     </label>
                                                                                                                 }
@@ -614,7 +614,7 @@
                                                                                                                         input.name = 'CategoryIds';
                                                                                                                         input.value = cat.id;
                                                                                                                         input.checked = checkedIds.has(cat.id);
-                                                                                                                        input.className = 'h-4 w-4 rounded border-slate-300 text-[#00509D]';
+                                                                                                                        input.className = 'h-4 w-4 rounded border-slate-300 text-brand-500';
 
                                                                                                                         label.appendChild(input);
                                                                                                                         label.appendChild(document.createTextNode(cat.name));

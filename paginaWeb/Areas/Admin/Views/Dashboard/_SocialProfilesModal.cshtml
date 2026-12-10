@@ -39,7 +39,7 @@
                 <button type="button" data-close-social-modal
                         class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancelar</button>
                 <button type="button" id="btnSaveSocialProfiles"
-                        class="px-5 py-2 text-xs font-bold text-white bg-[#00296B] hover:bg-[#00509D] rounded-xl shadow-xs transition disabled:opacity-60 disabled:cursor-not-allowed">
+                        class="px-5 py-2 text-xs font-bold text-white bg-brand-900 hover:bg-brand-500 rounded-xl shadow-xs transition disabled:opacity-60 disabled:cursor-not-allowed">
                     Guardar
                 </button>
             </div>
@@ -52,7 +52,7 @@
         <div class="sm:col-span-4">
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Red social</label>
             <select data-field="platform"
-                    class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-[#00509D]">
+                    class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-brand-500">
                 @foreach (var network in SocialNetworks.Profiles)
                 {
                     <option value="@network.Key">@network.Label</option>
@@ -62,12 +62,12 @@
         <div class="sm:col-span-6">
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Enlace del perfil</label>
             <input type="url" data-field="url" maxlength="500" placeholder="https://..."
-                   class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-[#00509D]" />
+                   class="w-full text-sm rounded-lg border border-slate-300 px-3 py-2 bg-white outline-none focus:ring-2 focus:ring-brand-500" />
         </div>
         <div class="sm:col-span-2 flex items-center justify-between gap-2 pt-5">
             <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
                 <input type="checkbox" data-field="active" checked
-                       class="rounded border-slate-300 text-[#00296B] focus:ring-[#00509D]" /> Activo
+                       class="rounded border-slate-300 text-brand-900 focus:ring-brand-500" /> Activo
             </label>
             <button type="button" data-remove-row
                     class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"

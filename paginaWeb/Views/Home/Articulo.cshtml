@@ -15,27 +15,30 @@ ImageMapper.GetBestUrl(coverImage);
     var recommendedImages = Model.Images;
     var previousArticle = Model.Previous;
     var nextArticle = Model.Next;
-    var adjacentImages = Model.Images;
     var pageUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/articulos/{Model.Article.Slug}";
     var badgeCategory = subcategory ?? category;
     var shareNetworks = Model.ShareNetworks;
-    var tocHeader = new CollapsibleMenuHeaderViewModel("En esta página");
     var documents = Model.Documents;
     ViewData["BodyImages"] = Model.Images;
     ViewData["BodyDocuments"] = Model.BodyDocuments;
+    ViewData["AdBeforeBlock"] = ContentBlockViewHelpers.AdPosition(Model.Article.Blocks);
+    var authorInitial = Model.Article.Author.Length > 0 ? Model.Article.Author[..1].ToUpper() : "A";
+    var updatedAt = Model.Article.PublishedAt is { } published && Model.Article.UpdatedAt.Date > published.Date
+        ? Model.Article.UpdatedAt
+        : (DateTime?)null;
 }
 
 
 <!-- ─── Barra de Progreso de Lectura ──────────────────────────────────────── -->
 <div id="readingProgress"
-     class="fixed top-0 left-0 h-1 bg-gradient-to-r from-[#FDC500] to-[#FFD500] shadow-[0_0_10px_rgb(253_197_0/0.6)] z-50 w-0 transition-all duration-75"></div>
+     class="fixed top-0 left-0 h-1 bg-gradient-to-r from-accent to-accent-light shadow-[0_0_10px_color-mix(in_srgb,var(--color-accent)_60%,transparent)] z-50 w-0 transition-all duration-75"></div>
 
 <!-- ─── Toast de copia de enlace ─────────────────────────────────────────── -->
 <div id="copyToast"
      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300"
      role="status" aria-live="polite">
-    <div class="flex items-center gap-2.5 bg-[#00296B] text-white text-sm font-semibold pl-3 pr-5 py-2.5 rounded-full shadow-2xl ring-1 ring-white/10">
-        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-[#FDC500] text-[#00296B]">
+    <div class="flex items-center gap-2.5 bg-brand-900 text-white text-sm font-semibold pl-3 pr-5 py-2.5 rounded-full shadow-2xl ring-1 ring-white/10">
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-accent text-brand-900">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
             </svg>
@@ -44,270 +47,133 @@ ImageMapper.GetBestUrl(coverImage);
     </div>
 </div>
 
-<article class="container py-8 sm:py-12 space-y-10 sm:space-y-14">
-    <!-- ─── Cabecera Editorial ──────────────────────────────────────────────── -->
-    <header class="max-w-5xl mx-auto space-y-6 sm:space-y-8 text-center">
-        <!-- Breadcrumbs y Navegabilidad Rápida -->
-        <div class="flex flex-col gap-3 text-xs font-medium text-slate-500 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-            <nav aria-label="Ruta de navegación" class="flex flex-wrap items-center justify-center gap-1.5 lg:justify-start">
-                <a asp-controller="Home" asp-action="Index"
-                   class="inline-flex items-center gap-1 hover:text-[#00296B] transition-colors">
-                    <partial name="_SvgIcon" model="@(new SvgIcon("home", "w-3.5 h-3.5", StrokeWidth: "2"))" />
-                    Inicio
-                </a>
+<article>
+    <!-- ─── Cabecera ─────────────────────────────────────────────────────────── -->
+    <header class="container article-head">
+        <nav aria-label="Ruta de navegación">
+            <ol class="article-crumbs" role="list">
+                <li><a asp-controller="Home" asp-action="Index">Inicio</a></li>
                 @if (category != null)
                 {
-                    <svg class="w-3 h-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
-                    </svg>
-                    <a asp-controller="Category" asp-action="Categoria" asp-route-slug="@category.Slug"
-                       class="text-[#00509D] hover:text-[#00296B] font-semibold transition-colors">@category.Name</a>
+                    <li><a asp-controller="Category" asp-action="Categoria" asp-route-slug="@category.Slug">@category.Name</a></li>
                 }
                 @if (subcategory != null)
                 {
-                    <svg class="w-3 h-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
-                    </svg>
-                    <a asp-controller="Category" asp-action="Categoria" asp-route-slug="@subcategory.Slug"
-                       class="text-[#00509D] hover:text-[#00296B] font-semibold transition-colors">@subcategory.Name</a>
+                    <li><a asp-controller="Category" asp-action="Categoria" asp-route-slug="@subcategory.Slug">@subcategory.Name</a></li>
                 }
-                <svg class="w-3 h-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
-                </svg>
-                <span class="text-slate-400" aria-current="page">Lectura</span>
-            </nav>
+            </ol>
+        </nav>
 
-            @if (previousArticle != null || nextArticle != null)
-            {
-                <nav aria-label="Navegación rápida entre artículos"
-                     class="flex w-full items-center gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-xs lg:ml-auto lg:w-auto lg:rounded-full">
-                    @if (previousArticle != null)
-                    {
-                        <a id="nav-prev-quick" asp-controller="Home" asp-action="Articulo"
-                           asp-route-slug="@previousArticle.Slug" title="Artículo anterior: @previousArticle.Title"
-                           aria-label="Artículo anterior: @previousArticle.Title" rel="prev"
-                           class="group inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-600 transition-all hover:bg-[#00296B] hover:text-[#FDC500] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDC500] lg:flex-none lg:rounded-full lg:py-1.5">
-                            <svg class="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" fill="none"
-                                 stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                            </svg>
-                            <span>Anterior</span>
-                        </a>
-                    }
-                    @if (previousArticle != null && nextArticle != null)
-                    {
-                        <span class="w-px h-4 shrink-0 bg-slate-200" aria-hidden="true"></span>
-                    }
-                    @if (nextArticle != null)
-                    {
-                        <a id="nav-next-quick" asp-controller="Home" asp-action="Articulo" asp-route-slug="@nextArticle.Slug"
-                           title="Artículo siguiente: @nextArticle.Title" aria-label="Artículo siguiente: @nextArticle.Title" rel="next"
-                           class="group inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-600 transition-all hover:bg-[#00296B] hover:text-[#FDC500] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDC500] lg:flex-none lg:rounded-full lg:py-1.5">
-                            <span>Siguiente</span>
-                            <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none"
-                                 stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                            </svg>
-                        </a>
-                    }
-                </nav>
-            }
-        </div>
-
-        <!-- Insignia de Categoría -->
         @if (badgeCategory != null)
         {
-            <div class="flex justify-center pt-2">
-                <a asp-controller="Category" asp-action="Categoria" asp-route-slug="@badgeCategory.Slug"
-                   class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FDC500] text-[#00296B] text-[11px] font-extrabold uppercase tracking-[0.14em] shadow-sm hover:bg-[#FFD500] transition-colors">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#00296B]" aria-hidden="true"></span>
-                    @badgeCategory.Name
-                </a>
-            </div>
+            <a class="post-badge article-head__badge" asp-controller="Category" asp-action="Categoria"
+               asp-route-slug="@badgeCategory.Slug">@badgeCategory.Name</a>
         }
 
-        <!-- H1 Principal -->
-        <h1 class="text-[2.25rem] min-[400px]:text-[2.6rem] sm:text-6xl lg:text-7xl xl:text-[5rem] font-sans font-black text-[#00296B] tracking-tight leading-[1.05] text-balance break-words hyphens-auto">
-            @Model.Article.Title
-        </h1>
+        <h1 class="article-head__title">@Model.Article.Title</h1>
+        <p class="article-head__summary">@Model.Article.Summary</p>
 
-        <!-- Bajada Destacada -->
-        <p class="text-lg sm:text-xl text-slate-600 font-serif leading-relaxed max-w-2xl mx-auto text-pretty">
-            @Model.Article.Summary
-        </p>
-
-        <!-- Ficha de Autor, Fecha y Tiempo de Lectura -->
-        <div class="inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-xs text-slate-500 bg-white border border-slate-200 rounded-2xl sm:rounded-full px-5 py-3 shadow-xs">
-            <div class="flex items-center gap-2.5">
+        <div class="article-head__bar">
+            <div class="article-author">
                 @if (!string.IsNullOrWhiteSpace(Model.Article.AuthorAvatarUrl))
                 {
-                    <img src="@Model.Article.AuthorAvatarUrl" alt="@Model.Article.Author"
-                         width="36" height="36" decoding="async"
-                         class="w-9 h-9 rounded-full object-cover ring-2 ring-[#FDC500] ring-offset-2 ring-offset-white" />
+                    <img class="article-author__avatar" src="@Model.Article.AuthorAvatarUrl" alt="" width="44" height="44" decoding="async" />
                 }
                 else
                 {
-                    <div class="w-9 h-9 rounded-full bg-[#00296B] text-[#FDC500] flex items-center justify-center font-black text-sm ring-2 ring-[#FDC500] ring-offset-2 ring-offset-white">
-                        @(Model.Article.Author.Length > 0 ? Model.Article.Author.Substring(0, 1).ToUpper() : "A")
-                    </div>
+                    <span class="article-author__avatar" aria-hidden="true">@authorInitial</span>
                 }
-                <div class="text-left leading-tight">
-                    <span class="block font-bold text-sm text-[#00296B]">@Model.Article.Author</span>
-                    <span class="block text-[11px] text-slate-400">@(Model.Article.AuthorRole ?? "Redacción Especial")</span>
-                </div>
-            </div>
-
-            <div class="hidden sm:block h-7 w-px bg-slate-200" aria-hidden="true"></div>
-
-            <div class="flex items-center gap-2 text-left leading-tight">
-                <svg class="w-4 h-4 text-[#00509D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
                 <div>
-                    <time class="block font-semibold text-slate-700"
-                          datetime="@Model.Article.PublishedAt?.ToString("yyyy-MM-dd")">@Model.Article.PublishedAt?.ToString("dd MMMM yyyy")</time>
-                    <span class="block text-[11px] text-slate-400">@Model.Article.ViewCount lecturas</span>
+                    <p class="article-author__name">@Model.Article.Author</p>
+                    <p class="post-meta">
+                        @if (Model.Article.PublishedAt is { } date)
+                        {
+                            <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd MMM yyyy")</time>
+                        }
+                        @if (updatedAt is { } updated)
+                        {
+                            <span>Actualizado el <time datetime="@updated.ToString("yyyy-MM-dd")">@updated.ToString("dd MMM yyyy")</time></span>
+                        }
+                        <span>@Model.Article.ReadingTimeMinutes min de lectura</span>
+                        <span>@Model.Article.ViewCount.ToString("N0") lecturas</span>
+                    </p>
                 </div>
             </div>
-
-            <div class="hidden sm:block h-7 w-px bg-slate-200" aria-hidden="true"></div>
-
-            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#00296B]/5 text-[#003F88] font-bold">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>@Model.Article.ReadingTimeMinutes min de lectura</span>
-            </div>
+            <partial name="Partials/_SocialShareBar" model="(Url: pageUrl, Title: Model.Article.Title, Networks: shareNetworks)" />
         </div>
-
-        <!-- Compartir (solo iconos, antes de la portada) -->
-        <partial name="Partials/_SocialShareBar" model="(Url: pageUrl, Title: Model.Article.Title, Networks: shareNetworks)" />
     </header>
 
-    <!-- ─── Portada Principal Destacada ─────────────────────────────────────── -->
     @if (!string.IsNullOrEmpty(coverUrl))
     {
-        <figure class="relative w-full">
-            <div class="absolute inset-x-6 -bottom-3 top-10 rounded-3xl bg-gradient-to-br from-[#00296B]/10 to-[#FDC500]/20 blur-2xl -z-10" aria-hidden="true"></div>
-            <div class="overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl shadow-[#00296B]/15 ring-1 ring-slate-900/5 bg-slate-100">
-                <img src="@coverUrl" srcset="@coverSrcSet"
-                     sizes="(min-width: 1024px) 1200px, 100vw"
-                     alt="@(!string.IsNullOrWhiteSpace(coverImage?.Alt) ? coverImage.Alt : Model.Article.Title)"
-                     width="@(coverImage?.OriginalWidth > 0 ? coverImage.OriginalWidth : null)"
-                     height="@(coverImage?.OriginalHeight > 0 ? coverImage.OriginalHeight : null)"
-                     loading="eager"
-                     fetchpriority="high"
-                     decoding="async"
-                     onerror="this.closest('figure').remove()"
-                     class="block h-auto w-full" />
-            </div>
+        <figure class="container article-cover">
+            <img src="@coverUrl" srcset="@coverSrcSet"
+                 sizes="(min-width: 1280px) 1240px, 100vw"
+                 alt="@(!string.IsNullOrWhiteSpace(coverImage?.Alt) ? coverImage.Alt : Model.Article.Title)"
+                 width="@(coverImage?.OriginalWidth > 0 ? coverImage.OriginalWidth : null)"
+                 height="@(coverImage?.OriginalHeight > 0 ? coverImage.OriginalHeight : null)"
+                 loading="eager"
+                 fetchpriority="high"
+                 decoding="async"
+                 onerror="this.closest('figure').remove()" />
         </figure>
     }
 
-    <!-- ─── Layout a Dos Columnas de Ancho Completo (Índice Adhesivo + Contenido) ─ -->
-    <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-10 items-start">
-        <!-- Columna Izquierda Adhesiva (Índice "En esta página") -->
-        <aside class="hidden lg:block lg:col-span-3 sticky top-28 z-10 overflow-hidden bg-[#00296B] text-white rounded-2xl shadow-xl shadow-[#00296B]/20">
-            <div class="h-1 bg-gradient-to-r from-[#FDC500] to-[#FFD500]" aria-hidden="true"></div>
-            <div class="p-6 space-y-4">
-                <h4 class="flex items-center gap-2.5 pb-4 border-b border-white/15">
-                    <partial name="Partials/_MenuBrand" model="tocHeader.Title" />
-                    <span id="tocCounter" class="ml-auto text-[11px] font-bold tracking-normal normal-case text-blue-100 tabular-nums"></span>
-                </h4>
-                <nav id="tableOfContents" aria-label="Índice del artículo"
-                     class="relative space-y-0.5 ml-1 border-l border-white/15 max-h-[min(26rem,calc(100vh-16rem))] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem,black_calc(100%-1.25rem),transparent)] py-3">
-                    <span class="block px-3 text-blue-100 italic text-sm">Cargando secciones...</span>
-                </nav>
+    <!-- ─── Lectura y columna lateral ────────────────────────────────────────── -->
+    <div class="container article-layout">
+        <div class="article-layout__main">
+            <details id="mobileTocWrapper" class="article-toc-mobile">
+                <summary>En este artículo</summary>
+                <nav id="tableOfContentsMobile" class="article-toc" aria-label="Índice del artículo (móvil)"></nav>
+            </details>
+
+            <div id="articleBody" class="article-prose max-w-none">
+                <partial name="Partials/ContentBlocks/_ContentBlocks" model="Model.Article.Blocks" />
             </div>
-        </aside>
 
-        <!-- Índice plegable para móviles y tablets -->
-        <details id="mobileTocWrapper"
-                 class="lg:hidden group overflow-hidden bg-[#00296B] text-white rounded-2xl shadow-lg shadow-[#00296B]/20">
-            <partial name="Partials/_CollapsibleMenuHeader" model="tocHeader" />
-            <nav id="tableOfContentsMobile" aria-label="Índice del artículo (móvil)"
-                 class="space-y-1 px-3 pb-4 pt-1 border-t border-white/15 max-h-[60vh] overflow-y-auto">
-                <span class="block px-3 text-blue-100 italic text-sm">Cargando secciones...</span>
-            </nav>
-        </details>
+            @if (Model.Article.Tags.Any())
+            {
+                <ul class="article-tags" aria-label="Temas del artículo">
+                    @foreach (var tag in Model.Article.Tags)
+                    {
+                        <li class="post-badge">@tag</li>
+                    }
+                </ul>
+            }
 
-        <!-- Columna Derecha (Cuerpo del Artículo + Autor) -->
-        <main class="min-w-0 lg:col-span-9 bg-white px-4 py-7 min-[400px]:px-5 sm:p-10 md:p-12 lg:px-10 xl:px-12 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="max-w-4xl mx-auto">
-                <div id="articleBody" class="article-prose max-w-none">
-                    <partial name="Partials/ContentBlocks/_ContentBlocks" model="Model.Article.Blocks" />
-                </div>
-
-                <!-- Tags del Artículo -->
-                @if (Model.Article.Tags.Any())
-                {
-                    <div class="mt-14 pt-8 border-t border-slate-200 flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[#00296B] mr-2">
-                            <svg class="w-4 h-4 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M7 7h.01M7 3h5a1.99 1.99 0 011.41.59l7 7a2 2 0 010 2.82l-7 7a2 2 0 01-2.82 0l-7-7A1.99 1.99 0 013 12V7a4 4 0 014-4z" />
-                            </svg>
-                            Temas
-                        </span>
-                        @foreach (var tag in Model.Article.Tags)
-                        {
-                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#00296B]/5 text-[#003F88] border border-[#00296B]/10 hover:bg-[#FDC500] hover:text-[#00296B] hover:border-[#FDC500] transition-colors cursor-default">
-                                #@tag
-                            </span>
-                        }
-                    </div>
-                }
-
-                <partial name="Partials/_ArticleDocuments" model="documents" />
-
-                <!-- ─── Ficha Extendida del Autor (Componente Modular) ───────────── -->
-                <div class="mt-12 pt-8 border-t border-slate-200">
-                    <partial name="Partials/_AuthorBioCard" model="AuthorMapper.ToAuthorDto(Model.Article)" />
-                </div>
-
-                <!-- ─── Navegabilidad entre Artículos (Anterior / Siguiente) ───────── -->
-                <partial name="Partials/_ArticleNavigation"
-                         model="(Previous: previousArticle, Next: nextArticle, Images: adjacentImages)" />
-            </div>
-        </main>
-    </div>
-
-    <!-- ─── Sección de Artículos Recomendados (Componente Modular) ─────────── -->
-    <partial name="Partials/_RecommendedArticles"
-             model="(Articles: recommended, Images: recommendedImages, CategoryName: category?.Name)" />
-
-    <!-- ─── Sección de Comentarios y Discusión (Componentes Modulares) ─────── -->
-    <section class="max-w-3xl mx-auto space-y-8 bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-8 sm:p-10">
-        <div class="flex flex-wrap items-end justify-between gap-3 pb-6 border-b border-slate-100">
-            <div class="space-y-2">
-                <span class="block h-1 w-10 rounded-full bg-[#FDC500]" aria-hidden="true"></span>
-                <h3 class="font-serif font-black text-2xl text-[#00296B] flex items-center gap-3">
-                    Comentarios
-                    <span class="inline-flex items-center justify-center min-w-7 h-7 px-2 rounded-full bg-[#00296B] text-[#FDC500] text-sm font-sans font-bold">@comments.Count</span>
-                </h3>
-            </div>
-            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200 rounded-full px-3 py-1">
-                <svg class="w-3.5 h-3.5 text-[#00509D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-                Moderación previa requerida
-            </span>
+            <partial name="Partials/_ArticleDocuments" model="documents" />
+            <partial name="Partials/_AuthorBioCard" model="AuthorMapper.ToAuthorDto(Model.Article)" />
+            <partial name="Partials/_ArticleNavigation" model="(Previous: previousArticle, Next: nextArticle)" />
         </div>
 
-        <partial name="Partials/_CommentForm" model="(ArticleId: Model.Article.Id, ArticleSlug: Model.Article.Slug)" />
-        <partial name="Partials/_CommentsSection" model="comments" />
-    </section>
+        <aside class="article-layout__side" aria-label="Índice y publicidad">
+            @* El anuncio va antes: el índice se queda fijo al bajar y nunca debe tapar un anuncio. *@
+            @await Component.InvokeAsync("AdSlot", new { format = AdSlotFormat.Sidebar })
+            <nav class="article-toc-side" aria-labelledby="tocTitle">
+                <h2 id="tocTitle" class="article-toc-side__title">En este artículo</h2>
+                <div id="tableOfContents" class="article-toc"></div>
+            </nav>
+        </aside>
+    </div>
 </article>
+
+<partial name="Partials/_RecommendedArticles"
+         model="(Articles: recommended, Images: recommendedImages, CategoryName: category?.Name)" />
+
+<section class="page-section container" id="comentarios" aria-labelledby="comentarios-title">
+    <div class="article-comments">
+        <partial name="Partials/_SectionHeader"
+                 model="@(new SectionHeaderViewModel("comentarios-title", comments.Count > 0 ? $"Comentarios ({comments.Count})" : "Comentarios", "Los comentarios se publican después de revisarlos."))" />
+        <partial name="Partials/_CommentsSection" model="comments" />
+        <partial name="Partials/_CommentForm" model="(ArticleId: Model.Article.Id, ArticleSlug: Model.Article.Slug)" />
+    </div>
+</section>
 
 @section Preloads {
     @if (!string.IsNullOrEmpty(coverUrl))
     {
         <link rel="preload" as="image" href="@coverUrl"
               imagesrcset="@coverSrcSet"
-              imagesizes="(min-width: 1024px) 1200px, 100vw"
+              imagesizes="(min-width: 1280px) 1240px, 100vw"
               fetchpriority="high" />
     }
 }

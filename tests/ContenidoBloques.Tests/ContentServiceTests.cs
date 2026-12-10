@@ -134,6 +134,28 @@ public class ContentServiceTests
         Assert.Equal(1, result.Order);
     }
 
+    [Fact]
+    public async Task PageService_ProtegeLasPaginasFijasPeroPermiteEditarlas()
+    {
+        var repo = new FakePageRepository();
+        var service = new PageService(repo, Sanitizer());
+        PageDto Dto(string title, string slug) => new()
+        {
+            Title = title,
+            Slug = slug,
+            Blocks = [new ContentParagraphBlockDto { Text = "Contenido" }]
+        };
+
+        await service.CreateAsync(Dto("Contacto", "contacto"));
+
+        var edited = await service.UpdateAsync("id", Dto("Escríbenos", "contacto"));
+        Assert.Equal("Escríbenos", edited.Title);
+
+        await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(() => service.DeleteAsync("id"));
+        await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(
+            () => service.UpdateAsync("id", Dto("Escríbenos", "escribenos")));
+    }
+
     private sealed class FakeArticleRepository : IArticleRepository
     {
         public Article? Inserted { get; private set; }
@@ -157,6 +179,7 @@ public class ContentServiceTests
         public Task IncrementViewCountAsync(string id) => throw new NotImplementedException();
         public Task<List<Article>> GetRecommendedAsync(string currentArticleId, string? categoryId, int take = 3) => throw new NotImplementedException();
         public Task<List<Article>> GetMostReadAsync(int take = 5) => throw new NotImplementedException();
+        public Task<List<Article>> GetMostReadByCategoryAsync(string categoryId, int take) => throw new NotImplementedException();
         public Task<HashSet<string>> GetCategoriesWithPublishedArticlesAsync() => throw new NotImplementedException();
         public Task<List<CategoryArticleSignalDto>> GetPublishedCategorySignalsAsync() => throw new NotImplementedException();
         public Task<(Article? Previous, Article? Next)> GetAdjacentArticlesAsync(string currentArticleId, DateTime? publishedAt) => throw new NotImplementedException();
@@ -187,8 +210,8 @@ public class ContentServiceTests
         public Task<List<InformativePage>> GetAllAsync() => throw new NotImplementedException();
         public Task<List<InformativePage>> GetFooterPagesAsync() => throw new NotImplementedException();
         public Task<InformativePage?> GetBySlugAsync(string slug) => throw new NotImplementedException();
-        public Task<InformativePage?> GetByIdAsync(string id) => throw new NotImplementedException();
-        public Task UpdateAsync(InformativePage page) => throw new NotImplementedException();
+        public Task<InformativePage?> GetByIdAsync(string id) => Task.FromResult(Inserted);
+        public Task UpdateAsync(InformativePage page) => Task.CompletedTask;
         public Task DeleteAsync(string id) => throw new NotImplementedException();
     }
 }

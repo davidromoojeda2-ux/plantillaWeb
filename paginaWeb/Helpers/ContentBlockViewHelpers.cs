@@ -1,3 +1,4 @@
+using Application.DTOs.ContentBlocks;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -18,6 +19,21 @@ public static class ContentBlockViewHelpers
     {
         var slug = Slugify(text);
         return string.IsNullOrEmpty(slug) ? $"seccion-{index}" : $"seccion-{slug}-{index}";
+    }
+
+    /// <summary>
+    /// Bloque ante el que va el anuncio interior: la sección (h2) más cercana a la mitad del cuerpo,
+    /// nunca la primera. <c>null</c> en artículos con menos de tres secciones.
+    /// </summary>
+    public static int? AdPosition(IReadOnlyList<ContentBlockDto> blocks)
+    {
+        var sections = Enumerable.Range(0, blocks.Count)
+            .Where(i => blocks[i] is ContentHeadingBlockDto { Level: not 3 })
+            .ToList();
+
+        return sections.Count < 3
+            ? null
+            : sections.Skip(1).MinBy(i => Math.Abs(i - blocks.Count / 2.0));
     }
 
     /// <summary>

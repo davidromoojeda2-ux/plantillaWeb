@@ -141,6 +141,11 @@ public class SeccionesController : Controller
             TempData["Success"] = "Página informativa eliminada.";
             return RedirectToAction(nameof(Index));
         }
+        catch (DomainValidationException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
         catch (NotFoundException)
         {
             return NotFound();

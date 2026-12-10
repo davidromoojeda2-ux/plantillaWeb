@@ -1,0 +1,13 @@
+@model AdSlotFormat
+@{
+    var (modifier, size) = Model switch
+    {
+        AdSlotFormat.Sidebar => ("sidebar", "300 × 600"),
+        AdSlotFormat.InArticle => ("in-article", "adaptable"),
+        _ => ("leaderboard", "970 × 90 (móvil: 300 × 250)")
+    };
+}
+<aside class="ad-slot ad-slot--@modifier" aria-label="Publicidad">
+    <span class="ad-slot__label" aria-hidden="true">Publicidad</span>
+    <div class="ad-slot__box">Hueco reservado · @size</div>
+</aside>

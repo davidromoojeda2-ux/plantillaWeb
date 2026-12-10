@@ -37,7 +37,7 @@
                         <p class="text-sm font-bold text-slate-800">Calidad global</p>
                         <p class="text-[11px] text-slate-500 mt-0.5">Se aplica a todas las variantes que no tengan un valor propio.</p>
                     </div>
-                    <output data-quality-output="global" class="text-lg font-black text-[#00296B] tabular-nums">80%</output>
+                    <output data-quality-output="global" class="text-lg font-black text-brand-900 tabular-nums">80%</output>
                 </div>
                 <input type="range" min="1" max="100" step="1" value="@Model.Quality"
                        data-quality-input="global" class="quality-range w-full mt-3"
@@ -45,15 +45,15 @@
                 <div class="flex flex-wrap items-center gap-2 mt-3">
                     <span class="text-[11px] font-semibold text-slate-500 mr-1">Presets:</span>
                     <button type="button" data-quality-preset="70"
-                            class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-600 hover:border-[#00296B] hover:text-[#00296B] transition">
+                            class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-600 hover:border-brand-900 hover:text-brand-900 transition">
                         Ahorro · 70%
                     </button>
                     <button type="button" data-quality-preset="80"
-                            class="px-2.5 py-1 rounded-lg border border-[#00296B] bg-[#00296B] text-[11px] font-semibold text-white transition">
+                            class="px-2.5 py-1 rounded-lg border border-brand-900 bg-brand-900 text-[11px] font-semibold text-white transition">
                         Equilibrado · 80%
                     </button>
                     <button type="button" data-quality-preset="90"
-                            class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-600 hover:border-[#00296B] hover:text-[#00296B] transition">
+                            class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-600 hover:border-brand-900 hover:text-brand-900 transition">
                         Máxima · 90%
                     </button>
                 </div>
@@ -79,14 +79,14 @@
                             </div>
                             <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
                                 <input type="checkbox" data-use-global="small"
-                                       class="rounded border-slate-300 text-[#00296B] focus:ring-[#00509D]" />
+                                       class="rounded border-slate-300 text-brand-900 focus:ring-brand-500" />
                                 Usar global
                             </label>
                         </div>
                         <div class="flex items-center gap-3 mt-2">
                             <input type="range" min="1" max="100" step="1" data-quality-input="small"
                                    class="quality-range flex-1" aria-label="Calidad para 400 px" />
-                            <output data-quality-output="small" class="w-12 text-right text-xs font-bold text-[#00296B] tabular-nums">80%</output>
+                            <output data-quality-output="small" class="w-12 text-right text-xs font-bold text-brand-900 tabular-nums">80%</output>
                         </div>
                     </div>
 
@@ -98,14 +98,14 @@
                             </div>
                             <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
                                 <input type="checkbox" data-use-global="medium"
-                                       class="rounded border-slate-300 text-[#00296B] focus:ring-[#00509D]" />
+                                       class="rounded border-slate-300 text-brand-900 focus:ring-brand-500" />
                                 Usar global
                             </label>
                         </div>
                         <div class="flex items-center gap-3 mt-2">
                             <input type="range" min="1" max="100" step="1" data-quality-input="medium"
                                    class="quality-range flex-1" aria-label="Calidad para 800 px" />
-                            <output data-quality-output="medium" class="w-12 text-right text-xs font-bold text-[#00296B] tabular-nums">80%</output>
+                            <output data-quality-output="medium" class="w-12 text-right text-xs font-bold text-brand-900 tabular-nums">80%</output>
                         </div>
                     </div>
 
@@ -117,14 +117,14 @@
                             </div>
                             <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
                                 <input type="checkbox" data-use-global="large"
-                                       class="rounded border-slate-300 text-[#00296B] focus:ring-[#00509D]" />
+                                       class="rounded border-slate-300 text-brand-900 focus:ring-brand-500" />
                                 Usar global
                             </label>
                         </div>
                         <div class="flex items-center gap-3 mt-2">
                             <input type="range" min="1" max="100" step="1" data-quality-input="large"
                                    class="quality-range flex-1" aria-label="Calidad para 1600 px" />
-                            <output data-quality-output="large" class="w-12 text-right text-xs font-bold text-[#00296B] tabular-nums">80%</output>
+                            <output data-quality-output="large" class="w-12 text-right text-xs font-bold text-brand-900 tabular-nums">80%</output>
                         </div>
                     </div>
                 </div>
@@ -148,7 +148,7 @@
                 <button type="button" data-close-image-quality
                         class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancelar</button>
                 <button type="button" id="btnSaveImageQuality"
-                        class="px-5 py-2 text-xs font-bold text-white bg-[#00296B] hover:bg-[#00509D] rounded-xl shadow-xs transition disabled:opacity-60 disabled:cursor-not-allowed">
+                        class="px-5 py-2 text-xs font-bold text-white bg-brand-900 hover:bg-brand-500 rounded-xl shadow-xs transition disabled:opacity-60 disabled:cursor-not-allowed">
                     Guardar
                 </button>
             </div>
@@ -160,7 +160,7 @@
 
 <style>
     #imageQualityModal .quality-range {
-        accent-color: #00296B;
+        accent-color: var(--color-brand-900);
         height: 1.25rem;
     }
 </style>

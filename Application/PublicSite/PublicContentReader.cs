@@ -30,6 +30,9 @@ public sealed class PublicContentReader(
     public Task<List<ArticleResponseDto>> GetMostReadArticlesAsync(int take, CancellationToken ct = default) =>
         articles.GetMostReadAsync(take);
 
+    public Task<List<ArticleResponseDto>> GetMostReadArticlesByCategoryAsync(string categoryId, int take, CancellationToken ct = default) =>
+        articles.GetMostReadByCategoryAsync(categoryId, take);
+
     public Task<(List<ArticleResponseDto> Items, long Total)> GetPublishedArticlesAsync(int page, int pageSize, CancellationToken ct = default) =>
         articles.GetPublishedAsync(page, pageSize);
 
@@ -61,6 +64,9 @@ public sealed class PublicContentReader(
 
     public Task<List<CategoryResponseDto>> GetCategoriesAsync(CancellationToken ct = default) =>
         categories.GetAllAsync();
+
+    public Task<Dictionary<string, long>> GetArticleCountsByCategoryAsync(CancellationToken ct = default) =>
+        categories.GetPublishedArticleCountsAsync();
 
     public Task<CategoryResponseDto?> GetCategoryByIdAsync(string id, CancellationToken ct = default) =>
         categories.GetByIdAsync(id);

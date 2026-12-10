@@ -14,6 +14,8 @@ public interface IPublicContentReader
 
     Task<List<ArticleResponseDto>> GetMostReadArticlesAsync(int take, CancellationToken ct = default);
 
+    Task<List<ArticleResponseDto>> GetMostReadArticlesByCategoryAsync(string categoryId, int take, CancellationToken ct = default);
+
     Task<(List<ArticleResponseDto> Items, long Total)> GetPublishedArticlesAsync(int page, int pageSize, CancellationToken ct = default);
 
     Task<(List<ArticleResponseDto> Items, long Total)> SearchArticlesAsync(string query, int page, int pageSize, CancellationToken ct = default);
@@ -33,6 +35,9 @@ public interface IPublicContentReader
     Task<List<CommentResponseDto>> GetApprovedCommentsAsync(string articleId, CancellationToken ct = default);
 
     Task<List<CategoryResponseDto>> GetCategoriesAsync(CancellationToken ct = default);
+
+    /// <summary>Artículos publicados por categoría principal, contando los de sus subcategorías.</summary>
+    Task<Dictionary<string, long>> GetArticleCountsByCategoryAsync(CancellationToken ct = default);
 
     Task<CategoryResponseDto?> GetCategoryByIdAsync(string id, CancellationToken ct = default);
 

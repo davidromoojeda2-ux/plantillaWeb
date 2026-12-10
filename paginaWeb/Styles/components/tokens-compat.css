@@ -39,7 +39,7 @@
   --c-navy-500: var(--color-brand-500);
   --c-accent: var(--color-accent);
   --c-accent-light: var(--color-accent-light);
-  --c-page: var(--color-surface);
+  --c-page: #FFFFFF;
   --c-surface: #FFFFFF;
   --c-ink: var(--color-ink);
   --c-ink-muted: var(--color-ink-muted);
@@ -87,9 +87,7 @@
   --dur-link: 200ms;
   --dur-press: 150ms;
   --dur-focus: 160ms;
-  --dur-reveal: 600ms;
   --dur-marquee: 25s;
-  --stagger-step: 80ms;
 
   --ease-out: ease-out;
   --lift: -6px;
@@ -97,7 +95,6 @@
   --arrow-shift: 6px;
   --btn-hover-scale: 1.03;
   --btn-press-scale: 0.98;
-  --reveal-distance: 24px;
   --menu-offset: -8px;
 }
 

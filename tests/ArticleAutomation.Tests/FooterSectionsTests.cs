@@ -36,6 +36,30 @@ public class FooterSectionsTests
     }
 
     [Fact]
+    public async Task GetPublishedArticleCountsAsync_Adds_Subcategories_To_Their_Root_Once()
+    {
+        var categoryRepo = new Mock<ICategoryRepository>();
+        categoryRepo.Setup(r => r.GetAllAsync()).ReturnsAsync(
+        [
+            new Category { Id = "a", Name = "A", Slug = "a" },
+            new Category { Id = "a1", ParentId = "a", Name = "A1", Slug = "a1" },
+            new Category { Id = "b", Name = "B", Slug = "b" }
+        ]);
+
+        var articleRepo = new Mock<IArticleRepository>();
+        articleRepo.Setup(r => r.GetPublishedCategorySignalsAsync()).ReturnsAsync(
+        [
+            new CategoryArticleSignalDto { CategoryId = "a", SubcategoryId = "a1" },
+            new CategoryArticleSignalDto { CategoryId = "a1" }
+        ]);
+
+        var counts = await new CategoryService(categoryRepo.Object, articleRepo.Object).GetPublishedArticleCountsAsync();
+
+        Assert.Equal(2, counts["a"]);
+        Assert.False(counts.ContainsKey("b"));
+    }
+
+    [Fact]
     public async Task GetFooterSectionsAsync_Uses_Article_Count_When_Views_Are_Equal()
     {
         var categoryRepo = new Mock<ICategoryRepository>();

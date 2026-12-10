@@ -20,7 +20,7 @@
       text-transform: uppercase;
       text-decoration: none;
       cursor: pointer;
-      box-shadow: 0 2px 8px rgb(253 197 0 / 0.35);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--color-accent) 35%, transparent);
       transition: transform var(--nav-dur-press) var(--nav-ease-out), background-color var(--nav-dur-link) var(--nav-ease-out);
   }
 
@@ -333,7 +333,7 @@
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: #00509D;
+      background: var(--color-brand-500);
       opacity: 0.5;
       flex-shrink: 0;
       transition: all 0.2s ease;
@@ -348,7 +348,7 @@
   .mega-menu__sublink:hover .mega-menu__bullet {
       opacity: 1;
       transform: scale(1.3);
-      background: #00296B;
+      background: var(--color-brand-900);
   }
 
   /* El menú móvil usa el amarillo corporativo del mega-menú de escritorio */
@@ -369,7 +369,7 @@
       }
 
       .mega-menu__column {
-          border-left-color: rgba(0, 41, 107, 0.22);
+          border-left-color: color-mix(in srgb, var(--color-brand-900) 22%, transparent);
       }
 
       .mega-menu__header {
@@ -526,7 +526,7 @@
           border-top: 1px solid #E2E8F0;
           border-bottom: 4px solid var(--nav-navy-900);
           border-radius: 0px;
-          box-shadow: 0 25px 50px -12px rgba(0, 32, 77, 0.15), 0 10px 20px -5px rgba(0, 32, 77, 0.08);
+          box-shadow: 0 25px 50px -12px color-mix(in srgb, var(--color-brand-950) 15%, transparent), 0 10px 20px -5px color-mix(in srgb, var(--color-brand-950) 8%, transparent);
           padding: 0;
           margin: 0;
           opacity: 0;
@@ -601,7 +601,7 @@
           text-decoration: none;
           background: none;
           border: 0;
-          border-bottom: 1px solid rgba(0, 41, 107, 0.18);
+          border-bottom: 1px solid color-mix(in srgb, var(--color-brand-900) 18%, transparent);
           border-radius: 0;
           box-shadow: none;
           transition: color 0.2s ease;
@@ -632,7 +632,7 @@
 
       .dropdown.mega-menu .mega-menu__header:hover,
       .dropdown.mega-menu .mega-menu__header:focus-visible {
-          color: #003F88;
+          color: var(--color-brand-700);
           outline: none;
       }
 
@@ -679,13 +679,13 @@
       }
 
       .dropdown.mega-menu .mega-menu__sublink:hover {
-          color: #00296B;
+          color: var(--color-brand-900);
           background: #F1F5F9;
           transform: translateX(4px);
       }
 
       .dropdown.mega-menu .mega-menu__sublink:hover .mega-menu__bullet {
-          background: #00509D;
+          background: var(--color-brand-500);
           transform: scale(1.4);
       }
 

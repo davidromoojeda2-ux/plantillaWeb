@@ -47,8 +47,8 @@
     height: 2.35rem;
     flex-shrink: 0;
     border-radius: 999px;
-    background: var(--color-accent, #fdc500);
-    color: var(--color-brand-900, #00296b);
+    background: var(--color-accent);
+    color: var(--color-brand-900);
   }
 
   .site-notice__icon svg {
@@ -79,7 +79,7 @@
   .site-notice__policy {
     display: inline-block;
     margin-top: 0.45rem;
-    color: #fdc500;
+    color: var(--color-accent);
     font-size: 0.75rem;
     font-weight: 600;
     text-decoration: underline;
@@ -116,17 +116,17 @@
   }
 
   .pref-btn:focus-visible {
-    outline: 2px solid #fdc500;
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
   .pref-btn--primary {
-    background: var(--color-accent, #fdc500);
-    color: var(--color-brand-900, #00296b);
+    background: var(--color-accent);
+    color: var(--color-brand-900);
   }
 
   .pref-btn--primary:hover {
-    background: #ffd500;
+    background: var(--color-accent-light);
   }
 
   .pref-btn--ghost {
@@ -204,7 +204,7 @@
     font-size: 1.15rem;
     font-weight: 800;
     letter-spacing: -0.02em;
-    color: var(--color-brand-900, #00296b);
+    color: var(--color-brand-900);
   }
 
   .site-preferences__intro {
@@ -267,7 +267,7 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #00509d;
+    color: var(--color-brand-500);
   }
 
   /* Interruptor accesible basado en checkbox nativo */
@@ -312,7 +312,7 @@
   }
 
   .pref-toggle input:checked + .pref-toggle__track {
-    background: var(--color-brand-500, #00509d);
+    background: var(--color-brand-500);
   }
 
   .pref-toggle input:checked + .pref-toggle__track::after {
@@ -320,7 +320,7 @@
   }
 
   .pref-toggle input:focus-visible + .pref-toggle__track {
-    outline: 3px solid rgb(0 80 157 / 0.25);
+    outline: 3px solid color-mix(in srgb, var(--color-brand-500) 25%, transparent);
     outline-offset: 3px;
   }
 
@@ -354,13 +354,13 @@
   .site-preferences__actions .pref-btn--primary {
     grid-column: 1 / -1;
     order: -1;
-    border-color: var(--color-brand-900, #00296b);
-    background: var(--color-brand-900, #00296b);
+    border-color: var(--color-brand-900);
+    background: var(--color-brand-900);
     color: #ffffff;
   }
 
   .site-preferences__actions .pref-btn--primary:hover {
-    background: var(--color-brand-500, #00509d);
+    background: var(--color-brand-500);
   }
 
   .site-preferences__actions .pref-btn--ghost {

@@ -9,7 +9,7 @@
         <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-4 bg-slate-50/70">
             <div>
                 <h3 id="categoryManagerTitle" class="text-base font-bold text-slate-800 flex items-center gap-2">
-                    <svg class="w-5 h-5 text-[#00509D]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg class="w-5 h-5 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
                     </svg>
                     Gestión de Categorías y Subcategorías
@@ -29,11 +29,11 @@
         <div class="p-4 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3">
             <div class="relative w-full sm:w-80">
                 <input type="text" id="categoryManagerSearch" placeholder="Buscar categoría o subcategoría..."
-                       class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#00509D] focus:outline-none" />
+                       class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:outline-none" />
                 <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             </div>
             <button type="button" id="categoryManagerNew"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FDC500] hover:bg-[#FFD500] text-[#00296B] font-bold text-xs shadow-2xs transition">
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-light text-brand-900 font-bold text-xs shadow-2xs transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 Nueva categoría
             </button>
@@ -45,7 +45,7 @@
             <div id="categoryManagerAlert" class="hidden mb-4 rounded-xl border px-4 py-3 text-xs font-semibold"></div>
 
             <!-- Editor inline -->
-            <div id="categoryManagerEditor" class="hidden mb-4 rounded-2xl border border-[#00509D]/25 bg-blue-50/50 p-4">
+            <div id="categoryManagerEditor" class="hidden mb-4 rounded-2xl border border-brand-500/25 bg-blue-50/50 p-4">
                 <div class="flex items-center justify-between gap-3 mb-3">
                     <h4 id="categoryManagerEditorTitle" class="text-sm font-bold text-slate-800">Nueva categoría</h4>
                     <button type="button" id="categoryManagerEditorCancel"
@@ -60,13 +60,13 @@
                     <div class="md:col-span-4">
                         <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Nombre</label>
                         <input type="text" id="categoryManagerName" required maxlength="100"
-                               class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-[#00509D] focus:outline-none" />
+                               class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none" />
                     </div>
 
                     <div class="md:col-span-4">
                         <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Categoría padre</label>
                         <select id="categoryManagerParent"
-                                class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-[#00509D] focus:outline-none">
+                                class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
                             <option value="">— Sin padre (categoría raíz) —</option>
                         </select>
                         <p id="categoryManagerParentHint" class="hidden mt-1 text-[10px] text-amber-700 font-semibold"></p>
@@ -75,16 +75,16 @@
                     <div class="md:col-span-2">
                         <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Orden</label>
                         <input type="number" id="categoryManagerOrder" min="0" value="0"
-                               class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-[#00509D] focus:outline-none" />
+                               class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none" />
                     </div>
 
                     <div class="md:col-span-2 flex flex-col gap-1.5 pb-1">
                         <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="categoryManagerShowInMenu" checked class="rounded border-slate-300 text-[#00296B]" />
+                            <input type="checkbox" id="categoryManagerShowInMenu" checked class="rounded border-slate-300 text-brand-900" />
                             En menú
                         </label>
                         <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="categoryManagerIsActive" checked class="rounded border-slate-300 text-[#00296B]" />
+                            <input type="checkbox" id="categoryManagerIsActive" checked class="rounded border-slate-300 text-brand-900" />
                             Activa
                         </label>
                     </div>
@@ -92,7 +92,7 @@
                     <div class="md:col-span-12">
                         <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Descripción (opcional)</label>
                         <textarea id="categoryManagerDescription" rows="2" maxlength="500"
-                                  class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-[#00509D] focus:outline-none"></textarea>
+                                  class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
                     </div>
 
                     <div class="md:col-span-12 flex items-center justify-end gap-2 pt-1">
@@ -101,7 +101,7 @@
                             Cancelar
                         </button>
                         <button type="submit" id="categoryManagerSave"
-                                class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#00296B] hover:bg-[#003F88] text-white text-xs font-bold shadow-sm transition">
+                                class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-brand-900 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
                             <span id="categoryManagerSaveSpinner" class="hidden animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full"></span>
                             <span>Guardar</span>
                         </button>
@@ -119,7 +119,7 @@
             </div>
 
             <div id="categoryManagerLoading" class="hidden py-16 text-center text-slate-400">
-                <svg class="animate-spin h-6 w-6 mx-auto text-[#00509D]" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+                <svg class="animate-spin h-6 w-6 mx-auto text-brand-500" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
                 <p class="text-xs font-semibold mt-2">Cargando categorías...</p>
             </div>
         </div>
@@ -128,7 +128,7 @@
         <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3">
             <span class="text-[11px] text-slate-400">Los cambios se guardan al instante.</span>
             <button type="button" id="categoryManagerDone"
-                    class="px-5 py-2 rounded-xl bg-[#00296B] hover:bg-[#003F88] text-white text-xs font-bold shadow-xs transition">
+                    class="px-5 py-2 rounded-xl bg-brand-900 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition">
                 Listo
             </button>
         </div>
@@ -287,12 +287,12 @@
             card.innerHTML =
                 '<div class="flex flex-wrap items-start justify-between gap-3">' +
                     '<div class="flex items-start gap-3 min-w-0">' +
-                        '<span class="w-9 h-9 rounded-xl bg-[#00296B]/10 text-[#00296B] font-bold text-xs flex items-center justify-center shrink-0">#' + (parent.order || 0) + '</span>' +
+                        '<span class="w-9 h-9 rounded-xl bg-brand-900/10 text-brand-900 font-bold text-xs flex items-center justify-center shrink-0">#' + (parent.order || 0) + '</span>' +
                         '<div class="min-w-0">' +
                             '<div class="flex items-center gap-2 flex-wrap">' +
                                 '<h4 class="font-bold text-slate-800 text-sm">' + escapeHtml(parent.name) + '</h4>' +
                                 '<span class="text-[10px] text-slate-400 font-mono bg-slate-100 px-2 py-0.5 rounded-md">/' + escapeHtml(parent.slug) + '</span>' +
-                                '<span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#00509D]/10 text-[#00509D]">Categoría principal</span>' +
+                                '<span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-500">Categoría principal</span>' +
                             '</div>' +
                             '<div class="flex items-center gap-2 text-[11px] text-slate-500 mt-1 flex-wrap">' +
                                 '<span>' + children.length + ' subcategoría(s)</span>' +
@@ -304,10 +304,10 @@
                         '</div>' +
                     '</div>' +
                     '<div class="flex items-center gap-1.5">' +
-                        '<button type="button" data-category-action="add-sub" data-category-id="' + parent.id + '" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#003F88] font-bold text-[11px] transition">' +
+                        '<button type="button" data-category-action="add-sub" data-category-id="' + parent.id + '" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-700 font-bold text-[11px] transition">' +
                             '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> Subcategoría' +
                         '</button>' +
-                        '<button type="button" data-category-action="edit" data-category-id="' + parent.id + '" class="p-2 text-slate-500 hover:text-[#00509D] hover:bg-blue-50 rounded-lg transition" title="Editar categoría">' +
+                        '<button type="button" data-category-action="edit" data-category-id="' + parent.id + '" class="p-2 text-slate-500 hover:text-brand-500 hover:bg-blue-50 rounded-lg transition" title="Editar categoría">' +
                             '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>' +
                         '</button>' +
                         '<button type="button" data-category-action="delete" data-category-id="' + parent.id + '" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Eliminar categoría">' +
@@ -339,7 +339,7 @@
                         '</div>' +
                     '</div>' +
                     '<div class="flex items-center gap-1">' +
-                        '<button type="button" data-category-action="edit" data-category-id="' + child.id + '" class="p-1.5 text-slate-500 hover:text-[#00509D] hover:bg-blue-50 rounded-lg transition" title="Editar subcategoría">' +
+                        '<button type="button" data-category-action="edit" data-category-id="' + child.id + '" class="p-1.5 text-slate-500 hover:text-brand-500 hover:bg-blue-50 rounded-lg transition" title="Editar subcategoría">' +
                             '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>' +
                         '</button>' +
                         '<button type="button" data-category-action="delete" data-category-id="' + child.id + '" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Eliminar subcategoría">' +

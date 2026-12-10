@@ -11,6 +11,7 @@
         ? null
         : PostCardViewModel.FromArticle(featured, href: Url.Action("Articulo", "Home", new { slug = featured.Article.Slug }));
     var gridItems = Model.Articles.Skip(1).ToList();
+    var mostRead = PostCardViewModel.Ranked(Model.MostRead, slug => Url.Action("Articulo", "Home", new { slug }));
     var featuredTheme = CategoryTheme.Resolve(Model.Category.Name, Model.Category.Slug);
 }
 
@@ -89,7 +90,7 @@
                         }
 
                         <div class="page-hero__count">
-                            <span>Total de publicaciones disponibles: <strong class="text-[#FDC500]">@Model.TotalCount</strong> artículos</span>
+                            <span>Total de publicaciones disponibles: <strong class="text-accent">@Model.TotalCount</strong> artículos</span>
                         </div>
                     }
                 </div>
@@ -131,10 +132,11 @@
             </div>
             </header>
 
-            <!-- ─── 2. Contenido de Extremo a Extremo (Mismo contenedor de la Home) ─── -->
-            <main id="publicaciones" class="page-content-section container">
+            <!-- ─── 2. Publicaciones ──────────────────────────────────────────── -->
+            <section id="publicaciones" class="page-section container" aria-labelledby="publicaciones-title">
                 @if (!Model.Articles.Any())
                 {
+                    <h2 id="publicaciones-title" class="sr-only">Publicaciones</h2>
                     <partial name="Partials/_EmptyState"
                              model="@(new EmptyStateViewModel(
                                  Title: "Esta categoría aún no tiene publicaciones",
@@ -144,16 +146,29 @@
                 }
                 else
                 {
-                    if (gridItems.Count > 0)
+                    <partial name="Partials/_SectionHeader"
+                             model="@(new SectionHeaderViewModel("publicaciones-title", "Publicaciones", $"{Model.TotalCount} {(Model.TotalCount == 1 ? "artículo" : "artículos")} en {Model.Category.Name}."))" />
+
+                    @if (gridItems.Count > 0)
                     {
                         <partial name="Partials/_PostGrid" model="new PostGridViewModel(gridItems, PrioritizeFirst: false)" />
                     }
 
-                    <!-- ─── Paginación Modular Reutilizable ───────────────────────────── -->
                     <partial name="Partials/_Pagination"
                              model="PaginationViewModel.ForCategory(Model.CurrentPage, Model.TotalPages, Model.Category.Slug)" />
                 }
-            </main>
+            </section>
+
+            @if (mostRead.Count > 1)
+            {
+                <!-- ─── 3. Más leídos de la categoría ─────────────────────────── -->
+                <div class="band band--tint">
+                    <div class="container">
+                        <partial name="Partials/_MostRead"
+                                 model="@(new MostReadViewModel("mas-leidos-title", $"Más leídos en {Model.Category.Name}", mostRead))" />
+                    </div>
+                </div>
+            }
         </div>
 
         @section StructuredData {
@@ -180,6 +195,3 @@
             <json-ld graph="breadcrumbJsonLd" />
         }
 
-        @section Scripts {
-            <script src="~/js/reveal.js" asp-append-version="true" defer></script>
-        }

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -31,6 +32,12 @@ public static class DatabaseInitialization
         }
 
         await MongoDbIndexer.EnsureSeedDataAsync(ctx);
+
+        // El correo de la configuración solo es el valor inicial; después se edita en el admin.
+        var contactEmail = scope.ServiceProvider.GetRequiredService<IConfiguration>()["Site:ContactEmail"];
+        var createdPages = await FixedPagesSeed.EnsureAsync(ctx, contactEmail);
+        if (createdPages > 0)
+            logger.LogInformation("Páginas fijas creadas: {Count}.", createdPages);
     }
 
     /// <summary>

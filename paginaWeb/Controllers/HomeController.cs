@@ -1,6 +1,7 @@
 using Application.Common;
 using Application.DTOs;
 using Application.PublicSite;
+using Domain.Content;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using paginaWeb.Models;
@@ -36,7 +37,7 @@ public class HomeController(
             slug => Url.Action(nameof(Articulo), "Home", new { slug }) ?? "#",
             Url.Action("Index", "Publicaciones"),
             mostRead: data.MostRead,
-            totalArticleCount: data.TotalPublished);
+            articleCounts: data.ArticleCounts);
 
         return View(model);
     }
@@ -72,6 +73,9 @@ public class HomeController(
     [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
     public async Task<IActionResult> Info(string slug, CancellationToken ct = default)
     {
+        if (FixedPages.IsFixed(slug))
+            return RedirectPermanent(FixedPages.PublicPath(slug));
+
         var result = await infoPage.HandleAsync(new GetInfoPageQuery(slug), ct);
         return result.IsSuccess ? View(InfoPageViewModel.From(result.Value)) : NotFound();
     }
@@ -79,12 +83,19 @@ public class HomeController(
     /// <summary>Página «Quiénes somos»: propósito del portal, equipo editorial y financiación.</summary>
     [HttpGet("quienes-somos")]
     [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
-    public IActionResult QuienesSomos() => View();
+    public Task<IActionResult> QuienesSomos(CancellationToken ct = default) => PaginaFija(FixedPages.QuienesSomos, ct);
 
     /// <summary>Página de contacto con el correo del titular.</summary>
     [HttpGet("contacto")]
     [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
-    public IActionResult Contacto() => View();
+    public Task<IActionResult> Contacto(CancellationToken ct = default) => PaginaFija(FixedPages.Contacto, ct);
+
+    /// <summary>Página con dirección propia cuyo contenido se edita en el admin.</summary>
+    private async Task<IActionResult> PaginaFija(string slug, CancellationToken ct)
+    {
+        var result = await infoPage.HandleAsync(new GetInfoPageQuery(slug), ct);
+        return result.IsSuccess ? View(nameof(PaginaFija), InfoPageViewModel.From(result.Value)) : NotFound();
+    }
 
     /// <summary>
     /// Página de error usada por <c>UseExceptionHandler("/Home/Error")</c>.
