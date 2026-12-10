@@ -1,0 +1,137 @@
+{
+  "version": "2026-12-10",
+  "revisadoPor": null,
+  "fechaRevision": null,
+  "valores": {
+    "precioEnergia": {
+      "etiqueta": "Precio de la energía",
+      "valor": 0.20, "unidad": "€/kWh", "ivaIncluido": true,
+      "fuente": "Supuesto de la maqueta, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "precioExcedentes": {
+      "etiqueta": "Pago por excedentes",
+      "valor": 0.06, "unidad": "€/kWh", "ivaIncluido": true,
+      "fuente": "Supuesto de la maqueta, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "potenciaContratada": {
+      "etiqueta": "Potencia contratada",
+      "valor": 4, "unidad": "kW",
+      "fuente": "Supuesto editorial para una vivienda", "url": null, "consultado": "2026-12-10"
+    },
+    "costeFijoPorKw": {
+      "etiqueta": "Parte fija de la factura por kW contratado",
+      "valor": 60, "unidad": "€/kW al año", "ivaIncluido": true,
+      "fuente": "Ajuste a la maqueta: 25 % de una factura de 80 € con 4 kW, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "costeFijoInstalacion": {
+      "etiqueta": "Instalación, parte fija",
+      "valor": 1000, "unidad": "€", "ivaIncluido": true,
+      "fuente": "Ajuste propio a precios comerciales de 1.000 a 1.500 €/kWp, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "costeInstalacionPorKwp": {
+      "etiqueta": "Instalación, por potencia",
+      "valor": 1050, "unidad": "€/kWp", "ivaIncluido": true,
+      "fuente": "Ajuste propio a precios comerciales de 1.000 a 1.500 €/kWp, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "costeBateria": {
+      "etiqueta": "Batería instalada",
+      "valor": 4000, "unidad": "€", "ivaIncluido": true,
+      "fuente": "Supuesto de la maqueta, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "capacidadBateria": {
+      "etiqueta": "Capacidad útil de la batería",
+      "valor": 5, "unidad": "kWh",
+      "fuente": "Supuesto de la maqueta", "url": null, "consultado": "2026-12-10"
+    },
+    "potenciaBateria": {
+      "etiqueta": "Potencia de la batería",
+      "valor": 2.5, "unidad": "kW",
+      "fuente": "Supuesto editorial", "url": null, "consultado": "2026-12-10"
+    },
+    "rendimientoBateria": {
+      "etiqueta": "Rendimiento de la batería, ida y vuelta",
+      "valor": 90, "unidad": "%",
+      "fuente": "Supuesto editorial", "url": null, "consultado": "2026-12-10"
+    },
+    "potenciaPlaca": {
+      "etiqueta": "Potencia de cada placa",
+      "valor": 450, "unidad": "W",
+      "fuente": "Supuesto de la maqueta", "url": null, "consultado": "2026-12-10"
+    },
+    "superficiePlaca": {
+      "etiqueta": "Superficie por placa, con separación",
+      "valor": 2.5, "unidad": "m²",
+      "fuente": "Supuesto editorial", "url": null, "consultado": "2026-12-10"
+    },
+    "potenciaMaxima": {
+      "etiqueta": "Potencia máxima que calcula la herramienta",
+      "valor": 15, "unidad": "kWp",
+      "fuente": "Límite de la calculadora", "url": null, "consultado": "2026-12-10"
+    },
+    "placasMaximasPiso": {
+      "etiqueta": "Placas máximas de un piso en una instalación compartida",
+      "valor": 4, "unidad": "placas",
+      "fuente": "Supuesto de la maqueta", "url": null, "consultado": "2026-12-10"
+    },
+    "mantenimiento": {
+      "etiqueta": "Mantenimiento",
+      "valor": 50, "unidad": "€ al año", "ivaIncluido": true,
+      "fuente": "Supuesto editorial, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "degradacion": {
+      "etiqueta": "Pérdida de producción de las placas",
+      "valor": 0.5, "unidad": "% al año",
+      "fuente": "Supuesto editorial, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "anoCambioInversor": {
+      "etiqueta": "Cambio del inversor",
+      "valor": 13, "unidad": "año",
+      "fuente": "Supuesto editorial, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "costeCambioInversor": {
+      "etiqueta": "Coste de cambiar el inversor",
+      "valor": 250, "unidad": "€/kWp", "ivaIncluido": true,
+      "fuente": "Supuesto editorial, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "anoCambioBateria": {
+      "etiqueta": "Cambio de la batería",
+      "valor": 13, "unidad": "año",
+      "fuente": "Supuesto editorial, sin contrastar", "url": null, "consultado": "2026-12-10"
+    },
+    "costeCambioBateria": {
+      "etiqueta": "Coste de cambiar la batería",
+      "valor": 3000, "unidad": "€", "ivaIncluido": true,
+      "fuente": "Supuesto editorial, sin contrastar", "url": null, "consultado": "2026-12-10"
+    }
+  },
+  "escenarios": {
+    "fuente": "Supuesto editorial, sin contrastar",
+    "prudente": { "produccion": 0.92, "precio": 0.90, "coste": 1.15 },
+    "favorable": { "produccion": 1.05, "precio": 1.10, "coste": 0.90 }
+  },
+  "curvas": {
+    "fuente": "Supuesto editorial; pendiente de contrastar con el perfil 2.0TD del operador del sistema",
+    "meses": [1.2, 1.1, 1.0, 0.9, 0.85, 0.95, 1.1, 1.1, 0.95, 0.9, 1.0, 1.15],
+    "dia": { "horas": [1.8, 1.6, 1.5, 1.5, 1.5, 1.7, 2.5, 3.8, 5.0, 6.0, 6.5, 6.8, 7.0, 7.2, 7.0, 6.4, 5.8, 5.2, 4.8, 4.6, 4.4, 4.0, 3.0, 2.2] },
+    "repartido": { "horas": [2.2, 1.9, 1.7, 1.6, 1.6, 1.8, 2.6, 3.6, 3.9, 3.8, 3.9, 4.1, 4.4, 5.2, 5.6, 4.6, 4.1, 4.1, 4.6, 5.6, 7.0, 7.6, 6.2, 3.9] },
+    "noche": { "horas": [2.5, 2.0, 1.8, 1.7, 1.7, 2.0, 3.5, 4.5, 3.0, 2.0, 1.8, 1.8, 2.0, 2.5, 2.5, 2.2, 2.2, 3.0, 6.0, 9.0, 12.0, 13.0, 10.0, 5.0] }
+  },
+  "ayudas": [
+    {
+      "id": "irpf-autoconsumo-vivienda",
+      "nombre": "Deducción del IRPF por autoconsumo (10 %)",
+      "porcentaje": 10, "baseMaxima": 5000,
+      "desde": "2026-03-22", "hasta": "2026-12-31",
+      "inmuebles": ["casa"],
+      "fuente": "Real Decreto-ley 7/2026, leído en resumen", "url": "https://www.boe.es/eli/es/rdl/2026/03/20/7/con", "consultado": "2026-12-10"
+    },
+    {
+      "id": "irpf-autoconsumo-edificio",
+      "nombre": "Deducción del IRPF por autoconsumo en edificios residenciales (20 %)",
+      "porcentaje": 20, "baseMaxima": 5000,
+      "desde": "2026-03-22", "hasta": "2026-12-31",
+      "inmuebles": ["piso"],
+      "fuente": "Real Decreto-ley 7/2026, leído en resumen", "url": "https://www.boe.es/eli/es/rdl/2026/03/20/7/con", "consultado": "2026-12-10"
+    }
+  ]
+}

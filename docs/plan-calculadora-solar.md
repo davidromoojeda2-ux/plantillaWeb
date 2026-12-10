@@ -1,7 +1,7 @@
 # Plan de la calculadora solar
 
 > **Estado: propuesta, pendiente de validar por una persona.** Fecha: 10 de diciembre de 2026.
-> Entrega 1 especificada en `openspec/changes/calculadora-solar-motor`; sin código todavía. C1 y C8 están decididas; C2–C7 siguen pendientes (sección 11).
+> Entrega 1 (motor y datos) implementada en `feature/calculadora-solar-motor`, sin integrar; nada visible. Las cifras siguen sin firmar: `docs/operacion/calculadora-solar.md`. C1 y C8 están decididas; C2–C7 siguen pendientes (sección 11).
 
 ## 1. Qué se construye y por qué
 
@@ -148,8 +148,8 @@ Madrid y Bilbao, con curvas de consumo de prueba). El límite aceptado es el 5 %
 - El total mensual sale de `PVcalc` y la forma del día de `seriescalc`, convertida de UTC a hora local
   (Canarias, con la suya).
 - Se cita la fuente. El [aviso legal de la Comisión](https://commission.europa.eu/legal-notice_en) permite
-  reutilizar con atribución (CC BY 4.0, salvo indicación contraria); falta confirmar que PVGIS no añade
-  condiciones.
+  reutilizar con atribución (CC BY 4.0, salvo indicación contraria). Las condiciones de PVGIS, comprobadas el 10-12-2026, permiten el uso
+  comercial con atribución visible junto a los resultados (`tools/solar/README.md`).
 
 ### 6.2 Precios, ayudas y normativa
 Cada parámetro lleva **valor, unidad, si incluye IVA, fuente, fecha de revisión, persona que lo revisó y
@@ -281,7 +281,7 @@ El detalle y el estado están en `openspec/changes/calculadora-solar-motor/tasks
 **Pruebas**
 - *Reglas*: la energía cuadra cada hora; la batería nunca da más de lo que recibió; la compensación nunca supera
   la energía de red del mes; sin placas no hay ahorro; una ayuda caducada no se aplica.
-- *Referencia*: producción anual a ±1 % de PVGIS y cuatro hogares resueltos a mano en una hoja de cálculo.
+- *Referencia*: producción anual a ±1 % de PVGIS y cuatro hogares resueltos aparte con un cálculo exacto (`tests/Solar.Tests/Precision/hogares.py`).
 - *Integración*: página, endpoint, límites, interruptor apagado, sitemap e instantánea nueva.
 - *PDF*: mismas cifras que la estimación, tildes y símbolo `€` correctos, importes en `es-ES`, dos páginas, rechazo
   de respuestas inválidas y generación dentro de la imagen de Docker.

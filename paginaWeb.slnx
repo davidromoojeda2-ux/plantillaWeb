@@ -19,6 +19,7 @@
     <Project Path="tests/ArticleAutomation.Tests/ArticleAutomation.Tests.csproj" />
     <Project Path="tests/ImageOptimization.Tests/ImageOptimization.Tests.csproj" />
     <Project Path="tests/Seo.Tests/Seo.Tests.csproj" />
+    <Project Path="tests/Solar.Tests/Solar.Tests.csproj" />
     <Project Path="tests/Web.IntegrationTests/Web.IntegrationTests.csproj" />
   </Folder>
 </Solution>

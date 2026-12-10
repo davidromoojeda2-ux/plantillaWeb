@@ -1,0 +1,54 @@
+using Domain.Solar;
+
+namespace Application.Solar;
+
+/// <summary>
+/// Estimación lista para presentar. El redondeo ya está hecho: la web, el PDF y el servidor MCP deben
+/// mostrar estas cifras sin volver a redondearlas.
+/// </summary>
+public sealed record SolarEstimateDto(
+    double AnnualKwh,
+    SolarLocation Location,
+    IReadOnlyList<SolarProposalDto> Proposals,
+    IReadOnlyList<SolarAssumption> Assumptions,
+    SolarDataSource ProductionSource,
+    string ParametersVersion,
+    bool ParametersReviewed);
+
+public sealed record SolarProposalDto(
+    bool HasBattery,
+    int Panels,
+    double Kwp,
+    SolarScenarioDto Prudent,
+    SolarScenarioDto Central,
+    SolarScenarioDto Favorable,
+    IReadOnlyList<SolarMonthDto> Months,
+    IReadOnlyList<CashFlowYear> Years,
+    SolarAidDto? Aid,
+    IReadOnlyList<SolarWarning> Warnings);
+
+/// <summary><see cref="PaybackYears"/> es nulo si la inversión no se recupera en 25 años.</summary>
+public sealed record SolarScenarioDto(
+    double ProductionKwh, double SelfConsumptionKwh, decimal Investment, decimal AnnualSaving,
+    double? PaybackYears, decimal NetBenefit);
+
+public sealed record SolarMonthDto(
+    int Month, double ConsumptionKwh, double ProductionKwh, double SelfConsumptionKwh,
+    double SurplusKwh, double GridKwh, decimal Saving);
+
+public sealed record SolarAidDto(IReadOnlyList<string> Names, decimal Amount, double? PaybackYears);
+
+/// <summary>Redondeo único de las cifras visibles: no aparentan una precisión que no existe.</summary>
+public static class SolarRounding
+{
+    /// <summary>Ahorro anual y beneficio, a decenas de euros.</summary>
+    public static decimal Saving(decimal amount) => Math.Round(amount / 10, MidpointRounding.AwayFromZero) * 10;
+
+    /// <summary>Años, de medio en medio.</summary>
+    public static double? Years(double? years) =>
+        years is { } value ? Math.Round(value * 2, MidpointRounding.AwayFromZero) / 2 : null;
+
+    public static decimal Money(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+
+    public static double Kwh(double kwh) => Math.Round(kwh, MidpointRounding.AwayFromZero);
+}

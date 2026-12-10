@@ -95,3 +95,6 @@ Desktop.ini
 
 # ─── Instantáneas de Verify (pruebas de integración) ───────────────────────────
 *.received.*
+
+# Descargas de PVGIS (tools/solar)
+tools/solar/.cache/
