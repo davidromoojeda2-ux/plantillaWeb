@@ -426,7 +426,7 @@ automatización esté habilitada. Quedan para otra iteración las colas `media` 
 IndexNow y llevar el despacho del outbox al worker (ver ADR-004). Fase 8 implementada en local en el cambio
 `fase-8-servidor-mcp`: `/mcp` con claves con ámbitos, 12 herramientas, borradores siempre «En revisión»,
 auditoría y pantalla `/admin/claves-api`; quedan fuera `ads_settings_get` (hasta la fase 4) y
-`comments_moderate` (ver ADR-008). Siguiente: PR de las fases 1, 2, 5 y 8.
+`comments_moderate` (ver ADR-008). Siguiente: PR de las fases implementadas en local.
 
 | Fase | Contenido | Tamaño | Depende de |
 |---|---|---|---|

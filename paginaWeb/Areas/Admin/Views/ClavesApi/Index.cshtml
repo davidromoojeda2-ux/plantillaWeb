@@ -49,7 +49,7 @@
                 {
                     <label class="flex items-center gap-3 text-sm text-slate-700 mt-2">
                         <input type="checkbox" name="Scopes" value="@scope.Value" checked="@Model.Form.Scopes.Contains(scope.Value)"
-                               class="h-4 w-4 rounded border-slate-300 text-[#00509D]" />
+                               class="h-4 w-4 rounded border-slate-300 text-brand-500" />
                         @scope.Label
                     </label>
                 }
@@ -64,7 +64,7 @@
                 </select>
             </div>
             <button type="submit"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00509D] hover:bg-[#003F88] text-white font-semibold text-sm shadow-sm transition-all">
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all">
                 Crear clave
             </button>
         </form>
@@ -160,7 +160,7 @@
                                 <td class="py-3.5 pr-4 text-slate-600">@Fecha(call.At)</td>
                                 <td class="py-3.5 pr-4 text-slate-600">@call.KeyName</td>
                                 <td class="py-3.5 pr-4 text-slate-600 font-mono text-xs">@call.Tool</td>
-                                <td class="py-3.5 pr-4 text-slate-600 text-xs break-all">@(call.Target ?? "—")</td>
+                                <td class="py-3.5 pr-4 text-slate-600 text-xs"><span class="block max-w-xs truncate" title="@call.Target">@(call.Target ?? "—")</span></td>
                                 <td class="py-3.5 pr-4">
                                     @if (call.Succeeded)
                                     {
