@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <PackageReference Include="Hangfire.AspNetCore" Version="1.8.25" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>
 
   <Target Name="BuildTailwind" BeforeTargets="Build" Condition="'$(SkipTailwind)' != 'true'">

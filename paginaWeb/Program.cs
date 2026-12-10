@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.StaticFiles;
+using paginaWeb.Mcp;
 using paginaWeb.PublicSite;
 using paginaWeb.Realtime;
 using paginaWeb.Security;
@@ -71,6 +72,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
     });
+
+// ─── Servidor MCP en /mcp, con claves de API propias (ADR-008) ────────────────
+builder.Services.AddCmsMcpServer(builder.Configuration);
 
 builder.Services.AddAntiforgery();
 
@@ -157,6 +161,7 @@ if (!string.IsNullOrWhiteSpace(customUploadsPath))
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter(); // solo /mcp: el límite es por clave, así que va después de autenticar
 app.UseAntiforgery();
 app.UseOutputCache();
 app.MapStaticAssets();
@@ -173,6 +178,9 @@ app.UseHangfireDashboard("/admin/trabajos", new DashboardOptions
 // Salud: /health/live no consulta dependencias; /health/ready comprueba MongoDB.
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+
+// Servidor MCP para agentes; Mcp:Enabled=false lo retira. Ver docs/operacion/mcp.md.
+app.MapCmsMcpServer();
 
 // Circuito de Blazor Server para las islas interactivas del Admin.
 app.MapBlazorHub().RequireAuthorization();
