@@ -11,6 +11,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Solar.Tests" />
+  </ItemGroup>
+
+  <!-- Datos de la calculadora solar (docs/operacion/calculadora-solar.md) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Solar\Data\*.json" LogicalName="Infrastructure.Solar.Data.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Application\Application.csproj" />
     <ProjectReference Include="..\Domain\Domain.csproj" />
   </ItemGroup>
