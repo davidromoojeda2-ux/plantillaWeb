@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -144,5 +146,44 @@ public sealed class SolarCalculatorEndpointTests(SiteFactory factory)
 
         Assert.Contains(registros.Lines, l => l.Contains(Ruta));
         Assert.DoesNotContain(registros.Lines, l => l.Contains("83.17") || l.Contains("83,17"));
+    }
+
+    /// <summary>
+    /// El navegador prueba su contrato con este archivo. Si cambia la respuesta, la prueba lo reescribe y
+    /// falla: revisa la diferencia y adapta <c>contract.ts</c> (lo exige <c>pnpm run check:js</c>).
+    /// </summary>
+    [Fact]
+    public async Task El_ejemplo_que_usa_el_navegador_coincide_con_la_respuesta()
+    {
+        var archivo = Path.Combine(RaizDelRepositorio(), "paginaWeb", "Scripts", "calculadora", "estimate.sample.json");
+        var guardado = await File.ReadAllTextAsync(archivo);
+        var peticion = JsonNode.Parse(guardado)!["request"]!;
+
+        using var client = factory.WithSolarCalculator()
+            .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(new FixedClock())))
+            .CreatePublic();
+        var respuesta = await client.PostAsJsonAsync(Ruta, peticion);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+
+        var actual = new JsonObject { ["request"] = peticion.DeepClone(), ["response"] = await respuesta.Content.ReadFromJsonAsync<JsonNode>() }
+            .ToJsonString(new JsonSerializerOptions { WriteIndented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n";
+        if (guardado.Replace("\r\n", "\n") != actual)
+        {
+            await File.WriteAllTextAsync(archivo, actual);
+            Assert.Fail("La respuesta ha cambiado: se ha reescrito estimate.sample.json.");
+        }
+    }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+    }
+
+    private static string RaizDelRepositorio()
+    {
+        var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(carpeta!.FullName, "paginaWeb.slnx")))
+            carpeta = carpeta.Parent;
+        return carpeta.FullName;
     }
 }
