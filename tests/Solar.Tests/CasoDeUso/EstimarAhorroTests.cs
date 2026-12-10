@@ -118,6 +118,10 @@ public class EstimarAhorroTests
     }
 
     [Fact]
+    public async Task La_ayuda_dice_hasta_cuando_esta_vigente() =>
+        Assert.Equal(new DateOnly(2026, 12, 31), (await Valida(Respuestas with { MeetsAidRequirements = true })).Proposals[0].Aid!.ValidUntil);
+
+    [Fact]
     public async Task Sin_firma_el_resultado_lo_indica() => Assert.False((await Valida(Respuestas)).ParametersReviewed);
 
     [Fact]

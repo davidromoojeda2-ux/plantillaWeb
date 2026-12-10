@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddScoped<Application.History.ContentHistory>();
         services.AddScoped<Application.History.VersionedContentAccess>();
         services.AddScoped<Application.Authors.EditorialSignature>();
+        services.AddSingleton<Application.Solar.SolarCalculatorAvailability>();
         services.AddUseCases(typeof(DependencyInjection).Assembly);
         services.AddDomainEventHandlers(typeof(DependencyInjection).Assembly);
 

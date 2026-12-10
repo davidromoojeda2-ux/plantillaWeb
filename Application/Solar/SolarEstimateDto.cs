@@ -36,7 +36,8 @@ public sealed record SolarMonthDto(
     int Month, double ConsumptionKwh, double ProductionKwh, double SelfConsumptionKwh,
     double SurplusKwh, double GridKwh, decimal Saving);
 
-public sealed record SolarAidDto(IReadOnlyList<string> Names, decimal Amount, double? PaybackYears);
+/// <param name="ValidUntil">Último día en que siguen vigentes todas las ayudas aplicadas.</param>
+public sealed record SolarAidDto(IReadOnlyList<string> Names, decimal Amount, double? PaybackYears, DateOnly ValidUntil);
 
 /// <summary>Redondeo único de las cifras visibles: no aparentan una precisión que no existe.</summary>
 public static class SolarRounding
