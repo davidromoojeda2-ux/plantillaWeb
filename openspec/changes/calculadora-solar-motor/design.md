@@ -49,7 +49,7 @@ Se usan **tres** (tercio nublado, medio y soleado de cada mes), cada uno con su 
 - Forma del día: `seriescalc` de 2019 a 2023, pasada de UTC a hora local (`Atlantic/Canary` en Canarias, `Europe/Madrid` en el resto) y agrupada en tercios.
 - Total del mes: `PVcalc`, que usa la serie larga. Los días tipo se escalan para que sumen ese total.
 - Pérdidas del sistema: 14 %, el valor usado en las consultas del plan. Las sombras las aplica el motor.
-- Son 572 combinaciones de unos 4 MB cada una. La herramienta va de cuatro en cuatro (de una en una tardaba más de dos horas), guarda las respuestas en una caché local ignorada por git, reintenta 429 y 5xx y se puede reanudar.
+- Son 572 combinaciones de unos 4 MB cada una. La herramienta va de cuatro en cuatro (de una en una tardaba horas), guarda las respuestas en una caché local ignorada por git, reintenta 429 y 5xx y se puede reanudar.
 - El archivo lleva versión, fecha, parámetros de consulta, atribución y total anual por superficie. Solo guarda horas con producción.
 
 ### D4. Balance horario

@@ -22,6 +22,6 @@ La calculadora da cifras de dinero (contenido YMYL). La misma estimación la usa
 
 ## Consecuencias
 - La simplificación se vigila con una prueba que la compara con la simulación hora a hora de 2019 a 2023 en Madrid y Bilbao: máximo aceptado, 5 %.
-- MEDIDA
+- Medido el 10-12-2026 en Release: la estimación más costosa (33 placas y comparación con batería) tarda unos 6 ms; la primera consulta, que además lee los datos (1,6 MB), unos 150 ms. No hace falta caché de resultados.
 - La capital representa a toda la provincia: cada presentación debe avisarlo.
 - Donde se muestren resultados debe verse la atribución a PVGIS.
