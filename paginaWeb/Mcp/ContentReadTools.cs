@@ -58,9 +58,10 @@ public sealed class ContentReadTools
     [Description("Resume los problemas de los artículos publicados (resumen, título, imágenes, longitud, antigüedad) y lo pendiente de revisar.")]
     public static async Task<ContentHealthReport> ContentHealth(
         IQueryHandler<GetContentHealthQuery, ContentHealthReport> handler,
+        IConfiguration configuration,
         [Description("Cuántos artículos con problemas devolver, máximo 200.")] int take = 50,
         CancellationToken ct = default) =>
-        (await handler.HandleAsync(new GetContentHealthQuery(take), ct)).Unwrap();
+        (await handler.HandleAsync(new GetContentHealthQuery(take, configuration["Site:BaseUrl"]), ct)).Unwrap();
 
     [McpServerTool(Name = "seo_audit_url", Title = "Auditar el SEO de una página", ReadOnly = true, OpenWorld = false)]
     [Description("Descarga una página pública de este sitio y comprueba título, metadescripción, canonical, h1, idioma, imágenes, Open Graph y JSON-LD.")]

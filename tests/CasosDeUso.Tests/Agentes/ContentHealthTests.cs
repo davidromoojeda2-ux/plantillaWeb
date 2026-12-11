@@ -1,5 +1,7 @@
 using Application.Agents;
+using Application.DTOs;
 using Application.Interfaces;
+using Application.Seo;
 using Application.Services;
 using Domain.ContentBlocks;
 using Domain.Entities;
@@ -21,7 +23,10 @@ public class ContentHealthTests
     private static ContentParagraphBlock Words(int count) =>
         new() { Text = RichText.Create(null, string.Join(' ', Enumerable.Repeat("palabra", count))) };
 
-    /// <summary>Artículo sin avisos: se le cambia un solo dato en cada prueba.</summary>
+    private static ContentParagraphBlock LinkTo(string slug) =>
+        new() { Text = RichText.Create($"<a href=\"/articulos/{slug}\">enlace</a>", string.Empty) };
+
+    /// <summary>Artículo sin avisos: se le cambia un solo dato en cada prueba. Enlaza al otro y el otro lo enlaza.</summary>
     private static Article Healthy(Action<Article>? change = null)
     {
         var article = new Article
@@ -35,24 +40,34 @@ public class ContentHealthTests
             Blocks = [Heading(), Words(320)]
         };
         change?.Invoke(article);
+        article.Blocks.Add(LinkTo("otro"));
         article.Publicar(Now);
         article.UpdatedAt = Now;
         return article;
     }
 
-    private static async Task<IReadOnlyList<string>> IssuesOfAsync(Article article)
+    private static async Task<IReadOnlyList<string>> IssuesOfAsync(Article article, params (string Id, string Alt)[] library)
     {
         var repo = new Mock<IArticleRepository>();
-        repo.Setup(r => r.GetAllPublishedAsync()).ReturnsAsync([article]);
+        var other = new Article { Id = "a2", Slug = "otro", Title = "Otro", Summary = "Resumen", Blocks = [LinkTo("baterias-para-autoconsumo")] };
+        other.Publicar(Now);
+        repo.Setup(r => r.GetAllPublishedAsync()).ReturnsAsync([article, other]);
         var search = new Mock<IAgentArticleSearch>();
         search.Setup(s => s.SearchAsync(null, ArticleStatus.EnRevision, 0, 1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(([], 2));
         var comments = new Mock<ICommentService>();
         comments.Setup(c => c.GetPendingAsync()).ReturnsAsync([]);
 
-        var report = (await new GetContentHealthHandler(repo.Object, search.Object, comments.Object, new FixedClock(Now))
+        var redirects = new Mock<IRedirectRepository>();
+        redirects.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var images = new Mock<IImageService>();
+        images.Setup(i => i.GetVariantsDictAsync(It.IsAny<IEnumerable<string>>()))
+            .ReturnsAsync(library.ToDictionary(l => l.Id, l => new ImageMetadataResponseDto { Id = l.Id, Alt = l.Alt }));
+
+        var report = (await new GetContentHealthHandler(
+                new SeoAnalysis(repo.Object, redirects.Object, images.Object, new FixedClock(Now)), search.Object, comments.Object)
             .HandleAsync(new GetContentHealthQuery())).Value;
-        return report.Articles.SingleOrDefault()?.Issues ?? [];
+        return report.Articles.SingleOrDefault(a => a.Id == "a1")?.Issues ?? [];
     }
 
     [Fact]
@@ -90,6 +105,20 @@ public class ContentHealthTests
         Assert.Equal(
             ["Tiene imágenes sin texto alternativo."],
             await IssuesOfAsync(Healthy(a => a.Blocks = [Heading(), Words(320), Image("")])));
+
+    [Fact]
+    public async Task Una_imagen_sin_texto_en_el_bloque_pero_con_texto_en_la_biblioteca_no_avisa() =>
+        Assert.Empty(await IssuesOfAsync(
+            Healthy(a => a.Blocks = [Heading(), Words(320), Image("", "img1")]),
+            ("img1", "Paneles en un tejado")));
+
+    [Fact]
+    public async Task Una_imagen_sin_texto_en_el_bloque_ni_en_la_biblioteca_avisa() =>
+        Assert.Equal(
+            ["Tiene imágenes sin texto alternativo."],
+            await IssuesOfAsync(
+                Healthy(a => a.Blocks = [Heading(), Words(320), Image("", "img1")]),
+                ("img1", "")));
 
     [Fact]
     public async Task Avisa_si_no_hay_categoria() =>

@@ -669,7 +669,8 @@ public static class ArticleFormValidator
         return removed;
     }
 
-    private static string? ExtractArticleSlug(string raw, Uri? baseUri)
+    /// <summary>Slug de un enlace con la forma /articulos/{slug}, o <c>null</c>. No mira de quién es el dominio.</summary>
+    public static string? ExtractArticleSlug(string raw, Uri? baseUri)
     {
         var value = WebUtility.HtmlDecode(raw.Trim());
 
