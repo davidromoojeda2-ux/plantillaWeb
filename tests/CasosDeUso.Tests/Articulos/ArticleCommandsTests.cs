@@ -68,7 +68,8 @@ public class ArticleCommandsTests
         new(_repo.Object, Writer(), _events.Object, actor ?? FakeActor.System, _audit.Object, FakeHistory.Create(_versions), _clock);
     private UpdateArticleHandler Update(ICurrentActor? actor = null) =>
         new(_repo.Object, Writer(), _events.Object, _redirects.Object, actor ?? FakeActor.System, _audit.Object, FakeHistory.Create(_versions), _clock);
-    private ApproveArticleHandler Approve() => new(_repo.Object, _events.Object, _audit.Object, FakeHistory.Create(_versions), _clock);
+    private ApproveArticleHandler Approve(string reviewer = "editora") =>
+        new(_repo.Object, new FakeActor(Actor.User("b00000000000000000000003", reviewer, AdminRole.Revisor)), _events.Object, _audit.Object, FakeHistory.Create(_versions), _clock);
     private PublishScheduledArticlesHandler PublishScheduled() =>
         new(_repo.Object, _events.Object, _audit.Object, _clock, NullLogger<PublishScheduledArticlesHandler>.Instance);
 
@@ -193,7 +194,7 @@ public class ArticleCommandsTests
     {
         var id = await CreateAiArticleAsync(new AiProposal(null, true));
 
-        var result = await Approve().HandleAsync(new ApproveArticleCommand(id, "editora", ApprovalDecision.Publish));
+        var result = await Approve().HandleAsync(new ApproveArticleCommand(id, ApprovalDecision.Publish));
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Publicado", result.Value.Status);
@@ -208,7 +209,7 @@ public class ArticleCommandsTests
         var id = await CreateAiArticleAsync(new AiProposal(Now.AddDays(1), false));
 
         var result = await Approve().HandleAsync(
-            new ApproveArticleCommand(id, "editora", ApprovalDecision.Schedule, Now.AddDays(2)));
+            new ApproveArticleCommand(id, ApprovalDecision.Schedule, Now.AddDays(2)));
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Programado", result.Value.Status);
@@ -221,7 +222,7 @@ public class ArticleCommandsTests
         var id = await CreateAiArticleAsync(new AiProposal(Now.AddDays(1), false));
 
         var result = await Approve().HandleAsync(
-            new ApproveArticleCommand(id, "editora", ApprovalDecision.Schedule, Now.AddMinutes(-5)));
+            new ApproveArticleCommand(id, ApprovalDecision.Schedule, Now.AddMinutes(-5)));
 
         Assert.True(result.IsFailure);
         Assert.Equal(ErrorType.Validation, result.Error!.Type);
@@ -233,7 +234,7 @@ public class ArticleCommandsTests
     public async Task Aprobar_como_borrador_permite_programar_despues_desde_el_formulario()
     {
         var id = await CreateAiArticleAsync(new AiProposal(null, false));
-        await Approve().HandleAsync(new ApproveArticleCommand(id, "editora", ApprovalDecision.KeepDraft));
+        await Approve().HandleAsync(new ApproveArticleCommand(id, ApprovalDecision.KeepDraft));
 
         var result = await Update().HandleAsync(new UpdateArticleCommand(id, Dto("Programado", Now.AddDays(3))));
 
@@ -245,7 +246,7 @@ public class ArticleCommandsTests
     [Fact]
     public async Task Aprobar_un_articulo_inexistente_devuelve_no_encontrado()
     {
-        var result = await Approve().HandleAsync(new ApproveArticleCommand("nope", "editora", ApprovalDecision.Publish));
+        var result = await Approve().HandleAsync(new ApproveArticleCommand("nope", ApprovalDecision.Publish));
 
         Assert.Equal(ErrorType.NotFound, result.Error!.Type);
     }

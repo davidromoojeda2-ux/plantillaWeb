@@ -130,9 +130,10 @@ public class ArticulosController : Controller
         if (!ArticleAccess.CanEdit(User.ToActor(), article.Status, article.CreatedById, article.PublishedAt))
             return Forbid();
 
-        var coverUrl = await ResolveCoverImageUrlAsync(article);
+        // La imagen heredada del cuerpo solo se enseña: guardar no la convierte en portada.
+        var coverPreview = await ResolveCoverImageUrlAsync(article);
 
-        var model = ArticleFormViewModel.FromDto(article, coverUrl);
+        var model = ArticleFormViewModel.FromDto(article, coverPreview);
         await PopulateCollectionsAsync(model, id);
 
         return View(model);
@@ -174,15 +175,14 @@ public class ArticulosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(
         string id,
-        ApprovalDecision decision,
+        ApprovalDecision? decision,
         DateTime? scheduledAtLocal,
         [FromServices] ICommandHandler<ApproveArticleCommand, ArticleResponseDto> approve)
     {
-        var reviewer = User.Identity?.Name ?? "admin";
         var scheduledAt = scheduledAtLocal is DateTime local ? PortalTime.ToUtc(local) : (DateTime?)null;
 
         var result = await approve.HandleAsync(
-            new ApproveArticleCommand(id, reviewer, decision, scheduledAt), HttpContext.RequestAborted);
+            new ApproveArticleCommand(id, decision, scheduledAt), HttpContext.RequestAborted);
 
         if (result.IsFailure)
         {
@@ -282,7 +282,7 @@ public class ArticulosController : Controller
 
     private async Task<string?> ResolveCoverImageUrlAsync(ArticleResponseDto article)
     {
-        if (!string.IsNullOrEmpty(article.CoverImageUrl)) return article.CoverImageUrl;
+        if (!string.IsNullOrEmpty(article.CoverImageUrl)) return null;
 
         if (!string.IsNullOrEmpty(article.CoverImageId))
         {

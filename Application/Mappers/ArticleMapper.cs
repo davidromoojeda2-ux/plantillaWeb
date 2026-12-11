@@ -30,7 +30,7 @@ public static class ArticleMapper
             Tags = dto.Tags.Select(t => t.Trim()).Where(t => t.Length > 0).ToList(),
             CoverImageId = NullIfEmpty(dto.CoverImageId),
             CoverImageUrl = NullIfEmpty(dto.CoverImageUrl),
-            ImageIds = MergeImageIds(dto.ImageIds, blocks),
+            ImageIds = DeriveImageIds(dto.CoverImageId, blocks),
             DocumentIds = MergeDocumentIds(dto.DocumentIds, blocks),
             Featured = dto.Featured
         };
@@ -51,7 +51,7 @@ public static class ArticleMapper
         existing.Tags = dto.Tags.Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
         existing.CoverImageId = NullIfEmpty(dto.CoverImageId);
         existing.CoverImageUrl = NullIfEmpty(dto.CoverImageUrl);
-        existing.ImageIds = MergeImageIds(dto.ImageIds, blocks);
+        existing.ImageIds = DeriveImageIds(dto.CoverImageId, blocks);
         existing.DocumentIds = MergeDocumentIds(dto.DocumentIds, blocks);
         existing.Featured = dto.Featured;
         existing.UpdatedAt = DateTime.UtcNow;
@@ -96,14 +96,12 @@ public static class ArticleMapper
         articles.Select(ToDto).ToList();
 
     /// <summary>
-    /// Mantiene el catálogo de imágenes del artículo sincronizado con las
-    /// referencias de biblioteca presentes en los bloques del cuerpo.
+    /// Imágenes de la biblioteca que usa el artículo: las del cuerpo, en su orden, y la portada. Se calcula en
+    /// cada guardado; el DTO no las aporta, así que quitar una imagen del cuerpo la saca de la lista.
     /// </summary>
-    private static List<string> MergeImageIds(
-        IEnumerable<string>? imageIds,
-        IEnumerable<ContentBlock>? blocks) =>
-        (imageIds ?? [])
-            .Concat(blocks?.OfType<ContentImageBlock>().Select(block => block.ImageId) ?? [])
+    private static List<string> DeriveImageIds(string? coverImageId, IEnumerable<ContentBlock> blocks) =>
+        blocks.OfType<ContentImageBlock>().Select(block => block.ImageId)
+            .Append(coverImageId)
             .Where(id => !string.IsNullOrWhiteSpace(id))
             .Select(id => id!)
             .Distinct()

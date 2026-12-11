@@ -56,7 +56,7 @@ public class ContentHistoryTests
 
     private static ArticleDto Dto(string text, string status = "Borrador") => new()
     {
-        Title = "Placas solares", Slug = "placas", Summary = "Resumen", Author = "Ana", Status = status, CategoryId = CategoryId,
+        Title = "Placas solares", Slug = "placas", Summary = "Resumen suficientemente largo para la prueba.", Author = "Ana", Status = status, CategoryId = CategoryId,
         Blocks = [new ContentParagraphBlockDto { Text = text }]
     };
 
@@ -171,8 +171,8 @@ public class ContentHistoryTests
     }
 
     private async Task ApproveAsync(string id, ApprovalDecision decision) =>
-        Assert.True((await new ApproveArticleHandler(_articles.Object, Mock.Of<IDomainEventPublisher>(), _audit.Object, History(), _clock)
-            .HandleAsync(new ApproveArticleCommand(id, "ana", decision))).IsSuccess);
+        Assert.True((await new ApproveArticleHandler(_articles.Object, FakeActor.User(AdminRole.Revisor), Mock.Of<IDomainEventPublisher>(), _audit.Object, History(), _clock)
+            .HandleAsync(new ApproveArticleCommand(id, decision))).IsSuccess);
 
     [Fact]
     public async Task Lo_que_ya_no_existe_se_mantiene_como_esta_y_se_avisa()

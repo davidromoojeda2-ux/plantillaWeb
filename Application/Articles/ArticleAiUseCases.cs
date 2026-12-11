@@ -328,6 +328,7 @@ internal sealed class RewriteArticleWithAiHandler(
     IAutomationService automation,
     IAiArticleRewriter rewriter,
     ICommandHandler<CreateArticleCommand, ArticleResponseDto> create,
+    ICurrentActor currentActor,
     TimeProvider clock) : ICommandHandler<RewriteArticleWithAiCommand, ArticleRewriteResult>
 {
     public async Task<Result<ArticleRewriteResult>> HandleAsync(RewriteArticleWithAiCommand command, CancellationToken ct = default)
@@ -335,6 +336,8 @@ internal sealed class RewriteArticleWithAiHandler(
         var article = await articles.GetByIdAsync(command.Id);
         if (article is null)
             return Error.NotFound("El artículo no existe.");
+        if (!ArticleAccess.CanEdit(await currentActor.GetAsync(ct), article.Status, article.CreatedById, article.PublishedAt))
+            return ArticleAccess.EditDenied;
 
         GeneratedArticle rewritten;
         ArticleDraftStyle draftStyle;

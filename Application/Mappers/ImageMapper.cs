@@ -38,6 +38,12 @@ public static class ImageMapper
     public static string? GetBestUrl(ImageMetadataResponseDto? image) =>
         image?.Variants.OrderByDescending(v => v.Width).FirstOrDefault()?.PublicUrl;
 
+    /// <summary>Indica si <paramref name="url"/> es la de alguna variante de la imagen.</summary>
+    public static bool HasUrl(ImageMetadataResponseDto? image, string? url) =>
+        !string.IsNullOrWhiteSpace(url)
+        && image is not null
+        && image.Variants.Any(v => string.Equals(v.PublicUrl, url.Trim(), StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Devuelve la URL de la variante más pequeña (miniatura ~400px).</summary>
     public static string? GetThumbnailUrl(ImageMetadataResponseDto? image) =>
         image?.Variants.OrderBy(v => v.Width).FirstOrDefault()?.PublicUrl;

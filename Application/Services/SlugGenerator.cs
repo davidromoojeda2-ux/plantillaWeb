@@ -8,6 +8,11 @@ namespace Application.Services;
 /// <summary>Generación de slugs y normalización/hash de títulos para deduplicación.</summary>
 public static class SlugGenerator
 {
+    private static readonly Regex ValidSlug = new("^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.Compiled);
+
+    /// <summary>Minúsculas y números separados por guiones simples: sin espacios, tildes ni barras.</summary>
+    public static bool IsValid(string? slug) => slug is not null && ValidSlug.IsMatch(slug);
+
     /// <summary>Convierte un texto en un slug apto para URL (minúsculas, sin acentos).</summary>
     public static string Slugify(string? text)
     {

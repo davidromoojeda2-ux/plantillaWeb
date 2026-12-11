@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Application.DTOs.ContentBlocks;
+using Domain.Content;
 
 namespace Application.DTOs;
 
@@ -7,15 +8,15 @@ namespace Application.DTOs;
 public class ArticleDto
 {
     [Required(ErrorMessage = "El título es obligatorio.")]
-    [StringLength(250, MinimumLength = 5, ErrorMessage = "El título debe tener entre 5 y 250 caracteres.")]
+    [StringLength(ContentLimits.ArticleTitleMax, MinimumLength = ContentLimits.ArticleTitleMin, ErrorMessage = "El título debe tener entre {2} y {1} caracteres.")]
     public string Title { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El slug es obligatorio.")]
-    [StringLength(200, ErrorMessage = "El slug no puede superar los 200 caracteres.")]
+    [StringLength(ContentLimits.SlugMax, ErrorMessage = "El slug no puede superar los {1} caracteres.")]
     public string Slug { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El resumen es obligatorio.")]
-    [StringLength(500, MinimumLength = 20, ErrorMessage = "El resumen debe tener entre 20 y 500 caracteres.")]
+    [StringLength(ContentLimits.ArticleSummaryMax, MinimumLength = ContentLimits.ArticleSummaryMin, ErrorMessage = "El resumen debe tener entre {2} y {1} caracteres.")]
     public string Summary { get; set; } = string.Empty;
 
     /// <summary>Cuerpo estructurado; el servicio lo valida y sanitiza.</summary>

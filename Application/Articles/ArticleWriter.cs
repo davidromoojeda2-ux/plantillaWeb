@@ -4,6 +4,7 @@ using Application.Content;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
+using Application.Mappers;
 using Application.Services;
 using Domain.Common;
 using Domain.ContentBlocks;
@@ -22,7 +23,8 @@ public sealed class ArticleWriter(
     ICategoryRepository categories,
     IAuthorRepository authors,
     ContentBodySanitizer sanitizer,
-    IOptions<DocumentsOptions>? documentsOptions = null)
+    IOptions<DocumentsOptions>? documentsOptions = null,
+    IImageService? images = null)
 {
     private readonly DocumentsOptions _documents = documentsOptions?.Value ?? new DocumentsOptions();
 
@@ -38,6 +40,7 @@ public sealed class ArticleWriter(
     {
         await EnforceCategoryIntegrityAsync(dto);
         await EnforceAuthorAsync(dto, currentAuthorId);
+        await EnforceCoverAsync(dto);
         var blocks = sanitizer.Sanitize(dto.Blocks);
         EnforceDocumentLimit(dto.DocumentIds, blocks);
         return blocks;
@@ -94,6 +97,20 @@ public sealed class ArticleWriter(
                 "El identificador de documento adjunto no es válido.",
                 nameof(ArticleDto.DocumentIds));
         }
+    }
+
+    /// <summary>
+    /// El id de portada solo vale si la URL escrita es de esa imagen: con otra URL, la portada es la URL y el id
+    /// queda vacío. Sin URL no se toca (portada de la biblioteca).
+    /// </summary>
+    private async Task EnforceCoverAsync(ArticleDto dto)
+    {
+        if (images is null || string.IsNullOrWhiteSpace(dto.CoverImageId) || string.IsNullOrWhiteSpace(dto.CoverImageUrl))
+            return;
+
+        var cover = EntityId.IsValid(dto.CoverImageId.Trim()) ? await images.GetByIdAsync(dto.CoverImageId.Trim()) : null;
+        if (!ImageMapper.HasUrl(cover, dto.CoverImageUrl))
+            dto.CoverImageId = null;
     }
 
     /// <summary>Copia el nombre del autor elegido. Sin autor se conserva el nombre: lo enlaza la migración del arranque.</summary>

@@ -3,6 +3,7 @@ using Application.Authors;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Serialization;
+using Domain.Content;
 using paginaWeb.Helpers;
 
 namespace paginaWeb.Areas.Admin.Models;
@@ -16,15 +17,15 @@ public class ArticleFormViewModel
     public string? Id { get; set; }
 
     [Required(ErrorMessage = "El título es obligatorio.")]
-    [StringLength(250, MinimumLength = 5, ErrorMessage = "El título debe tener entre 5 y 250 caracteres.")]
+    [StringLength(ContentLimits.ArticleTitleMax, MinimumLength = ContentLimits.ArticleTitleMin, ErrorMessage = "El título debe tener entre {2} y {1} caracteres.")]
     public string Title { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El slug es obligatorio.")]
-    [StringLength(200, ErrorMessage = "El slug no puede superar los 200 caracteres.")]
+    [StringLength(ContentLimits.SlugMax, ErrorMessage = "El slug no puede superar los {1} caracteres.")]
     public string Slug { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El resumen es obligatorio.")]
-    [StringLength(500, MinimumLength = 20, ErrorMessage = "El resumen debe tener entre 20 y 500 caracteres.")]
+    [StringLength(ContentLimits.ArticleSummaryMax, MinimumLength = ContentLimits.ArticleSummaryMin, ErrorMessage = "El resumen debe tener entre {2} y {1} caracteres.")]
     public string Summary { get; set; } = string.Empty;
 
     /// <summary>JSON serializado del editor de bloques; se valida en el controlador.</summary>
@@ -43,6 +44,9 @@ public class ArticleFormViewModel
     public string? CoverImageId { get; set; }
 
     public string? CoverImageUrl { get; set; }
+
+    /// <summary>Imagen que se enseña en la vista previa cuando no hay URL escrita. No se envía ni se guarda.</summary>
+    public string? CoverPreviewUrl { get; set; }
 
     public List<string> ImageIds { get; set; } = [];
 
@@ -116,7 +120,8 @@ public class ArticleFormViewModel
         SubcategoryId = article.SubcategoryId,
         Tags = [.. article.Tags],
         CoverImageId = article.CoverImageId,
-        CoverImageUrl = coverImageUrl ?? article.CoverImageUrl,
+        CoverImageUrl = article.CoverImageUrl,
+        CoverPreviewUrl = coverImageUrl,
         ImageIds = [.. article.ImageIds],
         DocumentIds = [.. article.DocumentIds],
         Featured = article.Featured,

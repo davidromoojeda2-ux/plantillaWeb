@@ -430,9 +430,9 @@
                 </div>
 
                 <!-- Vista previa estilizada -->
-                <div id="coverPreviewContainer" class="@(string.IsNullOrEmpty(Model.CoverImageUrl) ? "hidden" : "") space-y-2">
+                <div id="coverPreviewContainer" class="@(string.IsNullOrEmpty(Model.CoverPreviewUrl ?? Model.CoverImageUrl) ? "hidden" : "") space-y-2">
                     <div class="relative w-full aspect-video max-h-60 rounded-xl overflow-hidden bg-slate-900 border border-slate-200/90 shadow-md group">
-                        <img id="coverPreviewImg" src="@Model.CoverImageUrl" alt="Portada" referrerpolicy="no-referrer"
+                        <img id="coverPreviewImg" src="@(Model.CoverPreviewUrl ?? Model.CoverImageUrl)" alt="Portada" referrerpolicy="no-referrer"
                              decoding="async"
                              class="w-full h-full object-cover transition-all duration-300"
                              onerror="this.onerror=null; this.classList.add('opacity-30'); document.getElementById('coverErrorBadge')?.classList.remove('hidden');"
@@ -459,7 +459,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
                                 </svg>
                             </button>
-                            <a id="coverFullViewLink" href="@Model.CoverImageUrl" target="_blank"
+                            <a id="coverFullViewLink" href="@(Model.CoverPreviewUrl ?? Model.CoverImageUrl)" target="_blank"
                                title="Abrir imagen completa"
                                class="p-1.5 rounded-lg bg-white/95 backdrop-blur-md text-slate-700 hover:text-brand-900 shadow-xs text-xs font-bold transition">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
