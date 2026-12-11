@@ -13,9 +13,17 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
+using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Components.Admin;
 using paginaWeb.Security;
 using Web.IntegrationTests.Infraestructura;
@@ -207,6 +215,31 @@ public class AdminScreensTests(SiteFactory factory)
 
         using var page = new HtmlParser().ParseDocument(await http.GetStringAsync(path));
 
+        Assert.Equal(live, page.QuerySelector("[data-live-screen]") is not null);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task El_marco_de_una_pantalla_solo_se_marca_en_vivo_si_se_pide(bool live)
+    {
+        using var scope = factory.Services.CreateScope();
+        var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        http.Request.Scheme = "https";
+        http.Request.Host = new HostString("localhost");
+        var view = scope.ServiceProvider.GetRequiredService<IRazorViewEngine>()
+            .GetView(null, "~/Areas/Admin/Views/Pantallas/Pantalla.cshtml", isMainPage: false).View;
+        var model = new AdminScreen(typeof(ScreenMessage), [], null, live);
+        var viewData = new ViewDataDictionary<AdminScreen>(new EmptyModelMetadataProvider(), new ModelStateDictionary()) { Model = model };
+        await using var output = new StringWriter();
+        var context = new ViewContext(
+            new ActionContext(http, new Microsoft.AspNetCore.Routing.RouteData(), new ControllerActionDescriptor()), view, viewData,
+            new TempDataDictionary(http, scope.ServiceProvider.GetRequiredService<ITempDataProvider>()), output,
+            new HtmlHelperOptions());
+
+        await view.RenderAsync(context);
+
+        using var page = new HtmlParser().ParseDocument(output.ToString());
         Assert.Equal(live, page.QuerySelector("[data-live-screen]") is not null);
     }
 

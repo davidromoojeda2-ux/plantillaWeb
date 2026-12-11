@@ -109,9 +109,10 @@ public sealed class PantallasController : Controller
     }
 
     private ViewResult Screen(
-        string title, Type component, Dictionary<string, object?>? parameters = null, ScreenAction? action = null)
+        string title, Type component, Dictionary<string, object?>? parameters = null, ScreenAction? action = null,
+        bool live = true)
     {
         ViewData["Title"] = title;
-        return View("Pantalla", new AdminScreen(component, parameters ?? [], action));
+        return View("Pantalla", new AdminScreen(component, parameters ?? [], action, live));
     }
 }
