@@ -1,0 +1,118 @@
+@* Calidad de compresión de las imágenes nuevas: una general y, si hace falta, una por tamaño. *@
+@inherits AdminScreenBase
+@inject ISiteSettingsService Settings
+
+<div class="space-y-5">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (Loading)
+    {
+        <p class="text-sm text-slate-500">Cargando…</p>
+    }
+    else
+    {
+        <section class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3" aria-labelledby="qualityGlobalTitle">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h3 id="qualityGlobalTitle" class="text-sm font-bold text-slate-800">Calidad general</h3>
+                    <p class="text-xs text-slate-500">Vale para todos los tamaños que no tengan una propia.</p>
+                </div>
+                <output for="qualityGlobal" class="text-lg font-bold text-brand-900 tabular-nums">@_global %</output>
+            </div>
+            <input id="qualityGlobal" type="range" min="@ImageQualitySettingsDto.MinQuality" max="@ImageQualitySettingsDto.MaxQuality" step="1"
+                   @bind="_global" @bind:event="oninput" aria-label="Calidad general de compresión" class="w-full accent-brand-900" />
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Ajustes rápidos</span>
+                @foreach (var (label, value) in Presets)
+                {
+                    <button type="button" @onclick="() => _global = value" aria-pressed="@(_global == value ? "true" : "false")"
+                            class="px-2.5 py-1 rounded-lg border text-xs font-semibold transition @(_global == value ? "border-brand-900 bg-brand-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-brand-900")">
+                        @label · @value %
+                    </button>
+                }
+            </div>
+            <p class="text-xs text-slate-500">Entre 1 y 100. Lo recomendable es de 60 a 95: más nitidez pesa más.</p>
+        </section>
+
+        <details class="rounded-xl border border-slate-200 bg-white">
+            <summary class="px-4 py-3 cursor-pointer text-sm font-bold text-slate-700 focus-visible:outline-2 focus-visible:outline-brand-500">Ajustes por tamaño</summary>
+            <div class="px-4 pb-4 space-y-3 border-t border-slate-100 pt-3">
+                @for (var i = 0; i < Sizes.Length; i++)
+                {
+                    var index = i;
+                    var size = Sizes[i];
+                    <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-bold text-slate-700">@size.Width px · @size.Name</p>
+                                <p class="text-xs text-slate-500">@size.Use</p>
+                            </div>
+                            <AdminCheck Label="Usar la general" Value="_overrides[index] is null"
+                                        ValueChanged="useGlobal => _overrides[index] = useGlobal ? null : _global" />
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <input type="range" min="@ImageQualitySettingsDto.MinQuality" max="@ImageQualitySettingsDto.MaxQuality" step="1"
+                                   value="@(_overrides[index] ?? _global)" disabled="@(_overrides[index] is null)"
+                                   @oninput="e => _overrides[index] = int.Parse(e.Value!.ToString()!)"
+                                   aria-label="@($"Calidad para {size.Width} px")" class="flex-1 accent-brand-900 disabled:opacity-40" />
+                            <output class="w-12 text-right text-sm font-bold text-brand-900 tabular-nums">@(_overrides[index] ?? _global) %</output>
+                        </div>
+                    </div>
+                }
+            </div>
+        </details>
+
+        <p class="text-xs text-slate-600">Los cambios valen para las imágenes nuevas. Las que ya están subidas conservan sus variantes.</p>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" @onclick="Restore" class="@SecondaryButtonClass">Restaurar 80 %</button>
+            <div class="flex items-center gap-3">
+                <button type="button" @onclick="OnClose" class="text-sm font-semibold text-slate-600 hover:underline">Cancelar</button>
+                <button type="button" @onclick="SaveAsync" disabled="@Busy" class="@PrimaryButtonClass">Guardar</button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly (string Label, int Value)[] Presets = [("Ahorro", 70), ("Equilibrada", 80), ("Máxima", 90)];
+    private static readonly (int Width, string Name, string Use)[] Sizes =
+    [
+        (400, "Miniatura", "Tarjetas en el móvil y listados compactos."),
+        (800, "Estándar", "Tarjetas en el ordenador y contenido."),
+        (1600, "Portada", "Portada, destacados y pantallas grandes.")
+    ];
+
+    private int _global = ImageQualitySettingsDto.DefaultQuality;
+    private readonly int?[] _overrides = new int?[3];
+    private bool _filled;
+
+    [Parameter] public EventCallback OnSaved { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        // Solo la primera vez: después de guardar no se pisa lo que haya en el formulario.
+        if (_filled) return null;
+        var current = await Settings.GetImageQualityAsync();
+        (_global, _overrides[0], _overrides[1], _overrides[2]) = (current.Quality, current.QualitySmall, current.QualityMedium, current.QualityLarge);
+        _filled = true;
+        return null;
+    }
+
+    private void Restore()
+    {
+        _global = ImageQualitySettingsDto.DefaultQuality;
+        Array.Clear(_overrides);
+    }
+
+    private async Task SaveAsync()
+    {
+        var settings = new ImageQualitySettingsDto
+        {
+            Quality = _global, QualitySmall = _overrides[0], QualityMedium = _overrides[1], QualityLarge = _overrides[2]
+        };
+        if (await SubmitAsync(() => Settings.SaveImageQualityAsync(settings), "Calidad guardada."))
+            await OnSaved.InvokeAsync();
+    }
+}

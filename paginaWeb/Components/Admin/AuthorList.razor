@@ -1,11 +1,11 @@
 @using Application.Authors
 @using Application.Mappers
+@using paginaWeb.Components.Admin.Media
 @inherits AdminScreenBase
 @inject IQueryHandler<GetAuthorsQuery, IReadOnlyList<AuthorListItem>> GetAuthors
 @inject ICommandHandler<SaveAuthorCommand, AuthorDto> SaveAuthor
 @inject ICommandHandler<SetAuthorActiveCommand, Unit> SetActive
 @inject ICommandHandler<DeleteAuthorCommand, Unit> DeleteAuthor
-@inject IImageService Images
 
 <div class="space-y-6">
     <ScreenMessage Text="@Message" IsError="IsError" />
@@ -65,31 +65,9 @@
                         <img src="@_photo" alt="Foto elegida" width="64" height="64" class="w-16 h-16 rounded-full object-cover border border-slate-200" />
                         <button type="button" @onclick="() => _photo = null" class="text-sm font-semibold text-rose-700 hover:underline">Quitar foto</button>
                     }
-                    <button type="button" disabled="@Busy" @onclick="TogglePickerAsync" aria-expanded="@(_picking ? "true" : "false")"
-                            class="text-sm font-semibold text-brand-500 hover:underline">@(_picking ? "Cerrar biblioteca" : "Elegir de la biblioteca")</button>
+                    <button type="button" disabled="@Busy" @onclick="PickPhotoAsync"
+                            class="text-sm font-semibold text-brand-500 hover:underline">Elegir de la biblioteca</button>
                 </div>
-                @if (_picking)
-                {
-                    <div class="mt-3 p-4 rounded-xl border border-slate-200 bg-slate-50">
-                        <input type="search" aria-label="Buscar imagen" placeholder="Buscar imagen" value="@_imageSearch" @onchange="SearchImagesAsync" class="@FieldClass" />
-                        @if (_images.Count == 0)
-                        {
-                            <p class="text-sm text-slate-500 mt-3">No hay imágenes. Súbelas antes en la biblioteca de medios.</p>
-                        }
-                        else
-                        {
-                            <div class="grid grid-cols-4 sm:grid-cols-6 gap-3 mt-3">
-                                @foreach (var image in _images)
-                                {
-                                    <button type="button" @key="image.Id" @onclick="() => Pick(image)" aria-label="@($"Usar {image.OriginalFileName}")"
-                                            class="rounded-lg overflow-hidden border border-slate-200 hover:border-brand-500">
-                                        <img src="@ImageMapper.GetThumbnailUrl(image)" alt="@image.Alt" loading="lazy" class="w-full h-20 object-cover" />
-                                    </button>
-                                }
-                            </div>
-                        }
-                    </div>
-                }
             </div>
             <div class="md:col-span-2 flex items-center gap-4">
                 <button type="submit" disabled="@Busy" class="@PrimaryButtonClass">@(_editing is null ? "Crear autor" : "Guardar cambios")</button>
@@ -99,6 +77,7 @@
                 }
             </div>
         </form>
+        <MediaPicker @ref="_picker" />
     </section>
 
     <section class="@SectionClass">
@@ -164,9 +143,7 @@
 </div>
 
 @code {
-    private const int PickerSize = 18;
     private IReadOnlyList<AuthorListItem> _authors = [];
-    private List<ImageMetadataResponseDto> _images = [];
     private AuthorDto? _editing;
     private string? _name;
     private string? _slug;
@@ -176,8 +153,7 @@
     private string? _credentials;
     private string? _profiles;
     private string? _photo;
-    private string? _imageSearch;
-    private bool _picking;
+    private MediaPicker? _picker;
     private ElementReference _nameInput;
 
     protected override async Task<Error?> LoadAsync()
@@ -197,8 +173,8 @@
 
     private async Task EditAsync(AuthorDto author)
     {
-        (_editing, _name, _slug, _kind, _role, _bio, _photo, _picking) =
-            (author, author.Name, author.Slug, author.Kind, author.Role, author.Bio, author.PhotoUrl, false);
+        (_editing, _name, _slug, _kind, _role, _bio, _photo) =
+            (author, author.Name, author.Slug, author.Kind, author.Role, author.Bio, author.PhotoUrl);
         (_credentials, _profiles) = (string.Join('\n', author.Credentials), string.Join('\n', author.ProfileUrls));
         await _nameInput.FocusAsync();
     }
@@ -208,7 +184,6 @@
         _editing = null;
         _name = _slug = _role = _bio = _credentials = _profiles = _photo = null;
         _kind = AuthorKind.Persona;
-        _picking = false;
     }
 
     private async Task ToggleAsync(AuthorDto author)
@@ -226,22 +201,12 @@
             Clear();
     }
 
-    private async Task TogglePickerAsync()
+    private Task PickPhotoAsync() => PerformAsync(async () =>
     {
-        _picking = !_picking;
-        if (_picking) await LoadImagesAsync();
-    }
-
-    private async Task SearchImagesAsync(ChangeEventArgs e)
-    {
-        _imageSearch = e.Value?.ToString()?.Trim();
-        await LoadImagesAsync();
-    }
-
-    private async Task LoadImagesAsync() =>
-        _images = (await Images.GetPagedAsync(1, PickerSize, string.IsNullOrEmpty(_imageSearch) ? null : _imageSearch)).Items;
-
-    private void Pick(ImageMetadataResponseDto image) => (_photo, _picking) = (ImageMapper.GetThumbnailUrl(image), false);
+        var image = await _picker!.PickImageAsync(null, null);
+        if (image is not null) _photo = ImageMapper.GetThumbnailUrl(image);
+        return null;
+    });
 
     private static string[] Lines(string? text) => (text ?? string.Empty).Split('\n');
 }

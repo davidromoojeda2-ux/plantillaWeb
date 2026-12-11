@@ -48,6 +48,7 @@ builder.Services.AddSingleton<CmsChangeBus>();
 builder.Services.AddSingleton<ICmsChangePublisher>(sp => sp.GetRequiredService<CmsChangeBus>());
 builder.Services.AddSingleton<ICmsChangeStream>(sp => sp.GetRequiredService<CmsChangeBus>());
 builder.Services.AddServerSideBlazor();
+builder.Services.AddScoped<paginaWeb.Components.Admin.Media.MediaModule>();
 builder.Services.AddScoped<AuthenticationStateProvider, RevalidatingAdminAuthenticationStateProvider>();
 builder.Services.AddCascadingAuthenticationState();
 

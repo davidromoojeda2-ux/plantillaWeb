@@ -1,0 +1,89 @@
+@* Punto focal de una imagen: se elige sobre ella con el ratón, el dedo o las flechas, y se ve cómo queda en tres recortes. *@
+@using Domain.ValueObjects
+@implements IAsyncDisposable
+@inject MediaModule Module
+
+<div class="space-y-3">
+    <p class="@AdminScreenBase.LabelClass" id="@($"{_id}-label")">Punto focal</p>
+    <p class="text-xs text-slate-600" id="@($"{_id}-help")">
+        Marca lo más importante de la imagen. Cuando el sitio la recorte, ese punto se queda a la vista.
+        Haz clic o toca la imagen, o usa las flechas del teclado (con Mayús, de diez en diez).
+    </p>
+
+    <div class="flex flex-col md:flex-row gap-4 items-start">
+        <div @ref="_area" data-x="@Value?.X" data-y="@Value?.Y" tabindex="0" role="slider"
+             aria-labelledby="@($"{_id}-label")" aria-describedby="@($"{_id}-help")"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Value?.X" aria-valuetext="@Spoken()"
+             class="relative inline-block max-w-full touch-none cursor-crosshair rounded-lg overflow-hidden border border-slate-300 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+            <img src="@Src" alt="" draggable="false" class="block max-w-full max-h-80" />
+            @if (Value is { } point)
+            {
+                <span aria-hidden="true" style="@($"left:{point.X}%;top:{point.Y}%")"
+                      class="absolute w-6 h-6 -ml-3 -mt-3 rounded-full border-2 border-white bg-brand-500/40 ring-2 ring-brand-900 pointer-events-none"></span>
+            }
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 w-full md:w-64 shrink-0" aria-label="Así se recorta">
+            @foreach (var (name, ratio) in Crops)
+            {
+                <figure class="m-0">
+                    <div class="@($"{ratio} w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100")">
+                        <img src="@Src" alt="" class="w-full h-full object-cover" style="@Position()" />
+                    </div>
+                    <figcaption class="text-center text-xs text-slate-500 mt-1">@name</figcaption>
+                </figure>
+            }
+        </div>
+    </div>
+
+    <p class="text-xs font-semibold text-slate-700" role="status" aria-live="polite">@Spoken()</p>
+
+    @if (Value is not null)
+    {
+        <button type="button" @onclick="ClearAsync"
+                class="text-sm font-semibold text-rose-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">Quitar punto focal</button>
+    }
+</div>
+
+@code {
+    private static readonly (string Name, string Ratio)[] Crops = [("16:9", "aspect-video"), ("4:3", "aspect-[4/3]"), ("1:1", "aspect-square")];
+
+    private readonly string _id = $"focal-{Guid.NewGuid():N}"[..14];
+    private ElementReference _area;
+    private DotNetObjectReference<FocalPointPicker>? _self;
+
+    [Parameter, EditorRequired] public string? Src { get; set; }
+    [Parameter] public FocalPoint? Value { get; set; }
+    [Parameter] public EventCallback<FocalPoint?> ValueChanged { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        await Module.TryInvokeVoidAsync("mountFocalPicker", _id, _area, _self);
+    }
+
+    [JSInvokable]
+    public Task SetFocal(int x, int y) => Update(FocalPoint.Create(x, y));
+
+    private Task ClearAsync() => Update(null);
+
+    private Task Update(FocalPoint? value) => InvokeAsync(async () =>
+    {
+        Value = value;
+        await ValueChanged.InvokeAsync(value);
+        StateHasChanged();
+    });
+
+    private string Position() => Value is { } point ? $"object-position:{point.X}% {point.Y}%" : "object-position:50% 50%";
+
+    private string Spoken() => Value is { } point
+        ? $"Punto focal: {point.X} % en horizontal y {point.Y} % en vertical."
+        : "Sin punto focal: el sitio centra el recorte.";
+
+    public async ValueTask DisposeAsync()
+    {
+        await Module.TryInvokeVoidAsync("unmount", _id);
+        _self?.Dispose();
+    }
+}

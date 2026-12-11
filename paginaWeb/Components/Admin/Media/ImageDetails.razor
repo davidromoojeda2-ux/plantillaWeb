@@ -1,0 +1,210 @@
+@* Ficha de una imagen: nombre, texto alternativo, etiquetas, punto focal, variantes y dónde se usa. *@
+@using Application.Mappers
+@using Application.Media
+@using Domain.Content
+@using Domain.ValueObjects
+@inherits AdminScreenBase
+@inject ICommandHandler<UpdateImageDetailsCommand, ImageMetadataResponseDto> UpdateDetails
+@inject IQueryHandler<GetMediaUsageQuery, MediaUsageDetail> GetUsage
+@inject ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> DeleteMedia
+@inject NavigationManager Navigation
+@inject MediaModule Module
+
+<div class="space-y-5">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="space-y-5 min-w-0">
+            <FocalPointPicker Src="@_best" @bind-Value="_focal" />
+
+            <section aria-labelledby="variants-title">
+                <h3 id="variants-title" class="text-sm font-bold text-slate-800">Variantes</h3>
+                <p class="text-xs text-slate-500 mt-0.5">@_image.OriginalWidth × @_image.OriginalHeight px el original, guardado en @StorageName.</p>
+                <table class="w-full text-sm mt-2">
+                    <thead class="border-b border-slate-100">
+                        <tr class="@HeadRowClass">
+                            <th scope="col" class="py-2 pr-3">Ancho</th>
+                            <th scope="col" class="py-2 pr-3">Peso</th>
+                            <th scope="col" class="py-2"><span class="sr-only">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var variant in _image.Variants.OrderBy(v => v.Width))
+                        {
+                            <tr @key="variant.Key">
+                                <td class="py-2 pr-3 text-slate-700">@variant.Width px</td>
+                                <td class="py-2 pr-3 text-slate-600">@DocumentMapper.FormatSize(variant.SizeBytes)</td>
+                                <td class="py-2 text-right whitespace-nowrap">
+                                    <a href="@variant.PublicUrl" target="_blank" rel="noopener" aria-label="@($"Abrir la variante de {variant.Width} px")"
+                                       class="text-xs font-semibold text-brand-500 hover:underline">Abrir</a>
+                                    <button type="button" @onclick="() => CopyAsync(variant)" aria-label="@($"Copiar la dirección de la variante de {variant.Width} px")"
+                                            class="ml-3 text-xs font-semibold text-brand-500 hover:underline">Copiar URL</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <p class="text-xs font-semibold text-emerald-700 mt-2" role="status" aria-live="polite">@_copied</p>
+            </section>
+        </div>
+
+        <div class="space-y-5 min-w-0">
+            <div>
+                <label for="imageName" class="@LabelClass">Nombre</label>
+                <input id="imageName" @bind="_name" @bind:event="oninput" maxlength="200" autocomplete="off" class="@FieldClass" />
+                <p class="text-xs text-slate-500 mt-1">No puede repetirse con el de otra imagen.</p>
+            </div>
+
+            <div>
+                <label for="imageAlt" class="@LabelClass">Texto alternativo <span class="font-normal text-rose-700">(obligatorio)</span></label>
+                @if (_pendingAlt)
+                {
+                    <p id="imageAltPending" class="mb-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                        Pendiente: ahora está vacío o es el nombre del archivo. Escribe uno que describa la imagen.
+                    </p>
+                }
+                <textarea id="imageAlt" @bind="_alt" @bind:event="oninput" rows="3" maxlength="@ImageAlt.MaxLength" required aria-required="true"
+                          aria-describedby="@(_pendingAlt ? "imageAltPending imageAltHelp" : "imageAltHelp")"
+                          placeholder="Paneles solares sobre un tejado de tejas" class="@FieldClass"></textarea>
+                <p id="imageAltHelp" class="text-xs text-slate-500 mt-1">Lo leen los lectores de pantalla y los buscadores. Describe lo que se ve; no repitas el nombre del archivo.</p>
+            </div>
+
+            <TagEditor @bind-Values="_tags" Suggestions="Suggestions" />
+
+            <div class="flex items-center gap-3">
+                <button type="button" @onclick="SaveAsync" disabled="@Busy" class="@PrimaryButtonClass">Guardar cambios</button>
+                <button type="button" @onclick="OnClose" class="text-sm font-semibold text-slate-600 hover:underline">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <section aria-labelledby="uses-title" class="space-y-2">
+        <h3 id="uses-title" class="text-sm font-bold text-slate-800">Dónde se usa</h3>
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500">Cargando…</p>
+        }
+        else
+        {
+            <MediaUseList Uses="_uses" EmptyText="No se usa en ningún artículo, página ni autor del sitio." />
+            @if (_historical > 0)
+            {
+                <p class="text-xs text-slate-600">
+                    Además aparece en @_historical @(_historical == 1 ? "versión antigua" : "versiones antiguas") del historial de artículos o páginas:
+                    si restauras una, la imagen se vería rota.
+                </p>
+            }
+            <p class="text-xs text-slate-500">No se pueden saber los enlaces que otras webs, redes o correos hayan puesto a esta imagen.</p>
+
+            @if (_uses.Count == 0)
+            {
+                @if (_confirmingDelete)
+                {
+                    <div role="alertdialog" aria-labelledby="deleteQuestion" class="rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2">
+                        <p id="deleteQuestion" class="text-sm font-semibold text-rose-800">
+                            ¿Borrar «@_image.OriginalFileName» y sus @_image.Variants.Count variantes? No se puede deshacer.
+                            @if (_historical > 0)
+                            {
+                                <span class="block font-normal mt-1">Aparece en @_historical @(_historical == 1 ? "versión antigua" : "versiones antiguas") del historial y, si la restauras, se vería rota.</span>
+                            }
+                        </p>
+                        <div class="flex items-center gap-3">
+                            <button type="button" @onclick="DeleteAsync" disabled="@Busy"
+                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-sm font-semibold disabled:opacity-50">Sí, borrar</button>
+                            <button type="button" @onclick="() => _confirmingDelete = false" class="text-sm font-semibold text-slate-700 hover:underline">No, conservar</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="pt-2">
+                        <button type="button" @onclick="() => _confirmingDelete = true" disabled="@Busy"
+                                class="text-sm font-semibold text-rose-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">Borrar imagen</button>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="text-xs font-semibold text-slate-700">No se puede borrar mientras se use. Quítala antes de los contenidos de arriba.</p>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private ImageMetadataResponseDto _image = new();
+    private string _name = string.Empty;
+    private string _alt = string.Empty;
+    private List<string> _tags = [];
+    private FocalPoint? _focal;
+    private string? _best;
+    private string? _copied;
+    private bool _pendingAlt;
+    private bool _confirmingDelete;
+    private int _historical;
+    private IReadOnlyList<MediaUse> _uses = [];
+
+    [Parameter, EditorRequired] public ImageLibraryItem Item { get; set; } = default!;
+    [Parameter] public IReadOnlyList<string> Suggestions { get; set; } = [];
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback<string> OnDeleted { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string StorageName => _image.Storage.ToLowerInvariant() is "s3" or "r2" ? "S3 o Cloudflare R2" : "el servidor";
+
+    protected override void OnInitialized()
+    {
+        _uses = Item.Uses;
+        Fill(Item.Image);
+    }
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var result = await GetUsage.HandleAsync(new GetMediaUsageQuery(MediaKind.Image, _image.Id));
+        if (result.IsFailure) return result.Error;
+        (_uses, _historical) = (result.Value.Uses, result.Value.HistoricalVersions);
+        return null;
+    }
+
+    private void Fill(ImageMetadataResponseDto image)
+    {
+        _image = image;
+        _best = ImageMapper.GetBestUrl(image);
+        _name = image.OriginalFileName;
+        _pendingAlt = ImageAlt.IsAutomatic(image.Alt, image.OriginalFileName);
+        _alt = _pendingAlt ? string.Empty : image.Alt;
+        _tags = [.. image.Tags];
+        _focal = image.Focal;
+    }
+
+    private async Task SaveAsync()
+    {
+        var saved = await SubmitAsync(
+            () => UpdateDetails.HandleAsync(new UpdateImageDetailsCommand(_image.Id, _name, _alt, _tags, _focal)),
+            "Datos guardados.", Fill);
+        if (saved) await OnChanged.InvokeAsync();
+    }
+
+    private async Task CopyAsync(ImageVariantDto variant)
+    {
+        var url = Navigation.ToAbsoluteUri(variant.PublicUrl ?? string.Empty).ToString();
+        var copied = await Module.InvokeAsync<bool>("copyText", url);
+        _copied = copied ? $"Dirección de la variante de {variant.Width} px copiada." : "No se pudo copiar. Copia la dirección desde «Abrir».";
+    }
+
+    private async Task DeleteAsync()
+    {
+        _confirmingDelete = false;
+        var deleted = await PerformAsync(async () =>
+        {
+            var result = await DeleteMedia.HandleAsync(new DeleteMediaCommand(MediaKind.Image, [_image.Id]));
+            if (result.IsFailure) return result.Error;
+
+            var outcome = result.Value.Single();
+            return outcome.Status == MediaDeleteStatus.InUse
+                ? Error.Conflict($"Ahora se usa en {MediaUseText.Describe(outcome.Uses)}. Quítala de ahí antes de borrarla.")
+                : null;
+        });
+        if (deleted) await OnDeleted.InvokeAsync(_image.OriginalFileName);
+    }
+}

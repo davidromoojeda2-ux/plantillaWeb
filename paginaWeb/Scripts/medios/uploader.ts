@@ -120,7 +120,7 @@ export class Uploader implements Mounted {
     for (const file of files) {
       if (!matchesAccept(file, this.options.accept)) {
         rejected.push(`«${file.name}» no es un tipo de archivo admitido.`);
-      } else if (this.entries.size >= this.options.max) {
+      } else if ([...this.entries.values()].filter(entry => !entry.done).length >= this.options.max) {
         rejected.push(`Solo puedes subir ${this.options.max} archivos a la vez: «${file.name}» se ha quedado fuera.`);
       } else {
         const id = `f${++this.counter}`;
