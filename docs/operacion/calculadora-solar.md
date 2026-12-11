@@ -1,6 +1,35 @@
-# Calculadora solar: cifras y datos
+# Calculadora solar
 
-> **Las cifras no están revisadas.** Son puntos de partida. Mientras nadie las firme, la estimación devuelve `ParametersReviewed = false` y la página no debe activarse.
+> **Las cifras no están revisadas.** Son puntos de partida. Mientras nadie las firme, la estimación devuelve `ParametersReviewed = false` y la página responde 404 en producción aunque se encienda.
+
+## Encender y apagar la página
+
+La página es `/calculadora-solar`. Apagada, no existe, no se enlaza y no sale en el sitemap.
+
+Antes de encenderla, una persona tiene que:
+
+1. Firmar las cifras (sección siguiente) y desplegar ese cambio.
+2. Leer la página entera en desarrollo. Los textos están en `paginaWeb/Views/Calculadora/` y `paginaWeb/Models/Calculadora/SolarTexts.cs`.
+3. Publicar el cambio de la política de privacidad (más abajo).
+
+| Variable en Dokploy | Para qué | Por defecto |
+|---|---|---|
+| `SolarCalculator__Enabled` | `true` la enciende | `false` |
+| `SolarCalculator__RelatedCategorySlug` | Categoría de los tres artículos relacionados. Vacía, no salen | vacía |
+| `SolarCalculator__EstimatesPerMinute` | Cálculos por minuto e IP | `120` |
+
+- **Da 404 estando encendida**: faltan las firmas. El registro de arranque lo avisa.
+- **`SolarCalculator__RequireReview`** solo sirve en desarrollo; en producción siempre se exige la firma. En desarrollo la página se ve con la banda «Cifras sin revisar» y `noindex`.
+- **Apagarla**: `SolarCalculator__Enabled=false`. Si Google ya la indexó y no va a volver, añade una redirección.
+- **Publicidad**: la ubicación «Calculadora solar, bajo el método» está en `/admin/publicidad`. Sin unidades, no sale nada.
+
+### Texto propuesto para la política de privacidad
+
+> **Calculadora solar.** Las respuestas que escribes se envían a nuestro servidor solo para hacer el cálculo: no las guardamos ni las asociamos a ti. Si pulsas «Usar mi ubicación», tu navegador elige la provincia más cercana en tu propio dispositivo y no recibimos tus coordenadas. Para evitar abusos, contamos las peticiones por dirección IP en memoria durante un minuto.
+
+Es una propuesta sin revisión jurídica. Se publica desde el panel, en las páginas informativas.
+
+## Archivos de datos
 
 La calculadora usa dos archivos incrustados en `Infrastructure/Solar/Data/`:
 
