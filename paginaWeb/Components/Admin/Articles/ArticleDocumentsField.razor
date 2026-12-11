@@ -1,0 +1,119 @@
+@* Documentos adjuntos del artículo: se eligen de la biblioteca y se descargan desde el final de la página. Los que vienen de un
+   bloque del cuerpo se quitan borrando el bloque, no desde aquí. *@
+@using Application.Mappers
+@inject IDocumentService Documents
+
+<section aria-labelledby="documentsTitle" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+    <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <h3 id="documentsTitle" class="font-bold text-slate-800 text-sm">Documentos adjuntos</h3>
+        <span id="documentsCount" class="text-xs font-semibold text-slate-600">@Ids.Count de @Max</span>
+    </div>
+    <p class="text-xs text-slate-600 leading-relaxed">
+        Documentos descargables que salen al final del artículo publicado: PDF, hojas de cálculo, presentaciones o texto.
+    </p>
+
+    @if (Ids.Count == 0)
+    {
+        <p class="text-xs text-slate-500 italic">Todavía no hay documentos adjuntos.</p>
+    }
+    else
+    {
+        <ul class="space-y-2" aria-label="Documentos adjuntos">
+            @foreach (var id in Ids)
+            {
+                var name = NameOf(id);
+                var fromBody = BodyIds.Contains(id);
+                <li @key="id" class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-700">
+                    <span class="min-w-0 truncate font-semibold" title="@name">@name</span>
+                    @if (fromBody)
+                    {
+                        <span class="shrink-0 text-xs text-slate-500">En el cuerpo</span>
+                    }
+                    else
+                    {
+                        <button type="button" id="@($"removeDocument-{id}")" @onclick="() => RemoveAsync(id)"
+                                class="shrink-0 text-xs font-semibold text-rose-700 hover:underline" aria-label="@($"Quitar {name}")">Quitar</button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    @if (_error is not null)
+    {
+        <p role="alert" class="text-xs font-semibold text-rose-700">@_error</p>
+    }
+    @if (Error is not null)
+    {
+        <p id="@AdminField.ErrorId("documentIds")" role="alert" class="text-xs font-semibold text-rose-700">@Error</p>
+    }
+
+    <button @ref="_addButton" type="button" id="addDocuments" @onclick="PickAsync" disabled="@(Pick is null)" class="@AdminScreenBase.SecondaryButtonClass">
+        Elegir documentos
+    </button>
+    <input type="hidden" data-draft-field="documentIds" value="@string.Join(",", Ids)" />
+</section>
+
+@code {
+    private readonly Dictionary<string, DocumentResponseDto> _known = [];
+    private string? _error;
+    private ElementReference _addButton;
+
+    /// <summary>Los documentos adjuntos ahora, en orden y sin guardar.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Ids { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyList<string>> IdsChanged { get; set; }
+
+    /// <summary>Documentos de los que ya se conoce el nombre. Los demás se buscan.</summary>
+    [Parameter] public IReadOnlyList<DocumentResponseDto> Known { get; set; } = [];
+
+    /// <summary>Documentos que vienen de un bloque del cuerpo: no se quitan desde aquí.</summary>
+    [Parameter] public IReadOnlyCollection<string> BodyIds { get; set; } = [];
+
+    [Parameter] public int Max { get; set; }
+
+    /// <summary>Abre la biblioteca con esos documentos marcados; devuelve los elegidos o <c>null</c> si se cancela.</summary>
+    [Parameter] public Func<IReadOnlyCollection<string>, Task<IReadOnlyList<DocumentResponseDto>?>>? Pick { get; set; }
+
+    /// <summary>Error del servidor para este campo.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Lleva el foco al botón de elegir, por ejemplo cuando guardar rechaza los adjuntos.</summary>
+    public ValueTask FocusAsync() => _addButton.FocusAsync();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        foreach (var document in Known) _known[document.Id] = document;
+        var unknown = Ids.Where(id => !_known.ContainsKey(id) && Domain.Common.EntityId.IsValid(id)).ToList();
+        if (unknown.Count == 0) return;
+
+        foreach (var document in await Documents.GetByIdsAsync(unknown)) _known[document.Id] = document;
+    }
+
+    private string NameOf(string id) => _known.TryGetValue(id, out var document) ? document.DisplayName : "Documento sin nombre";
+
+    private Task RemoveAsync(string id)
+    {
+        _error = null;
+        return IdsChanged.InvokeAsync([.. Ids.Where(other => other != id)]);
+    }
+
+    private async Task PickAsync()
+    {
+        if (Pick is null) return;
+        _error = null;
+        var chosen = await Pick(Ids);
+        if (chosen is null) return;
+
+        foreach (var document in chosen) _known[document.Id] = document;
+        // Lo que viene del cuerpo se queda aunque la ventana lo desmarque.
+        var picked = chosen.Select(d => d.Id).ToList();
+        var ids = Ids.Where(id => picked.Contains(id) || BodyIds.Contains(id)).Concat(picked).Distinct().ToList();
+        if (ids.Count > Max)
+        {
+            _error = $"Solo puedes adjuntar {Max} documentos. Quita alguno antes de añadir más.";
+            return;
+        }
+
+        await IdsChanged.InvokeAsync(ids);
+    }
+}

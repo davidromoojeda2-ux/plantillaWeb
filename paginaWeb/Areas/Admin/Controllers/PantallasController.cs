@@ -1,3 +1,4 @@
+using Application.Articles;
 using Application.Common;
 using Application.History;
 using Application.Pages;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Components.Admin;
+using paginaWeb.Components.Admin.Articles;
 using paginaWeb.Components.Admin.Media;
 using paginaWeb.Security;
 
@@ -26,6 +28,28 @@ public sealed class PantallasController : Controller
     [HttpGet("admin/articulos")]
     public IActionResult Articulos() =>
         Screen("Artículos", typeof(ArticleList), action: new("Nuevo artículo", "/admin/articulos/nuevo", Permission.ArticlesWrite));
+
+    [HttpGet("admin/articulos/nuevo")]
+    [HasPermission(Permission.ArticlesWrite)]
+    public IActionResult NuevoArticulo() => Screen("Nuevo artículo", typeof(ArticleForm), live: false);
+
+    [HttpGet("admin/articulos/editar/{id}")]
+    public async Task<IActionResult> EditarArticulo(
+        string id, bool creada, [FromServices] IQueryHandler<GetArticleForEditQuery, ArticleForEdit> article)
+    {
+        // Quien puede editarlo lo decide la consulta: un artículo ajeno o ya publicado, para una autora, es acceso denegado.
+        if (!EntityId.IsValid(id)) return NotFound();
+
+        var result = await article.HandleAsync(new GetArticleForEditQuery(id), HttpContext.RequestAborted);
+        if (result.IsFailure)
+            return result.Error!.Type == ErrorType.Forbidden ? Forbid() : NotFound();
+
+        return Screen("Editar artículo", typeof(ArticleForm), new()
+        {
+            [nameof(ArticleForm.Id)] = id,
+            [nameof(ArticleForm.Created)] = creada
+        }, live: false);
+    }
 
     [HttpGet("admin/seo")]
     [HasPermission(Permission.ArticlesEditAll)]

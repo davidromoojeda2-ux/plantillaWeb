@@ -1,0 +1,179 @@
+@using Application.Articles
+@using Application.DTOs.ContentBlocks
+@using Application.Serialization
+@using Domain.Content
+@using Domain.Entities
+@using paginaWeb.Components.Admin.Media
+@using paginaWeb.Helpers
+@inherits ContentFormBase
+@inject IQueryHandler<GetArticleForEditQuery, ArticleForEdit> GetArticle
+@inject IQueryHandler<GetArticleFormDefaultsQuery, ArticleFormDefaults> GetDefaults
+@inject ICommandHandler<CreateArticleCommand, ArticleResponseDto> CreateArticle
+@inject ICommandHandler<UpdateArticleCommand, ArticleResponseDto> UpdateArticle
+@inject ICommandHandler<ApproveArticleCommand, ArticleResponseDto> ApproveArticle
+@inject ICategoryService CategoryService
+@inject ICurrentActor Actors
+@inject NavigationManager Navigation
+@inject TimeProvider Clock
+
+@* Formulario de artículo (/admin/articulos/nuevo y /editar/{id}). Sin Live: lo escrito no se recarga solo.
+   Los selectores de medios van fuera del <form>: un <dialog> con buscador no debe poder guardar el artículo con Intro. *@
+<CmsChangeListener Modules="@([CmsModule.Categories])" OnChange="CategoriesChangedAsync" />
+
+<div class="space-y-6 max-w-7xl">
+    <header class="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Acciones del artículo" class="flex flex-wrap items-center gap-4 text-sm font-semibold text-brand-500">
+            <a href="/admin/articulos" class="inline-flex items-center gap-1 hover:underline"><Icon Name="arrow-left" /> Volver a artículos</a>
+            @if (Id is not null && _article is not null)
+            {
+                <a href="/admin/articulos/@Id/historial" class="inline-flex items-center gap-1 hover:underline"><Icon Name="clock" /> Historial</a>
+            }
+            @if (_savedStatus == nameof(ArticleStatus.Publicado))
+            {
+                <a href="@PublicPaths.Article(_savedSlug)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 hover:underline">
+                    <Icon Name="external" /> Ver página pública <span class="sr-only">(se abre en otra pestaña)</span>
+                </a>
+            }
+        </nav>
+        @if (_article is not null && !_closed)
+        {
+            <div class="flex items-center gap-4">
+                <UnsavedBadge Dirty="Dirty" />
+                <button type="button" id="saveTop" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="SaveClickedAsync" class="@PrimaryButtonClass">@SaveLabel</button>
+            </div>
+        }
+    </header>
+
+    <ScreenMessage Text="@(Message ?? (Created && _article is not null ? SavedMessage(_article, "guardado") : null))" IsError="IsError" />
+
+    @if (Loading)
+    {
+        <p class="text-sm text-slate-500">Cargando…</p>
+    }
+    else if (_article is null)
+    {
+        <p class="text-sm text-slate-600">No se pudo abrir el artículo. Vuelve a la lista e inténtalo de nuevo.</p>
+    }
+    else if (_closed)
+    {
+        <p class="text-sm text-slate-600">Ya no puedes editar este artículo. <a href="/admin/articulos" class="font-semibold text-brand-500 hover:underline">Volver a artículos</a></p>
+    }
+    else
+    {
+        @if (Stale)
+        {
+            <ConcurrentEditNotice ViewUrl="@($"/admin/articulos/editar/{Id}")" Busy="Busy" OnOverwrite="OverwriteClickedAsync"
+                                  Intro="@(_blocked is null ? null : "Este artículo ha cambiado desde que lo abriste, y no se ha aprobado.")"
+                                  Advice="@(_blocked is null ? null : "Mira lo nuevo en otra pestaña y copia lo que te haga falta, o aprueba de todas formas con tu versión.")"
+                                  OverwriteLabel="@(_blocked is null ? "Guardar encima" : "Aprobar de todas formas")" />
+        }
+        @if (Draft is { } draft)
+        {
+            <LocalDraftNotice Draft="draft" OnRecover="RecoverDraftAsync" OnDiscard="DiscardDraftAsync" />
+        }
+        @if (InReview && _options.Permissions.CanApprove)
+        {
+            <ArticleApprovalPanel Review="_review!" NowUtc="Clock.GetUtcNow().UtcDateTime" Dirty="Dirty" Busy="Busy"
+                                  DecisionError="@ErrorFor(ApproveArticleCommand.DecisionField)" ScheduledError="@ErrorFor("ScheduledAt")"
+                                  OnApprove="ApproveClickedAsync" />
+        }
+        @if (_featured)
+        {
+            <ArticleFeaturedNotice Active="@(_savedStatus == nameof(ArticleStatus.Publicado))" Error="@ErrorFor("Featured")" />
+        }
+
+        <form id="articleForm" novalidate @onsubmit:preventDefault>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="@($"{SectionClass} space-y-5")">
+                        <AdminField For="title" Label="Título" Error="@ErrorFor("Title")" Help="Entre 5 y 250 caracteres.">
+                            <textarea @ref="_titleInput" id="title" rows="1" value="@_title" @onchange="TitleChanged" data-draft-field="title"
+                                      placeholder="Escribe el titular" aria-invalid="@InvalidFor("Title")" aria-describedby="@DescribedByFor("title")"
+                                      class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-2xl font-serif font-bold text-slate-900 leading-tight resize-none overflow-hidden field-sizing-content"></textarea>
+                        </AdminField>
+
+                        <SlugField @ref="_slugField" Id="slug" Title="@_title" @bind-Value="_slug" Prefix="/articulos/" FollowTitle="@(_publishedAt is null)"
+                                   Error="@ErrorFor("Slug")" Help="@SlugHelp" data-draft-field="slug" />
+
+                        <AdminField For="summary" Label="Resumen" Error="@ErrorFor("Summary")"
+                                    Help="Sale en las tarjetas y en los resultados de búsqueda.">
+                            <textarea @ref="_summaryInput" id="summary" rows="3" value="@_summary" @onchange="e => _summary = e.Value?.ToString() ?? string.Empty"
+                                      data-draft-field="summary" placeholder="Dos o tres frases que presenten el artículo"
+                                      aria-invalid="@InvalidFor("Summary")" aria-describedby="@DescribedByFor("summary")" class="@($"{FieldClass} leading-relaxed")"></textarea>
+                            <p id="summaryCount" class="text-xs mt-1 @(SummaryInRange ? "text-slate-500" : "text-amber-800")">
+                                @_summary.Length de @ContentLimits.ArticleSummaryMax caracteres (mínimo @ContentLimits.ArticleSummaryMin).
+                            </p>
+                        </AdminField>
+                    </div>
+
+                    <div class="@SectionClass" role="group" aria-labelledby="bodyTitle" aria-describedby="@(BodyError is null ? null : "blocks-error")">
+                        <h3 id="bodyTitle" class="@LabelClass">Cuerpo del artículo</h3>
+                        <p class="text-xs text-slate-500 mb-2">Pulsa «/» en un párrafo vacío o usa «Añadir bloque».</p>
+                        <BlockEditor @ref="Editor" ContentId="@Id" ArticleBlocks="true" BlocksJson="@_blocksJson" DraftKey="@_draftKey" VersionStamp="@VersionStamp"
+                                     OnMounted="EditorMountedAsync" OnDirtyChanged="SetDirty" OnSaveRequested="SaveClickedAsync"
+                                     RequestImage="PickInlineImageAsync" RequestDocument="PickInlineDocumentAsync" />
+                        @if (BodyError is { } bodyError)
+                        {
+                            <p id="blocks-error" role="alert" class="text-xs font-semibold text-rose-700 mt-2">
+                                @bodyError
+                                @if (BodyErrorBlock is { } number)
+                                {
+                                    <button type="button" @onclick="() => Editor!.FocusBlockAsync(number - 1)" class="ml-2 underline">Ir al bloque @number</button>
+                                }
+                            </p>
+                        }
+                    </div>
+                </div>
+
+                @* Barra lateral: cada sección es un componente; las que siguen (revisión SEO y validación) se añaden aquí. *@
+                <aside aria-label="Datos del artículo" class="space-y-6">
+                    <section aria-labelledby="publishTitle" class="@($"{SectionClass} space-y-4")">
+                        <h3 id="publishTitle" class="font-bold text-slate-800 text-sm pb-3 border-b border-slate-100">Publicación</h3>
+                        <ArticleStatusField @ref="_statusField" InReview="InReview" CanPublish="_options.Permissions.CanPublish" CanApprove="_options.Permissions.CanApprove"
+                                            @bind-Value="_status" @bind-ScheduledAt="_scheduled"
+                                            StatusError="@ErrorFor("Status")" ScheduledError="@ErrorFor("ScheduledAt")" />
+                        @if (_article.Origin == nameof(ArticleOrigin.Ia) && !string.IsNullOrWhiteSpace(_article.ReviewedBy))
+                        {
+                            <p id="reviewedLine" class="text-xs text-slate-600">
+                                Generado con IA · revisado por @_article.ReviewedBy@(_article.ReviewedAt is not null ? $" el {Fecha(_article.ReviewedAt)}" : null)
+                            </p>
+                        }
+                        <AdminField For="authorId" Label="Autor" Error="@ErrorFor("AuthorId")">
+                            <select @ref="_authorInput" id="authorId" value="@_authorId" @onchange="e => _authorId = e.Value?.ToString() ?? string.Empty"
+                                    data-draft-field="authorId" aria-invalid="@InvalidFor("AuthorId")" aria-describedby="@DescribedByFor("authorId")"
+                                    class="@($"{FieldClass} bg-white")">
+                                <option value="">Elige quién firma</option>
+                                @foreach (var author in _options.Authors)
+                                {
+                                    <option value="@author.Id">@author.Name@(author.IsActive ? null : " (desactivado)")</option>
+                                }
+                            </select>
+                        </AdminField>
+                    </section>
+
+                    <ArticleCategoryFields Categories="_options.Categories" CanManage="_options.Permissions.CanManageCategories"
+                                           CategoryId="@_categoryId" CategoryIdChanged="CategoryChanged"
+                                           SubcategoryId="@_subcategoryId" SubcategoryIdChanged="SubcategoryChanged" />
+
+                    <ArticleDocumentsField @ref="_documentsField" Ids="_documentIds" IdsChanged="DocumentsChanged" Known="_knownDocuments" BodyIds="_bodyDocumentIds"
+                                           Max="_options.MaxDocuments" Pick="PickDocumentsAsync" Error="@ErrorFor("DocumentIds")" />
+
+                    <ArticleCoverField Value="_cover" ValueChanged="CoverChanged" ArticleId="@Id" InheritedUrl="@_inheritedCover"
+                                       CanManageMedia="_options.Permissions.CanManageMedia" Pick="PickCoverAsync" />
+                </aside>
+            </div>
+        </form>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" id="saveBottom" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="SaveClickedAsync" class="@PrimaryButtonClass">@SaveLabel</button>
+            <a href="/admin/articulos" class="text-sm font-semibold text-slate-600 hover:underline">Volver a artículos</a>
+        </div>
+        @if (Message is not null)
+        {
+            @* Para quien guarda desde abajo; el aviso de arriba es el que anuncia el lector de pantalla. *@
+            <p aria-hidden="true" class="text-sm font-semibold @(IsError ? "text-rose-800" : "text-emerald-800")">@Message</p>
+        }
+
+        <MediaPicker @ref="_picker" />
+    }
+</div>

@@ -1,0 +1,163 @@
+@* Portada del artículo: elegirla de la biblioteca, escribir una dirección externa o quitarla. Sin portada propia enseña la imagen
+   que hereda del cuerpo, pero no la guarda como portada. El selector de medios lo abre el formulario (fuera de su <form>). *@
+@using Application.Mappers
+@using Application.Media
+@using Domain.Common
+@using Domain.Content
+@inject IImageService Images
+@inject IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> GetUses
+
+<section aria-labelledby="coverTitle" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+    <h3 id="coverTitle" class="font-bold text-slate-800 text-sm pb-3 border-b border-slate-100">Imagen de portada</h3>
+
+    @if (PreviewUrl is { } preview)
+    {
+        <div class="space-y-2">
+            <div class="relative w-full aspect-video max-h-60 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                <img @key="preview" id="coverImage" src="@preview" alt="@PreviewAlt" referrerpolicy="no-referrer" decoding="async"
+                     @onerror="() => _failedUrl = preview"
+                     class="@($"w-full h-full {(_fill ? "object-cover" : "object-contain")} {(_failedUrl == preview ? "opacity-30" : null)}")" />
+                <span class="absolute top-2 left-2 px-2.5 py-1 rounded-full text-xs font-bold bg-white/95 text-brand-900 shadow-xs">
+                    @(Value.Has ? "Portada actual" : "Imagen del cuerpo")
+                </span>
+            </div>
+            @if (_failedUrl == preview)
+            {
+                <p role="alert" class="flex items-center gap-1.5 text-xs font-semibold text-rose-700">
+                    <Icon Name="warning" Class="w-4 h-4" /> No se pudo cargar la imagen desde esa dirección.
+                </p>
+            }
+            @if (!Value.Has)
+            {
+                <p class="text-xs text-slate-600">Este artículo no tiene portada propia: la página enseña esta imagen del cuerpo. Elige una portada si quieres otra.</p>
+            }
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold">
+                <button type="button" id="coverFit" aria-pressed="@(_fill ? "true" : "false")" @onclick="() => _fill = !_fill"
+                        class="text-brand-500 hover:underline">Llenar el recuadro</button>
+                <a id="coverOpen" href="@FullUrl" target="_blank" rel="noopener" class="text-brand-500 hover:underline">
+                    Abrir imagen completa <span class="sr-only">(se abre en otra pestaña)</span>
+                </a>
+                @if (Value.Has)
+                {
+                    <button type="button" id="coverRemove" @onclick="RemoveAsync" class="text-rose-700 hover:underline">Quitar portada</button>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Value.ImageId is not null && _loadedId == Value.ImageId && _image is null && string.IsNullOrWhiteSpace(Value.Url))
+    {
+        <p role="alert" class="text-xs font-semibold text-rose-700">La imagen elegida ya no está en la biblioteca. Elige otra o quita la portada.</p>
+    }
+    @if (_image is not null && Value.ImageId == _image.Id)
+    {
+        <p class="text-xs text-slate-600">De la biblioteca: <span class="font-semibold">@_image.OriginalFileName</span></p>
+        @if (AltPending)
+        {
+            <p role="status" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Esta imagen no tiene un texto alternativo escrito por una persona.
+                @if (CanManageMedia)
+                {
+                    <span>Escríbelo en <a href="/admin/imagenes" target="_blank" rel="noopener" class="font-semibold underline">la biblioteca de imágenes<span class="sr-only"> (se abre en otra pestaña)</span></a>.</span>
+                }
+            </p>
+        }
+        @if (_others.Count > 0)
+        {
+            <p role="status" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Esta imagen también se usa en @MediaUseText.Describe(_others). Puedes repetirla, pero no ayuda al lector.
+            </p>
+        }
+    }
+
+    <div class="flex flex-wrap items-center gap-3">
+        <button type="button" id="coverPick" @onclick="PickAsync" disabled="@(Pick is null)" class="@AdminScreenBase.SecondaryButtonClass">
+            Elegir de la biblioteca
+        </button>
+    </div>
+
+    <AdminField For="coverUrl" Label="O escribe la dirección de una imagen" Error="@Error"
+                Help="Para una imagen de otra web. Las de la biblioteca se eligen arriba.">
+        <input id="coverUrl" type="text" value="@Value.Url" @onchange="UrlChangedAsync" data-draft-field="coverUrl" autocomplete="off"
+               placeholder="https://…" spellcheck="false" aria-invalid="@(Error is null ? null : "true")"
+               aria-describedby="@(Error is null ? null : AdminField.ErrorId("coverUrl"))"
+               class="@($"{AdminScreenBase.FieldClass} font-mono")" />
+    </AdminField>
+    <input type="hidden" data-draft-field="coverImageId" value="@Value.ImageId" />
+</section>
+
+@code {
+    private ImageMetadataResponseDto? _image;
+    private IReadOnlyList<MediaUse> _others = [];
+    private string? _loadedId;
+    private string? _failedUrl;
+    private bool _fill = true;
+
+    /// <summary>La portada que tiene el formulario ahora (todavía sin guardar).</summary>
+    [Parameter, EditorRequired] public ArticleCover Value { get; set; } = ArticleCover.None;
+    [Parameter] public EventCallback<ArticleCover> ValueChanged { get; set; }
+
+    /// <summary>Id del artículo, para no avisar de «ya se usa» por el propio artículo. Vacío en uno nuevo.</summary>
+    [Parameter] public string? ArticleId { get; set; }
+
+    /// <summary>Imagen que el artículo hereda de su cuerpo cuando no tiene portada: solo se enseña.</summary>
+    [Parameter] public string? InheritedUrl { get; set; }
+
+    [Parameter] public bool CanManageMedia { get; set; }
+
+    /// <summary>Abre la biblioteca con la imagen actual elegida; devuelve la imagen o <c>null</c> si se cancela.</summary>
+    [Parameter] public Func<string?, Task<ImageMetadataResponseDto?>>? Pick { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    private string? FullUrl =>
+        !string.IsNullOrWhiteSpace(Value.Url) ? Value.Url.Trim()
+        : ImageMapper.GetBestUrl(_image) is { } best && Value.ImageId == _image?.Id ? best
+        : Value.Has ? null : InheritedUrl;
+
+    private string? PreviewUrl =>
+        !string.IsNullOrWhiteSpace(Value.Url) ? Value.Url.Trim()
+        : Value.ImageId == _image?.Id && ImageMapper.GetUrlForWidth(_image, 1200) is { } sized ? sized
+        : Value.Has ? null : InheritedUrl;
+
+    private string PreviewAlt => _image is { } image && Value.ImageId == image.Id && !ImageAlt.IsAutomatic(image.Alt, image.OriginalFileName)
+        ? image.Alt
+        : "Vista previa de la portada";
+
+    private bool AltPending => _image is { } image && ImageAlt.IsAutomatic(image.Alt, image.OriginalFileName);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Value.ImageId == _loadedId) return;
+        _loadedId = Value.ImageId;
+        _others = [];
+        if (_loadedId is null || !EntityId.IsValid(_loadedId))
+        {
+            _image = null;
+            return;
+        }
+
+        if (_image?.Id != _loadedId) _image = await Images.GetByIdAsync(_loadedId);
+        var uses = await GetUses.HandleAsync(new GetMediaUsesQuery(MediaKind.Image, [_loadedId]));
+        if (uses.IsSuccess && uses.Value.TryGetValue(_loadedId, out var all))
+            _others = [.. all.Where(u => !(u.Owner == MediaOwner.Articulo && string.Equals(u.OwnerId, ArticleId, StringComparison.OrdinalIgnoreCase)))];
+    }
+
+    private async Task PickAsync()
+    {
+        if (Pick is null) return;
+        var image = await Pick(Value.ImageId);
+        if (image is null) return;
+
+        _image = image;
+        await ValueChanged.InvokeAsync(new ArticleCover(image.Id, null));
+    }
+
+    private Task UrlChangedAsync(ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString()?.Trim();
+        return ValueChanged.InvokeAsync(string.IsNullOrEmpty(text) ? ArticleCover.None : new ArticleCover(null, text));
+    }
+
+    private Task RemoveAsync() => ValueChanged.InvokeAsync(ArticleCover.None);
+}
