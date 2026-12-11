@@ -146,16 +146,57 @@
         safeWrite(data);
         setToggleValues(data);
         applyConsent(data);
+        const opener = lastFocusedElement;
         if (settings && !settings.hidden) closeSettings(false);
         hideBanner();
         setStatus('Preferencias de cookies guardadas.');
-
-        // Mantiene el foco en un control visible tras cerrar el aviso.
-        const visibleTrigger = Array.from(document.querySelectorAll('[data-site-preferences]'))
-            .find(trigger => !banner?.contains(trigger));
-        visibleTrigger?.focus();
+        focusWithoutScrolling(opener);
 
         return data;
+    }
+
+    /**
+     * Al cerrar el aviso, el foco vuelve al control que abrió el panel o, si no lo hay, al texto que
+     * se está viendo, y la página no se mueve. El enlace del pie y `main` no sirven de destino: desde
+     * ellos, el siguiente tabulador se iría lejos de lo que se lee.
+     */
+    function focusWithoutScrolling(opener) {
+        const canReturn = opener?.isConnected && opener !== document.body && !banner?.contains(opener);
+        const target = canReturn ? opener : textInView() ?? document.getElementById('contenido');
+        if (!target) return;
+
+        if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) {
+            target.tabIndex = -1;
+            target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+        }
+        target.focus({ preventScroll: true });
+    }
+
+    /**
+     * Primer título o párrafo a la vista cuyo siguiente control no ha quedado por encima, como pasa al
+     * final de una columna con la siguiente. Si no hay ninguno, el último texto que queda por encima.
+     */
+    function textInView() {
+        const top = document.querySelector('.site-nav')?.getBoundingClientRect().bottom ?? 0;
+        const texts = 'h1, h2, h3, h4, p';
+        const controls = 'a[href], button, input, select, textarea, summary';
+        let candidate = null;
+        let lastAbove = null;
+
+        for (const element of document.querySelectorAll(`:is(main, .site-footer) :is(${texts}, ${controls})`)) {
+            const rect = element.getBoundingClientRect();
+            if (rect.height === 0) continue;
+            const above = rect.top < top;
+
+            if (element.matches(texts)) {
+                if (above) lastAbove = element;
+                else if (rect.top < window.innerHeight) candidate ??= element;
+            } else if (element.tabIndex >= 0) {
+                if (above) candidate = null;
+                else if (candidate) return candidate;
+            }
+        }
+        return candidate ?? lastAbove;
     }
 
     function focusableElements() {
@@ -201,7 +242,9 @@
 
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        // Al abrir el panel, el foco está en el propio diálogo, antes del primer control.
+        const atStart = document.activeElement === first || document.activeElement === settingsDialog;
+        if (event.shiftKey && atStart) {
             event.preventDefault();
             last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
