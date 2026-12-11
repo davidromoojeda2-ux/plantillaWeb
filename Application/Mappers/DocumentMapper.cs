@@ -19,7 +19,9 @@ public static class DocumentMapper
         Storage = document.Storage,
         IsPublic = document.IsPublic,
         DownloadCount = document.DownloadCount,
-        UploadedAt = document.UploadedAt
+        UploadedAt = document.UploadedAt,
+        Tags = [.. document.Tags],
+        UpdatedAt = document.UpdatedAt
     };
 
     public static List<DocumentResponseDto> ToDtoList(IEnumerable<DocumentMetadata> documents) =>

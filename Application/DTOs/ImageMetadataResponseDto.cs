@@ -1,3 +1,5 @@
+using Domain.ValueObjects;
+
 namespace Application.DTOs;
 
 /// <summary>DTO de respuesta completa de metadatos de imagen optimizada.</summary>
@@ -13,4 +15,7 @@ public class ImageMetadataResponseDto
     public string? ArticleId { get; set; }
     public string? ArticleTitle { get; set; }
     public DateTime UploadedAt { get; set; }
+    public List<string> Tags { get; set; } = [];
+    public FocalPoint? Focal { get; set; }
+    public DateTime? UpdatedAt { get; set; }
 }

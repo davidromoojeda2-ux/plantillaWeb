@@ -36,6 +36,8 @@ public class DocumentResponseDto
     public bool IsPublic { get; set; }
     public long DownloadCount { get; set; }
     public DateTime UploadedAt { get; set; }
+    public List<string> Tags { get; set; } = [];
+    public DateTime? UpdatedAt { get; set; }
 
     /// <summary>Artículo que usa el documento, si existe. Se completa en la capa de presentación.</summary>
     public string? ArticleId { get; set; }

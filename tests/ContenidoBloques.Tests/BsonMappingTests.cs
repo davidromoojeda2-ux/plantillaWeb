@@ -150,4 +150,32 @@ public class BsonMappingTests
         Assert.Equal(3, heading.Level);
         Assert.Equal("Sección", heading.Text.Value);
     }
+
+    [Fact]
+    public void ImageMetadata_GuardaEtiquetasYPuntoFocalYLeeLasAnterioresSinEllos()
+    {
+        var image = new ImageMetadata { OriginalFileName = "a.jpg", Tags = ["solar"], Focal = new FocalPoint(30, 20) };
+
+        var restored = BsonSerializer.Deserialize<ImageMetadata>(image.ToBsonDocument());
+
+        Assert.Equal(["solar"], restored.Tags);
+        Assert.Equal(new FocalPoint(30, 20), restored.Focal);
+
+        var legacy = new BsonDocument { { "_id", ObjectId.GenerateNewId() }, { "OriginalFileName", "b.jpg" }, { "Alt", "x" } };
+        var old = BsonSerializer.Deserialize<ImageMetadata>(legacy);
+        Assert.Empty(old.Tags);
+        Assert.Null(old.Focal);
+        Assert.Null(old.UpdatedAt);
+    }
+
+    [Fact]
+    public void DocumentMetadata_LeeLosAnterioresSinEtiquetas()
+    {
+        var legacy = new BsonDocument { { "_id", ObjectId.GenerateNewId() }, { "DisplayName", "Guía" } };
+
+        var document = BsonSerializer.Deserialize<DocumentMetadata>(legacy);
+
+        Assert.Empty(document.Tags);
+        Assert.Null(document.UpdatedAt);
+    }
 }

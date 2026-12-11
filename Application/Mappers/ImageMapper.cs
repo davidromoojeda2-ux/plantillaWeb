@@ -26,7 +26,10 @@ public static class ImageMapper
         Variants         = image.Variants.Select(ToDto).ToList(),
         Storage          = image.Storage,
         ArticleId        = image.ArticleId,
-        UploadedAt       = image.UploadedAt
+        UploadedAt       = image.UploadedAt,
+        Tags             = [.. image.Tags],
+        Focal            = image.Focal,
+        UpdatedAt        = image.UpdatedAt
     };
 
     public static List<ImageMetadataResponseDto> ToDtoList(IEnumerable<ImageMetadata> images) =>

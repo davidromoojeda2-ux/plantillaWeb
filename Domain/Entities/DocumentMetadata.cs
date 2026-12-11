@@ -45,4 +45,10 @@ public class DocumentMetadata
     public long DownloadCount { get; set; }
 
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Etiquetas para encontrarlo en la biblioteca (opcional: los anteriores no la tienen).</summary>
+    public List<string> Tags { get; set; } = [];
+
+    /// <summary>Última edición de sus datos. <c>null</c> si nunca se han editado.</summary>
+    public DateTime? UpdatedAt { get; set; }
 }

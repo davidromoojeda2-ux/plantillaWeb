@@ -51,6 +51,13 @@ public static class MongoClassMaps
             cm.GetMemberMap(v => v.Text).SetElementName("text");
         });
 
+        // Punto focal de una imagen: se guarda como { X, Y } y siempre se lee por su constructor.
+        BsonClassMap.RegisterClassMap<FocalPoint>(cm =>
+        {
+            cm.AutoMap();
+            cm.MapCreator(f => new FocalPoint(f.X, f.Y));
+        });
+
         BsonClassMap.RegisterClassMap<PlainText>(cm =>
         {
             cm.AutoMap();

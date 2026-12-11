@@ -1,4 +1,5 @@
 using Domain.Common;
+using Domain.ValueObjects;
 
 namespace Domain.Entities;
 
@@ -32,4 +33,13 @@ public class ImageMetadata
     public string? ArticleId { get; set; }
 
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Etiquetas para encontrarla en la biblioteca (opcional: las anteriores no la tienen).</summary>
+    public List<string> Tags { get; set; } = [];
+
+    /// <summary>Qué parte se ve cuando el sitio recorta la imagen. <c>null</c> es «sin elegir».</summary>
+    public FocalPoint? Focal { get; set; }
+
+    /// <summary>Última edición de sus datos. <c>null</c> si nunca se han editado.</summary>
+    public DateTime? UpdatedAt { get; set; }
 }
