@@ -48,13 +48,13 @@
     }
 
     <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs">
-        <div role="search" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end border-b border-slate-100">
-            <div class="lg:col-span-4">
+        <div role="search" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 items-end border-b border-slate-100">
+            <div class="lg:col-span-2">
                 <label for="imgSearch" class="@LabelClass">Buscar</label>
                 <input id="imgSearch" type="search" value="@_text" @onchange="e => FilterAsync(() => _text = Clean(e))"
                        placeholder="Nombre, texto alternativo o etiqueta" autocomplete="off" class="@FieldClass" />
             </div>
-            <div class="lg:col-span-2">
+            <div>
                 <label for="imgTag" class="@LabelClass">Etiqueta</label>
                 <select id="imgTag" value="@_tag" @onchange="e => FilterAsync(() => _tag = Clean(e))" class="@FieldClass">
                     <option value="">Todas</option>
@@ -64,7 +64,7 @@
                     }
                 </select>
             </div>
-            <div class="lg:col-span-2">
+            <div>
                 <label for="imgStorage" class="@LabelClass">Almacenamiento</label>
                 <select id="imgStorage" value="@_storage" @onchange="e => FilterAsync(() => _storage = Clean(e))" class="@FieldClass">
                     <option value="">Todos</option>
@@ -72,7 +72,7 @@
                     <option value="local" selected="@(_storage == "local")">Local</option>
                 </select>
             </div>
-            <div class="lg:col-span-2">
+            <div>
                 <label for="imgUsage" class="@LabelClass">Uso</label>
                 <select id="imgUsage" value="@UsageValue" @onchange="e => FilterAsync(() => _usage = ParseUsage(Clean(e)))" class="@FieldClass">
                     <option value="">Todas</option>

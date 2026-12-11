@@ -2,7 +2,7 @@
 @if (!string.IsNullOrWhiteSpace(Text))
 {
     <div role="@(IsError ? "alert" : "status")"
-         class="rounded-xl px-4 py-3 text-sm font-semibold border @(IsError ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-emerald-50 text-emerald-800 border-emerald-200")">
+         class="@(Sticky ? "sticky top-0 z-10 shadow-sm" : null) rounded-xl px-4 py-3 text-sm font-semibold border @(IsError ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-emerald-50 text-emerald-800 border-emerald-200")">
         @Text
     </div>
 }
@@ -10,4 +10,7 @@
 @code {
     [Parameter] public string? Text { get; set; }
     [Parameter] public bool IsError { get; set; }
+
+    /// <summary>Se queda a la vista al desplazarse: en una ficha larga, el aviso no puede quedar por encima de lo que se ve.</summary>
+    [Parameter] public bool Sticky { get; set; }
 }

@@ -33,6 +33,7 @@
 
     @if (_files.Count > 0)
     {
+        var pending = _files.Count(f => !f.Done);
         <ul class="mt-4 space-y-3" aria-label="Archivos para subir">
             @foreach (var file in _files)
             {
@@ -96,7 +97,7 @@
             }
         </ul>
 
-        @if (!IsImage)
+        @if (!IsImage && pending > 0)
         {
             <div class="mt-3">
                 <AdminCheck Label="Público" Help="Cualquiera con el enlace puede descargarlo. Privado: solo se descarga si está adjunto a un artículo publicado." @bind-Value="_public" />
@@ -104,9 +105,12 @@
         }
 
         <div class="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" @onclick="StartAsync" disabled="@(_busy || _files.All(f => f.Done))" class="@PrimaryClass">
-                @(_busy ? "Subiendo…" : $"Subir {_files.Count(f => !f.Done)} {(_files.Count(f => !f.Done) == 1 ? "archivo" : "archivos")}")
-            </button>
+            @if (_busy || pending > 0)
+            {
+                <button type="button" @onclick="StartAsync" disabled="@_busy" class="@PrimaryClass">
+                    @(_busy ? "Subiendo…" : $"Subir {pending} {(pending == 1 ? "archivo" : "archivos")}")
+                </button>
+            }
             <button type="button" @onclick="ClearAsync" disabled="@_busy" class="text-sm font-semibold text-slate-600 hover:underline">Vaciar la lista</button>
         </div>
     }

@@ -7,7 +7,7 @@
 @inject ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> DeleteMedia
 
 <div class="space-y-5">
-    <ScreenMessage Text="@Message" IsError="IsError" />
+    <ScreenMessage Text="@Message" IsError="IsError" Sticky="true" />
 
     <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
         <div><dt class="text-xs text-slate-500">Archivo</dt><dd class="font-semibold text-slate-800 break-words">@_document.OriginalFileName</dd></div>

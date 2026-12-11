@@ -19,7 +19,7 @@
         var rows = filtered.Skip((current - 1) * PageSize).Take(PageSize).ToList();
         var hasFilters = !string.IsNullOrWhiteSpace(Tipo) || !string.IsNullOrWhiteSpace(Q);
 
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
             <StatCard Label="Publicados" Value="@Number(summary.PublishedArticles)" />
             <StatCard Label="Con avisos" Value="@Number(summary.ArticlesWithIssues)" />
             <StatCard Label="Con errores" Value="@Number(summary.ArticlesWithErrors)" />
