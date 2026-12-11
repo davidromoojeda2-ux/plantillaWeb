@@ -62,7 +62,7 @@ export class Editor implements BlockContext {
     this.dirty = false;
     this.toolbar.align();
     this.listen();
-    if (this.config.documentsEnabled) void this.loadDocuments();
+    if (this.config.articleBlocks) void this.loadDocuments();
   }
 
   // ── Lo que usa el formulario de artículo ──────────────────────────────
@@ -186,7 +186,7 @@ export class Editor implements BlockContext {
   async requestConvert(block: EditorBlock, type: BlockType, level?: number): Promise<void> {
     const data = block.read();
     const module = moduleOf(block.type);
-    const lost = type === 'divider' ? 'se perderá todo su contenido' : module.lostOnConvert;
+    const lost = WITHOUT_TEXT.includes(type) ? 'se perderá todo su contenido' : module.lostOnConvert;
     const warns = !!lost && type !== block.type && module.hasContent(data);
     const label = labelOf(type, level);
     if (warns) {
@@ -411,6 +411,9 @@ export class Editor implements BlockContext {
     }
   }
 }
+
+/** Bloques que no pueden guardar el texto de otro. */
+const WITHOUT_TEXT: readonly BlockType[] = ['divider', 'ad', 'video'];
 
 function convert(data: Block, type: BlockType): Raw {
   const raw: Raw = { ...data };
