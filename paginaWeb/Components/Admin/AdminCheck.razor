@@ -1,6 +1,6 @@
 @* Casilla con su etiqueta y, si hace falta, una explicación. *@
 <label class="flex items-start gap-2 text-sm text-slate-700 cursor-pointer @Class">
-    <input type="checkbox" checked="@Value" @onchange="OnChangeAsync" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-500" />
+    <input type="checkbox" checked="@Value" @onchange="OnChangeAsync" @attributes="Attributes" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500" />
     <span>
         <span class="font-medium">@Label</span>
         @if (Help is not null)
@@ -14,6 +14,8 @@
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
     [Parameter] public string? Help { get; set; }
     [Parameter] public string? Class { get; set; }
+    /// <summary>Atributos que se pasan a la casilla, como <c>data-draft-field</c>.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
     [Parameter] public bool Value { get; set; }
     [Parameter] public EventCallback<bool> ValueChanged { get; set; }
 

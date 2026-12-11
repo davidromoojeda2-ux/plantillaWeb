@@ -14,9 +14,9 @@ public abstract class AdminScreenBase : ComponentBase
     protected internal const string FieldClass = "w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm";
     protected internal const string LabelClass = "block text-sm font-semibold text-slate-700 mb-1";
     protected const string SectionClass = "bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6";
-    protected const string PrimaryButtonClass =
+    protected internal const string PrimaryButtonClass =
         "inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-50";
-    protected const string SecondaryButtonClass =
+    protected internal const string SecondaryButtonClass =
         "inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-all disabled:opacity-50";
     protected const string HeadRowClass = "text-left text-xs font-semibold uppercase text-slate-500 tracking-wider";
 

@@ -6,15 +6,16 @@
         {
             <span class="shrink-0 text-sm text-slate-500 font-mono" aria-hidden="true">@Prefix</span>
         }
-        <input id="@Id" type="text" value="@Value" @oninput="OnInputAsync" readonly="@ReadOnly" autocomplete="off"
+        <input @ref="_input" id="@Id" type="text" value="@Value" @onchange="OnChangeAsync" readonly="@ReadOnly" autocomplete="off"
                spellcheck="false" aria-invalid="@(Error is null ? null : "true")"
                aria-describedby="@(Error is null ? null : AdminField.ErrorId(Id))"
-               class="@($"{AdminScreenBase.FieldClass} font-mono {(ReadOnly ? "bg-slate-50 text-slate-600" : "")}")" />
+               class="@($"{AdminScreenBase.FieldClass} font-mono {(ReadOnly ? "bg-slate-50 text-slate-600" : "")}")" @attributes="Attributes" />
     </div>
 </AdminField>
 
 @code {
     private string? _lastTitle;
+    private ElementReference _input;
 
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
@@ -28,6 +29,8 @@
     [Parameter] public string Id { get; set; } = "slug";
     [Parameter] public string Label { get; set; } = "Dirección";
     [Parameter] public string? Help { get; set; }
+    /// <summary>Atributos que se pasan al campo, como <c>data-draft-field</c>.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -40,5 +43,9 @@
         if (slug != Value) await ValueChanged.InvokeAsync(slug);
     }
 
-    private Task OnInputAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+    /// <summary>Lleva el foco al campo, por ejemplo cuando guardar lo rechaza.</summary>
+    public ValueTask FocusAsync() => _input.FocusAsync();
+
+    // Al salir del campo, no en cada tecla: con el circuito lento, cada pulsación pesaría.
+    private Task OnChangeAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
 }
