@@ -56,7 +56,7 @@
 
     <section class="container calc-tool calc-interactive" aria-label="Calculadora">
         @* method="dialog": si el script aún no ha cargado, enviar el formulario no navega ni pone las respuestas en la URL. *@
-        <form class="calc-form" id="calculadora" method="dialog" novalidate autocomplete="off" data-endpoint="@Url.Action("Estimacion", "Calculadora")">
+        <form class="calc-form" id="calculadora" method="dialog" novalidate autocomplete="off" data-endpoint="@Url.Action("Estimacion", "Calculadora")" data-report-endpoint="@Url.Action("Informe", "Calculadora")">
             <div class="calc-panel" data-panel="1">
                 <p class="calc-badge">Paso 1 de 4</p>
                 <h2 class="calc-panel__title" tabindex="-1">¿Dónde quieres instalar las placas?</h2>
@@ -186,7 +186,8 @@
             <div class="calc-actions">
                 <button type="button" class="calc-button calc-button--ghost" data-back hidden>Atrás</button>
                 <button type="submit" class="calc-button calc-button--primary" data-next>Siguiente</button>
-                <button type="button" class="calc-button calc-button--primary" data-copy hidden>Copiar resumen</button>
+                <button type="button" class="calc-button calc-button--ghost" data-copy hidden>Copiar resumen</button>
+                <button type="button" class="calc-button calc-button--primary" data-report hidden>Descargar PDF</button>
             </div>
             <p class="calc-copied" data-copied role="status"></p>
         </form>

@@ -29,7 +29,7 @@ let fetcher: ReturnType<typeof vi.fn<Fetcher>>;
 const sent = (call = -1): EstimateRequest => JSON.parse(fetcher.mock.calls.at(call)![1].body as string);
 const settle = () => vi.advanceTimersByTimeAsync(250);
 
-function start(extra: { geolocator?: Geolocator; copy?: (text: string) => Promise<void> } = {}) {
+function start(extra: { geolocator?: Geolocator; copy?: (text: string) => Promise<void>; save?: (file: Blob, name: string) => void } = {}) {
   startCalculator($('.calc'), { fetcher, ...extra });
 }
 
@@ -220,6 +220,73 @@ describe('resultado', () => {
     $('[data-copy]').click();
     await settle();
     expect($('[data-copied]').textContent).toContain('No se ha podido copiar');
+  });
+});
+
+describe('informe en PDF', () => {
+  const pdf = () => new Response('%PDF', {
+    headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename=estimacion-solar-2026-12-10.pdf' }
+  });
+  const button = () => $<HTMLButtonElement>('[data-report]');
+  const status = () => $('[data-copied]').textContent;
+
+  test('el botón solo aparece con un resultado', async () => {
+    start({ save: vi.fn() });
+    expect(button().hidden).toBe(true);
+    await reachResult();
+    expect(button().hidden).toBe(false);
+
+    $('[data-go="2"]').click();
+    expect(button().hidden).toBe(true);
+  });
+
+  test('descarga el informe de las respuestas que se ven, una sola vez', async () => {
+    const save = vi.fn();
+    start({ save });
+    await reachResult();
+    const shown = sent();
+    let answer = (_: Response) => {};
+    fetcher.mockReturnValueOnce(new Promise(resolve => { answer = resolve; }));
+
+    button().click();
+    button().click();
+    expect(status()).toBe('Preparando el PDF…');
+    expect(button().getAttribute('aria-disabled')).toBe('true');
+    answer(pdf());
+    await settle();
+
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.lastCall![0]).toMatch(/\/informe$/);
+    expect(sent()).toEqual(shown);
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), 'estimacion-solar-2026-12-10.pdf');
+    expect(status()).toBe('PDF descargado.');
+    expect(button().hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  test('si falla, conserva el resultado y se puede repetir', async () => {
+    const save = vi.fn();
+    start({ save });
+    await reachResult();
+    fetcher.mockResolvedValueOnce(reply(502, {}));
+    button().click();
+    await settle();
+    expect(status()).toContain('Tu resultado sigue aquí');
+    expect($('[data-result]').childElementCount).toBeGreaterThan(0);
+
+    fetcher.mockResolvedValueOnce(pdf());
+    button().click();
+    await settle();
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  test('un dato no válido se señala en su campo sin perder el resultado', async () => {
+    start({ save: vi.fn() });
+    await reachResult();
+    fetcher.mockResolvedValueOnce(reply(400, { title: 'x', errors: { panels: ['No caben.'] } }));
+    button().click();
+    await settle();
+    expect(errorOf('panels').textContent).toBe('No caben.');
+    expect($('[data-result]').childElementCount).toBeGreaterThan(0);
   });
 });
 
