@@ -4,6 +4,11 @@ using System.Xml.Linq;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
+using Application.Common;
+using Application.DTOs;
+using Application.DTOs.ContentBlocks;
+using Application.Mappers;
+using Application.Pages;
 using Domain.Common;
 using Domain.Content;
 using Domain.ContentBlocks;
@@ -17,7 +22,7 @@ using Web.IntegrationTests.Infraestructura;
 namespace Web.IntegrationTests.Admin;
 
 /// <summary>
-/// Reglas de guardado con la base real y los formularios MVC actuales (cambio <c>fase-7-formularios-blazor</c>, tarea 2):
+/// Reglas de guardado con la base real (los formularios de página, con el caso de uso; los de artículo, con el formulario MVC actual) (cambio <c>fase-7-formularios-blazor</c>, tarea 2):
 /// abrir y guardar no cambia lo público, aprobar exige decisión y una página sin subtítulo se guarda.
 /// </summary>
 [Collection(SiteCollection.Name)]
@@ -238,20 +243,26 @@ public class SaveRulesTests(SiteFactory factory)
         }
     }
 
-    [Fact]
-    public async Task Una_pagina_sin_subtitulo_se_guarda_desde_el_formulario()
+    private async Task<Result<PageResponseDto>> SavePageAsync(string? id, Action<PageDto> change, DateTime? expected = null)
     {
-        using var editor = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+        using var scope = factory.CreateSystemScope();
+        var values = new PageDto { Title = "Página de prueba", Slug = $"prueba-{Guid.NewGuid():N}", Blocks = [new ContentParagraphBlockDto { Text = "Texto de la página." }] };
+        change(values);
+        return await scope.ServiceProvider.GetRequiredService<ICommandHandler<SavePageCommand, PageResponseDto>>()
+            .HandleAsync(new SavePageCommand(id, values, expected));
+    }
+
+    [Fact]
+    public async Task Una_pagina_sin_subtitulo_se_guarda()
+    {
         var slug = $"sin-subtitulo-{Guid.NewGuid():N}";
         var createdId = string.Empty;
 
-        using var response = await editor.PostFormAsync("/admin/secciones/nueva", "/admin/secciones/nueva",
-            ("Title", "Página sin subtítulo"), ("Slug", slug), ("Subtitle", ""), ("ShowInFooter", "false"),
-            ("BlocksJson", """[{"type":"paragraph","text":"Texto de la página."}]"""));
+        var result = await SavePageAsync(null, page => (page.Slug, page.Title, page.Subtitle, page.ShowInFooter) = (slug, "Página sin subtítulo", "", false));
 
         try
         {
-            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.True(result.IsSuccess, result.Error?.Message);
             var stored = await Db.Pages.Find(p => p.Slug == slug).SingleAsync();
             createdId = stored.Id;
             Assert.Equal(string.Empty, stored.Subtitle);
@@ -263,8 +274,20 @@ public class SaveRulesTests(SiteFactory factory)
         }
     }
 
+    [Fact]
+    public async Task Una_direccion_de_pagina_con_formato_no_valido_se_rechaza_junto_al_campo()
+    {
+        const string slug = "Mi Dirección";
+
+        var result = await SavePageAsync(null, page => page.Slug = slug);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("Slug", result.Error!.Field);
+        Assert.Contains("minúsculas", result.Error.Message);
+        Assert.False(await Db.Pages.Find(p => p.Slug == slug).AnyAsync());
+    }
+
     [Theory]
-    [InlineData("/admin/secciones/nueva", "Mi Dirección")]
     [InlineData("/admin/articulos/nuevo", "mi dirección")]
     public async Task Una_direccion_con_formato_no_valido_se_rechaza_junto_al_formulario(string path, string slug)
     {
@@ -277,7 +300,6 @@ public class SaveRulesTests(SiteFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode); // vuelve a pintar el formulario
         Assert.Contains("minúsculas", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
-        Assert.False(await Db.Pages.Find(p => p.Slug == slug).AnyAsync());
         Assert.False(await Db.Articles.Find(a => a.Slug == slug).AnyAsync());
     }
 
@@ -285,16 +307,14 @@ public class SaveRulesTests(SiteFactory factory)
     public async Task Guardar_una_pagina_vacia_la_cache_publica_sin_esperar_a_que_caduque()
     {
         var original = await Db.Pages.Find(p => p.Slug == FixedPages.Contacto).SingleAsync();
-        using var editor = await AdminClient.SignInAsync(factory, AdminRole.Editor, followRedirects: true);
         using var visitor = factory.CreatePublicClient();
         await factory.ClearOutputCacheAsync();
         try
         {
             Assert.DoesNotContain("Título cambiado desde el formulario", await visitor.GetStringAsync("/contacto"));
-            var fields = (await FormAsync(editor, $"/admin/secciones/editar/{original.Id}", "#pageForm")).Where(f => f.Name != "Title").ToList();
-            fields.Add(("Title", "Título cambiado desde el formulario"));
-            using var saved = await editor.PostFormAsync($"/admin/secciones/editar/{original.Id}", $"/admin/secciones/editar/{original.Id}", [.. fields]);
-            saved.EnsureSuccessStatusCode();
+            var saved = await SavePageAsync(original.Id, page =>
+                (page.Title, page.Slug, page.Subtitle, page.Blocks) = ("Título cambiado desde el formulario", original.Slug, original.Subtitle, PageMapper.ToDto(original).Blocks));
+            Assert.True(saved.IsSuccess, saved.Error?.Message);
 
             var html = string.Empty;
             for (var i = 0; i < 50 && !html.Contains("Título cambiado desde el formulario"); i++)

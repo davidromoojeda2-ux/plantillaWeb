@@ -1,6 +1,8 @@
 using System.Net;
-using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
+using Application.Common;
+using Application.DTOs;
+using Application.Pages;
 using Domain.Content;
 using Domain.Entities;
 using Infrastructure.Persistence;
@@ -71,31 +73,30 @@ public sealed class FixedPagesTests(SiteFactory factory)
     {
         var context = factory.Services.GetRequiredService<MongoDbContext>();
         var original = await context.Pages.Find(p => p.Slug == FixedPages.Contacto).SingleAsync();
-        using var client = await AdminClient.SignInAsync(factory, AdminRole.Editor, followRedirects: true);
         var parser = new HtmlParser();
-
-        async Task<Dictionary<string, string>> FormAsync(string path, string selector)
-        {
-            var document = parser.ParseDocument(await client.GetStringAsync(path));
-            var form = document.QuerySelector(selector);
-            Assert.NotNull(form);
-            var values = new Dictionary<string, string>();
-            foreach (var input in form.QuerySelectorAll("input[name]").OfType<IHtmlInputElement>())
-                values.TryAdd(input.Name!, input.Value);
-            foreach (var area in form.QuerySelectorAll("textarea[name]").OfType<IHtmlTextAreaElement>())
-                values.TryAdd(area.Name!, area.Value);
-            return values;
-        }
 
         try
         {
-            var edit = await FormAsync($"/admin/secciones/editar/{original.Id}", "#pageForm");
-            Assert.Equal(FixedPages.Contacto, edit["Slug"]);
-            edit["Title"] = "Escríbenos";
-            (await client.PostAsync($"/admin/secciones/editar/{original.Id}", new FormUrlEncodedContent(edit))).EnsureSuccessStatusCode();
+            using (var scope = factory.CreateSystemScope())
+            {
+                var services = scope.ServiceProvider;
+                var open = await services.GetRequiredService<IQueryHandler<GetPageForEditQuery, PageForEdit>>()
+                    .HandleAsync(new GetPageForEditQuery(original.Id));
+                Assert.Equal(FixedPages.Contacto, open.Value.Page.Slug);
+                Assert.Equal("/contacto", open.Value.PublicPath);
+
+                var values = new PageDto
+                {
+                    Title = "Escríbenos", Slug = open.Value.Page.Slug, Subtitle = open.Value.Page.Subtitle,
+                    ShowInFooter = open.Value.Page.ShowInFooter, Blocks = open.Value.Page.Blocks
+                };
+                var saved = await services.GetRequiredService<ICommandHandler<SavePageCommand, PageResponseDto>>()
+                    .HandleAsync(new SavePageCommand(original.Id, values, open.Value.Page.UpdatedAt));
+                Assert.True(saved.IsSuccess, saved.Error?.Message);
+            }
 
             await factory.ClearOutputCacheAsync();
-            var page = parser.ParseDocument(await client.GetStringAsync("/contacto"));
+            var page = parser.ParseDocument(await factory.CreatePublicClient().GetStringAsync("/contacto"));
             Assert.Equal("Escríbenos", page.QuerySelector("h1")?.TextContent.Trim());
             Assert.NotNull(page.QuerySelector(".callout a[href^='mailto:']"));
         }

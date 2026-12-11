@@ -30,16 +30,11 @@ public class AdminViewModelTests
     }
 
     [Fact]
-    public void PageFormViewModel_RoundTripsBlocksThroughJson()
+    public void El_cuerpo_de_una_pagina_vuelve_igual_tras_pasar_por_el_JSON_del_editor()
     {
         var page = new PageResponseDto
         {
             Id = "page-1",
-            Title = "Página de prueba",
-            Slug = "pagina-de-prueba",
-            Subtitle = "Subtítulo",
-            Order = 3,
-            ShowInFooter = true,
             Blocks =
             [
                 new ContentHeadingBlockDto { Level = 2, Text = "Sección" },
@@ -51,19 +46,12 @@ public class AdminViewModelTests
             ]
         };
 
-        var model = PageFormViewModel.FromDto(page);
-        var parsed = Application.Serialization.ContentBlockJson.Deserialize(model.BlocksJson);
-        var roundTrip = model.ToDto(parsed);
+        var roundTrip = Application.Serialization.ContentBlockJson.Deserialize(
+            Application.Serialization.ContentBlockJson.Serialize(page.Blocks));
 
-        Assert.Equal(page.Id, model.Id);
-        Assert.Equal(page.Title, model.Title);
-        Assert.Equal(page.Slug, model.Slug);
-        Assert.Equal(page.Subtitle, model.Subtitle);
-        Assert.Equal(page.Order, model.Order);
-        Assert.Equal(page.ShowInFooter, model.ShowInFooter);
-        Assert.Equal(2, roundTrip.Blocks.Count);
-        Assert.IsType<ContentHeadingBlockDto>(roundTrip.Blocks[0]);
-        var table = Assert.IsType<ContentTableBlockDto>(roundTrip.Blocks[1]);
+        Assert.Equal(2, roundTrip.Count);
+        Assert.IsType<ContentHeadingBlockDto>(roundTrip[0]);
+        var table = Assert.IsType<ContentTableBlockDto>(roundTrip[1]);
         Assert.Equal(["A", "B"], table.Headers);
         Assert.Equal(["1", "2"], table.Rows[0]);
     }
