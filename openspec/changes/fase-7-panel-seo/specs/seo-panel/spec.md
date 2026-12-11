@@ -32,7 +32,7 @@ El panel SHALL enseñar los artículos publicados con sus avisos y SHALL permiti
 
 #### Scenario: Enlace que en público da 404
 
-- **WHEN** un enlace propio lleva a `/articulos/` con mayúsculas en el slug, con más de un segmento tras `/articulos/` o con una ruta relativa que desde la página del artículo no llega a un artículo
+- **WHEN** un enlace propio lleva a `/articulos/` con mayúsculas en el slug, con más de un segmento tras `/articulos/` o con una ruta relativa que desde la página del artículo no llega a un artículo, y la dirección no tiene redirección
 - **THEN** se marca como roto
 
 #### Scenario: Enlace propio con http

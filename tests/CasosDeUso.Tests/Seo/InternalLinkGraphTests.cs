@@ -214,6 +214,28 @@ public class InternalLinkGraphTests
     }
 
     [Fact]
+    public void Un_enlace_bajo_la_direccion_del_propio_articulo_tambien_da_404()
+    {
+        var links = LinksOf(Published("origen", Link("/articulos/origen/otra")), []);
+
+        Assert.Equal(["/articulos/origen/otra"], links.Broken);
+    }
+
+    [Theory]
+    [InlineData("/articulos/2023/viejo", "/articulos/2023/viejo")]
+    [InlineData("/Articulos/2023/Viejo/#precio", "/articulos/2023/viejo")]
+    [InlineData("/articulos/instalación", "/articulos/instalación")]
+    public void Una_redireccion_vale_aunque_la_direccion_antigua_no_tenga_la_forma_de_las_de_ahora(string href, string from)
+    {
+        var origen = Published("origen", Link(href));
+
+        var links = new InternalLinkGraph([origen, Published("nuevo")], [Redirect(from, "/articulos/nuevo")], Site).Of(origen);
+
+        Assert.Equal(["nuevo"], links.Outgoing);
+        Assert.Empty(links.Broken);
+    }
+
+    [Fact]
     public void Un_enlace_a_la_direccion_nueva_de_un_articulo_publicado_con_el_slug_cambiado_no_esta_roto()
     {
         var origen = Published("origen");

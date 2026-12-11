@@ -72,11 +72,9 @@ public sealed class InternalLinkGraph
             if (ArticleFormValidator.ExtractArticleSegments(link, _baseUri, page) is not [_, var slug, ..] segments) continue;
 
             // El artículo que se está revisando puede no estar publicado (borrador) o tener el slug recién cambiado.
-            if (slug == pageSlug) continue;
+            if (segments.Length == 2 && slug == pageSlug) continue;
 
-            // La ruta pública es exactamente /articulos/{slug}: con más segmentos da 404.
-            var redirected = false;
-            var target = segments.Length > 2 ? null : Find(slug, out redirected);
+            var target = Find(segments, out var redirected);
             if (target is null)
             {
                 // Una redirección a otro tipo de página no es un enlace roto.
@@ -91,11 +89,15 @@ public sealed class InternalLinkGraph
         return (targets, broken);
     }
 
-    private Article? Find(string slug, out bool redirectedElsewhere)
+    private Article? Find(string[] segments, out bool redirectedElsewhere)
     {
         redirectedElsewhere = false;
-        if (_bySlug.TryGetValue(slug, out var article)) return article;
-        if (!_redirects.TryGetValue(ArticlePath + slug.ToLowerInvariant(), out var to)) return null;
+
+        // La ruta pública es exactamente /articulos/{slug}: con más segmentos da 404, salvo que haya una redirección.
+        if (segments.Length == 2 && _bySlug.TryGetValue(segments[1], out var article)) return article;
+
+        var path = Redirect.Normalize(Uri.UnescapeDataString("/" + string.Join('/', segments)));
+        if (path is null || !_redirects.TryGetValue(path, out var to)) return null;
 
         if (ArticleFormValidator.ExtractArticleSlug(to, _baseUri) is not { } newSlug)
         {
