@@ -21,16 +21,13 @@ public class DocumentosController : Controller
 {
     private readonly IDocumentService _documentService;
     private readonly IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> _search;
-    private readonly ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> _delete;
 
     public DocumentosController(
         IDocumentService documentService,
-        IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> search,
-        ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> delete)
+        IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> search)
     {
         _documentService = documentService;
         _search = search;
-        _delete = delete;
     }
 
     [HttpGet("listado")]
@@ -79,35 +76,6 @@ public class DocumentosController : Controller
         {
             return BadRequest(new { success = false, message = ResolveError(ex) });
         }
-    }
-
-    [HttpPost("eliminar-ajax/{id}")]
-    [HasPermission(Permission.MediaManage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteAjax(string id)
-    {
-        var (status, message) = await DeleteCoreAsync(id);
-        return status switch
-        {
-            MediaDeleteStatus.Deleted => Json(new { success = true }),
-            MediaDeleteStatus.InUse => Conflict(new { success = false, message }),
-            _ => NotFound(new { success = false, message })
-        };
-    }
-
-    /// <summary>Una sola regla de borrado: un medio en uso no se borra, desde ninguna pantalla.</summary>
-    private async Task<(MediaDeleteStatus Status, string Message)> DeleteCoreAsync(string id)
-    {
-        var result = await _delete.HandleAsync(new DeleteMediaCommand(MediaKind.Document, [id]), HttpContext.RequestAborted);
-        if (result.IsFailure) return (MediaDeleteStatus.NotFound, result.Error!.Message);
-
-        var item = result.Value.Single();
-        return item.Status switch
-        {
-            MediaDeleteStatus.Deleted => (item.Status, string.Empty),
-            MediaDeleteStatus.InUse => (item.Status, $"No se puede borrar «{item.Name}»: se usa en {MediaUseText.Describe(item.Uses)}. Quítalo de ahí primero."),
-            _ => (item.Status, "El documento no existe.")
-        };
     }
 
     [HttpGet("descargar/{id}")]

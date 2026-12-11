@@ -1,9 +1,7 @@
 namespace paginaWeb.Helpers;
 
-/// <summary>Pantallas del panel a las que vuelven los formularios MVC.</summary>
+/// <summary>Pantalla del panel a la que vuelven los formularios MVC (acceso y Mi cuenta).</summary>
 public static class AdminPaths
 {
     public const string Home = "/admin";
-    public const string Articles = "/admin/articulos";
-    public const string Pages = "/admin/secciones";
 }

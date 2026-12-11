@@ -12,23 +12,12 @@ using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
-/// <summary>Subida de imágenes y catálogo de imágenes para el editor de artículos.</summary>
+/// <summary>Subida de imágenes desde un bloque del editor.</summary>
 [Area("Admin")]
 [Authorize]
 [Route("admin/articulos")]
-public class ArticulosMediosController : Controller
+public class ArticulosMediosController(IImageService imageService) : Controller
 {
-    private readonly IImageService _imageService;
-    private readonly IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> _search;
-
-    public ArticulosMediosController(
-        IImageService imageService,
-        IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> search)
-    {
-        _imageService = imageService;
-        _search = search;
-    }
-
     /// <summary>Sube una imagen desde el bloque del editor. El texto alternativo lo escribe la persona: se devuelve vacío.</summary>
     [HttpPost("upload-inline")]
     [HasPermission(Permission.MediaUpload)]
@@ -41,7 +30,7 @@ public class ArticulosMediosController : Controller
         try
         {
             using var stream = file.OpenReadStream();
-            var metadata = await _imageService.ProcessAndStoreDtoAsync(file.FileName, stream, string.Empty, articleId);
+            var metadata = await imageService.ProcessAndStoreDtoAsync(file.FileName, stream, string.Empty, articleId);
 
             var url = ImageMapper.GetBestUrl(metadata) ?? metadata.Variants.FirstOrDefault()?.PublicUrl;
 
@@ -63,13 +52,5 @@ public class ArticulosMediosController : Controller
         {
             return BadRequest(new { error = ex.Message });
         }
-    }
-
-    [HttpGet("imagenes-disponibles")]
-    public async Task<IActionResult> GetAvailableImages(string? currentArticleId = null)
-    {
-        var result = await ImageCatalogHelper.BuildAsync(_search, currentArticleId, HttpContext.RequestAborted);
-
-        return Json(result);
     }
 }

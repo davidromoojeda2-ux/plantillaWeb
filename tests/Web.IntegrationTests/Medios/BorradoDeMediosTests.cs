@@ -1,5 +1,6 @@
-using System.Net;
 using System.Text.Json;
+using Application.Common;
+using Application.Media;
 using Application.Realtime;
 using Domain.ContentBlocks;
 using Domain.Entities;
@@ -14,8 +15,9 @@ using Web.IntegrationTests.Infraestructura;
 namespace Web.IntegrationTests.Medios;
 
 /// <summary>
-/// El borrado y el catálogo de las pantallas actuales usan la misma regla: un medio en uso no se borra
-/// (cambio <c>fase-7-biblioteca-medios</c>, requisito «Borrado seguro»).
+/// El borrado y el selector usan la misma regla: un medio en uso no se borra
+/// (cambio <c>fase-7-biblioteca-medios</c>, requisito «Borrado seguro»). Se prueba con los casos de uso y la base real;
+/// antes pasaba por los puntos JSON de las ventanas de medios, que retira <c>fase-7-formularios-blazor</c>.
 /// </summary>
 [Collection(SiteCollection.Name)]
 public class BorradoDeMediosTests(SiteFactory factory)
@@ -43,14 +45,16 @@ public class BorradoDeMediosTests(SiteFactory factory)
         ImageIds = imageIds ?? [], DocumentIds = documentIds ?? [], UpdatedAt = LongAgo
     };
 
-    private async Task<(HttpStatusCode Status, JsonElement Body)> PostAsync(HttpClient http, string tokenPage, string path)
+    private async Task<MediaDeleteResult> DeleteAsync(MediaKind kind, string id)
     {
-        using var response = await http.PostFormAsync(tokenPage, path);
-        return (response.StatusCode, JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone());
+        using var scope = factory.CreateSystemScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>()
+            .HandleAsync(new DeleteMediaCommand(kind, [id]));
+        return Assert.Single(result.Value);
     }
 
     [Fact]
-    public async Task Una_imagen_en_un_articulo_no_se_borra_desde_la_pantalla_actual_y_el_mensaje_dice_donde_esta()
+    public async Task Una_imagen_en_un_articulo_no_se_borra_y_se_dice_donde_esta_con_la_base_real()
     {
         var image = Image();
         var article = Article("Guía de paneles", coverUrl: $"https://cdn.example.com/{image.Variants[0].Key}", imageIds: [image.Id]);
@@ -58,14 +62,12 @@ public class BorradoDeMediosTests(SiteFactory factory)
         await Context.Articles.InsertOneAsync(article);
         try
         {
-            using var http = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+            var result = await DeleteAsync(MediaKind.Image, image.Id);
 
-            var (status, body) = await PostAsync(http, "/admin/imagenes", $"/admin/imagenes/eliminar-ajax/{image.Id}");
-
-            Assert.Equal(HttpStatusCode.Conflict, status);
-            Assert.False(body.GetProperty("success").GetBoolean());
-            Assert.Contains("Guía de paneles", body.GetProperty("message").GetString());
-            Assert.Contains("portada", body.GetProperty("message").GetString());
+            Assert.Equal(MediaDeleteStatus.InUse, result.Status);
+            var places = MediaUseText.Describe(result.Uses);
+            Assert.Contains("Guía de paneles", places);
+            Assert.Contains("portada", places);
             Assert.True(await Context.Images.Find(i => i.Id == image.Id).AnyAsync());
         }
         finally
@@ -84,12 +86,9 @@ public class BorradoDeMediosTests(SiteFactory factory)
         await Context.Articles.InsertOneAsync(article);
         try
         {
-            using var http = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+            var result = await DeleteAsync(MediaKind.Image, image.Id);
 
-            var (status, body) = await PostAsync(http, "/admin/imagenes", $"/admin/imagenes/eliminar-ajax/{image.Id}");
-
-            Assert.Equal(HttpStatusCode.OK, status);
-            Assert.True(body.GetProperty("success").GetBoolean());
+            Assert.True(result.Deleted);
             Assert.False(await Context.Images.Find(i => i.Id == image.Id).AnyAsync());
             var saved = await Context.Articles.Find(a => a.Id == article.Id).FirstAsync();
             Assert.Empty(saved.ImageIds);
@@ -105,7 +104,7 @@ public class BorradoDeMediosTests(SiteFactory factory)
     }
 
     [Fact]
-    public async Task Un_documento_enlazado_desde_una_pagina_no_se_borra_desde_la_pantalla_actual()
+    public async Task Un_documento_enlazado_desde_una_pagina_no_se_borra_con_la_base_real()
     {
         var document = new DocumentMetadata { DisplayName = "Guía enlazada", OriginalFileName = "guia.pdf", Extension = ".pdf", Key = "documents/x.pdf", Storage = "local" };
         var page = new InformativePage
@@ -117,12 +116,10 @@ public class BorradoDeMediosTests(SiteFactory factory)
         await Context.Pages.InsertOneAsync(page);
         try
         {
-            using var http = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+            var result = await DeleteAsync(MediaKind.Document, document.Id);
 
-            var (status, body) = await PostAsync(http, "/admin/documentos", $"/admin/documentos/eliminar-ajax/{document.Id}");
-
-            Assert.Equal(HttpStatusCode.Conflict, status);
-            Assert.Contains("Recursos", body.GetProperty("message").GetString());
+            Assert.Equal(MediaDeleteStatus.InUse, result.Status);
+            Assert.Contains("Recursos", MediaUseText.Describe(result.Uses));
             Assert.True(await Context.Documents.Find(d => d.Id == document.Id).AnyAsync());
         }
         finally
@@ -133,7 +130,7 @@ public class BorradoDeMediosTests(SiteFactory factory)
     }
 
     [Fact]
-    public async Task El_catalogo_JSON_marca_como_usada_la_imagen_del_articulo_mas_antiguo_de_cientos_y_la_de_una_pagina()
+    public async Task El_selector_marca_como_usada_la_imagen_del_articulo_mas_antiguo_de_cientos_y_la_de_una_pagina()
     {
         var oldest = Image();
         var inPage = Image();
@@ -150,21 +147,16 @@ public class BorradoDeMediosTests(SiteFactory factory)
         await Context.Pages.InsertOneAsync(page);
         try
         {
-            using var http = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+            using var scope = factory.CreateSystemScope();
+            var found = (await scope.ServiceProvider.GetRequiredService<IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>>>()
+                .HandleAsync(new SearchImagesQuery())).Value;
+            var byId = found.ToDictionary(item => item.Image.Id);
 
-            var json = JsonDocument.Parse(await http.GetStringAsync($"/admin/imagenes/listado?currentArticleId={articles[^1].Id}")).RootElement;
-            var byId = json.EnumerateArray().ToDictionary(item => item.GetProperty("id").GetString()!);
+            var old = Assert.Single(byId[oldest.Id].Uses);
+            Assert.Equal((MediaOwner.Articulo, articles[^1].Id, "El más antiguo"), (old.Owner, old.OwnerId, old.Title));
 
-            var old = byId[oldest.Id];
-            Assert.True(old.GetProperty("isUsed").GetBoolean());
-            Assert.Equal(articles[^1].Id, old.GetProperty("usedInArticleId").GetString());
-            Assert.Equal("El más antiguo", old.GetProperty("usedInArticleTitle").GetString());
-            Assert.True(old.GetProperty("isCurrentArticle").GetBoolean());
-
-            var onPage = byId[inPage.Id];
-            Assert.True(onPage.GetProperty("isUsed").GetBoolean());
-            Assert.Equal(JsonValueKind.Null, onPage.GetProperty("usedInArticleId").ValueKind);
-            Assert.Equal("Quiénes somos", onPage.GetProperty("usedInArticleTitle").GetString());
+            var onPage = Assert.Single(byId[inPage.Id].Uses);
+            Assert.Equal((MediaOwner.Pagina, page.Id, "Quiénes somos"), (onPage.Owner, onPage.OwnerId, onPage.Title));
         }
         finally
         {

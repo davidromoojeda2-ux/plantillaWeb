@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
+using Application.Categories;
+using Application.Common;
 using Application.DTOs;
 using Application.Exceptions;
 using Application.Mappers;
@@ -262,27 +264,27 @@ public class AdminScreensTests(SiteFactory factory)
     }
 
     [Fact]
-    public async Task La_ventana_de_categorias_del_editor_conserva_la_direccion()
+    public async Task Guardar_una_categoria_existente_conserva_su_direccion_y_la_pantalla_la_puede_borrar()
     {
-        using var http = await AdminClient.SignInAsync(factory, AdminRole.Editor);
-        using var form = new HtmlParser().ParseDocument(await http.GetStringAsync("/admin/articulos/nuevo"));
-        http.DefaultRequestHeaders.Add("RequestVerificationToken",
-            form.QuerySelector("input[name='__RequestVerificationToken']")!.GetAttribute("value"));
-        var category = new Category { Name = "Categoría de la ventana", Slug = "direccion-elegida-a-mano", Order = 1 };
+        var category = new Category { Name = "Categoría de la prueba", Slug = "direccion-elegida-a-mano", Order = 1 };
         await Db.Categories.InsertOneAsync(category);
         try
         {
-            using var saved = await http.PostAsJsonAsync("/admin/categorias/guardar",
-                new { id = category.Id, name = category.Name, order = 9, showInMenu = false, isActive = true });
-            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+            using var scope = factory.CreateSystemScope();
+            var save = scope.ServiceProvider.GetRequiredService<ICommandHandler<SaveCategoryCommand, CategoryResponseDto>>();
+
+            var saved = await save.HandleAsync(new SaveCategoryCommand(category.Id,
+                new CategoryDto { Name = category.Name, Order = 9, ShowInMenu = false, IsActive = true }));
+            Assert.True(saved.IsSuccess);
             var stored = await Db.Categories.Find(c => c.Id == category.Id).SingleAsync();
             Assert.Equal(("direccion-elegida-a-mano", 9), (stored.Slug, stored.Order));
 
-            using var rejected = await http.PostAsJsonAsync("/admin/categorias/guardar", new { id = category.Id, name = "" });
-            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+            var rejected = await save.HandleAsync(new SaveCategoryCommand(category.Id, new CategoryDto { Name = "" }));
+            Assert.True(rejected.IsFailure);
 
-            using var deleted = await http.PostAsync($"/admin/categorias/eliminar-ajax/{category.Id}", null);
-            Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+            var deleted = await scope.ServiceProvider.GetRequiredService<ICommandHandler<DeleteCategoryCommand, int>>()
+                .HandleAsync(new DeleteCategoryCommand(category.Id));
+            Assert.True(deleted.IsSuccess);
             Assert.False(await Db.Categories.Find(c => c.Id == category.Id).AnyAsync());
         }
         finally

@@ -1,17 +1,22 @@
 using System.Net;
+using Application.Articles;
+using Application.Common;
 using Application.DTOs;
 using Application.Exceptions;
 using Application.Security;
 using Application.Services;
+using Application.Users;
 using Domain.Common;
 using Domain.Content;
 using Domain.Entities;
 using Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using paginaWeb.Components.Admin.Articles;
+using paginaWeb.Security;
 using Web.IntegrationTests.Infraestructura;
 
 namespace Web.IntegrationTests.Admin;
@@ -160,13 +165,19 @@ public class AdminAccessTests(SiteFactory factory)
     }
 
     [Fact]
-    public async Task Un_autor_no_puede_borrar_con_una_peticion_directa()
+    public async Task Un_autor_no_puede_borrar_un_articulo_aunque_lance_la_orden_directamente()
     {
-        using var http = await AdminClient.SignInAsync(factory, AdminRole.Autor);
+        var author = await AdminClient.AddUserAsync(factory, AdminRole.Autor);
+        using var scope = factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new AdminSession(author.Id, author.Username, author.DisplayName, author.Role, "sello", false).ToPrincipal()
+        };
 
-        using var response = await http.PostFormAsync("/admin", $"/admin/articulos/eliminar/{AnyArticle}");
+        var result = await scope.ServiceProvider.GetRequiredService<ICommandHandler<DeleteArticleCommand, Unit>>()
+            .HandleAsync(new DeleteArticleCommand(AnyArticle));
 
-        Assert.Equal(Denied, response.Headers.Location?.OriginalString);
+        Assert.Equal(ErrorType.Forbidden, result.Error!.Type);
         Assert.True(await Db.Articles.Find(a => a.Id == AnyArticle).AnyAsync());
     }
 

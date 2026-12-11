@@ -60,34 +60,13 @@ public class DocumentosControllerTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    public async Task DeleteAjax_WhenTheDocumentIsInUse_ReturnsConflictWithWhereItIs()
-    {
-        var delete = new Mock<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>();
-        var uses = new[] { new MediaUse(MediaOwner.Articulo, "a1", "Guía solar", "Publicado", MediaPlace.Adjunto) };
-        delete.Setup(handler => handler.HandleAsync(It.IsAny<DeleteMediaCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result<IReadOnlyList<MediaDeleteResult>>.Success([new MediaDeleteResult("doc-1", "Informe", MediaDeleteStatus.InUse, uses)]));
-
-        var controller = BuildController(delete: delete);
-
-        var result = await controller.DeleteAjax("doc-1");
-
-        var conflict = Assert.IsType<ConflictObjectResult>(result);
-        var body = conflict.Value!.GetType();
-        Assert.Equal(false, body.GetProperty("success")!.GetValue(conflict.Value));
-        Assert.Contains("Guía solar", (string)body.GetProperty("message")!.GetValue(conflict.Value)!);
-    }
-
-    private static DocumentosController BuildController(
-        Mock<IDocumentService>? documentService = null,
-        Mock<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>? delete = null)
+    private static DocumentosController BuildController(Mock<IDocumentService>? documentService = null)
     {
         documentService ??= new Mock<IDocumentService>();
 
         return new DocumentosController(
             documentService.Object,
-            new Mock<IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>>().Object,
-            (delete ?? new Mock<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>()).Object)
+            new Mock<IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>>().Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
