@@ -13,7 +13,8 @@ public sealed class VistasPublicasTests
     [
         "paginaWeb.Controllers.HomeController",
         "paginaWeb.Controllers.CategoryController",
-        "paginaWeb.Controllers.PublicacionesController"
+        "paginaWeb.Controllers.PublicacionesController",
+        "paginaWeb.Controllers.CalculadoraController"
     ];
 
     private static readonly string[] ServiciosDeAplicacion = ["Application.Services", "Application.Interfaces"];

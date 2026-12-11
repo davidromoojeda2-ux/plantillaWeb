@@ -17,6 +17,10 @@
                 <li><a class="site-nav__link" id="nav-inicio" asp-controller="Home" asp-action="Index">Inicio</a></li>
                 <li><a class="site-nav__link" id="nav-publicaciones" asp-controller="Publicaciones"
                            asp-action="Index">Publicaciones</a></li>
+                @if (Model.HasSolarCalculator)
+                {
+                    <li><a class="site-nav__link" id="nav-calculadora" asp-controller="Calculadora" asp-action="Index">Calculadora</a></li>
+                }
                     @if (Model.Menu.Count > 0)
                     {
                         <li class="site-nav__dropdown site-nav__dropdown--mega" data-dropdown>

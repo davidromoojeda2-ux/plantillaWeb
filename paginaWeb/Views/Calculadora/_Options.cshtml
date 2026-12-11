@@ -1,0 +1,36 @@
+@using paginaWeb.Models.Calculadora
+@model CalculatorOptions
+<fieldset class="calc-options@(Model.Compact ? " calc-options--compact" : "")" data-field="@Model.Field">
+    <legend class="calc-label">@Model.Legend</legend>
+    @if (Model.Hint is not null)
+    {
+        <p class="calc-hint">@Model.Hint</p>
+    }
+    <div class="calc-options__list">
+        @foreach (var option in Model.Options)
+        {
+            <label class="calc-option">
+                <input class="calc-option__input" type="radio" name="@Model.Field" value="@option.Value"
+                       data-label="@option.Title" checked="@(option.Value == Model.Selected)" />
+                @if (option.Icon is not null)
+                {
+                    <span class="calc-option__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="@option.Icon" /></svg>
+                    </span>
+                }
+                <span class="calc-option__text">
+                    <span class="calc-option__title">@option.Title</span>
+                    @if (option.Description is not null)
+                    {
+                        <span class="calc-option__description">@option.Description</span>
+                    }
+                    @if (option.Tag is not null)
+                    {
+                        <span class="calc-option__tag">@option.Tag</span>
+                    }
+                </span>
+            </label>
+        }
+    </div>
+    <p class="calc-error" id="error-@Model.Field" hidden></p>
+</fieldset>

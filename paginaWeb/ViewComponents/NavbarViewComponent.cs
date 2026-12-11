@@ -15,7 +15,8 @@ public class NavbarViewComponent(IQueryHandler<GetSiteChromeQuery, SiteChromeDat
         var model = new NavbarViewModel
         {
             Menu = chrome.Menu,
-            WhatsAppGroups = chrome.WhatsAppGroups
+            WhatsAppGroups = chrome.WhatsAppGroups,
+            HasSolarCalculator = chrome.HasSolarCalculator
         };
 
         return View(viewName, model);

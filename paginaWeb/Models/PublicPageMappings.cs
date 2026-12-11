@@ -1,6 +1,8 @@
 using Application.DTOs;
 using Application.Mappers;
 using Application.PublicSite;
+using Application.Solar;
+using paginaWeb.Models.Calculadora;
 using paginaWeb.Models.Autores;
 using paginaWeb.Models.Category;
 using paginaWeb.Models.Publicaciones;
@@ -43,6 +45,16 @@ public static class PublicPageMappings
             TotalPages: data.TotalPages,
             TotalCount: data.TotalCount,
             Articles: Cards(data.Articles, data.Images, data.CategoryNames));
+
+    public static CalculatorPageViewModel ToViewModel(this SolarCalculatorPageData data) =>
+        new(
+            data.Status,
+            data.Locations,
+            data.ExampleAnswers,
+            SolarEstimateResponse.From(data.Example, data.ExampleAnswers),
+            data.Related is { } related
+                ? related.Articles.Select(a => Card(a, related.Images, related.CategoryName)).ToList()
+                : []);
 
     private static List<ArticleCardViewModel> Cards(
         IEnumerable<ArticleResponseDto> articles,

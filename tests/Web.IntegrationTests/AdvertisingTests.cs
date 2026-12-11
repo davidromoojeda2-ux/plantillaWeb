@@ -226,6 +226,27 @@ public sealed partial class AdvertisingTests(SiteFactory factory) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task La_calculadora_funciona_con_CSP_y_solo_lleva_los_anuncios_de_su_ubicacion()
+    {
+        await SaveAsync(AdvertisingConfig.Initial with
+        {
+            Csp = CspMode.Activa,
+            Units = [Unit(AdPlacement.Portada, "1111111111"), Unit(AdPlacement.Listados, "2222222222"), Unit(AdPlacement.Calculadora, "3333333333")]
+        });
+        using var client = factory.WithSolarCalculator().CreatePublic();
+
+        var html = await client.GetStringAsync("/calculadora-solar");
+
+        Assert.All(ScriptTags().Matches(html).Select(m => m.Value).Where(s => !s.Contains("application/ld+json")),
+            s => Assert.Contains("nonce=", s));
+        Assert.DoesNotMatch(InlineHandler(), html);
+        Assert.Contains("3333333333", html);
+        Assert.DoesNotContain("1111111111", html);
+        Assert.DoesNotContain("2222222222", html);
+        Assert.DoesNotContain("3333333333", await client.GetStringAsync("/"));
+    }
+
+    [Fact]
     public async Task La_CSP_no_afecta_al_panel()
     {
         await SaveAsync(AdvertisingConfig.Initial with { Csp = CspMode.Activa });

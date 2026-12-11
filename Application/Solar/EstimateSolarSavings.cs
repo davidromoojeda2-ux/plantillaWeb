@@ -197,7 +197,9 @@ public sealed class EstimateSolarSavingsHandler(
             Balance = SolarRounding.Money(year.Balance)
         }).ToList(),
         proposal.Aid is { } aid
-            ? new SolarAidDto(aid.Aids.Select(a => a.Name).ToList(), SolarRounding.Money(aid.Amount), SolarRounding.Years(aid.PaybackYears))
+            ? new SolarAidDto(
+                aid.Aids.Select(a => a.Name).ToList(), SolarRounding.Money(aid.Amount),
+                SolarRounding.Years(aid.PaybackYears), aid.Aids.Min(a => a.ValidUntil))
             : null,
         proposal.Warnings.Order().ToList());
 
