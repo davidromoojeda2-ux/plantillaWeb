@@ -1,12 +1,13 @@
 using System.Globalization;
-using Application.Solar;
 using Domain.Solar;
 
-namespace paginaWeb.Models.Calculadora;
+namespace Application.Solar.Presentation;
 
 /// <summary>Frases y formatos del resultado. Reciben cifras ya redondeadas y no las vuelven a redondear.</summary>
 public static class SolarTexts
 {
+    public const string SiteName = "unautonomo";
+
     public const string Disclaimer =
         "Es una estimación, no un presupuesto ni asesoramiento financiero. Antes de decidir, pide a un instalador un estudio de tu tejado.";
 

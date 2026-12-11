@@ -2,6 +2,7 @@ using Application.DTOs;
 using Application.Mappers;
 using Application.PublicSite;
 using Application.Solar;
+using Application.Solar.Presentation;
 using paginaWeb.Models.Calculadora;
 using paginaWeb.Models.Autores;
 using paginaWeb.Models.Category;

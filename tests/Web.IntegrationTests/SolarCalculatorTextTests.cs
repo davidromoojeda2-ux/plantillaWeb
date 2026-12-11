@@ -1,4 +1,5 @@
 using Application.Solar;
+using Application.Solar.Presentation;
 using Domain.Solar;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
