@@ -206,7 +206,8 @@
     [JSInvokable]
     public Task OnQueued(QueuedFile[] queued) => InvokeAsync(() =>
     {
-        foreach (var item in queued)
+        // El navegador lo repite si no llegó la confirmación (circuito cortado): lo que ya está en la lista no se añade otra vez.
+        foreach (var item in queued.Where(q => Find(q.Id) is null))
         {
             var stem = Path.GetFileNameWithoutExtension(item.Name);
             _files.Add(new Entry(item.Id, item.Name, item.Size, item.Preview)

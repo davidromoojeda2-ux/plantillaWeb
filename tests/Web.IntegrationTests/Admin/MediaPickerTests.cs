@@ -176,6 +176,16 @@ public class MediaPickerTests
     }
 
     [Fact]
+    public async Task Un_aviso_repetido_de_archivos_elegidos_no_los_pone_dos_veces_en_la_lista()
+    {
+        var (picker, uploader, _) = await UploadingAsync();
+
+        await picker.RunAsync(() => uploader.OnQueued([new("f1", "a.png", 10, null), new("f2", "b.png", 10, null)]));
+
+        Assert.Equal(2, picker.Html().QuerySelectorAll("ul[aria-label='Archivos para subir'] > li").Length);
+    }
+
+    [Fact]
     public async Task Los_archivos_que_se_añaden_mientras_se_sube_siguen_editables_y_los_de_la_tanda_no()
     {
         var (picker, uploader, _) = await UploadingAsync();

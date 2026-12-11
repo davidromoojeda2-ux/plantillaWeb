@@ -205,6 +205,26 @@ describe('Uploader', () => {
       uploader.dispose();
     });
 
+    test('los archivos elegidos sin circuito aparecen al volver, salvo los que ya se quitaron', async () => {
+      vi.useFakeTimers();
+      const queued: string[][] = [];
+      const dotnet = {
+        invokeMethodAsync: vi.fn((_method: string, ...args: unknown[]): Promise<unknown> => {
+          queued.push((args[0] as { name: string }[]).map(file => file.name));
+          return queued.length < 2 ? new Promise(() => {}) : Promise.resolve();
+        })
+      };
+      document.body.innerHTML = '<div id="zone"></div>';
+      const uploader = new Uploader(document.getElementById('zone')!, dotnet, { url: '/x', max: 10, accept: 'image/*' }, async () => ok('m1'));
+
+      void uploader.add([png('a.png'), png('b.png')]);
+      uploader.remove('f1');
+      await vi.advanceTimersByTimeAsync(20000);
+
+      expect(queued).toEqual([['a.png', 'b.png'], ['b.png']]);
+      uploader.dispose();
+    });
+
     test('al empezar otra tanda no repite el aviso de la anterior', async () => {
       vi.useFakeTimers();
       const dotnet = { invokeMethodAsync: vi.fn((_method: string, ..._args: unknown[]): Promise<unknown> => new Promise(() => {})) };

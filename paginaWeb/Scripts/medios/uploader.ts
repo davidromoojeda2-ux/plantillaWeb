@@ -42,8 +42,8 @@ export interface UploadSummary {
   error: string | null;
 }
 
-/** Cada cuánto se repite el aviso de fin de tanda mientras .NET no lo confirme (circuito cortado). */
-const FINISH_RETRY_MS = 3000;
+/** Cada cuánto se repite un aviso que no se puede perder mientras .NET no lo confirme (circuito cortado). */
+const RETRY_MS = 3000;
 
 const TOKEN_FIELD = 'input[name="__RequestVerificationToken"]';
 
@@ -145,7 +145,7 @@ export class Uploader implements Mounted {
       }
     }
 
-    if (queued.length > 0) await this.dotnet.invokeMethodAsync('OnQueued', queued);
+    if (queued.length > 0) await this.deliver('OnQueued', () => queued.filter(file => this.entries.has(file.id)));
     if (rejected.length > 0) await this.dotnet.invokeMethodAsync('OnRejected', rejected.join(' '));
   }
 
@@ -168,7 +168,7 @@ export class Uploader implements Mounted {
     } finally {
       this.running = false;
     }
-    if (!this.abort.signal.aborted) void this.finish(turn);
+    void this.deliver('OnFinished', () => this.summary(), () => turn === this.turn);
   }
 
   /** Avisa a .NET sin esperar su respuesta: si el circuito está cortado, la promesa no se resuelve nunca. */
@@ -186,13 +186,13 @@ export class Uploader implements Mounted {
       .map(([id, entry]) => ({ id, mediaId: entry.done ? (entry.mediaId ?? '') : null, error: entry.done ? null : (entry.error ?? null) }));
   }
 
-  /** Manda el resumen y lo repite hasta que .NET lo confirme, se desmonte o empiece otra tanda. */
-  private async finish(turn: number): Promise<void> {
-    while (!this.abort.signal.aborted && turn === this.turn) {
+  /** Avisa a .NET y lo repite hasta que lo confirme, se desmonte la zona o deje de hacer falta. .NET tolera recibirlo repetido. */
+  private async deliver(method: string, payload: () => unknown, needed: () => boolean = () => true): Promise<void> {
+    while (!this.abort.signal.aborted && needed()) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const answered = await Promise.race([
-        this.dotnet.invokeMethodAsync('OnFinished', this.summary()).then(() => true, () => true),
-        new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), FINISH_RETRY_MS); })
+        this.dotnet.invokeMethodAsync(method, payload()).then(() => true, () => true),
+        new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), RETRY_MS); })
       ]);
       clearTimeout(timer);
       if (answered) return;
