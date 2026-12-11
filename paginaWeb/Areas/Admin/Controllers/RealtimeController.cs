@@ -29,6 +29,7 @@ public sealed class RealtimeController : Controller
             articles = versions[CmsModule.Articles],
             categories = versions[CmsModule.Categories],
             comments = versions[CmsModule.Comments],
+            media = versions[CmsModule.Media],
             timestamp = DateTime.UtcNow
         });
     }

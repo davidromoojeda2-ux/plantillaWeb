@@ -16,6 +16,8 @@ public sealed class OutputCacheInvalidator(
     {
         CmsModule.Articles => PublicOutputCache.TagArticulos,
         CmsModule.Categories => PublicOutputCache.TagPublico,
+        // El texto alternativo y el punto focal de una imagen se ven en todas las páginas que la usan.
+        CmsModule.Media => PublicOutputCache.TagPublico,
         _ => null
     };
 

@@ -58,9 +58,9 @@ public interface IImageService
 
     Task<List<ImageMetadataResponseDto>> GetByArticleIdAsync(string articleId);
 
-    /// <summary>Elimina la imagen con ese id y todas sus variantes.</summary>
-    Task DeleteByIdAsync(string id, CancellationToken ct = default);
-
-    /// <summary>Elimina las variantes almacenadas, desvincula la imagen de los artículos y borra sus metadatos.</summary>
-    Task DeleteAsync(ImageMetadata metadata, CancellationToken ct = default);
+    /// <summary>
+    /// Borra del almacenamiento las variantes de una imagen cuyos metadatos ya no existen. Un fallo al borrar un
+    /// archivo se anota y no impide borrar los demás. Quien borra una imagen es <c>DeleteMediaCommand</c>.
+    /// </summary>
+    Task DeleteFilesAsync(ImageMetadata metadata, CancellationToken ct = default);
 }

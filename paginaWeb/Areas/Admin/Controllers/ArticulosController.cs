@@ -247,16 +247,6 @@ public class ArticulosController : Controller
         model.ReviewedAtLocal = stored.ReviewedAtLocal;
     }
 
-    private async Task<List<ImageMetadataResponseDto>> GetImagesWithArticleUsageAsync()
-    {
-        var images = await _imageService.GetAllAsync(0, 100);
-        var allArticles = await _articleService.GetAllAdminAsync(1, 200);
-
-        ImageCatalogHelper.ApplyArticleUsage(images, allArticles);
-
-        return images;
-    }
-
     private async Task PopulateCollectionsAsync(ArticleFormViewModel model, string? id = null)
     {
         var allCategories = await _categoryService.GetAllAsync();
@@ -265,7 +255,7 @@ public class ArticulosController : Controller
         var authors = await _authorOptions.HandleAsync(new GetAuthorOptionsQuery(model.AuthorId), HttpContext.RequestAborted);
         model.Authors = authors.IsSuccess ? authors.Value : [];
         model.LinkedImages = !string.IsNullOrEmpty(id) ? await _imageService.GetByArticleIdAsync(id) : [];
-        model.AvailableImages = await GetImagesWithArticleUsageAsync();
+        model.AvailableImages = await _imageService.GetAllAsync(0, 100);
 
         var allDocuments = await _documentService.GetAllAsync(0, 500);
         var documentsById = allDocuments.ToDictionary(document => document.Id);

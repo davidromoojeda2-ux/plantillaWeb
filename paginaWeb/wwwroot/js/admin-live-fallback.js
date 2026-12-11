@@ -22,7 +22,8 @@
         return previous.automation !== current.automation
             || previous.articles !== current.articles
             || previous.categories !== current.categories
-            || previous.comments !== current.comments;
+            || previous.comments !== current.comments
+            || previous.media !== current.media;
     }
 
     async function checkVersions() {

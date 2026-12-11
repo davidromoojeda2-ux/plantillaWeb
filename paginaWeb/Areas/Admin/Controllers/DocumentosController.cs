@@ -1,8 +1,10 @@
+using Application.Common;
 using Application.Configuration;
 using Application.DTOs;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Media;
 using Application.Security;
 using Application.Services;
 using Domain.Exceptions;
@@ -23,15 +25,27 @@ public class DocumentosController : Controller
     private readonly IDocumentService _documentService;
     private readonly IArticleService _articleService;
     private readonly DocumentsOptions _options;
+    private readonly IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> _uses;
+    private readonly IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> _search;
+    private readonly ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto> _update;
+    private readonly ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> _delete;
 
     public DocumentosController(
         IDocumentService documentService,
         IArticleService articleService,
-        IOptions<DocumentsOptions> options)
+        IOptions<DocumentsOptions> options,
+        IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> uses,
+        IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> search,
+        ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto> update,
+        ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> delete)
     {
         _documentService = documentService;
         _articleService = articleService;
         _options = options.Value;
+        _uses = uses;
+        _search = search;
+        _update = update;
+        _delete = delete;
     }
 
     [HttpGet("")]
@@ -48,7 +62,8 @@ public class DocumentosController : Controller
             page, pageSize, search, storage, extension, articleId);
 
         var articles = await _articleService.GetAllAdminAsync(1, 200);
-        DocumentCatalogHelper.ApplyArticleUsage(documents, articles);
+        var uses = await _uses.HandleAsync(new GetMediaUsesQuery(MediaKind.Document, [.. documents.Select(d => d.Id)]), HttpContext.RequestAborted);
+        DocumentCatalogHelper.ApplyUsage(documents, uses.IsSuccess ? uses.Value : new Dictionary<string, IReadOnlyList<MediaUse>>());
 
         var model = new DocumentLibraryViewModel
         {
@@ -70,8 +85,7 @@ public class DocumentosController : Controller
     [HttpGet("listado")]
     public async Task<IActionResult> List(string? currentArticleId = null)
     {
-        var result = await DocumentCatalogHelper.BuildAsync(
-            _documentService, _articleService, currentArticleId, documentTake: 500, articleTake: 500);
+        var result = await DocumentCatalogHelper.BuildAsync(_search, currentArticleId, HttpContext.RequestAborted);
 
         return Json(result);
     }
@@ -149,25 +163,23 @@ public class DocumentosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Rename(string id, string displayName, string? description, bool isPublic = false)
     {
-        try
+        var result = await _update.HandleAsync(
+            new UpdateDocumentDetailsCommand(id, displayName, description, isPublic), HttpContext.RequestAborted);
+        if (result.IsFailure)
+            return BadRequest(new { success = false, message = result.Error!.Message });
+
+        var document = result.Value;
+        return Json(new
         {
-            var document = await _documentService.UpdateMetadataAsync(id, displayName, description, isPublic);
-            return Json(new
+            success = true,
+            document = new
             {
-                success = true,
-                document = new
-                {
-                    id = document.Id,
-                    displayName = document.DisplayName,
-                    description = document.Description,
-                    isPublic = document.IsPublic
-                }
-            });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { success = false, message = ResolveError(ex) });
-        }
+                id = document.Id,
+                displayName = document.DisplayName,
+                description = document.Description,
+                isPublic = document.IsPublic
+            }
+        });
     }
 
     [HttpPost("eliminar/{id}")]
@@ -175,15 +187,11 @@ public class DocumentosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string id)
     {
-        try
-        {
-            await _documentService.DeleteAsync(id);
+        var (status, message) = await DeleteCoreAsync(id);
+        if (status == MediaDeleteStatus.Deleted)
             TempData["Success"] = "El documento y su archivo asociado han sido eliminados.";
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = ResolveError(ex);
-        }
+        else
+            TempData["Error"] = message;
 
         return RedirectToAction(nameof(Index));
     }
@@ -193,19 +201,28 @@ public class DocumentosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAjax(string id)
     {
-        try
+        var (status, message) = await DeleteCoreAsync(id);
+        return status switch
         {
-            await _documentService.DeleteAsync(id);
-            return Json(new { success = true });
-        }
-        catch (NotFoundException ex)
+            MediaDeleteStatus.Deleted => Json(new { success = true }),
+            MediaDeleteStatus.InUse => Conflict(new { success = false, message }),
+            _ => NotFound(new { success = false, message })
+        };
+    }
+
+    /// <summary>Una sola regla de borrado: un medio en uso no se borra, desde ninguna pantalla.</summary>
+    private async Task<(MediaDeleteStatus Status, string Message)> DeleteCoreAsync(string id)
+    {
+        var result = await _delete.HandleAsync(new DeleteMediaCommand(MediaKind.Document, [id]), HttpContext.RequestAborted);
+        if (result.IsFailure) return (MediaDeleteStatus.NotFound, result.Error!.Message);
+
+        var item = result.Value.Single();
+        return item.Status switch
         {
-            return NotFound(new { success = false, message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { success = false, message = ResolveError(ex) });
-        }
+            MediaDeleteStatus.Deleted => (item.Status, string.Empty),
+            MediaDeleteStatus.InUse => (item.Status, $"No se puede borrar «{item.Name}»: se usa en {MediaUseText.Describe(item.Uses)}. Quítalo de ahí primero."),
+            _ => (item.Status, "El documento no existe.")
+        };
     }
 
     [HttpGet("descargar/{id}")]

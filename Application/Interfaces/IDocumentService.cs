@@ -1,4 +1,5 @@
 using Application.DTOs;
+using Domain.Entities;
 
 namespace Application.Interfaces;
 
@@ -22,14 +23,11 @@ public interface IDocumentService
 
     Task<List<DocumentResponseDto>> GetByIdsAsync(IEnumerable<string> ids, CancellationToken ct = default);
 
-    Task<DocumentResponseDto> UpdateMetadataAsync(
-        string id,
-        string displayName,
-        string? description,
-        bool isPublic,
-        CancellationToken ct = default);
-
-    Task DeleteAsync(string id, CancellationToken ct = default);
+    /// <summary>
+    /// Borra del almacenamiento el archivo de un documento cuyos metadatos ya no existen. Quien borra un
+    /// documento es <c>DeleteMediaCommand</c>.
+    /// </summary>
+    Task DeleteFileAsync(DocumentMetadata document, CancellationToken ct = default);
 
     Task<bool> CanDownloadPublicAsync(string id, CancellationToken ct = default);
 

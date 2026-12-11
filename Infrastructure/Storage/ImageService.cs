@@ -1,3 +1,4 @@
+using Application.Configuration;
 using Application.DTOs;
 using Application.DTOs.Images;
 using Application.Exceptions;
@@ -7,6 +8,7 @@ using Application.Services;
 using Domain.Entities;
 using Domain.Exceptions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Storage;
 
@@ -22,8 +24,8 @@ public class ImageService : IImageService
     private readonly LocalStorage _localStorage;
     private readonly IImageMetadataRepository _metadataRepo;
     private readonly IImageProcessor _imageProcessor;
-    private readonly IArticleRepository? _articleRepo;
     private readonly ISiteSettingsService? _siteSettings;
+    private readonly ImagesOptions _options;
     private readonly ILogger<ImageService> _logger;
 
     public ImageService(
@@ -32,16 +34,16 @@ public class ImageService : IImageService
         IImageMetadataRepository metadataRepo,
         IImageProcessor imageProcessor,
         ILogger<ImageService> logger,
-        IArticleRepository? articleRepo = null,
-        ISiteSettingsService? siteSettings = null)
+        ISiteSettingsService? siteSettings = null,
+        IOptions<ImagesOptions>? options = null)
     {
         _s3Storage = s3Storage;
         _localStorage = localStorage;
         _metadataRepo = metadataRepo;
         _imageProcessor = imageProcessor;
         _logger = logger;
-        _articleRepo = articleRepo;
         _siteSettings = siteSettings;
+        _options = options?.Value ?? new ImagesOptions();
     }
 
     /// <summary>
@@ -141,7 +143,8 @@ public class ImageService : IImageService
             quality.ForWidth(800),
             quality.ForWidth(1600));
 
-        var processed = await _imageProcessor.ProcessAsync(inputStream, options, ct);
+        using var buffer = await CopyWithLimitAsync(inputStream, _options.MaxSizeBytes, ct);
+        var processed = await _imageProcessor.ProcessAsync(buffer, options, ct);
         var originalWidth = processed.OriginalWidth;
         var originalHeight = processed.OriginalHeight;
 
@@ -179,7 +182,8 @@ public class ImageService : IImageService
         var metadata = new ImageMetadata
         {
             OriginalFileName = effectiveName,
-            Alt = string.IsNullOrWhiteSpace(alt) ? Path.GetFileNameWithoutExtension(effectiveName) : alt,
+            // El texto alternativo lo escribe una persona: vacío se queda vacío y la imagen sale en «Sin texto alternativo».
+            Alt = (alt ?? string.Empty).Trim(),
             OriginalWidth = originalWidth,
             OriginalHeight = originalHeight,
             Variants = variants,
@@ -285,29 +289,10 @@ public class ImageService : IImageService
     public async Task<List<ImageMetadataResponseDto>> GetByArticleIdAsync(string articleId) =>
         ImageMapper.ToDtoList(await _metadataRepo.GetByArticleIdAsync(articleId));
 
-    /// <summary>
-    /// Elimina una imagen por su ID verificando existencia y eliminando todas sus variantes.
-    /// </summary>
-    public async Task DeleteByIdAsync(string id, CancellationToken ct = default)
-    {
-        var metadata = await _metadataRepo.GetByIdAsync(id);
-        if (metadata == null)
-        {
-            throw new NotFoundException($"No se encontró la imagen con ID '{id}'.");
-        }
-
-        await DeleteAsync(metadata, ct);
-    }
-
-    /// <summary>
-    /// Elimina todas las variantes físicas/nube del almacenamiento correspondiente,
-    /// desvincula la imagen de artículos asociados y elimina el documento de metadatos.
-    /// </summary>
-    public async Task DeleteAsync(ImageMetadata metadata, CancellationToken ct = default)
+    public async Task DeleteFilesAsync(ImageMetadata metadata, CancellationToken ct = default)
     {
         var primaryStorage = ResolveStorage(metadata.Storage);
 
-        // 1. Eliminar cada una de las variantes del almacenamiento correspondiente
         foreach (var variant in metadata.Variants)
         {
             if (string.IsNullOrWhiteSpace(variant.Key)) continue;
@@ -332,43 +317,28 @@ public class ImageService : IImageService
             }
         }
 
-        // 2. Desvincular de todos los artículos que la referencien (portada o galería)
-        if (_articleRepo != null)
+        _logger.LogInformation("Archivos de la imagen '{Id}' ({FileName}) eliminados del almacenamiento.", metadata.Id, metadata.OriginalFileName);
+    }
+
+    private static async Task<MemoryStream> CopyWithLimitAsync(Stream source, long maxSizeBytes, CancellationToken ct)
+    {
+        var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await source.ReadAsync(chunk, ct)) > 0)
         {
-            try
+            if (buffer.Length + read > maxSizeBytes)
             {
-                var articles = await _articleRepo.GetAllAsync(0, 5000);
-                foreach (var article in articles)
-                {
-                    bool modified = false;
-
-                    if (article.CoverImageId == metadata.Id)
-                    {
-                        article.CoverImageId = null;
-                        article.CoverImageUrl = null;
-                        modified = true;
-                    }
-
-                    if (article.ImageIds is not null && article.ImageIds.Remove(metadata.Id))
-                    {
-                        modified = true;
-                    }
-
-                    if (modified)
-                    {
-                        await _articleRepo.UpdateAsync(article);
-                    }
-                }
+                await buffer.DisposeAsync();
+                throw new DomainValidationException(
+                    $"La imagen supera el tamaño máximo permitido ({maxSizeBytes / (1024d * 1024d):0.#} MB).", "file");
             }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Error al desvincular imagen '{Id}' de artículos: {Message}", metadata.Id, ex.Message);
-            }
+
+            await buffer.WriteAsync(chunk.AsMemory(0, read), ct);
         }
 
-        // 3. Eliminar documento de metadatos en MongoDB
-        await _metadataRepo.DeleteAsync(metadata.Id);
-        _logger.LogInformation("Imagen '{Id}' ({FileName}) y sus variantes eliminadas correctamente.", metadata.Id, metadata.OriginalFileName);
+        buffer.Position = 0;
+        return buffer;
     }
 
     private IImageStorage ResolveStorage(string storageType)

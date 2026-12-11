@@ -1,89 +1,65 @@
+using Application.Common;
 using Application.DTOs;
 using Application.Mappers;
-using Application.Services;
-using Application.Interfaces;
+using Application.Media;
 using paginaWeb.Areas.Admin.Models;
 
 namespace paginaWeb.Helpers;
 
 /// <summary>
-/// Catálogo de imágenes junto con el artículo que usa cada una. Lo comparten el
-/// listado del gestor de imágenes y el selector de medios del editor de bloques.
+/// Catálogo de imágenes junto con lo que usa cada una. Lo comparten las ventanas de los formularios
+/// y el selector de medios del editor de bloques. El uso lo calcula <see cref="MediaUsageIndex"/>.
 /// </summary>
 public static class ImageCatalogHelper
 {
-    /// <summary>Obtiene las imágenes y las proyecta al contrato JSON del catálogo.</summary>
+    /// <summary>Las imágenes más recientes proyectadas al contrato JSON del catálogo.</summary>
     public static async Task<List<ImageCatalogItem>> BuildAsync(
-        IImageService imageService,
-        IArticleService articleService,
+        IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> search,
         string? currentArticleId,
-        int imageTake = 500,
-        int articleTake = 500)
+        CancellationToken ct = default)
     {
-        var images = await imageService.GetAllAsync(0, imageTake);
-        var articles = await articleService.GetAllAdminAsync(1, articleTake);
-
-        ApplyArticleUsage(images, articles);
-
-        return images.Select(img => new ImageCatalogItem(
-                img.Id,
-                img.OriginalFileName,
-                img.Alt,
-                img.OriginalWidth,
-                img.OriginalHeight,
-                img.UploadedAt.ToString("dd/MM/yyyy"),
-                ImageMapper.GetBestUrl(img) ?? img.Variants.FirstOrDefault()?.PublicUrl,
-                ImageMapper.GetThumbnailUrl(img) ?? ImageMapper.GetBestUrl(img),
-                img.Storage,
-                !string.IsNullOrEmpty(img.ArticleId),
-                img.ArticleId,
-                img.ArticleTitle,
-                !string.IsNullOrEmpty(currentArticleId) && img.ArticleId == currentArticleId))
-            .ToList();
+        var result = await search.HandleAsync(new SearchImagesQuery(), ct);
+        return result.IsSuccess ? [.. result.Value.Select(item => ToItem(item, currentArticleId))] : [];
     }
 
-    /// <summary>
-    /// Completa cada imagen con el artículo que la usa, ya sea como portada o en su galería.
-    /// </summary>
-    public static void ApplyArticleUsage(
-        IReadOnlyList<ImageMetadataResponseDto> images,
-        IReadOnlyList<ArticleResponseDto> articles)
+    private static ImageCatalogItem ToItem(ImageLibraryItem item, string? currentArticleId)
     {
-        var usageMap = new Dictionary<string, (string ArticleId, string ArticleTitle)>();
-        var articlesDict = new Dictionary<string, string>();
+        var image = item.Image;
+        var url = ImageMapper.GetBestUrl(image) ?? image.Variants.FirstOrDefault()?.PublicUrl;
+        var article = item.Uses.FirstOrDefault(use => use.Owner == MediaOwner.Articulo);
 
-        foreach (var article in articles)
-        {
-            articlesDict[article.Id] = article.Title;
+        return new ImageCatalogItem(
+            image.Id,
+            image.OriginalFileName,
+            image.Alt,
+            image.OriginalWidth,
+            image.OriginalHeight,
+            image.UploadedAt.ToString("dd/MM/yyyy"),
+            url,
+            ImageMapper.GetThumbnailUrl(image) ?? url,
+            image.Storage,
+            item.Uses.Count > 0,
+            article?.OwnerId,
+            (article ?? item.Uses.FirstOrDefault())?.Title,
+            IsCurrent(item.Uses, image.ArticleId, currentArticleId));
+    }
 
-            if (!string.IsNullOrEmpty(article.CoverImageId))
-            {
-                usageMap.TryAdd(article.CoverImageId, (article.Id, article.Title));
-            }
+    // Con usos, es del artículo abierto si este la usa; sin usos, si se subió desde él.
+    private static bool IsCurrent(IReadOnlyList<MediaUse> uses, string? uploadedFrom, string? currentArticleId) =>
+        !string.IsNullOrEmpty(currentArticleId)
+        && (uses.Count > 0
+            ? uses.Any(use => use.Owner == MediaOwner.Articulo && use.OwnerId == currentArticleId)
+            : uploadedFrom == currentArticleId);
 
-            if (article.ImageIds is null) continue;
-
-            foreach (var imageId in article.ImageIds)
-            {
-                if (!string.IsNullOrEmpty(imageId))
-                {
-                    usageMap.TryAdd(imageId, (article.Id, article.Title));
-                }
-            }
-        }
-
+    /// <summary>Completa cada imagen con el artículo que la usa. Sin uso, el artículo desde el que se subió no cuenta.</summary>
+    public static void ApplyUsage(
+        IReadOnlyList<ImageMetadataResponseDto> images, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>> uses)
+    {
         foreach (var image in images)
         {
-            if (usageMap.TryGetValue(image.Id, out var usage))
-            {
-                image.ArticleId = usage.ArticleId;
-                image.ArticleTitle = usage.ArticleTitle;
-            }
-            else if (!string.IsNullOrEmpty(image.ArticleId) &&
-                     articlesDict.TryGetValue(image.ArticleId, out var title))
-            {
-                image.ArticleTitle = title;
-            }
+            var article = uses.GetValueOrDefault(image.Id)?.FirstOrDefault(use => use.Owner == MediaOwner.Articulo);
+            image.ArticleId = article?.OwnerId;
+            image.ArticleTitle = article?.Title;
         }
     }
 }

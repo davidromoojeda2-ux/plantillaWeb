@@ -1,9 +1,9 @@
-using Application.Articles;
 using Application.Common;
 using Application.DTOs;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Media;
 using Application.Security;
 using Application.Services;
 using Domain.Exceptions;
@@ -21,20 +21,23 @@ namespace paginaWeb.Areas.Admin.Controllers;
 public class ImagenesController : Controller
 {
     private readonly IImageService _imageService;
-    private readonly IArticleService _articleService;
     private readonly ISiteSettingsService _siteSettingsService;
-    private readonly ICommandHandler<UpdateArticleCommand, ArticleResponseDto> _updateArticle;
+    private readonly IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> _uses;
+    private readonly IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> _search;
+    private readonly ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> _delete;
 
     public ImagenesController(
         IImageService imageService,
-        IArticleService articleService,
         ISiteSettingsService siteSettingsService,
-        ICommandHandler<UpdateArticleCommand, ArticleResponseDto> updateArticle)
+        IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> uses,
+        IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> search,
+        ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> delete)
     {
-        _updateArticle = updateArticle;
         _imageService = imageService;
-        _articleService = articleService;
         _siteSettingsService = siteSettingsService;
+        _uses = uses;
+        _search = search;
+        _delete = delete;
     }
 
     [HttpGet("")]
@@ -47,9 +50,8 @@ public class ImagenesController : Controller
     {
         const int pageSize = 24;
         var (images, totalCount) = await _imageService.GetPagedAsync(page, pageSize, search, storage, articleId);
-        var articles = await _articleService.GetAllAdminAsync(1, 100);
-
-        ImageCatalogHelper.ApplyArticleUsage(images, articles);
+        var uses = await _uses.HandleAsync(new GetMediaUsesQuery(MediaKind.Image, [.. images.Select(i => i.Id)]), HttpContext.RequestAborted);
+        ImageCatalogHelper.ApplyUsage(images, uses.IsSuccess ? uses.Value : new Dictionary<string, IReadOnlyList<MediaUse>>());
 
         var storageStatus = await _imageService.GetStorageStatusAsync();
         var imageQuality = await _siteSettingsService.GetImageQualityAsync();
@@ -57,7 +59,6 @@ public class ImagenesController : Controller
         var viewModel = new ImageLibraryViewModel
         {
             Images = images,
-            Articles = articles,
             StorageStatus = storageStatus,
             ImageQuality = imageQuality,
             CurrentPage = page,
@@ -77,7 +78,7 @@ public class ImagenesController : Controller
     [HttpGet("listado")]
     public async Task<IActionResult> List(string? currentArticleId = null)
     {
-        var result = await ImageCatalogHelper.BuildAsync(_imageService, _articleService, currentArticleId);
+        var result = await ImageCatalogHelper.BuildAsync(_search, currentArticleId, HttpContext.RequestAborted);
 
         return Json(result);
     }
@@ -106,8 +107,7 @@ public class ImagenesController : Controller
         IFormFile file,
         string? customName,
         string? alt,
-        string? articleId,
-        bool setAsCover = false)
+        string? articleId)
     {
         if (file is null || file.Length == 0)
         {
@@ -117,7 +117,7 @@ public class ImagenesController : Controller
 
         try
         {
-            var metadata = await ProcessUploadAsync(file, customName, alt, articleId, setAsCover);
+            var metadata = await ProcessUploadAsync(file, customName, alt, articleId);
 
             var storageProviderName = metadata.Storage.Equals("r2", StringComparison.OrdinalIgnoreCase) ||
                                       metadata.Storage.Equals("s3", StringComparison.OrdinalIgnoreCase)
@@ -169,8 +169,7 @@ public class ImagenesController : Controller
         IFormFile file,
         string? customName,
         string? alt,
-        string? articleId,
-        bool setAsCover = false)
+        string? articleId)
     {
         if (file is null || file.Length == 0)
         {
@@ -179,7 +178,7 @@ public class ImagenesController : Controller
 
         try
         {
-            var metadata = await ProcessUploadAsync(file, customName, alt, articleId, setAsCover);
+            var metadata = await ProcessUploadAsync(file, customName, alt, articleId);
             var url = ImageMapper.GetBestUrl(metadata) ?? metadata.Variants.FirstOrDefault()?.PublicUrl;
 
             return Json(new
@@ -251,19 +250,11 @@ public class ImagenesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string id)
     {
-        try
-        {
-            await _imageService.DeleteByIdAsync(id);
+        var (status, message) = await DeleteCoreAsync(id);
+        if (status == MediaDeleteStatus.Deleted)
             TempData["Success"] = "La imagen y todas sus variantes WebP han sido eliminadas correctamente del almacenamiento y del catálogo.";
-        }
-        catch (NotFoundException ex)
-        {
-            TempData["Error"] = ex.Message;
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = "Error al eliminar la imagen: " + ex.Message;
-        }
+        else
+            TempData["Error"] = message;
 
         return RedirectToAction(nameof(Index));
     }
@@ -273,27 +264,35 @@ public class ImagenesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAjax(string id)
     {
-        try
+        var (status, message) = await DeleteCoreAsync(id);
+        return status switch
         {
-            await _imageService.DeleteByIdAsync(id);
-            return Json(new { success = true });
-        }
-        catch (NotFoundException ex)
+            MediaDeleteStatus.Deleted => Json(new { success = true }),
+            MediaDeleteStatus.InUse => Conflict(new { success = false, message }),
+            _ => NotFound(new { success = false, message })
+        };
+    }
+
+    /// <summary>Una sola regla de borrado: un medio en uso no se borra, desde ninguna pantalla.</summary>
+    private async Task<(MediaDeleteStatus Status, string Message)> DeleteCoreAsync(string id)
+    {
+        var result = await _delete.HandleAsync(new DeleteMediaCommand(MediaKind.Image, [id]), HttpContext.RequestAborted);
+        if (result.IsFailure) return (MediaDeleteStatus.NotFound, result.Error!.Message);
+
+        var item = result.Value.Single();
+        return item.Status switch
         {
-            return NotFound(new { success = false, message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { success = false, message = "Error al eliminar la imagen: " + ex.Message });
-        }
+            MediaDeleteStatus.Deleted => (item.Status, string.Empty),
+            MediaDeleteStatus.InUse => (item.Status, $"No se puede borrar «{item.Name}»: se usa en {MediaUseText.Describe(item.Uses)}. Quítala de ahí primero."),
+            _ => (item.Status, "La imagen no existe.")
+        };
     }
 
     private async Task<ImageMetadataResponseDto> ProcessUploadAsync(
         IFormFile file,
         string? customName,
         string? alt,
-        string? articleId,
-        bool setAsCover)
+        string? articleId)
     {
         var fileName = !string.IsNullOrWhiteSpace(customName) ? customName.Trim() : file.FileName.Trim();
 
@@ -304,20 +303,8 @@ public class ImagenesController : Controller
         }
 
         using var stream = file.OpenReadStream();
-        var metadata = await _imageService.ProcessAndStoreDtoAsync(
-            file.FileName,
-            stream,
-            alt ?? Path.GetFileNameWithoutExtension(fileName),
-            articleId,
-            fileName);
-
-        if (!string.IsNullOrEmpty(articleId))
-        {
-            var url = ImageMapper.GetBestUrl(metadata) ?? metadata.Variants.FirstOrDefault()?.PublicUrl;
-            await LinkImageToArticleAsync(articleId, metadata.Id, url, setAsCover);
-        }
-
-        return metadata;
+        // Con un artículo abierto solo se anota desde dónde se subió: el artículo se guarda con su formulario.
+        return await _imageService.ProcessAndStoreDtoAsync(file.FileName, stream, alt ?? string.Empty, articleId, fileName);
     }
 
     private static string ResolveImageErrorMessage(Exception ex) => ex switch
@@ -332,27 +319,4 @@ public class ImagenesController : Controller
             "El archivo de imagen está dañado o su contenido no es válido.",
         _ => "Error inesperado al procesar la imagen: " + ex.Message
     };
-
-    private async Task<bool> LinkImageToArticleAsync(string? articleId, string imageId, string? coverUrl, bool setAsCover)
-    {
-        if (string.IsNullOrEmpty(articleId)) return false;
-
-        var article = await _articleService.GetByIdAsync(articleId);
-        if (article == null) return false;
-
-        var editDto = ArticleMapper.ToEditDto(article);
-        if (!editDto.ImageIds.Contains(imageId))
-        {
-            editDto.ImageIds.Add(imageId);
-        }
-
-        if (setAsCover)
-        {
-            editDto.CoverImageId = imageId;
-            editDto.CoverImageUrl = coverUrl;
-        }
-
-        var result = await _updateArticle.HandleAsync(new UpdateArticleCommand(articleId, editDto));
-        return result.IsSuccess;
-    }
 }

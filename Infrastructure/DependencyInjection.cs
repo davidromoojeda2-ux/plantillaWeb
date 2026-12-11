@@ -3,6 +3,7 @@ using Application.Automation;
 using Application.Common;
 using Application.Configuration;
 using Application.Interfaces;
+using Application.Realtime;
 using Application.Security;
 using Application.Services;
 using Application.Solar;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.Configure<MongoDbSettings>(configuration.GetSection("MongoDB"));
         services.Configure<ContentSecurityOptions>(configuration.GetSection(ContentSecurityOptions.SectionName));
         services.Configure<DocumentsOptions>(configuration.GetSection(DocumentsOptions.SectionName));
+        services.Configure<ImagesOptions>(configuration.GetSection(ImagesOptions.SectionName));
 
         // Caché en memoria de los servicios de aplicación (menú, ajustes). La web también la registra;
         // aquí garantiza que cualquier proceso (el worker) la tenga.
@@ -82,7 +84,8 @@ public static class DependencyInjection
         services.AddSingleton<IImageProcessor, MagickImageProcessor>();
         services.AddScoped<ImageService>();
         services.AddScoped<IImageService>(sp =>
-            new GuardedImageService(sp.GetRequiredService<ImageService>(), sp.GetRequiredService<AccessGuard>()));
+            new GuardedImageService(
+                sp.GetRequiredService<ImageService>(), sp.GetRequiredService<AccessGuard>(), sp.GetService<ICmsChangePublisher>()));
 
         // Almacenamiento y servicio de documentos (el orden de IDocumentStorage se conserva: local y luego S3)
         services.AddScoped<LocalDocumentStorage>();
@@ -90,7 +93,8 @@ public static class DependencyInjection
         services.AddScoped<IDocumentStorage>(sp => sp.GetRequiredService<S3Storage>());
         services.AddScoped<DocumentService>();
         services.AddScoped<IDocumentService>(sp =>
-            new GuardedDocumentService(sp.GetRequiredService<DocumentService>(), sp.GetRequiredService<AccessGuard>()));
+            new GuardedDocumentService(
+                sp.GetRequiredService<DocumentService>(), sp.GetRequiredService<AccessGuard>(), sp.GetService<ICmsChangePublisher>()));
 
         // Automatización: Serper + IA
         services.AddHttpClient<ITopicDiscoveryService, SerperTopicDiscoveryService>();

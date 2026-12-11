@@ -156,31 +156,7 @@ public class DocumentServiceTests
     }
 
     [Fact]
-    public async Task UpdateMetadata_ChangesOnlyVisibleFields()
-    {
-        var document = new DocumentMetadata
-        {
-            DisplayName = "Viejo",
-            OriginalFileName = "informe.pdf",
-            Extension = ".pdf",
-            Key = "documents/2026/11/informe.pdf",
-            Storage = "local"
-        };
-
-        var repo = Repository();
-        repo.Setup(r => r.GetByIdAsync(document.Id)).ReturnsAsync(document);
-
-        var service = BuildService(LocalStorage(), repo, Articles());
-        var result = await service.UpdateMetadataAsync(document.Id, "  Nuevo nombre  ", " Descripción ", true);
-
-        Assert.Equal("Nuevo nombre", result.DisplayName);
-        Assert.Equal("Descripción", result.Description);
-        Assert.True(result.IsPublic);
-        repo.Verify(r => r.UpdateDetailsAsync(document.Id, "Nuevo nombre", "Descripción", true, null, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task Delete_RemovesObjectAndUnlinksArticles()
+    public async Task DeleteFile_RemovesOnlyTheObjectAndLeavesMetadataAndArticlesToTheUseCase()
     {
         var document = new DocumentMetadata
         {
@@ -190,21 +166,30 @@ public class DocumentServiceTests
             Key = "documents/2026/11/informe.pdf",
             Storage = "local"
         };
-        var article = new Article { DocumentIds = [document.Id] };
 
         var storage = LocalStorage();
         var repo = Repository();
-        repo.Setup(r => r.GetByIdAsync(document.Id)).ReturnsAsync(document);
         var articles = Articles();
-        articles.Setup(r => r.GetAllAsync(0, 5000)).ReturnsAsync([article]);
 
         var service = BuildService(storage, repo, articles);
 
-        await service.DeleteAsync(document.Id);
+        await service.DeleteFileAsync(document);
 
         storage.Verify(s => s.DeleteAsync(document.Key, It.IsAny<CancellationToken>()), Times.Once);
-        articles.Verify(r => r.UpdateAsync(It.Is<Article>(a => a.DocumentIds.Count == 0)), Times.Once);
-        repo.Verify(r => r.DeleteAsync(document.Id), Times.Once);
+        repo.Verify(r => r.DeleteAsync(It.IsAny<string>()), Times.Never);
+        articles.Verify(r => r.UpdateAsync(It.IsAny<Article>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteFile_WhenStorageFails_DoesNotThrow()
+    {
+        var document = new DocumentMetadata { Key = "documents/2026/11/informe.pdf", Storage = "local" };
+        var storage = LocalStorage();
+        storage.Setup(s => s.DeleteAsync(document.Key, It.IsAny<CancellationToken>())).ThrowsAsync(new IOException("disco lleno"));
+
+        var service = BuildService(storage, Repository(), Articles());
+
+        await service.DeleteFileAsync(document);
     }
 
     [Fact]

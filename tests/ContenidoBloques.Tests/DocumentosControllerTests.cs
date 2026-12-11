@@ -1,7 +1,9 @@
 using System.Text;
+using Application.Common;
 using Application.Configuration;
 using Application.DTOs;
 using Application.Interfaces;
+using Application.Media;
 using Application.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -62,21 +64,41 @@ public class DocumentosControllerTests
     }
 
     [Fact]
-    public async Task Rename_WhenServiceRejects_ReturnsBadRequest()
+    public async Task Rename_WhenTheUseCaseRejects_ReturnsBadRequest()
     {
-        var documentService = new Mock<IDocumentService>();
-        documentService.Setup(service => service.UpdateMetadataAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Domain.Exceptions.DomainValidationException("El nombre visible es obligatorio."));
+        var update = new Mock<ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto>>();
+        update.Setup(handler => handler.HandleAsync(It.IsAny<UpdateDocumentDetailsCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Error.Validation("El nombre visible es obligatorio.", "DisplayName"));
 
-        var controller = BuildController(documentService);
+        var controller = BuildController(update: update);
 
         var result = await controller.Rename("doc-1", "", null, false);
 
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
-    private static DocumentosController BuildController(Mock<IDocumentService>? documentService = null)
+    [Fact]
+    public async Task DeleteAjax_WhenTheDocumentIsInUse_ReturnsConflictWithWhereItIs()
+    {
+        var delete = new Mock<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>();
+        var uses = new[] { new MediaUse(MediaOwner.Articulo, "a1", "Guía solar", "Publicado", MediaPlace.Adjunto) };
+        delete.Setup(handler => handler.HandleAsync(It.IsAny<DeleteMediaCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<IReadOnlyList<MediaDeleteResult>>.Success([new MediaDeleteResult("doc-1", "Informe", MediaDeleteStatus.InUse, uses)]));
+
+        var controller = BuildController(delete: delete);
+
+        var result = await controller.DeleteAjax("doc-1");
+
+        var conflict = Assert.IsType<ConflictObjectResult>(result);
+        var body = conflict.Value!.GetType();
+        Assert.Equal(false, body.GetProperty("success")!.GetValue(conflict.Value));
+        Assert.Contains("Guía solar", (string)body.GetProperty("message")!.GetValue(conflict.Value)!);
+    }
+
+    private static DocumentosController BuildController(
+        Mock<IDocumentService>? documentService = null,
+        Mock<ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto>>? update = null,
+        Mock<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>? delete = null)
     {
         documentService ??= new Mock<IDocumentService>();
         var articleService = new Mock<IArticleService>();
@@ -84,6 +106,13 @@ public class DocumentosControllerTests
         return new DocumentosController(
             documentService.Object,
             articleService.Object,
-            Options.Create(new DocumentsOptions()));
+            Options.Create(new DocumentsOptions()),
+            new Mock<IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>>>().Object,
+            new Mock<IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>>().Object,
+            (update ?? new Mock<ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto>>()).Object,
+            (delete ?? new Mock<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>()).Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
     }
 }

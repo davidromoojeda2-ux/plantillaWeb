@@ -1,6 +1,7 @@
 using Application.DTOs;
 using Application.DTOs.Automation;
 using Application.Interfaces;
+using Application.Realtime;
 using Application.Services;
 using Domain.Entities;
 
@@ -153,7 +154,7 @@ public sealed class GuardedAutomationService(ArticleAutomationService inner, Acc
     }
 }
 
-public sealed class GuardedImageService(IImageService inner, AccessGuard guard) : IImageService
+public sealed class GuardedImageService(IImageService inner, AccessGuard guard, ICmsChangePublisher? changes = null) : IImageService
 {
     public Task<StorageStatusDto> GetStorageStatusAsync(CancellationToken ct = default) => inner.GetStorageStatusAsync(ct);
     public Task<bool> ExistsByNameAsync(string fileName, CancellationToken ct = default) => inner.ExistsByNameAsync(fileName, ct);
@@ -169,45 +170,45 @@ public sealed class GuardedImageService(IImageService inner, AccessGuard guard) 
         string originalFileName, Stream inputStream, string alt, string? articleId = null, string? customName = null, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.MediaUpload, ct);
-        return await inner.ProcessAndStoreAsync(originalFileName, inputStream, alt, articleId, customName, ct);
+        var stored = await inner.ProcessAndStoreAsync(originalFileName, inputStream, alt, articleId, customName, ct);
+        changes?.Publish(CmsModule.Media, stored.Id, CmsChangeOperation.Created);
+        return stored;
     }
 
     public async Task<ImageMetadataResponseDto> ProcessAndStoreDtoAsync(
         string originalFileName, Stream inputStream, string alt, string? articleId = null, string? customName = null, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.MediaUpload, ct);
-        return await inner.ProcessAndStoreDtoAsync(originalFileName, inputStream, alt, articleId, customName, ct);
+        var stored = await inner.ProcessAndStoreDtoAsync(originalFileName, inputStream, alt, articleId, customName, ct);
+        changes?.Publish(CmsModule.Media, stored.Id, CmsChangeOperation.Created);
+        return stored;
     }
 
     public async Task UpdateAltAsync(string id, string alt)
     {
         await guard.RequireAsync(Permission.MediaUpload);
         await inner.UpdateAltAsync(id, alt);
+        changes?.Publish(CmsModule.Media, id, CmsChangeOperation.Updated);
+        await guard.Audit.RecordAsync(AuditAction.ImageEdited, id, "Texto alternativo");
     }
 
     public async Task<ImageMetadataResponseDto> RenameAsync(string id, string newName, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.MediaManage, ct);
-        return await inner.RenameAsync(id, newName, ct);
+        var renamed = await inner.RenameAsync(id, newName, ct);
+        changes?.Publish(CmsModule.Media, id, CmsChangeOperation.Updated);
+        await guard.Audit.RecordAsync(AuditAction.ImageEdited, id, renamed.OriginalFileName, ct);
+        return renamed;
     }
 
-    public async Task DeleteByIdAsync(string id, CancellationToken ct = default)
+    public async Task DeleteFilesAsync(ImageMetadata metadata, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.MediaManage, ct);
-        var image = await inner.GetByIdAsync(id);
-        await inner.DeleteByIdAsync(id, ct);
-        await guard.Audit.RecordAsync(AuditAction.ImageDeleted, id, image?.OriginalFileName, ct);
-    }
-
-    public async Task DeleteAsync(ImageMetadata metadata, CancellationToken ct = default)
-    {
-        await guard.RequireAsync(Permission.MediaManage, ct);
-        await inner.DeleteAsync(metadata, ct);
-        await guard.Audit.RecordAsync(AuditAction.ImageDeleted, metadata.Id, metadata.OriginalFileName, ct);
+        await inner.DeleteFilesAsync(metadata, ct);
     }
 }
 
-public sealed class GuardedDocumentService(IDocumentService inner, AccessGuard guard) : IDocumentService
+public sealed class GuardedDocumentService(IDocumentService inner, AccessGuard guard, ICmsChangePublisher? changes = null) : IDocumentService
 {
     public Task<(List<DocumentResponseDto> Items, long Total)> GetPagedAsync(
         int page, int pageSize, string? search = null, string? storage = null, string? extension = null,
@@ -225,21 +226,14 @@ public sealed class GuardedDocumentService(IDocumentService inner, AccessGuard g
     public async Task<DocumentResponseDto> UploadAsync(DocumentUploadRequest request, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.MediaUpload, ct);
-        return await inner.UploadAsync(request, ct);
+        var uploaded = await inner.UploadAsync(request, ct);
+        changes?.Publish(CmsModule.Media, uploaded.Id, CmsChangeOperation.Created);
+        return uploaded;
     }
 
-    public async Task<DocumentResponseDto> UpdateMetadataAsync(
-        string id, string displayName, string? description, bool isPublic, CancellationToken ct = default)
+    public async Task DeleteFileAsync(DocumentMetadata document, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.MediaManage, ct);
-        return await inner.UpdateMetadataAsync(id, displayName, description, isPublic, ct);
-    }
-
-    public async Task DeleteAsync(string id, CancellationToken ct = default)
-    {
-        await guard.RequireAsync(Permission.MediaManage, ct);
-        var document = await inner.GetByIdAsync(id, ct);
-        await inner.DeleteAsync(id, ct);
-        await guard.Audit.RecordAsync(AuditAction.DocumentDeleted, id, document?.DisplayName, ct);
+        await inner.DeleteFileAsync(document, ct);
     }
 }
