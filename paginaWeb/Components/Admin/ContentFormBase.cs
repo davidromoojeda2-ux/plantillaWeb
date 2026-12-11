@@ -37,7 +37,7 @@ public abstract partial class ContentFormBase : AdminScreenBase
     protected BlockEditor.LocalDraft? Draft { get; private set; }
 
     /// <summary>El último guardado se rechazó porque otra persona guardó antes.</summary>
-    protected bool Stale { get; private set; }
+    protected bool Stale { get; set; }
 
     /// <summary>Marca de versión del contenido abierto (<c>UpdatedAt</c>); <c>null</c> en uno nuevo.</summary>
     protected DateTime? Version { get; set; }
@@ -69,6 +69,12 @@ public abstract partial class ContentFormBase : AdminScreenBase
     // ── Editor ────────────────────────────────────────────────────────────
 
     protected void SetDirty(bool dirty) => Dirty = dirty;
+
+    /// <summary>
+    /// El código cambió campos que la persona no tocó (portada, documentos): al terminar de pintar, el editor los cuenta
+    /// como cambios sin guardar y los guarda en la copia local.
+    /// </summary>
+    protected void MarkFieldsChanged() => _fieldsRestored = true;
 
     /// <summary>El editor ya está montado: busca la copia local de una sesión anterior.</summary>
     protected async Task EditorMountedAsync()

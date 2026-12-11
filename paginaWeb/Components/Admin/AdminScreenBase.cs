@@ -25,7 +25,7 @@ public abstract class AdminScreenBase : ComponentBase
     [Inject] protected IJSRuntime JS { get; set; } = default!;
     [Inject] private ILoggerFactory LoggerFactory { get; set; } = default!;
 
-    protected string? Message { get; private set; }
+    protected string? Message { get; set; }
     protected bool IsError { get; private set; }
     protected bool Busy { get; private set; }
     protected bool Loading { get; private set; } = true;

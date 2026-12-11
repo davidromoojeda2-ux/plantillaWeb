@@ -1,13 +1,13 @@
 @* Otra persona (o una tarea automática) guardó este contenido después de abrirlo. No se pisa en silencio. *@
 <section role="alert" data-concurrent-edit
          class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 space-y-2">
-    <p class="font-semibold">Este contenido ha cambiado desde que lo abriste, y no se ha guardado.</p>
-    <p>Mira lo nuevo en otra pestaña y copia lo que te haga falta, o guarda encima para quedarte con tu versión.</p>
+    <p class="font-semibold">@(Intro ?? "Este contenido ha cambiado desde que lo abriste, y no se ha guardado.")</p>
+    <p>@(Advice ?? "Mira lo nuevo en otra pestaña y copia lo que te haga falta, o guarda encima para quedarte con tu versión.")</p>
     <div class="flex flex-wrap items-center gap-3">
         <a href="@ViewUrl" target="_blank" rel="noopener" class="@AdminScreenBase.SecondaryButtonClass">
             Ver lo nuevo <span class="sr-only">(se abre en otra pestaña)</span>
         </a>
-        <button type="button" @onclick="OnOverwrite" disabled="@Busy" class="@AdminScreenBase.PrimaryButtonClass">Guardar encima</button>
+        <button type="button" @onclick="OnOverwrite" disabled="@Busy" class="@AdminScreenBase.PrimaryButtonClass">@OverwriteLabel</button>
     </div>
 </section>
 
@@ -16,4 +16,10 @@
     [Parameter, EditorRequired] public string ViewUrl { get; set; } = string.Empty;
     [Parameter] public bool Busy { get; set; }
     [Parameter] public EventCallback OnOverwrite { get; set; }
+
+    /// <summary>Lo que no se ha podido hacer, si no es guardar, y qué se puede hacer entonces.</summary>
+    [Parameter] public string? Intro { get; set; }
+    [Parameter] public string? Advice { get; set; }
+
+    [Parameter] public string OverwriteLabel { get; set; } = "Guardar encima";
 }
