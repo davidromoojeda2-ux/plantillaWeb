@@ -68,9 +68,10 @@ public static class SeoRules
         if (titleLength > MaxTitle)
             issues.Add(new(TitleLong, SeoSeverity.Warning,
                 $"Título de {titleLength} caracteres: Google puede cortarlo (máximo recomendado {MaxTitle}).", Title));
-        else if (titleLength + TitleSuffix.Length > MaxTitle)
+        else if (SearchSnippet.Title(content.Title + TitleSuffix).Truncated)
+            // La misma medida que la vista previa: el ancho en píxeles, no el número de caracteres.
             issues.Add(new(TitleSuffixCut, SeoSeverity.Info,
-                $"Con «{TitleSuffix}» el título mide {titleLength + TitleSuffix.Length} caracteres: Google puede cortar el final.", Title));
+                $"Con «{TitleSuffix}» el título no cabe entero en Google: puede cortar el final.", Title));
 
         var summaryLength = content.Summary.Length;
         if (summaryLength is < MinSummary or > MaxSummary)
