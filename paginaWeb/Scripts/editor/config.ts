@@ -4,7 +4,7 @@ import { positiveInt } from './dom.ts';
 export interface EditorConfig {
   uploadUrl: string;
   articleId: string;
-  documentsEnabled: boolean;
+  articleBlocks: boolean;
   allowedImageHosts: string[];
   maxBlocks: number;
   maxListItems: number;
@@ -17,7 +17,7 @@ export function readConfig({ dataset }: HTMLElement): EditorConfig {
   return {
     uploadUrl: dataset.uploadUrl || '/admin/articulos/upload-inline',
     articleId: dataset.articleId ?? '',
-    documentsEnabled: dataset.documentBlockEnabled === 'true',
+    articleBlocks: dataset.articleBlocks === 'true',
     allowedImageHosts: (dataset.allowedImageHosts ?? '')
       .split(',').map((host) => host.trim().toLowerCase()).filter(Boolean),
     maxBlocks: positiveInt(dataset.maxBlocks) ?? 100,

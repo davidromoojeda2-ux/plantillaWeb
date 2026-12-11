@@ -1,0 +1,16 @@
+@model ContentCtaBlockDto
+@{
+    var external = !Model.Url.StartsWith('/');
+}
+
+<aside class="article-cta">
+    @if (!string.IsNullOrWhiteSpace(Model.Title))
+    {
+        <p class="article-cta__title">@Model.Title</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Text))
+    {
+        <p>@Model.Text</p>
+    }
+    <a class="article-cta__button" href="@Model.Url" target="@(external ? "_blank" : null)" rel="@(external ? "noopener noreferrer" : null)">@Model.ButtonText</a>
+</aside>

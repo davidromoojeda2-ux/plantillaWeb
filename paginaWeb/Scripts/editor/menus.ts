@@ -17,7 +17,7 @@ export function openInserter(editor: Editor, anchor: HTMLElement, onPick: (optio
   searchWrap.append(search);
   menu.append(searchWrap);
 
-  const options = blockOptions(editor.config.documentsEnabled);
+  const options = blockOptions(editor.config.articleBlocks);
   const sections = GROUPS.map((group) => {
     const section = element('div', 'cbe-inserter-group');
     section.setAttribute('role', 'group');
@@ -70,7 +70,7 @@ export function openBlockMenu(editor: Editor, anchor: HTMLElement, block: Editor
   menu.append(element('p', 'cbe-menu-heading', 'Convertir en'));
   const current = block.read();
 
-  for (const option of blockOptions(editor.config.documentsEnabled)) {
+  for (const option of blockOptions(editor.config.articleBlocks)) {
     const isCurrent = option.type === current.type
       && (current.type !== 'heading' || option.level === current.level);
     const button = actionButton(`cbe-inserter-item${isCurrent ? ' is-current' : ''}`,

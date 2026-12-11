@@ -50,6 +50,9 @@ public sealed class ContentQuoteBlock : ContentBlock
 
     public PlainText? Attribution { get; set; }
 
+    /// <summary>Dirección de la fuente. Con ella, la corrección con IA no toca la cita.</summary>
+    public SafeUrl? SourceUrl { get; set; }
+
     public override string Type => "quote";
 }
 
@@ -120,6 +123,52 @@ public sealed class ContentCodeBlock : ContentBlock
 public sealed class ContentDividerBlock : ContentBlock
 {
     public override string Type => "divider";
+}
+
+/// <summary>Preguntas frecuentes. Alimenta los datos estructurados <c>FAQPage</c>.</summary>
+public sealed class ContentFaqBlock : ContentBlock
+{
+    public List<ContentFaqItem> Questions { get; set; } = [];
+
+    public override string Type => "faq";
+}
+
+public sealed class ContentFaqItem
+{
+    public PlainText Question { get; set; } = PlainText.Empty();
+
+    public RichText Answer { get; set; } = RichText.Empty();
+}
+
+/// <summary>Llamada a la acción: botón con enlace, y título y texto opcionales.</summary>
+public sealed class ContentCtaBlock : ContentBlock
+{
+    public PlainText? Title { get; set; }
+
+    public PlainText? Text { get; set; }
+
+    public PlainText ButtonText { get; set; } = PlainText.Empty();
+
+    public SafeUrl? Url { get; set; }
+
+    public override string Type => "cta";
+}
+
+/// <summary>Vídeo de YouTube. La web no contacta con YouTube hasta que se pulsa.</summary>
+public sealed class ContentVideoBlock : ContentBlock
+{
+    /// <summary>Identificador de 11 caracteres (<see cref="YouTubeVideoId"/>).</summary>
+    public string VideoId { get; set; } = string.Empty;
+
+    public PlainText Title { get; set; } = PlainText.Empty();
+
+    public override string Type => "video";
+}
+
+/// <summary>Sitio para la publicidad. Las unidades son las de la ubicación «Bloque Anuncio».</summary>
+public sealed class ContentAdBlock : ContentBlock
+{
+    public override string Type => "ad";
 }
 
 public enum CalloutVariant

@@ -20,7 +20,8 @@ public sealed record SavedDraft(string Id, string Slug, string Status, string Re
 public sealed class ContentWriteTools
 {
     private const string BlocksHelp =
-        "Cuerpo del artículo como lista de bloques tipados. Los textos admiten HTML en línea (strong, em, a). Los encabezados empiezan en el nivel 2.";
+        "Cuerpo del artículo como lista de bloques tipados. Los textos admiten HTML en línea (strong, em, a). Los encabezados empiezan en el nivel 2. " +
+        "Usa faq para preguntas frecuentes, cta para un botón (ruta del sitio o https), video para YouTube (dirección o identificador) y sourceUrl para la fuente de una cita.";
 
     [McpServerTool(Name = "articles_create_draft", Title = "Crear un borrador", Destructive = false, OpenWorld = false)]
     [Description("Crea un artículo «En revisión». No se publica: una persona lo revisa en el admin.")]

@@ -1,14 +1,18 @@
+import { ad } from './ad.ts';
 import { bulletList, orderedList } from './list.ts';
 import { callout } from './callout.ts';
 import { code } from './code.ts';
+import { cta } from './cta.ts';
 import type { BlockModule, BlockOf, BlockType, Raw } from './definition.ts';
 import { divider } from './divider.ts';
 import { documentBlock } from './document.ts';
+import { faq } from './faq.ts';
 import { heading, HEADING_LEVELS, headingLevel } from './heading.ts';
 import { image } from './image.ts';
 import { paragraph } from './paragraph.ts';
 import { quote } from './quote.ts';
 import { table } from './table.ts';
+import { video } from './video.ts';
 import { glyph } from '../icons.ts';
 
 /** Un módulo por tipo de bloque del servidor; si falta alguno, no compila. El orden es el de los menús. */
@@ -21,8 +25,12 @@ const MODULES: { [T in BlockType]: BlockModule<BlockOf<T>> } = {
   'quote': quote,
   'callout': callout,
   'image': image,
+  'video': video,
   'table': table,
   'code': code,
+  'faq': faq,
+  'cta': cta,
+  'ad': ad,
   'divider': divider
 };
 
@@ -56,9 +64,12 @@ export interface BlockOption {
   level?: number;
 }
 
-export function blockOptions(documentsEnabled: boolean): BlockOption[] {
+/** Bloques que solo se ofrecen en los artículos; en una página informativa no se pintarían. */
+const ARTICLE_ONLY: readonly BlockType[] = ['document', 'ad'];
+
+export function blockOptions(articleBlocks: boolean): BlockOption[] {
   return (Object.keys(MODULES) as BlockType[])
-    .filter((type) => type !== 'document' || documentsEnabled)
+    .filter((type) => articleBlocks || !ARTICLE_ONLY.includes(type))
     .flatMap((type): BlockOption[] => {
       const { group, description, icon } = moduleOf(type);
       if (type !== 'heading') return [{ type, label: labelOf(type), group, description, icon }];

@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe('contrato con el servidor', () => {
   test('abrir todos los tipos de bloque y guardar no cambia nada', () => {
-    const screen = open(EVERY_TYPE, { documentBlockEnabled: 'true' });
+    const screen = open(EVERY_TYPE, { articleBlocks: 'true' });
     expect(screen.saved()).toEqual(EVERY_TYPE);
     expect(screen.saved().map((block) => Object.keys(block)[0])).toEqual(EVERY_TYPE.map(() => 'type'));
   });
@@ -88,17 +88,19 @@ describe('insertar', () => {
     expect(screen.card(1).classList.contains('is-selected')).toBe(true);
   });
 
-  test('el bloque Documento solo se ofrece si está activado', () => {
+  test('Documento y Anuncio solo se ofrecen en los artículos', () => {
     const labels = () => [...menu().querySelectorAll('.cbe-inserter-label')].map((item) => item.textContent);
     button(open([]).root, 'Añadir bloque').click();
     expect(labels()).not.toContain('Documento');
-    expect(labels()).toHaveLength(11);
-    button(open([], { documentBlockEnabled: 'true' }).root, 'Añadir bloque').click();
+    expect(labels()).not.toContain('Anuncio');
+    expect(labels()).toHaveLength(14);
+    button(open([], { articleBlocks: 'true' }).root, 'Añadir bloque').click();
     expect(labels()).toContain('Documento');
+    expect(labels()).toContain('Anuncio');
   });
 
   test('un bloque nuevo llega vacío', () => {
-    const screen = open([paragraph('a')], { documentBlockEnabled: 'true' });
+    const screen = open([paragraph('a')], { articleBlocks: 'true' });
     button(screen.root, 'Añadir bloque').click();
     button(menu(), 'Documento').click();
     expect(screen.saved()[1]).toEqual({ type: 'document', documentId: null, title: null, description: null });
@@ -233,7 +235,7 @@ describe('convertir', () => {
     ['párrafo a lista', paragraph('a'), 'Lista con viñetas', { type: 'bullet-list', items: ['a'] }],
     ['lista a párrafo', { type: 'bullet-list', items: ['a', 'b'] }, 'Párrafo', paragraph('a<br>b')],
     ['lista a numerada', { type: 'bullet-list', items: ['a', 'b'] }, 'Lista numerada', { type: 'ordered-list', items: ['a', 'b'] }],
-    ['callout a cita', { type: 'callout', variant: 'tip', title: 'T', text: 'x' }, 'Cita', { type: 'quote', text: 'x', attribution: null }],
+    ['callout a cita', { type: 'callout', variant: 'tip', title: 'T', text: 'x' }, 'Cita', { type: 'quote', text: 'x', attribution: null, sourceUrl: null }],
     ['código a párrafo', { type: 'code', code: 'x', language: null }, 'Párrafo', paragraph('x')],
     ['párrafo a código', paragraph('<em>x</em>'), 'Código', { type: 'code', code: 'x', language: null }],
     ['nivel del encabezado', { type: 'heading', level: 2, text: 'x' }, 'Encabezado H3', { type: 'heading', level: 3, text: 'x' }]
@@ -249,7 +251,10 @@ describe('convertir', () => {
     [SAMPLE.table, 'Párrafo', 'sus filas y columnas'],
     [SAMPLE.image, 'Cita', 'la imagen y sus datos'],
     [SAMPLE.document, 'Párrafo', 'el documento adjunto'],
-    [SAMPLE.paragraph, 'Separador', 'todo su contenido']
+    [SAMPLE.paragraph, 'Separador', 'todo su contenido'],
+    [SAMPLE.paragraph, 'Vídeo de YouTube', 'todo su contenido'],
+    [SAMPLE.faq, 'Párrafo', 'las preguntas y sus respuestas'],
+    [SAMPLE.cta, 'Párrafo', 'el botón y su enlace']
   ])('avisa de lo que se pierde (%#)', async (from, option, lost) => {
     const dialog = answer(false);
     const screen = open([from]);
@@ -281,6 +286,42 @@ describe('listas', () => {
     const screen = open([{ type: 'bullet-list', items: ['Coste: 100 €'] }]);
     expect(screen.card(0).querySelector('.cbe-list-lead')!.textContent).toBe('Coste:');
     expect(screen.saved()).toEqual([{ type: 'bullet-list', items: ['Coste: 100 €'] }]);
+  });
+});
+
+describe('preguntas frecuentes', () => {
+  const question = (name: string) => ({ question: name, answer: `Respuesta ${name}` });
+
+  test('añadir, escribir y quitar preguntas', async () => {
+    const screen = open([{ type: 'faq', questions: [question('a')] }]);
+    button(screen.card(0), 'Añadir pregunta').click();
+    expect(screen.saved()).toEqual([{ type: 'faq', questions: [question('a')] }]);
+
+    const items = screen.card(0).querySelectorAll<HTMLElement>('.cbe-faq-item');
+    write(field(items[1]!, 'question'), 'b');
+    write(field(items[1]!, 'answer'), 'Respuesta b');
+    expect(screen.saved()).toEqual([{ type: 'faq', questions: [question('a'), question('b')] }]);
+
+    const dialog = answer(true);
+    button(items[0]!, 'Eliminar pregunta').click();
+    await settle();
+    expect(dialog).toHaveBeenCalledOnce();
+    expect(screen.saved()).toEqual([{ type: 'faq', questions: [question('b')] }]);
+    button(snackbar(), 'Deshacer').click();
+    expect(screen.saved()).toEqual([{ type: 'faq', questions: [question('a'), question('b')] }]);
+  });
+
+  test('respeta el máximo', () => {
+    const screen = open([{ type: 'faq', questions: [question('a'), question('b')] }], { maxListItems: '2' });
+    button(screen.card(0), 'Añadir pregunta').click();
+    expect(screen.card(0).querySelectorAll('.cbe-faq-item')).toHaveLength(2);
+    expect(status(screen)).toContain('2 preguntas');
+  });
+
+  test('un párrafo pasa a ser la respuesta', async () => {
+    const screen = open([paragraph('Unos <strong>25 años</strong>')]);
+    await blockAction(screen.card(0), 'Preguntas frecuentes');
+    expect(screen.saved()).toEqual([{ type: 'faq', questions: [{ question: '', answer: 'Unos <strong>25 años</strong>' }] }]);
   });
 });
 
@@ -404,7 +445,7 @@ describe('documentos', () => {
   test('muestra el nombre del catálogo y avisa si ya no existe', async () => {
     vi.stubGlobal('fetch', vi.fn(async () =>
       new Response('[{"id":"d1","displayName":"Guía","extension":".pdf","sizeLabel":"2 MB"}]')));
-    const screen = open([doc, { ...doc, documentId: 'd2' }], { documentBlockEnabled: 'true' });
+    const screen = open([doc, { ...doc, documentId: 'd2' }], { articleBlocks: 'true' });
     await settle();
     expect(name(screen.card(0))).toBe('Guía');
     expect(screen.card(0).querySelector('[data-document-meta]')!.textContent).toBe('PDF · 2 MB');
@@ -413,7 +454,7 @@ describe('documentos', () => {
 
   test('elegir y quitar', () => {
     window.openDocumentPicker = (callback) => callback({ id: 'd3', displayName: 'Otra', extension: '.docx' });
-    const screen = open([{ ...doc, documentId: null }], { documentBlockEnabled: 'true' });
+    const screen = open([{ ...doc, documentId: null }], { articleBlocks: 'true' });
     button(screen.card(0), 'Elegir documento').click();
     expect(name(screen.card(0))).toBe('Otra');
     expect(screen.saved()).toEqual([{ ...doc, documentId: 'd3' }]);

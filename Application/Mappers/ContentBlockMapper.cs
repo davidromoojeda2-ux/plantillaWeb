@@ -33,7 +33,8 @@ public static class ContentBlockMapper
         ContentQuoteBlock quote => new ContentQuoteBlockDto
         {
             Text = quote.Text.Html,
-            Attribution = quote.Attribution?.Value
+            Attribution = quote.Attribution?.Value,
+            SourceUrl = quote.SourceUrl?.Value
         },
         ContentCalloutBlock callout => new ContentCalloutBlockDto
         {
@@ -69,6 +70,20 @@ public static class ContentBlockMapper
             Language = code.Language?.Value
         },
         ContentDividerBlock => new ContentDividerBlockDto(),
+        ContentFaqBlock faq => new ContentFaqBlockDto
+        {
+            Questions = faq.Questions
+                .Select(q => new ContentFaqItemDto { Question = q.Question.Value, Answer = q.Answer.Html }).ToList()
+        },
+        ContentCtaBlock cta => new ContentCtaBlockDto
+        {
+            Title = cta.Title?.Value,
+            Text = cta.Text?.Value,
+            ButtonText = cta.ButtonText.Value,
+            Url = cta.Url?.Value ?? string.Empty
+        },
+        ContentVideoBlock video => new ContentVideoBlockDto { VideoId = video.VideoId, Title = video.Title.Value },
+        ContentAdBlock => new ContentAdBlockDto(),
         _ => throw new NotSupportedException($"Tipo de bloque no soportado: {block.GetType().Name}")
     };
 }

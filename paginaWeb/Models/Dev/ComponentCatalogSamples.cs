@@ -67,6 +67,9 @@ public static class ComponentCatalogSamples
         new ContentCalloutBlockDto { Variant = "info", Title = "Dato", Text = "Las ayudas cambian según la comunidad autónoma." },
         new ContentTableBlockDto { Headers = ["Equipo", "Potencia", "Precio orientativo"], Rows = [["Panel 450 W", "0,45 kW", "120 €"], ["Inversor 3 kW", "3 kW", "650 €"]], Caption = "Tabla de ejemplo" },
         new ContentCodeBlockDto { Language = "text", Code = "kWh al año = potencia (kW) × horas solares pico × 365" },
-        new ContentDividerBlockDto()
+        new ContentDividerBlockDto(),
+        new ContentFaqBlockDto { Questions = [new() { Question = "¿Necesito batería?", Answer = "Depende de cuánto consumas de noche." }, new() { Question = "¿Cuánto tarda la instalación?", Answer = "Entre uno y tres días, sin contar los trámites." }] },
+        new ContentCtaBlockDto { Title = "Calcula tu ahorro", Text = "Cuatro preguntas y un resultado orientativo.", ButtonText = "Abrir la calculadora", Url = "/calculadora-solar" },
+        new ContentVideoBlockDto { VideoId = "M7lc1UVf-VE", Title = "Vídeo de ejemplo" }
     ];
 }

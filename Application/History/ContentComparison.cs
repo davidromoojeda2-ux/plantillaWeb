@@ -182,7 +182,7 @@ public static partial class ContentComparison
         ContentHeadingBlock b => ($"Título {b.Level}", b.Text.Value),
         ContentOrderedListBlock b => ("Lista numerada", Lines(b.Items.Select((item, i) => $"{i + 1}. {item.Text}"))),
         ContentBulletListBlock b => ("Lista", Lines(b.Items.Select(item => $"• {item.Text}"))),
-        ContentQuoteBlock b => ("Cita", Lines([b.Text.Text, b.Attribution?.Value])),
+        ContentQuoteBlock b => ("Cita", Lines([b.Text.Text, b.Attribution?.Value, b.SourceUrl?.Value])),
         ContentCalloutBlock b => ("Aviso", Lines([b.Title?.Value, b.Text.Text])),
         ContentImageBlock b => ("Imagen", Lines([b.Alt.Value, b.Caption?.Value, b.Credit?.Value])),
         ContentDocumentBlock b => ("Documento", Lines([b.Title?.Value, b.Description?.Value])),
@@ -190,6 +190,10 @@ public static partial class ContentComparison
             [b.Caption?.Value, Row(b.Headers.Select(h => h.Value)), .. b.Rows.Select(row => Row(row.Select(c => c.Value)))])),
         ContentCodeBlock b => ("Código", b.Code.Value),
         ContentDividerBlock => ("Separador", string.Empty),
+        ContentFaqBlock b => ("Preguntas frecuentes", Lines(b.Questions.SelectMany(q => new[] { q.Question.Value, q.Answer.Text }))),
+        ContentCtaBlock b => ("Llamada a la acción", Lines([b.Title?.Value, b.Text?.Value, b.ButtonText.Value, b.Url?.Value])),
+        ContentVideoBlock b => ("Vídeo", Lines([b.Title.Value, b.VideoId])),
+        ContentAdBlock => ("Anuncio", string.Empty),
         _ => (block.Type, string.Empty)
     };
 

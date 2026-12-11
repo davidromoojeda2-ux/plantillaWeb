@@ -37,6 +37,44 @@ public static class ContentBlockViewHelpers
             : sections.Skip(1).MinBy(i => Math.Abs(i - blocks.Count / 2.0));
     }
 
+    private const int MaxAdBlocks = 3;
+
+    /// <summary>
+    /// Anuncios del cuerpo. Los bloques «Anuncio» mandan si hay unidades para ellos; si no, valen las
+    /// unidades del cuerpo en su posición automática.
+    /// </summary>
+    public static IReadOnlyDictionary<int, IReadOnlyList<AdUnit>> BodyAds(
+        IReadOnlyList<ContentBlockDto> blocks, IReadOnlyList<AdUnit> bodyUnits, IReadOnlyList<AdUnit> blockUnits)
+    {
+        if (blockUnits.Count > 0 && AdBlocks(blocks) is { Count: > 0 } marked)
+            return marked.ToDictionary(i => i, _ => blockUnits);
+
+        return BodyAds(blocks, bodyUnits);
+    }
+
+    /// <summary>Bloques «Anuncio» que se pintan: ni al principio, ni al final, ni dos sin contenido entre ellos.</summary>
+    private static List<int> AdBlocks(IReadOnlyList<ContentBlockDto> blocks)
+    {
+        var result = new List<int>();
+        var pending = -1;
+        var hasContent = false;
+        for (var i = 0; i < blocks.Count && result.Count < MaxAdBlocks; i++)
+        {
+            if (blocks[i] is ContentAdBlockDto)
+            {
+                if (!hasContent) continue;
+                (pending, hasContent) = (i, false);
+                continue;
+            }
+
+            hasContent = true;
+            if (pending >= 0) result.Add(pending);
+            pending = -1;
+        }
+
+        return result;
+    }
+
     /// <summary>
     /// Unidades del cuerpo según el bloque que las sigue. Sin unidades queda la posición por defecto, vacía,
     /// que solo se ve en desarrollo. Un anuncio nunca cierra el artículo.

@@ -37,18 +37,33 @@ public sealed class EditorContractTests
         var output = new StringBuilder(
             "// Generado por EditorContractTests desde Application/DTOs/ContentBlocks. No lo edites a mano.\n");
 
+        var parts = new List<Type>();
         foreach (var block in blocks)
         {
-            output.Append($"\nexport interface {TypeName(block.DerivedType)} {{\n  type: '{block.TypeDiscriminator}';\n");
-            foreach (var property in block.DerivedType.GetProperties())
-                output.Append($"  {JsonNamingPolicy.CamelCase.ConvertName(property.Name)}: {TypeScript(property)};\n");
-            output.Append("}\n");
+            AppendInterface(output, block.DerivedType, $"  type: '{block.TypeDiscriminator}';\n");
+            parts.AddRange(block.DerivedType.GetProperties().Select(property => ListItem(property.PropertyType)).OfType<Type>().Where(IsPart));
         }
+
+        foreach (var part in parts.Distinct()) AppendInterface(output, part);
 
         output.Append("\nexport type Block =\n");
         output.AppendJoin("\n", blocks.Select(block => $"  | {TypeName(block.DerivedType)}"));
         return output.Append(";\n").ToString();
     }
+
+    private static void AppendInterface(StringBuilder output, Type type, string first = "")
+    {
+        output.Append($"\nexport interface {TypeName(type)} {{\n{first}");
+        foreach (var property in type.GetProperties())
+            output.Append($"  {JsonNamingPolicy.CamelCase.ConvertName(property.Name)}: {TypeScript(property)};\n");
+        output.Append("}\n");
+    }
+
+    private static Type? ListItem(Type type) =>
+        type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>) ? type.GetGenericArguments()[0] : null;
+
+    /// <summary>Elemento propio de un bloque, como cada pregunta de las preguntas frecuentes.</summary>
+    private static bool IsPart(Type type) => type.Namespace == typeof(ContentBlockDto).Namespace;
 
     private static string TypeName(Type type) => type.Name["Content".Length..^"Dto".Length];
 
@@ -64,8 +79,8 @@ public sealed class EditorContractTests
         _ when type == typeof(string) => "string",
         _ when type == typeof(bool) => "boolean",
         _ when type == typeof(int) || type == typeof(decimal) => "number",
-        { IsGenericType: true } when type.GetGenericTypeDefinition() == typeof(List<>) =>
-            $"{TypeScript(type.GetGenericArguments()[0])}[]",
+        _ when ListItem(type) is { } item => $"{TypeScript(item)}[]",
+        _ when IsPart(type) => TypeName(type),
         _ => throw new NotSupportedException($"Añade a esta prueba cómo se escribe {type} en TypeScript.")
     };
 

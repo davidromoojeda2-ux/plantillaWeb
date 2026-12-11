@@ -94,7 +94,7 @@ const everyType = {
   heading: { type: 'heading', level: 3, text: 'Un subtítulo' },
   orderedList: { type: 'ordered-list', items: ['Uno', 'Dos'] },
   bulletList: { type: 'bullet-list', items: ['Coste: 100 €', 'Otro'] },
-  quote: { type: 'quote', text: 'Una cita', attribution: 'IDAE' },
+  quote: { type: 'quote', text: 'Una cita', attribution: 'IDAE', sourceUrl: 'https://www.idae.es/' },
   callout: { type: 'callout', variant: 'warning', title: 'Ojo', text: 'Un aviso' },
   image: {
     type: 'image', imageId: 'i1', url: 'https://img.unautonomo.com/a.webp', alt: 'Un tejado',
@@ -103,6 +103,10 @@ const everyType = {
   document: { type: 'document', documentId: 'd1', title: 'Guía', description: 'En PDF' },
   table: { type: 'table', headers: ['Año', 'Ahorro'], rows: [['1', '300 €'], ['2', '']], caption: 'Ahorro' },
   code: { type: 'code', code: '{ "a": 1 }', language: 'json' },
+  faq: { type: 'faq', questions: [{ question: '¿Cuánto dura?', answer: 'Unos <strong>25 años</strong>' }] },
+  cta: { type: 'cta', title: 'Calcula', text: null, buttonText: 'Abrir', url: '/calculadora-solar' },
+  video: { type: 'video', videoId: 'M7lc1UVf-VE', title: 'Un vídeo' },
+  ad: { type: 'ad' },
   divider: { type: 'divider' }
 } satisfies Record<string, Json>;
 

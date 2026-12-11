@@ -52,9 +52,9 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
     }
 
     /// <summary>
-    /// Los bloques de imagen, documento y separador no forman parte del texto que ve
-    /// el modelo, así que se reinsertan en su posición relativa para no perderlos ni
-    /// permitir que el modelo invente archivos.
+    /// Los bloques que el modelo no ve (imágenes, documentos, preguntas, citas con fuente…)
+    /// se reinsertan en su posición relativa para no perderlos ni permitir que el modelo
+    /// invente archivos o cambie una cita textual.
     /// </summary>
     public static List<ContentBlockDto> MergePreservedBlocks(
         IReadOnlyList<ContentBlockDto> original, IReadOnlyList<ContentBlockDto> corrected)
@@ -78,13 +78,15 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
     }
 
     private static bool IsPreserved(ContentBlockDto block) =>
-        block is ContentImageBlockDto or ContentDocumentBlockDto or ContentDividerBlockDto;
+        block is ContentImageBlockDto or ContentDocumentBlockDto or ContentDividerBlockDto
+            or ContentFaqBlockDto or ContentCtaBlockDto or ContentVideoBlockDto or ContentAdBlockDto
+            or ContentQuoteBlockDto { SourceUrl: not null };
 
     internal static string BuildPrompt(ArticleCorrectionRequest request)
     {
         var language = OpenAiCompatibleArticleGenerator.DescribeLanguage(request.Language);
         var source = OpenAiCompatibleArticleRewriter.RenderBlocks(
-            request.Blocks, includeBlockNumbers: true);
+            request.Blocks, includeBlockNumbers: true, skip: IsPreserved);
         var profile = ParagraphStyleProfile.Resolve(
             request.Template, request.ParagraphStyles, request.Language);
 
@@ -128,7 +130,7 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
             "Antes de responder, cuenta las palabras de cada \"paragraph\" y comprueba que está entre " +
             $"{profile.MinWords} y {profile.MaxWords}; divide los largos y amplía los cortos. " +
             "Reglas: primer bloque \"paragraph\"; sin encabezados de nivel 1; sin dos encabezados seguidos; tipos permitidos heading (2/3), paragraph, bullet-list, ordered-list, quote, callout, table y code. " +
-            "No incluyas bloques image ni document: las imágenes y documentos del artículo original se conservan automáticamente. " +
+            "No incluyas bloques image ni document: las imágenes, documentos, preguntas frecuentes, vídeos, botones y citas con fuente del artículo original se conservan automáticamente. " +
             "Mantén el contenido 100% original y atribuye los datos a sus fuentes.";
     }
 
