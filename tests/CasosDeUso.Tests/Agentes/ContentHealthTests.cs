@@ -172,4 +172,42 @@ public class ContentHealthTests
             "Texto corto: 5 palabras."
         ], await IssuesOfAsync(article));
     }
+
+    [Fact]
+    public async Task Al_recortar_salen_primero_los_articulos_con_errores_y_despues_los_de_mas_avisos()
+    {
+        // GetAllPublishedAsync da del más nuevo al más antiguo: el peor es el último.
+        List<Article> published = [];
+        for (var i = 0; i < 60; i++)
+        {
+            var article = new Article { Id = $"r{i}", Slug = $"reciente-{i}", Title = $"Reciente {i}", Summary = new string('r', 100), Blocks = [Words(5)] };
+            article.Publicar(Now);
+            published.Add(article);
+        }
+
+        var worst = new Article { Id = "peor", Slug = "peor", Title = "Peor", Summary = "", Blocks = [Words(5)] };
+        worst.Publicar(Now);
+        var manyWarnings = new Article { Id = "muchos", Slug = "muchos", Title = "Muchos", Summary = new string('r', 100), Blocks = [Words(5)], CategoryId = null };
+        manyWarnings.Publicar(Now);
+        published.AddRange([manyWarnings, worst]);
+
+        var repo = new Mock<IArticleRepository>();
+        repo.Setup(r => r.GetAllPublishedAsync()).ReturnsAsync(published);
+        var search = new Mock<IAgentArticleSearch>();
+        search.Setup(s => s.SearchAsync(null, ArticleStatus.EnRevision, 0, 1, It.IsAny<CancellationToken>())).ReturnsAsync(([], 0));
+        var comments = new Mock<ICommentService>();
+        comments.Setup(c => c.GetPendingAsync()).ReturnsAsync([]);
+        var redirects = new Mock<IRedirectRepository>();
+        redirects.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var images = new Mock<IImageService>();
+        images.Setup(i => i.GetVariantsDictAsync(It.IsAny<IEnumerable<string>>())).ReturnsAsync([]);
+
+        var report = (await new GetContentHealthHandler(
+                new SeoAnalysis(repo.Object, redirects.Object, images.Object, new FixedClock(Now)), search.Object, comments.Object)
+            .HandleAsync(new GetContentHealthQuery(Take: 5))).Value;
+
+        Assert.Equal(62, report.ArticlesWithIssues);
+        Assert.Equal(5, report.Articles.Count);
+        Assert.Equal("peor", report.Articles[0].Id);
+    }
 }
