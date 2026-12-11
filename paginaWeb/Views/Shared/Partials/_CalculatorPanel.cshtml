@@ -1,0 +1,11 @@
+@* Panel de la calculadora junto a «Más leídos» (portada y categoría). Píntalo solo con Site().HasSolarCalculator. *@
+<section class="calc-promo" aria-labelledby="calculadora-title">
+    <h2 id="calculadora-title" class="calc-promo__title">¿Te compensa una batería?</h2>
+    <p>Responde cuatro preguntas y compara las cuentas de tu instalación con batería y sin ella.</p>
+    <ul class="calc-promo__list" role="list">
+        <li>Placas y potencia recomendadas</li>
+        <li>Ahorro estimado al año</li>
+        <li>Años hasta recuperar la inversión</li>
+    </ul>
+    <a class="calc-promo__cta" asp-controller="Calculadora" asp-action="Index">Abrir la calculadora <span aria-hidden="true">→</span></a>
+</section>

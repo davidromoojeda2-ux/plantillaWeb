@@ -4,19 +4,21 @@
 
 ## Encender y apagar la página
 
-La página es `/calculadora-solar`. Apagada, no existe, no se enlaza y no sale en el sitemap.
+La página es `/calculadora-solar`. Apagada, no existe, no se enlaza y no sale en el sitemap. Encendida, aparece en el menú, la portada, las categorías, los artículos y el pie.
 
 Antes de encenderla, una persona tiene que:
 
 1. Firmar las cifras (sección siguiente) y desplegar ese cambio.
-2. Leer la página entera en desarrollo. Los textos están en `paginaWeb/Views/Calculadora/` y `paginaWeb/Models/Calculadora/SolarTexts.cs`.
+2. Leer la página entera en desarrollo. Los textos están en `paginaWeb/Views/Calculadora/` y `Application/Solar/Presentation/SolarTexts.cs`; los del informe, en `Application/Solar/SolarReport.cs`.
 3. Publicar el cambio de la política de privacidad (más abajo).
+4. Descargar el PDF en un móvil real, también desde dentro de Instagram o Facebook, y revisar las preguntas para el instalador.
 
 | Variable en Dokploy | Para qué | Por defecto |
 |---|---|---|
 | `SolarCalculator__Enabled` | `true` la enciende | `false` |
 | `SolarCalculator__RelatedCategorySlug` | Categoría de los tres artículos relacionados. Vacía, no salen | vacía |
 | `SolarCalculator__EstimatesPerMinute` | Cálculos por minuto e IP | `120` |
+| `SolarCalculator__ReportsPerMinute` | Informes en PDF por minuto e IP | `20` |
 
 - **Da 404 estando encendida**: faltan las firmas. El registro de arranque lo avisa.
 - **`SolarCalculator__RequireReview`** solo sirve en desarrollo; en producción siempre se exige la firma. En desarrollo la página se ve con la banda «Cifras sin revisar» y `noindex`.
@@ -25,9 +27,18 @@ Antes de encenderla, una persona tiene que:
 
 ### Texto propuesto para la política de privacidad
 
-> **Calculadora solar.** Las respuestas que escribes se envían a nuestro servidor solo para hacer el cálculo: no las guardamos ni las asociamos a ti. Si pulsas «Usar mi ubicación», tu navegador elige la provincia más cercana en tu propio dispositivo y no recibimos tus coordenadas. Para evitar abusos, contamos las peticiones por dirección IP en memoria durante un minuto.
+> **Calculadora solar.** Las respuestas que escribes se envían a nuestro servidor solo para hacer el cálculo y, si lo pides, el informe en PDF: no las guardamos ni las asociamos a ti. Si pulsas «Usar mi ubicación», tu navegador elige la provincia más cercana en tu propio dispositivo y no recibimos tus coordenadas. Para evitar abusos, contamos las peticiones por dirección IP en memoria durante un minuto.
 
 Es una propuesta sin revisión jurídica. Se publica desde el panel, en las páginas informativas.
+
+## Informe en PDF
+
+«Descargar PDF» vuelve a calcular con las mismas respuestas y entrega el archivo sin guardarlo. Ocupa dos páginas; tres si se comparan baterías o hay muchos datos.
+
+- **Cada página** lleva fecha, versión de los parámetros y dirección de la calculadora. Sin firma, también «Cifras sin revisar».
+- **No subas la versión de PDFsharp**: desde la 6.5.0 cambia de licencia ([ADR-012](../adr/ADR-012-informe-solar-pdfsharp.md)).
+- **Accesibilidad**: está etiquetado para lectores de pantalla, pero falta validarlo con veraPDF o PAC. No lo anuncies como PDF/UA.
+- **Si al cambiar fuentes o supuestos falla `Cabe_en_sus_paginas_sin_salirse_ni_solaparse`**, algún texto es demasiado largo: acórtalo o revisa la maquetación.
 
 ## Archivos de datos
 

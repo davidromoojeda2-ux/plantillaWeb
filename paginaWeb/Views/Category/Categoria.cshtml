@@ -166,6 +166,10 @@
                     <div class="container">
                         <partial name="Partials/_MostRead"
                                  model="@(new MostReadViewModel("mas-leidos-title", $"Más leídos en {Model.Category.Name}", mostRead))" />
+                        @if (ViewData.Site().HasSolarCalculator)
+                        {
+                            <partial name="Partials/_CalculatorPanel" />
+                        }
                     </div>
                 </div>
             }

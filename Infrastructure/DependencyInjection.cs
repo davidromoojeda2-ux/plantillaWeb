@@ -18,6 +18,7 @@ using Infrastructure.Repositories;
 using Infrastructure.Security;
 using Infrastructure.Serper;
 using Infrastructure.Solar;
+using Infrastructure.Solar.Report;
 using Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -117,6 +118,7 @@ public static class DependencyInjection
         // Calculadora solar: datos incrustados que se leen en la primera consulta (ADR-010 y ADR-011)
         services.AddSingleton<ISolarProductionCatalog, EmbeddedSolarProductionCatalog>();
         services.AddSingleton<ISolarParametersSource, EmbeddedSolarParametersSource>();
+        services.AddSingleton<ISolarReportRenderer, SolarReportRenderer>();
 
         return services;
     }

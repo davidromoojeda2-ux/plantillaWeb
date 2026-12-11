@@ -13,5 +13,6 @@
 | [ADR-009](ADR-009-base-de-datos-desarrollo-separada.md) | Base de datos de desarrollo separada y guardián de entorno | Aceptada |
 | [ADR-010](ADR-010-motor-solar-dias-tipo-datos-incrustados.md) | Motor de la calculadora solar en el dominio, con días tipo y datos incrustados | Aceptada |
 | [ADR-011](ADR-011-parametros-solares-con-firma.md) | Parámetros solares en el repositorio, con fuente, vigencia y firma | Aceptada |
+| [ADR-012](ADR-012-informe-solar-pdfsharp.md) | Informe solar en PDF con PDFsharp 6.2.4, la última versión MIT | Aceptada |
 
 Plantilla y pasos: skill `adr` (`.claude/skills/adr/SKILL.md`).

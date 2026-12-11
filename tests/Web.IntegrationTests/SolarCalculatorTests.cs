@@ -10,6 +10,8 @@ namespace Web.IntegrationTests;
 public sealed class SolarCalculatorTests(SiteFactory factory)
 {
     private const string Ruta = "/calculadora-solar";
+    private const string Categoria = "/categoria/" + TestData.CategoriaSlug;
+    private const string Articulo = "/articulos/" + TestData.ArticuloSlug;
 
     private static async Task<IHtmlDocument> Abrir(HttpClient client, string ruta = Ruta) =>
         await new HtmlParser().ParseDocumentAsync(await client.GetStringAsync(ruta));
@@ -20,8 +22,47 @@ public sealed class SolarCalculatorTests(SiteFactory factory)
         using var client = factory.CreatePublicClient();
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Ruta)).StatusCode);
-        Assert.DoesNotContain(Ruta, await client.GetStringAsync("/"));
-        Assert.DoesNotContain(Ruta, await client.GetStringAsync("/sitemaps/paginas.xml"));
+        foreach (var ruta in new[] { "/", Categoria, Articulo, "/publicaciones", "/sitemaps/paginas.xml" })
+            Assert.DoesNotContain(Ruta, await client.GetStringAsync(ruta));
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData(Categoria)]
+    public async Task Disponible_se_ofrece_junto_a_los_mas_leidos(string ruta)
+    {
+        using var client = factory.WithSolarCalculator().CreatePublic();
+
+        var panel = (await Abrir(client, ruta)).QuerySelector(".most-read + .calc-promo");
+
+        Assert.NotNull(panel);
+        Assert.Equal("¿Te compensa una batería?", panel.QuerySelector("h2")!.TextContent);
+        Assert.Equal(Ruta, panel.QuerySelector("a")!.GetAttribute("href"));
+        // La calculadora usa una batería fija: no recomienda capacidad.
+        Assert.DoesNotContain("Capacidad", panel.TextContent);
+    }
+
+    [Fact]
+    public async Task Disponible_se_ofrece_en_los_articulos_al_lado_y_al_final_del_texto()
+    {
+        using var client = factory.WithSolarCalculator().CreatePublic();
+        var pagina = await Abrir(client, Articulo);
+
+        Assert.Equal(Ruta, pagina.QuerySelector(".article-layout__side .calc-card")?.GetAttribute("href"));
+        Assert.Equal(Ruta, pagina.QuerySelector(".article-layout__main .calc-card")?.GetAttribute("href"));
+        Assert.NotNull(pagina.QuerySelector(".article-layout__side #tableOfContents"));
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData(Articulo)]
+    [InlineData("/contacto")]
+    [InlineData(Ruta)]
+    public async Task Disponible_se_enlaza_en_el_pie(string ruta)
+    {
+        using var client = factory.WithSolarCalculator().CreatePublic();
+
+        Assert.Equal("Calculadora solar", (await Abrir(client, ruta)).QuerySelector($".site-footer a[href='{Ruta}']")?.TextContent);
     }
 
     [Fact]

@@ -105,6 +105,10 @@
         <div class="band band--tint">
             <div class="container">
                 <partial name="Partials/_MostRead" model="@(new MostReadViewModel("mas-leidos-title", "Más leídos", Model.MostRead))" />
+                @if (ViewData.Site().HasSolarCalculator)
+                {
+                    <partial name="Partials/_CalculatorPanel" />
+                }
             </div>
         </div>
     }

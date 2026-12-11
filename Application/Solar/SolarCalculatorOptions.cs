@@ -16,4 +16,7 @@ public sealed class SolarCalculatorOptions
 
     /// <summary>Estimaciones por minuto y dirección IP. Alto, porque muchos móviles comparten dirección.</summary>
     public int EstimatesPerMinute { get; set; } = 120;
+
+    /// <summary>Informes en PDF por minuto y dirección IP.</summary>
+    public int ReportsPerMinute { get; set; } = 20;
 }

@@ -1,8 +1,10 @@
 # Plan de la calculadora solar
 
 > **Estado: propuesta, pendiente de validar por una persona.** Fecha: 10 de diciembre de 2026.
-> Entrega 1 (motor y datos) implementada e integrada en `proyecto-en-desarrollo`; nada visible. Las cifras siguen sin firmar: `docs/operacion/calculadora-solar.md`. C1 y C8 están decididas; C2–C7 siguen pendientes (sección 11).
+> Entrega 1 (motor y datos) implementada e integrada en `proyecto-en-desarrollo`; nada visible. Las cifras siguen sin firmar: `docs/operacion/calculadora-solar.md`. C1 y C8 están decididas; C2–C6 siguen pendientes (sección 11).
 > Entrega 2a (cambio `base-typescript`) implementada e integrada en `proyecto-en-desarrollo`. Entrega 2b (cambio `calculadora-solar-pagina`) implementada e integrada en `proyecto-en-desarrollo`, apagada por defecto; para encenderla faltan la firma de las cifras y los textos. Deja fuera de la primera versión la lista de qué dato pesa más en el resultado.
+> Entrega 2c (cambio `calculadora-solar-pdf`) implementada e integrada en `proyecto-en-desarrollo`, apagada con la página; C7 queda decidida (ADR-012). Falta generar el PDF en la imagen de Docker y validar su accesibilidad con una herramienta.
+> Accesos desde portada, categorías, artículos y pie (cambio `calculadora-solar-accesos`): implementados; aparecen solo con la calculadora disponible.
 
 ## 1. Qué se construye y por qué
 
@@ -200,7 +202,7 @@ explicarlas aparte. El IBI y otras ayudas municipales se enlazan, no se calculan
   menú ni sitemap. Se enciende cuando alguien firma las cifras.
 
 ### Informe en PDF
-Un documento A4 de dos páginas que el visitante descarga desde el resultado, sin registro ni correo.
+Un documento A4 de dos páginas (tres al comparar baterías) que el visitante descarga desde el resultado, sin registro ni correo.
 
 - **Contenido**: respuestas, instalación propuesta, ahorro e inversión en rango, gráfico mensual, flujo a 25 años,
   supuestos con fuente y fecha, preguntas para el instalador y el aviso de que no es un presupuesto. Lleva la
@@ -209,19 +211,20 @@ Un documento A4 de dos páginas que el visitante descarga desde el resultado, si
   la marca del portal y números inventados. El presupuesto recibido aparece como «dato aportado por ti».
 - **Sin textos libres ni nombre**: el informe no contiene datos personales.
 - **No se guarda**: se genera en memoria y se envía con `Cache-Control: no-store`. No usa R2 ni MongoDB.
-- **Coste acotado**: límite por IP más estricto que el de la estimación y un máximo de informes a la vez.
+- **Coste acotado**: límite por IP más estricto que el de la estimación.
 - El botón muestra que se está preparando y, si falla, conserva el resultado y permite reintentar.
 
 | Opción | A favor | En contra |
 |---|---|---|
-| **PDFsharp y MigraDoc** (recomendada) | Licencia MIT; [paquete con .NET 10](https://packages.nuget.org/packages/PDFsharp-MigraDoc/); funciona en Linux sin navegador | Maquetación más manual; hay que incluir las fuentes |
+| **PDFsharp 6.2.4** (recomendada) | [Última versión MIT](https://www.nuget.org/packages/PDFsharp/6.2.4); genera PDF accesible y funciona en Linux sin navegador | Se maqueta a mano; desde la 6.5.0 la licencia es [AGPL o comercial](https://docs.pdfsharp.net/General/License/License.html) |
+| MigraDoc 6.2.4 | MIT; maqueta solo | No genera PDF accesible (probado el 10-12-2026) |
 | QuestPDF | Maquetación más cómoda | [Gratis solo por debajo de 1 M USD de ingresos anuales](https://questpdf.com/license/community.html) |
 | Chromium en el servidor | Reutiliza el HTML | Mucho peso y memoria en el contenedor |
 | Imprimir desde el navegador | Sin código de servidor | Resultado distinto en cada móvil |
 
 Las fuentes se incrustan en el ensamblado, con una licencia que permita redistribuirlas, porque el contenedor no
-trae las de Windows. No se ha confirmado que MigraDoc genere PDF etiquetado: si no lo hace, **la página web sigue
-siendo la versión accesible** y el documento lo indica.
+trae las de Windows. El PDF va etiquetado para lectores de pantalla, pero no se anuncia como PDF/UA sin validarlo: **la
+página web sigue siendo la versión de referencia**.
 
 ### Compilación de TypeScript
 Sigue ADR-006 (esbuild y Vitest), pensado para el editor de bloques. Hoy `package.json` solo compila Tailwind.
@@ -301,7 +304,7 @@ El detalle y el estado están en `openspec/changes/calculadora-solar-motor/tasks
 | La ubicación elige mal la provincia | Confirmación visible y cambio en un toque |
 | Autoconsumo colectivo simplificado | El piso se presenta como aproximación con su parte de la instalación |
 | Fórmulas duplicadas en la interfaz | Regla de la sección 3, revisada en cada PR |
-| Abuso de los endpoints | Límite por IP, rangos cerrados, cálculo acotado y máximo de informes a la vez |
+| Abuso de los endpoints | Límite por IP, rangos cerrados, cálculo acotado |
 | El PDF circula con cifras antiguas | Fecha de emisión y versión de parámetros en cada página |
 | Choque con otras ramas | Código en carpetas nuevas; los archivos compartidos, en commits pequeños |
 
@@ -318,5 +321,5 @@ búsquedas de «calculadora placas solares», revisados a los 90 días.
 | C4 | ¿Ayudas en el resultado? | Fuera del resultado central; opcionales y con vigencia |
 | C5 | ¿Captar contactos para instaladores? | No: cambia el modelo de ingresos y las obligaciones de RGPD |
 | C6 | ¿URL? | `/calculadora-solar`, definitiva desde el primer día |
-| C7 | ¿Biblioteca de PDF? | PDFsharp y MigraDoc, por licencia y por no necesitar navegador |
+| C7 | ¿Biblioteca de PDF? | PDFsharp 6.2.4, por licencia y accesibilidad; sin MigraDoc ni versiones posteriores |
 | C8 | ¿Cómo se sabe la provincia? | **Decidida el 10-12-2026**: lista y botón opcional «Usar mi ubicación»; por IP, no |
