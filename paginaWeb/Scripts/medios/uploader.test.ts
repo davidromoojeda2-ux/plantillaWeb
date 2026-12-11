@@ -1,0 +1,184 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { unmount } from './registry.ts';
+import { matchesAccept, mountUploader, readReply, uploaderStart, type Transport, Uploader } from './uploader.ts';
+
+const png = (name: string) => new File(['x'], name, { type: 'image/png' });
+const ok = (id: string) => ({ status: 200, body: JSON.stringify({ success: true, image: { id } }) });
+
+function setup(options: { max?: number; accept?: string } = {}, transport?: Transport) {
+  document.body.innerHTML = '<input name="__RequestVerificationToken" value="token-1"><div id="zone"><input type="file" multiple></div>';
+  const calls: { method: string; args: unknown[] }[] = [];
+  const dotnet = { invokeMethodAsync: vi.fn(async (method: string, ...args: unknown[]) => { calls.push({ method, args }); }) };
+  const zone = document.getElementById('zone')!;
+  const uploader = new Uploader(zone, dotnet, { url: '/admin/imagenes/subir-ajax', max: options.max ?? 10, accept: options.accept ?? 'image/*' }, transport);
+  return { uploader, dotnet, calls, zone, names: (method: string) => calls.filter(c => c.method === method) };
+}
+
+describe('Uploader', () => {
+  beforeEach(() => { URL.createObjectURL = () => 'blob:prueba'; URL.revokeObjectURL = () => {}; });
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  test('avisa de los archivos puestos en cola y deja fuera los que pasan del máximo', async () => {
+    const { uploader, names } = setup({ max: 2 });
+
+    await uploader.add([png('a.png'), png('b.png'), png('c.png')]);
+
+    const queued = names('OnQueued')[0]!.args[0] as { name: string }[];
+    expect(queued.map(f => f.name)).toEqual(['a.png', 'b.png']);
+    expect(names('OnRejected')[0]!.args[0]).toContain('«c.png» se ha quedado fuera');
+  });
+
+  test('rechaza lo que no es del tipo admitido', async () => {
+    const { uploader, names } = setup({ accept: '.pdf,.docx' });
+
+    await uploader.add([new File(['x'], 'foto.png', { type: 'image/png' }), new File(['x'], 'Guía.PDF')]);
+
+    expect((names('OnQueued')[0]!.args[0] as unknown[]).length).toBe(1);
+    expect(names('OnRejected')[0]!.args[0]).toContain('«foto.png» no es un tipo de archivo admitido');
+  });
+
+  test('sube de uno en uno con el token, la cabecera de petición asíncrona y los campos de cada archivo', async () => {
+    const seen: { fields: Record<string, string>; headers: Record<string, string>; file: string; running: number }[] = [];
+    let running = 0;
+    const transport: Transport = async request => {
+      running++;
+      await Promise.resolve();
+      seen.push({
+        fields: Object.fromEntries([...request.form.entries()].filter(([, v]) => typeof v === 'string') as [string, string][]),
+        headers: request.headers,
+        file: (request.form.get('file') as File).name,
+        running
+      });
+      running--;
+      return ok(`id-${seen.length}`);
+    };
+    const { uploader, names } = setup({}, transport);
+    await uploader.add([png('a.png'), png('b.png')]);
+
+    await uploader.start({ f1: { alt: 'Tejado con paneles' }, f2: { alt: 'Inversor' } });
+
+    expect(seen.map(s => s.file)).toEqual(['a.png', 'b.png']);
+    expect(seen.every(s => s.running === 1)).toBe(true);
+    expect(seen[0]!.headers).toEqual({ RequestVerificationToken: 'token-1', 'X-Requested-With': 'XMLHttpRequest' });
+    expect(seen[0]!.fields).toEqual({ alt: 'Tejado con paneles' });
+    expect(names('OnUploaded').map(c => c.args)).toEqual([['f1', 'id-1'], ['f2', 'id-2']]);
+    expect(names('OnFinished')).toHaveLength(1);
+  });
+
+  test('el error de un archivo no corta los demás y se puede reintentar', async () => {
+    let attempt = 0;
+    const transport: Transport = async request => {
+      attempt++;
+      const name = (request.form.get('file') as File).name;
+      return name === 'repetida.png' && attempt < 3
+        ? { status: 400, body: JSON.stringify({ success: false, message: 'Ya existe una imagen con ese nombre.' }) }
+        : ok(`id-${attempt}`);
+    };
+    const { uploader, names } = setup({}, transport);
+    await uploader.add([png('repetida.png'), png('otra.png')]);
+
+    await uploader.start({});
+    expect(names('OnFailed')[0]!.args).toEqual(['f1', 'Ya existe una imagen con ese nombre.']);
+    expect(names('OnUploaded').map(c => c.args[0])).toEqual(['f2']);
+
+    await uploader.start({ f1: { customName: 'nueva.png' } });
+    expect(names('OnUploaded').map(c => c.args[0])).toEqual(['f2', 'f1']);
+  });
+
+  test('sin token no sube nada y lo dice', async () => {
+    const transport = vi.fn<Transport>();
+    const { uploader, names } = setup({}, transport);
+    document.querySelector('input[name="__RequestVerificationToken"]')!.remove();
+    await uploader.add([png('a.png')]);
+
+    await uploader.start({});
+
+    expect(transport).not.toHaveBeenCalled();
+    expect(names('OnFailed')[0]!.args[1]).toContain('sesión ha caducado');
+  });
+
+  test('si se corta la conexión avisa de ese archivo', async () => {
+    const { uploader, names } = setup({}, async () => { throw new Error('red'); });
+    await uploader.add([png('a.png')]);
+
+    await uploader.start({});
+
+    expect(names('OnFailed')[0]!.args[1]).toContain('Se cortó la conexión');
+  });
+
+  test('quitar un archivo de la cola evita que se suba', async () => {
+    const transport = vi.fn<Transport>(async () => ok('x'));
+    const { uploader } = setup({}, transport);
+    await uploader.add([png('a.png'), png('b.png')]);
+
+    uploader.remove('f1');
+    await uploader.start({});
+
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+
+  test('elegir archivos en el campo los pone en cola y lo vacía para poder elegir los mismos otra vez', async () => {
+    const { zone, names } = setup();
+    const input = zone.querySelector('input')!;
+    Object.defineProperty(input, 'files', { value: [png('elegida.png')], configurable: true });
+
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(names('OnQueued')).toHaveLength(1));
+
+    expect((names('OnQueued')[0]!.args[0] as { name: string }[])[0]!.name).toBe('elegida.png');
+  });
+
+  test('al desmontar cancela lo que está subiendo y no avisa de que terminó', async () => {
+    let aborted = false;
+    const transport: Transport = request => new Promise((_resolve, reject) => {
+      request.signal.addEventListener('abort', () => { aborted = true; reject(new DOMException('cancelada', 'AbortError')); });
+    });
+    const { uploader, names } = setup({}, transport);
+    await uploader.add([png('a.png')]);
+
+    const pending = uploader.start({});
+    await vi.waitFor(() => expect(names('OnProgress')).toHaveLength(1));
+    uploader.dispose();
+    await pending;
+
+    expect(aborted).toBe(true);
+    expect(names('OnFinished')).toHaveLength(0);
+    expect(names('OnFailed')).toHaveLength(0);
+  });
+
+  test('montado con su id, empieza y se desmonta por ese id', async () => {
+    document.body.innerHTML = '<div id="zone"></div>';
+    const calls: string[] = [];
+    mountUploader('u1', document.getElementById('zone')!, { invokeMethodAsync: async (m: string) => { calls.push(m); } }, { url: '/x', max: 10, accept: 'image/*' });
+
+    await uploaderStart('u1', {});
+    unmount('u1');
+    await uploaderStart('u1', {});
+
+    expect(calls).toEqual(['OnFinished']);
+  });
+});
+
+describe('readReply', () => {
+  test.each([
+    [200, '{"success":true,"document":{"id":"d1"}}', { ok: true, mediaId: 'd1' }],
+    [400, '{"success":false,"message":"Tipo no admitido."}', { ok: false, message: 'Tipo no admitido.' }],
+    [400, '{"error":"Ya existe."}', { ok: false, message: 'Ya existe.' }],
+    [403, '<html>', { ok: false, message: 'No tienes permiso para subir archivos.' }],
+    [413, '', { ok: false, message: 'El archivo pesa más de lo que admite el servidor.' }],
+    [502, '<html>', { ok: false, message: 'No se pudo subir el archivo. Inténtalo de nuevo.' }]
+  ])('respuesta %i', (status, body, expected) => {
+    expect(readReply({ status, body })).toEqual(expected);
+  });
+});
+
+describe('matchesAccept', () => {
+  test.each([
+    ['foto.png', 'image/png', 'image/*', true],
+    ['informe.PDF', '', '.pdf,.docx', true],
+    ['foto.png', 'image/png', '.pdf', false],
+    ['cualquiera.xyz', '', '', true]
+  ])('%s con «%s»', (name, type, accept, expected) => {
+    expect(matchesAccept({ name, type }, accept)).toBe(expected);
+  });
+});
