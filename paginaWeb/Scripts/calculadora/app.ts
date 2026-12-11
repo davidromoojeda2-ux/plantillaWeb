@@ -1,8 +1,9 @@
 import { type AnswerProblem, readAnswers } from './answers.ts';
 import { createEstimator, type Fetcher, type Outcome } from './api.ts';
-import type { EstimateResponse, Field } from './contract.ts';
+import type { EstimateRequest, EstimateResponse, Field } from './contract.ts';
 import { findProvince, type Geolocator, locate, type Province } from './location.ts';
 import { parseSpanishNumber } from './numbers.ts';
+import { createReportDownloader } from './report.ts';
 import { renderResult, spokenSummary } from './result.ts';
 import { advance, back, FIELD_STEPS, goTo, type Progress, RESULT_STEP, START } from './steps.ts';
 
@@ -10,12 +11,13 @@ export interface CalculatorServices {
   fetcher?: Fetcher | undefined;
   geolocator?: Geolocator | undefined;
   copy?: ((text: string) => Promise<void>) | undefined;
+  save?: ((file: Blob, name: string) => void) | undefined;
 }
 
 const DEBOUNCE_MS = 200;
 
 /** Da vida a la página de Views/Calculadora/Index.cshtml. No guarda nada: las respuestas están en el formulario. */
-export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }: CalculatorServices): void {
+export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy, save }: CalculatorServices): void {
   const find = <T extends HTMLElement>(selector: string): T => {
     const element = root.querySelector<T>(selector);
     if (element === null) throw new Error(`Falta ${selector} en la página.`);
@@ -27,6 +29,7 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
   const nextButton = find('[data-next]');
   const backButton = find('[data-back]');
   const copyButton = find('[data-copy]');
+  const reportButton = find('[data-report]');
   const copied = find('[data-copied]');
   const result = find('[data-result]');
   const summary = find('[data-summary]');
@@ -38,8 +41,9 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
   const locationStatus = find('[data-location-status]');
 
   const estimate = createEstimator(form.dataset['endpoint'] ?? '', fetcher);
+  const downloadReport = createReportDownloader(form.dataset['reportEndpoint'] ?? '', fetcher);
   let progress: Progress = START;
-  let shown: EstimateResponse | null = null;
+  let shown: { request: EstimateRequest; estimate: EstimateResponse } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   form.addEventListener('submit', event => {
@@ -60,6 +64,7 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
     });
 
   if (copy) copyButton.addEventListener('click', () => void copySummary(copy));
+  if (save) reportButton.addEventListener('click', () => void saveReport(save));
   if (geolocator) {
     locateButton.hidden = false;
     locateButton.addEventListener('click', () => void useLocation(geolocator));
@@ -101,9 +106,15 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
     backButton.hidden = current === 1;
     nextButton.hidden = current === RESULT_STEP;
     nextButton.textContent = current === RESULT_STEP - 1 ? 'Ver mi estimación' : 'Siguiente';
-    copyButton.hidden = current !== RESULT_STEP || shown === null || !copy;
-    copied.textContent = '';
+    refreshResultButtons();
     refreshTrail();
+  }
+
+  function refreshResultButtons(): void {
+    const ready = progress.current === RESULT_STEP && shown !== null;
+    copyButton.hidden = !ready || !copy;
+    reportButton.hidden = !ready || !save;
+    copied.textContent = '';
   }
 
   // ─── Respuestas ──────────────────────────────────────────────────────────
@@ -214,11 +225,13 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
     if (outcome.kind === 'replaced') return;
     result.removeAttribute('aria-busy');
     // Si ya está cambiando una respuesta, no se le interrumpe: al volver se calcula otra vez.
-    if (progress.current === RESULT_STEP) showOutcome(outcome, options);
+    if (progress.current === RESULT_STEP) showOutcome(request, outcome, options);
   }
 
-  function showOutcome(outcome: Exclude<Outcome, { kind: 'replaced' }>, options: { typing: boolean }): void {
-    show(outcome.kind === 'ok' ? outcome.estimate : null);
+  function showOutcome(
+    request: EstimateRequest, outcome: Exclude<Outcome, { kind: 'replaced' }>, options: { typing: boolean }
+  ): void {
+    show(outcome.kind === 'ok' ? { request, estimate: outcome.estimate } : null);
     if (outcome.kind === 'invalid') showProblem(outcome, options);
     if (outcome.kind === 'failed') {
       find('[data-failure-text]').textContent = outcome.message;
@@ -226,23 +239,36 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy }
     }
   }
 
-  function show(estimate: EstimateResponse | null): void {
-    shown = estimate;
+  function show(next: typeof shown): void {
+    shown = next;
+    const estimate = next?.estimate;
     if (estimate) for (const field of Object.keys(FIELD_STEPS)) clearProblem(field as Field);
     result.replaceChildren(...(estimate ? [renderResult(estimate)] : []));
     summary.textContent = estimate ? spokenSummary(estimate) : '';
-    copyButton.hidden = estimate === null || !copy;
-    copied.textContent = '';
+    refreshResultButtons();
   }
 
   async function copySummary(write: (text: string) => Promise<void>): Promise<void> {
     if (shown === null) return;
     try {
-      await write(shown.summary);
+      await write(shown.estimate.summary);
       copied.textContent = 'Resumen copiado.';
     } catch {
       copied.textContent = 'No se ha podido copiar. Selecciona el texto y cópialo a mano.';
     }
+  }
+
+  /** Con `aria-disabled` el botón conserva el foco mientras se prepara el archivo. */
+  async function saveReport(save: (file: Blob, name: string) => void): Promise<void> {
+    if (shown === null || reportButton.hasAttribute('aria-disabled')) return;
+    reportButton.setAttribute('aria-disabled', 'true');
+    copied.textContent = 'Preparando el PDF…';
+
+    const outcome = await downloadReport(shown.request);
+    reportButton.removeAttribute('aria-disabled');
+    if (outcome.kind === 'ok') save(outcome.file, outcome.name);
+    copied.textContent = outcome.kind === 'ok' ? 'PDF descargado.' : outcome.message;
+    if (outcome.kind === 'invalid') showProblem(outcome);
   }
 
   // ─── Ubicación ───────────────────────────────────────────────────────────

@@ -19,7 +19,9 @@ public static class SolarCalculatorRegistration
         if (environment.IsProduction())
             services.PostConfigure<SolarCalculatorOptions>(options => options.RequireReview = true);
 
-        services.AddRateLimiter(limiter => limiter.AddPolicy<string, SolarCalculatorRateLimit>(SolarCalculatorRateLimit.Name));
+        services.AddRateLimiter(limiter => limiter
+            .AddPolicy<string, SolarCalculatorRateLimit>(SolarCalculatorRateLimit.Name)
+            .AddPolicy<string, SolarReportRateLimit>(SolarReportRateLimit.Name));
         return services;
     }
 
@@ -32,17 +34,27 @@ public static class SolarCalculatorRegistration
     }
 }
 
-/// <summary>Limita las estimaciones por dirección IP, que solo se guarda en memoria durante la ventana de un minuto.</summary>
-public sealed class SolarCalculatorRateLimit(IOptions<SolarCalculatorOptions> options) : IRateLimiterPolicy<string>
+public sealed class SolarCalculatorRateLimit(IOptions<SolarCalculatorOptions> options)
+    : PerMinuteRateLimit(options.Value.EstimatesPerMinute, "Has hecho muchos cálculos seguidos. Espera un minuto y vuelve a probar.")
 {
     public const string Name = "calculadora-solar";
+}
 
+public sealed class SolarReportRateLimit(IOptions<SolarCalculatorOptions> options)
+    : PerMinuteRateLimit(options.Value.ReportsPerMinute, "Has pedido muchos informes seguidos. Espera un minuto y vuelve a probar.")
+{
+    public const string Name = "calculadora-solar-informe";
+}
+
+/// <summary>Limita las peticiones por dirección IP, que solo se guarda en memoria durante la ventana de un minuto.</summary>
+public abstract class PerMinuteRateLimit(int permits, string message) : IRateLimiterPolicy<string>
+{
     public Func<OnRejectedContext, CancellationToken, ValueTask>? OnRejected { get; } = async (context, ct) =>
     {
         var response = context.HttpContext.Response;
         response.StatusCode = StatusCodes.Status429TooManyRequests;
         await response.WriteAsJsonAsync(
-            new ProblemDetails { Status = response.StatusCode, Title = "Has hecho muchos cálculos seguidos. Espera un minuto y vuelve a probar." },
+            new ProblemDetails { Status = response.StatusCode, Title = message },
             options: null, contentType: "application/problem+json", ct);
     };
 
@@ -51,7 +63,7 @@ public sealed class SolarCalculatorRateLimit(IOptions<SolarCalculatorOptions> op
             httpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = Math.Max(1, options.Value.EstimatesPerMinute),
+                PermitLimit = Math.Max(1, permits),
                 Window = TimeSpan.FromMinutes(1)
             });
 }

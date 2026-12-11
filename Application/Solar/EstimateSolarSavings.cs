@@ -32,14 +32,21 @@ public sealed record EstimateSolarSavingsQuery : IQuery<SolarEstimateDto>
     public bool MeetsAidRequirements { get; init; }
 }
 
+/// <summary>El día en la península: decide qué ayudas siguen vigentes y fecha el informe.</summary>
+internal static class SolarCalendar
+{
+    private static readonly TimeZoneInfo Madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
+
+    public static DateOnly Today(TimeProvider clock) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Madrid).DateTime);
+}
+
 public sealed class EstimateSolarSavingsHandler(
     ISolarProductionCatalog catalog, ISolarParametersSource parametersSource, TimeProvider clock)
     : IQueryHandler<EstimateSolarSavingsQuery, SolarEstimateDto>
 {
     private const double MinAnnualKwh = 500;
     private const double MaxAnnualKwh = 50_000;
-
-    private static readonly TimeZoneInfo Madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
 
     public Task<Result<SolarEstimateDto>> HandleAsync(EstimateSolarSavingsQuery query, CancellationToken ct = default) =>
         Task.FromResult(Estimate(query));
@@ -77,7 +84,7 @@ public sealed class EstimateSolarSavingsHandler(
                 Profile = parameterSet.Profiles[query.Pattern],
                 Production = production,
                 Battery = query.Battery,
-                Date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Madrid).DateTime),
+                Date = SolarCalendar.Today(clock),
                 ShadeLoss = query.ShadePercent / 100,
                 RoofAreaM2 = query.RoofAreaM2,
                 Panels = query.Panels,

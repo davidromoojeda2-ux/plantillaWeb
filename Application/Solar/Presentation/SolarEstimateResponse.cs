@@ -1,6 +1,4 @@
-using Application.Solar;
-
-namespace paginaWeb.Models.Calculadora;
+namespace Application.Solar.Presentation;
 
 /// <summary>
 /// Resultado listo para pintar: los textos ya llevan formato español y las series de los gráficos van
@@ -34,7 +32,7 @@ public sealed record SolarEstimateResponse(
     /// <summary>Texto de «Copiar resumen».</summary>
     private static string SummaryOf(string intro, IEnumerable<SolarProposalResponse> proposals) => string.Join("\n\n",
     [
-        $"Estimación solar de {SiteBrand.Name}\n{intro}",
+        $"Estimación solar de {SolarTexts.SiteName}\n{intro}",
         .. proposals.Select(p => string.Join('\n',
             $"{p.Title}: {p.Panels} ({p.Size})",
             $"Inversión: {p.Investment}. {p.InvestmentNote}",

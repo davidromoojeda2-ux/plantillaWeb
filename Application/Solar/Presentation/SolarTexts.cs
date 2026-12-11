@@ -1,12 +1,13 @@
 using System.Globalization;
-using Application.Solar;
 using Domain.Solar;
 
-namespace paginaWeb.Models.Calculadora;
+namespace Application.Solar.Presentation;
 
 /// <summary>Frases y formatos del resultado. Reciben cifras ya redondeadas y no las vuelven a redondear.</summary>
 public static class SolarTexts
 {
+    public const string SiteName = "unautonomo";
+
     public const string Disclaimer =
         "Es una estimación, no un presupuesto ni asesoramiento financiero. Antes de decidir, pide a un instalador un estudio de tu tejado.";
 
@@ -17,9 +18,15 @@ public static class SolarTexts
 
     public static string Euros(decimal amount) => $"{amount.ToString("N0", Spanish)}{Nbsp}€";
 
+    /// <summary>Importe que ha escrito el visitante: con céntimos solo si los tiene.</summary>
+    public static string Amount(decimal amount) =>
+        amount == decimal.Truncate(amount) ? Euros(amount) : $"{amount.ToString("N2", Spanish)}{Nbsp}€";
+
     public static string Number(double value, string unit) => $"{value.ToString("#,##0.##", Spanish)}{Nbsp}{unit}";
 
     public static string Date(DateOnly date) => date.ToString("d 'de' MMMM 'de' yyyy", Spanish);
+
+    public static string ShortDate(DateOnly date) => date.ToString("dd/MM/yyyy", Spanish);
 
     public static string MonthName(int month) => Spanish.TextInfo.ToTitleCase(Spanish.DateTimeFormat.GetMonthName(month));
 
@@ -54,6 +61,51 @@ public static class SolarTexts
         "€/kWh" => $"{value.ToString("0.00##", Spanish)}{Nbsp}{unit}",
         _ => $"{value.ToString("#,##0.##", Spanish)}{Nbsp}{unit}"
     };
+
+    /// <summary>Las mismas palabras que las opciones de la página.</summary>
+    public static string Name(PropertyType property) => property switch
+    {
+        PropertyType.House => "Casa",
+        PropertyType.Flat => "Piso",
+        PropertyType.Business => "Negocio",
+        _ => throw Unnamed(property)
+    };
+
+    public static string Name(ConsumptionPattern pattern) => pattern switch
+    {
+        ConsumptionPattern.Daytime => "De día",
+        ConsumptionPattern.Spread => "Repartido",
+        ConsumptionPattern.Night => "Por la noche",
+        _ => throw Unnamed(pattern)
+    };
+
+    public static string Name(RoofPitch pitch) => pitch switch
+    {
+        RoofPitch.Normal => "Inclinado",
+        RoofPitch.Steep => "Muy inclinado",
+        RoofPitch.Flat => "Plano o azotea",
+        _ => throw Unnamed(pitch)
+    };
+
+    public static string Name(RoofOrientation orientation) => orientation switch
+    {
+        RoofOrientation.South => "Sur",
+        RoofOrientation.SouthEast => "Sureste",
+        RoofOrientation.SouthWest => "Suroeste",
+        RoofOrientation.East => "Este",
+        RoofOrientation.West => "Oeste",
+        _ => throw Unnamed(orientation)
+    };
+
+    public static string Name(BatteryChoice battery) => battery switch
+    {
+        BatteryChoice.Without => "Sin batería",
+        BatteryChoice.With => "Con batería",
+        BatteryChoice.Compare => "Comparar las dos",
+        _ => throw Unnamed(battery)
+    };
+
+    private static ArgumentOutOfRangeException Unnamed(Enum value) => new(nameof(value), value, "Opción sin texto.");
 
     private static string Horizon => $"{SolarParameters.HorizonYears}{Nbsp}años";
 
