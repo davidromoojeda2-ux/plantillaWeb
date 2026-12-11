@@ -98,9 +98,11 @@ export class Editor implements BlockContext {
     return this.toJson() !== this.baseline;
   }
 
-  markSaved(): void {
-    this.baseline = this.current = this.toJson();
-    this.setDirty(false);
+  /** Da por guardado ese JSON. Si se siguió escribiendo después de leerlo, quedan cambios. */
+  markSaved(json: string): void {
+    this.baseline = json;
+    this.current = this.toJson();
+    this.setDirty(this.current !== json);
   }
 
   dispose(): void {

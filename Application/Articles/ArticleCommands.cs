@@ -109,7 +109,7 @@ internal sealed class CreateArticleHandler(
 
         // Lo que genera la IA conserva la firma del original aunque esa persona esté ya desactivada.
         var blocks = await writer.PrepareAsync(dto, command.GeneratedByAi is null ? null : dto.AuthorId);
-        if (dto.Featured && command.GeneratedByAi is null
+        if (dto.Featured == true && command.GeneratedByAi is null
             && await writer.CheckHeroEligibilityAsync(dto.CoverImageId, dto.CoverImageUrl, dto.Blocks, null) is { } heroError)
         {
             return heroError;
@@ -170,11 +170,11 @@ internal sealed class UpdateArticleHandler(
         // Al restaurar una versión el contenido es el que ya se guardó: no se le exigen los límites de hoy.
         if (command.Restore is null && FieldRules.Article(dto, existing) is { } invalid)
             return invalid;
-        if (!actor.Can(Permission.ArticlesPublish))
+        if (dto.Featured is null || !actor.Can(Permission.ArticlesPublish))
             dto.Featured = existing.Featured;
 
         var blocks = await writer.PrepareAsync(dto, existing.AuthorId);
-        if (dto.Featured
+        if (dto.Featured == true
             && await writer.CheckHeroEligibilityAsync(dto.CoverImageId, dto.CoverImageUrl, dto.Blocks, command.Id) is { } heroError)
         {
             return heroError;

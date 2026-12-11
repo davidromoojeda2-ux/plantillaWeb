@@ -11,20 +11,30 @@ namespace paginaWeb.Components.Admin.Articles;
 /// <summary>Guardar y aprobar el artículo (la parte de <see cref="ArticleForm"/> que habla con los casos de uso).</summary>
 public partial class ArticleForm
 {
-    // Una aprobación frenada porque el artículo cambió: «Aprobar de todas formas» la repite sin comprobar la versión.
-    private ArticleApprovalPanel.Approval? _blocked;
+    private ArticleApprovalPanel? _approval;
+
+    // Se frenó una aprobación porque el artículo cambió: el aviso ofrece «Aprobar de todas formas», con lo que haya elegido entonces.
+    private bool _approvalBlocked;
     private bool _closed;
     private bool _resync;
 
+    // Lo que el servidor puede devolver cambiado, tal como estaba al enviarlo: si la persona lo cambia mientras tanto, manda lo suyo.
+    private (string Status, string Scheduled, ArticleCover Cover, List<string> Documents)? _sent;
+
     private Task SaveClickedAsync() => SaveFormAsync();
 
-    private Task OverwriteClickedAsync() => _blocked is { } approval ? ApproveAsync(approval, overwrite: true) : OverwriteAsync();
+    private Task OverwriteClickedAsync() => _approvalBlocked && _approval is not null ? ApproveAsync(_approval.Current, overwrite: true) : SaveOverAsync();
+
+    private async Task SaveOverAsync()
+    {
+        if (await AdoptServerStateAsync()) await OverwriteAsync();
+    }
 
     private Task ApproveClickedAsync(ArticleApprovalPanel.Approval approval) => ApproveAsync(approval, overwrite: false);
 
     protected override async Task<bool> SaveFormAsync()
     {
-        _blocked = null;
+        _approvalBlocked = false;
         var created = Id is null;
         var saved = await SaveContentAsync<ArticleResponseDto>(
             async blocks =>
@@ -39,7 +49,8 @@ public partial class ArticleForm
             },
             created ? "Artículo guardado." : "Artículo actualizado.",
             article => article.UpdatedAt,
-            Saved);
+            Saved,
+            created ? article => DraftKeyAsync("articulo", article.Id) : null);
         if (!saved) return false;
 
         Message = SavedMessage(_article!, created ? "guardado" : "actualizado");
@@ -48,24 +59,29 @@ public partial class ArticleForm
         return true;
     }
 
-    private ArticleDto ToDto(List<ContentBlockDto> blocks) => new()
+    private ArticleDto ToDto(List<ContentBlockDto> blocks)
     {
-        Title = _title,
-        Slug = _slug,
-        Summary = _summary,
-        Blocks = blocks,
-        Author = _options.Authors.FirstOrDefault(a => a.Id == _authorId)?.Name ?? string.Empty,
-        AuthorId = _authorId,
-        CategoryId = _categoryId,
-        SubcategoryId = _subcategoryId,
-        Tags = [.. _tags],
-        CoverImageId = _cover.ImageId,
-        CoverImageUrl = _cover.Url,
-        DocumentIds = [.. _documentIds],
-        Featured = _featured,
-        Status = _status,
-        ScheduledAt = ScheduledUtc()
-    };
+        _sent = (_status, _scheduled, _cover, _documentIds);
+        // Un documento que solo estaba en el cuerpo se va con su bloque: si no, quedaría como adjunto público sin que nadie lo pida.
+        var inBody = DocumentsIn(blocks);
+        return new()
+        {
+            Title = _title,
+            Slug = _slug,
+            Summary = _summary,
+            Blocks = blocks,
+            Author = _options.Authors.FirstOrDefault(a => a.Id == _authorId)?.Name ?? string.Empty,
+            AuthorId = _authorId,
+            CategoryId = _categoryId,
+            SubcategoryId = _subcategoryId,
+            Tags = [.. _tags],
+            CoverImageId = _cover.ImageId,
+            CoverImageUrl = _cover.Url,
+            DocumentIds = [.. _documentIds.Where(id => !_bodyDocumentIds.Contains(id) || inBody.Contains(id))],
+            Status = _status,
+            ScheduledAt = ScheduledUtc()
+        };
+    }
 
     private DateTime? ScheduledUtc()
     {
@@ -78,14 +94,49 @@ public partial class ArticleForm
     /// <summary>El servidor guardó: el formulario refleja el estado nuevo y la marca de versión nueva.</summary>
     private void Saved(ArticleResponseDto saved)
     {
+        var (status, scheduled, cover, documents) = (_status, _scheduled, _cover, _documentIds);
         Remember(saved);
         _status = saved.Status;
+        if (_sent is not { } sent) return;
+
+        // Lo cambiado mientras se guardaba se queda en pantalla, sin guardar.
+        _sent = null;
+        if (status != sent.Status) _status = status;
+        if (scheduled != sent.Scheduled) _scheduled = scheduled;
+        if (cover != sent.Cover) _cover = cover;
+        if (!ReferenceEquals(documents, sent.Documents)) _documentIds = documents;
+    }
+
+    /// <summary>
+    /// Antes de guardar encima de lo que hizo otra persona: el estado, las etiquetas y lo que el formulario no edita son los de
+    /// ahora, no los de cuando se abrió. Así, guardar encima cambia el texto sin despublicar ni devolver a revisión. Si la persona
+    /// eligió otro estado a propósito, se respeta, salvo que el artículo haya pasado a revisión.
+    /// </summary>
+    private async Task<bool> AdoptServerStateAsync()
+    {
+        Stale = false;
+        var adopted = await PerformAsync(async () =>
+        {
+            var result = await GetArticle.HandleAsync(new GetArticleForEditQuery(Id!));
+            if (result.IsFailure) return result.Error;
+
+            var now = result.Value.Article;
+            var (choseStatus, choseDate) = (_status != _savedStatus, _scheduled != PortalTime.ToInput(_scheduledStored));
+            (_article, _review) = (now, result.Value.Review);
+            (_savedStatus, _savedSlug, _publishedAt) = (now.Status, now.Slug, now.PublishedAt);
+            (_featured, _tags, _scheduledStored) = (now.Featured, [.. now.Tags], now.ScheduledAt);
+            if (!choseStatus || InReview) _status = now.Status;
+            if (!choseDate) _scheduled = PortalTime.ToInput(now.ScheduledAt);
+            return null;
+        });
+        if (!adopted) FocusAfterRender(MessageId);
+        return adopted;
     }
 
     private async Task ApproveAsync(ArticleApprovalPanel.Approval approval, bool overwrite)
     {
         if (Busy || Id is null) return;
-        _blocked = null;
+        _approvalBlocked = false;
         Stale = false;
 
         var scheduled = approval.Decision == ApprovalDecision.Schedule ? PortalTime.FromInput(approval.ScheduledAt) : null;
@@ -95,11 +146,28 @@ public partial class ArticleForm
             return;
         }
 
-        // Lo escrito sin guardar no entra en la aprobación: se guarda primero, y si eso falla no se aprueba.
-        if (Dirty && !await (overwrite ? OverwriteAsync() : SaveFormAsync())) return;
+        // Se aprueba lo que se ve en esta pantalla. Lo que falte por guardar se guarda primero, y si eso falla no se aprueba. Cuando
+        // otra persona cambió el artículo, se guarda siempre: si no, se publicaría un texto que quien aprueba no ha visto.
+        if (overwrite)
+        {
+            if (!await AdoptServerStateAsync()) return;
+            if (!InReview)
+            {
+                await PerformAsync(() => Task.FromResult<Error?>(Error.Conflict(
+                    "Otra persona ya revisó este artículo. Mira cómo ha quedado en otra pestaña y, si hace falta, guarda tu versión.")));
+                FocusAfterRender(MessageId);
+                return;
+            }
+            if (!await OverwriteAsync()) return;
+        }
+        else if (Dirty && !await SaveFormAsync())
+        {
+            return;
+        }
 
+        _sent = (_status, _scheduled, _cover, _documentIds);
         var approved = await SaveAsync(
-            () => ApproveArticle.HandleAsync(new ApproveArticleCommand(Id, approval.Decision, scheduled, overwrite ? null : Version)),
+            () => ApproveArticle.HandleAsync(new ApproveArticleCommand(Id, approval.Decision, scheduled, Version)),
             "Artículo aprobado.",
             Saved);
         if (!approved)
@@ -107,22 +175,21 @@ public partial class ArticleForm
             Stale = ErrorFor(SaveStaleField) is not null;
             if (Stale)
             {
-                _blocked = approval;
+                _approvalBlocked = true;
                 FocusAfterRender(ConcurrentEditNotice.ElementId);
             }
             return;
         }
 
-        Version = _article!.UpdatedAt;
-        SetDirty(false);
+        Advance(_article!.UpdatedAt);
         Message = ApprovedMessage(approval.Decision!.Value, _article);
-        await Editor!.MarkSavedAsync(VersionStamp);
 
         // Quien aprueba puede dejar de poder editar el artículo (un revisor ya no abre un borrador): se cierra el formulario.
         var actor = await Actors.GetAsync();
         _closed = !ArticleAccess.CanEdit(actor, _article.Status, _article.CreatedById, _article.PublishedAt);
         _resync = !_closed;
-        if (!_closed) FocusAfterRender("saveTop"); // el panel de aprobación desaparece con el foco dentro
+        if (_closed) SetDirty(false);
+        else FocusAfterRender("saveTop"); // el panel de aprobación desaparece con el foco dentro
     }
 
     private static Error? InvalidApproval(ArticleApprovalPanel.Approval approval, DateTime? scheduled) => approval.Decision switch
@@ -170,7 +237,10 @@ public partial class ArticleForm
         _resync = false;
         try
         {
-            await Editor!.MarkSavedAsync(VersionStamp);
+            var dirty = await Editor!.SettleAsync(VersionStamp);
+            if (dirty == Dirty) return;
+            SetDirty(dirty);
+            StateHasChanged();
         }
         catch (InvalidOperationException)
         {

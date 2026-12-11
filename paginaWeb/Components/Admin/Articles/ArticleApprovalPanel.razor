@@ -34,7 +34,7 @@
             <div class="space-y-2 min-w-0 flex-1">
                 <label for="decisionSchedule" id="decisionScheduleLabel" class="font-semibold block cursor-pointer">Aprobar y programar</label>
                 <label for="approvalScheduledAt" class="sr-only">Fecha y hora de publicación</label>
-                <input id="approvalScheduledAt" type="datetime-local" value="@_scheduled" @onchange="e => _scheduled = e.Value?.ToString() ?? string.Empty"
+                <input id="approvalScheduledAt" type="datetime-local" value="@_scheduled" @onchange="ScheduledChanged"
                        aria-invalid="@(ScheduledError is null ? null : "true")" aria-describedby="@(ScheduledError is null ? null : "approvalScheduledAt-error")"
                        class="@AdminScreenBase.FieldClass" />
                 @if (ScheduledError is not null)
@@ -76,11 +76,10 @@
 @code {
     private ApprovalDecision? _decision;
     private string _scheduled = string.Empty;
-    private ArticleReview? _initial;
 
     [Parameter, EditorRequired] public ArticleReview Review { get; set; } = default!;
 
-    /// <summary>Lo sugerido por la IA o por la propuesta solo se usa al abrir; después manda lo que elija la persona.</summary>
+    /// <summary>Para saber si la fecha propuesta ya pasó y para proponer mañana a las 9:00 si no hay otra.</summary>
     [Parameter] public DateTime NowUtc { get; set; } = DateTime.UtcNow;
 
     /// <summary>Hay cambios sin guardar en el formulario.</summary>
@@ -96,15 +95,22 @@
 
     private bool ProposalPassed => Review.ProposedPublishAt is { } proposed && proposed <= NowUtc;
 
-    protected override void OnParametersSet()
-    {
-        if (ReferenceEquals(_initial, Review)) return;
-        _initial = Review;
-        _decision = Review.SuggestedDecision;
+    /// <summary>Lo que hay elegido ahora en el panel.</summary>
+    public Approval Current => new(_decision, _scheduled);
+
+    // Solo al abrir: después manda lo que elija la persona, aunque el formulario vuelva a leer el artículo. Nada viene marcado:
+    // publicar, programar o dejarlo en borrador lo decide siempre una persona.
+    protected override void OnInitialized() =>
         _scheduled = PortalTime.ToInput(Review.SuggestedScheduledAt ?? PortalTime.ToUtc(PortalTime.TomorrowAt(9, NowUtc)));
-    }
 
     private void Choose(ApprovalDecision decision) => _decision = decision;
 
-    private Task ApproveAsync() => OnApprove.InvokeAsync(new Approval(_decision, _scheduled));
+    /// <summary>Escribir una fecha es querer programarlo.</summary>
+    private void ScheduledChanged(ChangeEventArgs e)
+    {
+        _scheduled = e.Value?.ToString() ?? string.Empty;
+        Choose(ApprovalDecision.Schedule);
+    }
+
+    private Task ApproveAsync() => OnApprove.InvokeAsync(Current);
 }

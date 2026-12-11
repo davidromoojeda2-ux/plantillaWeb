@@ -100,14 +100,20 @@ public partial class ArticleForm
         _scheduled = PortalTime.ToInput(saved.ScheduledAt);
         _cover = new ArticleCover(saved.CoverImageId, saved.CoverImageUrl);
         _documentIds = [.. saved.DocumentIds];
-        _bodyDocumentIds = [.. saved.Blocks.OfType<ContentDocumentBlockDto>().Select(b => b.DocumentId).OfType<string>()];
+        _bodyDocumentIds = DocumentsIn(saved.Blocks);
     }
 
-    /// <summary>Una categoría que ya no existe se queda en blanco, y una subcategoría guardada como categoría se pone donde va.</summary>
+    private static HashSet<string> DocumentsIn(IEnumerable<ContentBlockDto> blocks) =>
+        [.. blocks.OfType<ContentDocumentBlockDto>().Select(b => b.DocumentId).OfType<string>()];
+
+    /// <summary>
+    /// Lo que ya no existe se queda en blanco, y una subcategoría guardada como categoría se pone donde va. Si solo se borró la
+    /// subcategoría, la categoría se conserva.
+    /// </summary>
     private (string? Category, string? Subcategory) KnownCategories(string? category, string? subcategory)
     {
         var all = _options.Categories;
-        var chosen = all.FirstOrDefault(c => c.Id == (subcategory ?? category));
+        var chosen = all.FirstOrDefault(c => c.Id == subcategory) ?? all.FirstOrDefault(c => c.Id == category);
         return chosen is null ? (null, null)
             : chosen.ParentId is { } parent && all.Any(c => c.Id == parent) ? (parent, chosen.Id)
             : (chosen.Id, null);
@@ -116,12 +122,16 @@ public partial class ArticleForm
     private async Task CategoriesChangedAsync(CmsChangeEvent change)
     {
         // Otra pestaña cambió las categorías: la lista se renueva y lo elegido se conserva si sigue existiendo.
+        if (Loading || _article is null) return;
         _options = _options with { Categories = [.. (await CategoryService.GetAllAsync()).OrderBy(c => c.Order)] };
+        var before = (_categoryId, _subcategoryId);
         (_categoryId, _subcategoryId) = KnownCategories(_categoryId, _subcategoryId);
+        if (before != (_categoryId, _subcategoryId)) MarkFieldsChanged();
     }
 
-    protected override void ApplyDraftFields(IReadOnlyDictionary<string, string> fields)
+    protected override void ApplyDraftFields(BlockEditor.LocalDraft draft)
     {
+        var fields = draft.Fields;
         (_typedTitle, _typedSummary) = (null, null);
         if (fields.TryGetValue("title", out var title)) _title = OneLine(title);
         if (fields.TryGetValue("slug", out var slug)) _slug = slug;
@@ -129,8 +139,12 @@ public partial class ArticleForm
         if (fields.TryGetValue("authorId", out var author)) _authorId = _options.Authors.Any(a => a.Id == author) ? author : string.Empty;
         if (fields.TryGetValue("category", out var category) | fields.TryGetValue("subcategory", out var subcategory))
             (_categoryId, _subcategoryId) = KnownCategories(Blank(category), Blank(subcategory));
-        if (fields.TryGetValue("status", out var status) && AllowedStatuses.Contains(status)) _status = status;
-        if (fields.TryGetValue("scheduledAt", out var at)) _scheduled = at;
+        // Si el artículo se guardó o se aprobó después, la copia trae el estado de entonces: recuperarla no puede despublicarlo.
+        if (!draft.ServerChanged && !InReview)
+        {
+            if (fields.TryGetValue("status", out var status) && AllowedStatuses.Contains(status)) _status = status;
+            if (fields.TryGetValue("scheduledAt", out var at)) _scheduled = at;
+        }
         if (fields.ContainsKey("coverUrl") || fields.ContainsKey("coverImageId"))
             _cover = new ArticleCover(Blank(fields.GetValueOrDefault("coverImageId")), Blank(fields.GetValueOrDefault("coverUrl")));
         if (fields.TryGetValue("documentIds", out var documents))
@@ -145,6 +159,13 @@ public partial class ArticleForm
     {
         _title = OneLine(e.Value?.ToString());
         _typedTitle = null;
+        MarkFieldsChanged(); // la dirección puede seguir al título
+    }
+
+    private void StatusChanged(string status)
+    {
+        _status = status;
+        MarkFieldsChanged(); // la fecha aparece o desaparece con el estado
     }
 
     // El título es una sola línea aunque se pegue un texto con saltos.

@@ -44,6 +44,10 @@ interface Form {
   savedBody: string;
   savedFields: Fields;
   dirty: boolean;
+  /** Lo último que se leyó para guardar. Al confirmarse el guardado, eso es lo guardado, no lo que haya entonces en pantalla. */
+  sent: { body: string; fields: Fields } | null;
+  /** Campos que la persona cambió después de esa lectura: lo que el servidor repinte en los demás no es un cambio. */
+  touched: Set<string>;
   /** Se avisará a .NET de la próxima edición (una sola vez). */
   watching: boolean;
   /** Hay una copia pendiente de recuperar o descartar: no se pisa. */
@@ -76,6 +80,8 @@ export async function mountForm(
     savedBody: editor.json(),
     savedFields: readFields(host),
     dirty: false,
+    sent: null,
+    touched: new Set(),
     watching: false,
     holdCopy: false,
     stop
@@ -83,7 +89,10 @@ export async function mountForm(
   current = form;
 
   const onField = (event: Event) => {
-    if ((event.target as Element).closest?.('[data-draft-field]')) touch();
+    const name = (event.target as Element).closest?.<HTMLElement>('[data-draft-field]')?.dataset.draftField;
+    if (!name) return;
+    form.touched.add(name);
+    touch();
   };
   const scope = fieldScope(host);
   scope.addEventListener('input', onField, { signal });
@@ -145,21 +154,72 @@ export function readBody(): Uint8Array {
   return new TextEncoder().encode(form().editor.json());
 }
 
+/** Igual, para guardarlo: recuerda lo que se envía, porque se puede seguir escribiendo mientras el servidor guarda. */
+export function readForSave(): Uint8Array {
+  const f = form();
+  // Lo que se está escribiendo en un campo llega a .NET antes de que arme el guardado.
+  if (document.activeElement?.closest('[data-draft-field]')) commitField(document.activeElement);
+  f.sent = { body: f.editor.json(), fields: readFields(f.host) };
+  f.touched.clear();
+  return new TextEncoder().encode(f.sent.body);
+}
+
 export async function replaceBody(stream: StreamRef): Promise<boolean> {
   const json = new TextDecoder().decode(await stream.arrayBuffer());
   return form().editor.replaceBlocks(json);
 }
 
-/** Da por guardado todo el formulario: borra la copia y deja de avisar al salir. */
-export function markSaved(version: string | null): void {
+/**
+ * El servidor guardó lo que leyó `readForSave`. Lo escrito después sigue sin guardar, con su copia local. Devuelve si queda algo.
+ * Con `nextKey` (se acaba de crear y la página va a cambiar a su dirección), lo que quede pasa a la copia de esa dirección.
+ * Una copia anterior que aún se ofrece recuperar no se toca: se decide con su aviso.
+ */
+export function markSaved(version: string | null, nextKey: string | null = null): boolean {
   const f = form();
-  f.editor.markSaved();
-  f.version = version;
+  if (f.sent) {
+    f.savedBody = f.sent.body;
+    f.savedFields = f.sent.fields;
+    f.sent = null;
+    f.editor.markSaved(f.savedBody);
+  }
+  const pending = settle(version);
+  if (nextKey === null) return pending;
+
+  if (!f.holdCopy) f.copy?.clear();
+  f.holdCopy = false;
+  f.copy = new LocalCopy(nextKey);
+  if (pending) {
+    const content: Content = { fields: readFields(f.host), body: f.editor.json(), version };
+    f.copy.schedule(() => content);
+    f.copy.flush();
+  }
+  // Ya está a salvo en su copia: al cambiar de página no hace falta avisar.
   f.savedBody = f.editor.json();
   f.savedFields = readFields(f.host);
-  f.holdCopy = false;
-  f.copy?.clear();
-  checkDirty();
+  f.editor.markSaved(f.savedBody);
+  return f.dirty = false;
+}
+
+/**
+ * Lo que el servidor cambió al guardar o aprobar ya está pintado (estado, fecha…): en los campos que nadie tocó mientras tanto,
+ * eso es lo guardado. Devuelve si queda algo sin guardar; no avisa a .NET, que es quien llama.
+ */
+export function settle(version: string | null): boolean {
+  const f = form();
+  f.version = version;
+  const now = readFields(f.host);
+  for (const name of new Set([...Object.keys(now), ...Object.keys(f.savedFields)])) {
+    if (f.touched.has(name)) continue;
+    if (name in now) f.savedFields[name] = now[name]!;
+    else delete f.savedFields[name];
+  }
+
+  f.dirty = isDirty(f);
+  if (!f.holdCopy) {
+    if (f.dirty) scheduleCopy(f);
+    else f.copy?.clear();
+  }
+  return f.dirty;
 }
 
 export function markIssues(issues: ValidationIssue[]): void {
@@ -190,6 +250,11 @@ export function watchEdit(): void {
 
 /** Pide volver a mirar los campos: .NET los cambió sin que la persona escribiera (al recuperar la copia o aplicar una corrección). */
 export function fieldsChanged(): void {
+  const f = form();
+  const known = f.sent?.fields ?? f.savedFields;
+  for (const [name, value] of Object.entries(readFields(f.host))) {
+    if (known[name] !== value) f.touched.add(name);
+  }
   touch(false);
 }
 
@@ -281,7 +346,10 @@ function touch(byPerson = true): void {
     });
   }
   checkDirty();
-  if (f.holdCopy) return;
+  if (!f.holdCopy) scheduleCopy(f);
+}
+
+function scheduleCopy(f: Form): void {
   f.copy?.schedule((): Content | null => {
     if (!isDirty(f)) return null;
     return { fields: readFields(f.host), body: f.editor.json(), version: f.version };

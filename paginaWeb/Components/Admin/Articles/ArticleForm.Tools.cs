@@ -34,6 +34,7 @@ public partial class ArticleForm
         _typedSummary = null;
     }
 
+    /// <summary>Lo que hay en pantalla, también lo que se está escribiendo en el título o el resumen.</summary>
     private async Task<ArticleSnapshot?> ReadSnapshotAsync()
     {
         if (Editor is null) return null;
@@ -41,7 +42,7 @@ public partial class ArticleForm
         {
             var author = _options.Authors.FirstOrDefault(a => a.Id == _authorId)?.Name ?? string.Empty;
             return new ArticleSnapshot(
-                _title, _summary, _slug, author, _categoryId ?? _subcategoryId, _cover.Url, _status, await Editor.ReadAsync());
+                OneLine(PreviewTitle), PreviewSummary, _slug, author, _categoryId ?? _subcategoryId, _cover.Url, _status, await Editor.ReadAsync());
         }
         catch (InvalidOperationException)
         {

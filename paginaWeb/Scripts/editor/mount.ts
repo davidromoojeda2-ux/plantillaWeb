@@ -9,8 +9,8 @@ export type { EditorHooks } from './editor.ts';
 export interface EditorHandle {
   /** Los bloques como JSON, tal como están ahora. */
   json(): string;
-  /** Da el cuerpo por guardado: ya no cuenta como cambio. */
-  markSaved(): void;
+  /** Da por guardado ese JSON, que es el que se envió: lo escrito después sigue contando como cambio. */
+  markSaved(json: string): void;
   isDirty(): boolean;
   /** Sustituye el cuerpo (se puede deshacer). Devuelve `false` si el JSON no es una lista de bloques. */
   replaceBlocks(json: string): boolean;
@@ -35,7 +35,7 @@ export function mount(host: HTMLElement, json: string, config: EditorConfig, hoo
 
   return {
     json: () => editor.toJson(),
-    markSaved: () => editor.markSaved(),
+    markSaved: (saved) => editor.markSaved(saved),
     isDirty: () => editor.isDirty(),
     replaceBlocks(replacement) {
       const blocks = parseList(replacement);

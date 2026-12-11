@@ -155,7 +155,9 @@
 
     private Task UrlChangedAsync(ChangeEventArgs e)
     {
+        // Ctrl+S avisa del campo en el que está el foco aunque no se haya escrito nada: vacío no significa «quita la portada».
         var text = e.Value?.ToString()?.Trim();
+        if ((text ?? string.Empty) == (Value.Url ?? string.Empty).Trim()) return Task.CompletedTask;
         return ValueChanged.InvokeAsync(string.IsNullOrEmpty(text) ? ArticleCover.None : new ArticleCover(null, text));
     }
 

@@ -63,9 +63,9 @@
         @if (Stale)
         {
             <ConcurrentEditNotice ViewUrl="@($"/admin/articulos/editar/{Id}")" Busy="Busy" OnOverwrite="OverwriteClickedAsync"
-                                  Intro="@(_blocked is null ? null : "Este artículo ha cambiado desde que lo abriste, y no se ha aprobado.")"
-                                  Advice="@(_blocked is null ? null : "Mira lo nuevo en otra pestaña y copia lo que te haga falta, o aprueba de todas formas con tu versión.")"
-                                  OverwriteLabel="@(_blocked is null ? "Guardar encima" : "Aprobar de todas formas")" />
+                                  Intro="@(!_approvalBlocked ? null : "Este artículo ha cambiado desde que lo abriste, y no se ha aprobado.")"
+                                  Advice="@(!_approvalBlocked ? null : "Mira lo nuevo en otra pestaña y copia lo que te haga falta, o aprueba de todas formas con tu versión.")"
+                                  OverwriteLabel="@(!_approvalBlocked ? "Guardar encima" : "Aprobar de todas formas")" />
         }
         @if (Draft is { } draft)
         {
@@ -73,7 +73,7 @@
         }
         @if (InReview && _options.Permissions.CanApprove)
         {
-            <ArticleApprovalPanel Review="_review!" NowUtc="Clock.GetUtcNow().UtcDateTime" Dirty="Dirty" Busy="Busy"
+            <ArticleApprovalPanel @ref="_approval" Review="_review!" NowUtc="Clock.GetUtcNow().UtcDateTime" Dirty="Dirty" Busy="Busy"
                                   DecisionError="@ErrorFor(ApproveArticleCommand.DecisionField)" ScheduledError="@ErrorFor("ScheduledAt")"
                                   OnApprove="ApproveClickedAsync" />
         }
@@ -130,7 +130,7 @@
                     <section aria-labelledby="publishTitle" class="@($"{SectionClass} space-y-4")">
                         <h3 id="publishTitle" class="font-bold text-slate-800 text-sm pb-3 border-b border-slate-100">Publicación</h3>
                         <ArticleStatusField @ref="_statusField" InReview="InReview" CanPublish="_options.Permissions.CanPublish" CanApprove="_options.Permissions.CanApprove"
-                                            @bind-Value="_status" @bind-ScheduledAt="_scheduled"
+                                            Value="@_status" ValueChanged="StatusChanged" @bind-ScheduledAt="_scheduled"
                                             StatusError="@ErrorFor("Status")" ScheduledError="@ErrorFor("ScheduledAt")" />
                         @if (_article.Origin == nameof(ArticleOrigin.Ia) && !string.IsNullOrWhiteSpace(_article.ReviewedBy))
                         {
@@ -186,11 +186,6 @@
             <button type="button" id="saveBottom" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="SaveClickedAsync" class="@PrimaryButtonClass">@SaveLabel</button>
             <a href="/admin/articulos" class="text-sm font-semibold text-slate-600 hover:underline">Volver a artículos</a>
         </div>
-        @if (Message is not null)
-        {
-            @* Para quien guarda desde abajo; el aviso de arriba es el que anuncia el lector de pantalla. *@
-            <p aria-hidden="true" class="text-sm font-semibold @(IsError ? "text-rose-800" : "text-emerald-800")">@Message</p>
-        }
 
         <MediaPicker @ref="_picker" />
     }

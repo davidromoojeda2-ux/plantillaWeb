@@ -6,6 +6,7 @@ using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Security;
 using Application.Serialization;
+using Domain.Exceptions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -72,7 +73,7 @@ public abstract partial class ContentFormBase : AdminScreenBase
     }
 
     /// <summary>Los campos que se pintan por nombre de <c>data-draft-field</c>: se llama al recuperar la copia local.</summary>
-    protected abstract void ApplyDraftFields(IReadOnlyDictionary<string, string> fields);
+    protected abstract void ApplyDraftFields(BlockEditor.LocalDraft draft);
 
     // ── Editor ────────────────────────────────────────────────────────────
 
@@ -100,10 +101,18 @@ public abstract partial class ContentFormBase : AdminScreenBase
 
     protected async Task RecoverDraftAsync()
     {
-        if (Draft is not { } draft) return;
+        if (Draft is not { } draft || Busy) return;
         Draft = null;
-        await Editor!.RestoreDraftBodyAsync();
-        ApplyDraftFields(draft.Fields);
+        var restored = await PerformAsync(async () => await Editor!.RestoreDraftBodyAsync()
+            ? null
+            : Error.Failure("La copia ya no está en este navegador o no se puede leer. No se ha cambiado nada."));
+        if (!restored)
+        {
+            FocusAfterRender(MessageId);
+            return;
+        }
+
+        ApplyDraftFields(draft);
         _fieldsRestored = true; // el editor debe mirar los campos cuando ya estén pintados
         FocusAfterRender(FirstFieldId);
     }
@@ -123,23 +132,17 @@ public abstract partial class ContentFormBase : AdminScreenBase
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_fieldsRestored)
+        if (Editor is null) return;
+        try
         {
-            _fieldsRestored = false;
-            await Editor!.FieldsChangedAsync();
+            var (fields, focus) = (_fieldsRestored, _focusNext);
+            (_fieldsRestored, _focusNext) = (false, null);
+            if (fields) await Editor.FieldsChangedAsync();
+            if (focus is not null) await Editor.FocusFieldAsync(focus);
         }
-
-        if (_focusNext is { } id)
+        catch (InvalidOperationException)
         {
-            _focusNext = null;
-            try
-            {
-                await Editor!.FocusFieldAsync(id);
-            }
-            catch (InvalidOperationException)
-            {
-                // El editor se desmontó mientras tanto: no hay dónde poner el foco.
-            }
+            // El editor aún no está montado (al montarse toma los campos como estén), o se desmontó mientras tanto.
         }
     }
 
@@ -164,11 +167,13 @@ public abstract partial class ContentFormBase : AdminScreenBase
 
     /// <summary>
     /// Lee el cuerpo del editor, lo entrega a <paramref name="save"/> y, si sale bien, da todo por guardado
-    /// (copia local y aviso de salida) con la versión nueva. Si falla, el formulario se queda como está: el error sale
-    /// junto a su campo, los del cuerpo marcan el bloque, y si otra persona guardó antes se ofrece qué hacer.
+    /// (copia local y aviso de salida) con la versión nueva, salvo lo que se haya escrito mientras tanto. Si falla, el
+    /// formulario se queda como está: el error sale junto a su campo, los del cuerpo marcan el bloque, y si otra persona
+    /// guardó antes se ofrece qué hacer.
     /// </summary>
     protected async Task<bool> SaveContentAsync<T>(
-        Func<List<ContentBlockDto>, Task<Result<T>>> save, string success, Func<T, DateTime> updatedAt, Action<T>? onSaved = null)
+        Func<List<ContentBlockDto>, Task<Result<T>>> save, string success, Func<T, DateTime> updatedAt, Action<T>? onSaved = null,
+        Func<T, Task<string>>? nextDraftKey = null)
     {
         T? saved = default;
         Stale = false;
@@ -187,9 +192,8 @@ public abstract partial class ContentFormBase : AdminScreenBase
 
         if (ok)
         {
-            Version = updatedAt(saved!);
-            Dirty = false;
-            await Editor!.MarkSavedAsync(VersionStamp);
+            Advance(updatedAt(saved!));
+            Dirty = await Editor!.MarkSavedAsync(VersionStamp, nextDraftKey is null ? null : await nextDraftKey(saved!));
             return true;
         }
 
@@ -201,6 +205,13 @@ public abstract partial class ContentFormBase : AdminScreenBase
         return false;
     }
 
+    /// <summary>El servidor tiene una versión nueva. Si hay una copia local por decidir, ahora es anterior a lo guardado, y su aviso lo dice.</summary>
+    protected void Advance(DateTime version)
+    {
+        Version = version;
+        if (Draft is { } pending) Draft = pending with { ServerChanged = true };
+    }
+
     /// <summary>Campo con el que <c>SavePageCommand</c> y <c>UpdateArticleCommand</c> avisan de una edición simultánea.</summary>
     protected const string SaveStaleField = "UpdatedAt";
 
@@ -209,12 +220,16 @@ public abstract partial class ContentFormBase : AdminScreenBase
         try
         {
             await Editor!.ClearIssueMarksAsync();
-            var json = await Editor.ReadAsync();
+            var json = await Editor.ReadForSaveAsync();
             return ContentBlockJson.Deserialize(json, Editor.MaxJsonBytes);
         }
         catch (JsonException ex)
         {
             return Error.Validation($"El cuerpo no se puede leer: {ex.Message}", BodyField);
+        }
+        catch (DomainValidationException ex)
+        {
+            return Error.Validation(ex.Message, BodyField);
         }
         catch (InvalidOperationException)
         {

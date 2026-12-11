@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { field, write } from '../editor/testing.ts';
 import { DELAY_MS } from './copia-local.ts';
 import {
-  discardDraft, fieldsChanged, findDraft, focusField, markSaved, mountForm, readBody, replaceBody, restoreDraftBody,
-  unmountForm, watchEdit, type DotNetRef, type FormOptions
+  discardDraft, fieldsChanged, findDraft, focusField, markSaved, mountForm, readBody, readForSave, replaceBody, restoreDraftBody,
+  settle, unmountForm, watchEdit, type DotNetRef, type FormOptions
 } from './main.ts';
 
 const paragraph = (text: string) => ({ type: 'paragraph', text });
@@ -112,13 +112,68 @@ describe('aviso de cambios', () => {
     expect(beforeUnload()).toBe(true);
   });
 
-  test('markSaved deja de avisar y avisa a .NET de que no hay cambios', async () => {
-    const { title, ref } = await open([paragraph('uno')]);
+  test('al confirmarse el guardado deja de avisar', async () => {
+    const { title } = await open([paragraph('uno')]);
     type(title, 'Otro');
-    markSaved('v2');
+    readForSave();
+    expect(markSaved('v2')).toBe(false);
     expect(beforeUnload()).toBe(false);
-    expect(dirtyCalls(ref)).toEqual([true, false]);
     type(title, 'Mi título');
+    expect(beforeUnload()).toBe(true);
+  });
+
+  test('lo escrito mientras se guardaba sigue sin guardar, con su copia y la versión nueva', async () => {
+    const { title, cards, ref } = await open([paragraph('uno')]);
+    write(field(cards()[0]!, 'text'), 'a medias');
+    readForSave();
+    write(field(cards()[0]!, 'text'), 'a medias y el final');
+    expect(markSaved('v2')).toBe(true);
+    expect(beforeUnload()).toBe(true);
+    expect(dirtyCalls(ref).at(-1)).toBe(true);
+    expect(JSON.parse(stored()!)).toMatchObject({ body: JSON.stringify([paragraph('a medias y el final')]), version: 'v2' });
+
+    write(field(cards()[0]!, 'text'), 'a medias');
+    expect(beforeUnload()).toBe(false);
+    expect(dirtyCalls(ref).at(-1)).toBe(false);
+    expect(title.value).toBe('Mi título');
+  });
+
+  test('un campo cambiado mientras se guardaba sigue sin guardar; lo que repinta el servidor no cuenta', async () => {
+    const { title, featured } = await open([paragraph('uno')]);
+    type(title, 'Otro');
+    readForSave();
+    type(title, 'Otro más');
+    featured.checked = true; // lo pinta .NET con lo que devolvió el servidor
+    expect(markSaved('v2')).toBe(true);
+    expect(settle('v2')).toBe(true);
+    type(title, 'Otro');
+    expect(beforeUnload()).toBe(false);
+  });
+
+  test('un cambio de campos hecho desde .NET por la persona mientras se guardaba también queda sin guardar', async () => {
+    const { title } = await open([paragraph('uno')]);
+    readForSave();
+    title.value = 'Elegido en una ventana';
+    fieldsChanged();
+    expect(markSaved('v2')).toBe(true);
+    expect(beforeUnload()).toBe(true);
+  });
+
+  test('leer el cuerpo para revisarlo no cambia lo que se está guardando', async () => {
+    const { cards } = await open([paragraph('uno')]);
+    readForSave();
+    write(field(cards()[0]!, 'text'), 'dos');
+    readBody();
+    expect(markSaved('v2')).toBe(true);
+  });
+
+  test('aprobar sin guardar nada acepta lo que pinta el servidor y conserva lo que se haya escrito', async () => {
+    const { title, featured } = await open([paragraph('uno')]);
+    featured.checked = true;
+    expect(settle('v2')).toBe(false);
+    expect(beforeUnload()).toBe(false);
+    type(title, 'Otro');
+    expect(settle('v3')).toBe(true);
     expect(beforeUnload()).toBe(true);
   });
 
@@ -164,10 +219,31 @@ describe('copia local', () => {
     const { title } = await open([paragraph('uno')]);
     type(title, 'Otro');
     vi.advanceTimersByTime(DELAY_MS);
+    readForSave();
     markSaved('v2');
     expect(stored()).toBeNull();
     vi.advanceTimersByTime(DELAY_MS * 2);
     expect(stored()).toBeNull();
+  });
+
+  test('al crear, lo escrito después de guardar pasa a la copia de la dirección nueva y la página puede cambiar', async () => {
+    const { title } = await open([paragraph('uno')]);
+    type(title, 'Nuevo');
+    readForSave();
+    type(title, 'Nuevo y algo más');
+    expect(markSaved('v1', 'articulo:99:ana')).toBe(false);
+    expect(beforeUnload()).toBe(false);
+    expect(stored()).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem('borrador:articulo:99:ana')!)).toMatchObject({ fields: { title: 'Nuevo y algo más' }, version: 'v1' });
+  });
+
+  test('al crear sin escribir nada más, no queda ninguna copia', async () => {
+    const { title } = await open([paragraph('uno')]);
+    type(title, 'Nuevo');
+    vi.advanceTimersByTime(DELAY_MS);
+    readForSave();
+    markSaved('v1', 'articulo:99:ana');
+    expect(window.localStorage.length).toBe(0);
   });
 
   test('al salir guarda lo que estaba pendiente', async () => {
@@ -248,6 +324,18 @@ describe('recuperar la copia', () => {
     type(title, 'Algo nuevo');
     vi.advanceTimersByTime(DELAY_MS);
     expect(JSON.parse(stored()!).fields.title).toBe('Escrito sin guardar');
+  });
+
+  test('guardar sin haber decidido no borra la copia: se puede recuperar entera después', async () => {
+    await leaveDraft();
+    const { title, cards } = await open([paragraph('uno')]);
+    findDraft();
+    type(title, 'Algo nuevo');
+    readForSave();
+    expect(markSaved('v2')).toBe(false);
+    expect(JSON.parse(stored()!).fields.title).toBe('Escrito sin guardar');
+    expect(restoreDraftBody()).toBe(true);
+    expect(field(cards()[0]!, 'text').innerHTML).toBe('cuerpo sin guardar');
   });
 
   test('descartar la borra y vuelve a guardar lo que se escriba', async () => {

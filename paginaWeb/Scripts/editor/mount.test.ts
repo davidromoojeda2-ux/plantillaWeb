@@ -145,7 +145,7 @@ describe('cambios y guardado', () => {
     const onDirtyChange = vi.fn();
     const { handle, cards } = start([paragraph('uno')], { onDirtyChange });
     write(field(cards()[0]!, 'text'), 'dos');
-    handle.markSaved();
+    handle.markSaved(handle.json());
     expect(handle.isDirty()).toBe(false);
     expect(onDirtyChange.mock.calls).toEqual([[true], [false]]);
     write(field(cards()[0]!, 'text'), 'uno');

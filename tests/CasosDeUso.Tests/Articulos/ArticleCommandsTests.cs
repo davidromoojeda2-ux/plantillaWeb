@@ -218,6 +218,22 @@ public class ArticleCommandsTests
         Assert.False(_store[id].Featured);
     }
 
+    [Fact]
+    public async Task Guardar_sin_decir_nada_del_destacado_conserva_el_que_haya_en_ese_momento()
+    {
+        var id = (await Create().HandleAsync(new CreateArticleCommand(Dto("Publicado")))).Value.Id;
+        Assert.False(_store[id].Featured);
+        _store[id].Featured = true; // se marcó desde la lista con el formulario abierto
+        _store[id].CoverImageUrl = "https://fuera.example/portada.jpg";
+        var dto = Dto("Publicado");
+        dto.CoverImageUrl = "https://fuera.example/portada.jpg";
+
+        var result = await Update().HandleAsync(new UpdateArticleCommand(id, dto));
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.True(_store[id].Featured);
+    }
+
     [Theory]
     [InlineData("Publicado", true)]
     [InlineData("Borrador", false)]

@@ -123,7 +123,7 @@ public class ArticleFormQueriesTests
     }
 
     [Fact]
-    public async Task Un_articulo_en_revision_con_propuesta_futura_sugiere_programar_en_esa_fecha()
+    public async Task Un_articulo_en_revision_con_propuesta_futura_sugiere_esa_fecha()
     {
         var proposed = Now.AddDays(3);
         _articles.Setup(a => a.GetByIdAsync(ArticleId)).ReturnsAsync(Stored(a =>
@@ -135,12 +135,11 @@ public class ArticleFormQueriesTests
 
         Assert.True(review.GeneratedByAi);
         Assert.True(review.RequiresReview);
-        Assert.Equal(ApprovalDecision.Schedule, review.SuggestedDecision);
         Assert.Equal(proposed, review.SuggestedScheduledAt);
     }
 
     [Fact]
-    public async Task Con_la_propuesta_pasada_sugiere_publicar_o_borrador_y_no_inventa_una_fecha()
+    public async Task Con_la_propuesta_pasada_no_sugiere_una_fecha()
     {
         _articles.Setup(a => a.GetByIdAsync(ArticleId)).ReturnsAsync(Stored(a =>
         {
@@ -151,8 +150,6 @@ public class ArticleFormQueriesTests
         _articles.Setup(a => a.GetByIdAsync(ArticleId)).ReturnsAsync(Stored(a => { a.Status = "EnRevision"; a.ReviewedBy = "lucia"; a.ReviewedAt = Now; }));
         var draft = (await ForEdit(User(AdminRole.Editor)).HandleAsync(new GetArticleForEditQuery(ArticleId))).Value.Review;
 
-        Assert.Equal(ApprovalDecision.Publish, publish.SuggestedDecision);
-        Assert.Equal(ApprovalDecision.KeepDraft, draft.SuggestedDecision);
         Assert.Null(publish.SuggestedScheduledAt); // «mañana a las 9:00» lo pone quien pinta, en la hora del portal
         Assert.Null(draft.SuggestedScheduledAt);
         Assert.Equal(("lucia", Now), (draft.ReviewedBy, draft.ReviewedAt));

@@ -169,7 +169,37 @@ public partial class ArticleFormTests
         Assert.DoesNotContain("portada", text);
         Assert.DoesNotContain("resumen debe", text);
         Assert.DoesNotContain("viejo", text);
+        Assert.DoesNotContain("ni los enlaces", text); // hay uno roto: decir que están bien sería falso
+        Assert.Contains("enlaces a otros artículos que no funcionan", text);
         Assert.False(setup.Form.Has("#correctAi"));
+    }
+
+    [Fact]
+    public async Task Un_enlace_interno_que_no_es_de_un_articulo_si_sale_y_ni_se_quita_solo_ni_lo_corrige_la_IA()
+    {
+        var setup = await OpenReviewAsync(Article(), Report(
+            [Issue("link", "Enlace interno roto: /info/borrada (404).", url: "/info/borrada", blocks: [0])],
+            links: [new ArticleLinkCheckResult("/info/borrada", 404, "caido", null)], internalLinks: ["/info/borrada"]));
+
+        await setup.Form.ClickAsync("validate");
+
+        Assert.Contains("Enlace interno roto: /info/borrada (404).", setup.Form.Text("[data-validation-result]"));
+        Assert.DoesNotContain("Quitar enlace", setup.Form.Text("[data-validation-result]"));
+        Assert.False(setup.Form.Has("#correctAi"));
+    }
+
+    [Theory]
+    [InlineData("caido", 404, true)]
+    [InlineData("sin-respuesta", null, false)]
+    [InlineData("error-servidor", 503, false)]
+    public async Task Solo_se_ofrece_quitar_el_enlace_que_seguro_que_ya_no_existe(string status, int? code, bool offered)
+    {
+        var setup = await OpenReviewAsync(Article(), Report([Issue("link", "Enlace caído.", url: BrokenUrl, blocks: [0])],
+            links: [new ArticleLinkCheckResult(BrokenUrl, code, status, null)]));
+
+        await setup.Form.ClickAsync("validate");
+
+        Assert.Equal(offered, setup.Form.Text("[data-validation-result]").Contains("Quitar enlace"));
     }
 
     [Fact]
@@ -263,7 +293,8 @@ public partial class ArticleFormTests
     public async Task Quitar_un_enlace_pide_confirmacion_cambia_el_cuerpo_sin_guardar_y_vuelve_a_validar()
     {
         var broken = Issue("link", $"Enlace caído: {BrokenUrl} (404).", url: BrokenUrl, blocks: [0]);
-        var validate = new RecordingQuery<ValidateArticleQuery, ArticleValidationReport>(_ => Report([broken]));
+        var validate = new RecordingQuery<ValidateArticleQuery, ArticleValidationReport>(
+            _ => Report([broken], links: [new ArticleLinkCheckResult(BrokenUrl, 404, "caido", null)]));
         var remove = new CommandDouble<RemoveBrokenLinksCommand, LinkEditResult>(_ => new LinkEditResult("""[{"type":"paragraph","text":"Hola"}]""", 1, 0));
         var setup = await OpenAsync(Article(), tools: All(With(validate), With(remove)));
         setup.Module.Results["replaceBody"] = true;
@@ -283,6 +314,26 @@ public partial class ArticleFormTests
         Assert.Equal(2, validate.Received.Count);
         Assert.Contains("Enlace quitado", setup.Form.Text("#validationMessage"));
         Assert.Empty(setup.Update.Received);
+    }
+
+    [Fact]
+    public async Task Si_se_escribe_mientras_se_comprueba_el_enlace_no_se_toca_el_cuerpo()
+    {
+        var report = Report([Issue("link", "Enlace caído.", url: BrokenUrl, blocks: [0])], links: [new ArticleLinkCheckResult(BrokenUrl, 404, "caido", null)]);
+        var remove = new CommandDouble<RemoveBrokenLinksCommand, LinkEditResult>(_ => new LinkEditResult("[]", 1, 0)) { Gate = new() };
+        var setup = await OpenReviewAsync(Article(), report, tools: With(remove));
+        setup.Module.Results["replaceBody"] = true;
+        setup.Form.Js.Confirm = true;
+        await setup.Form.ClickAsync("validate");
+
+        var removing = setup.Form.ClickTextAsync("Quitar enlace");
+        await setup.Form.UntilAsync(() => remove.Received.Count == 1, "empieza a quitarlo");
+        setup.Module.Results["readBody"] = """[{"type":"paragraph","text":"Hola, y algo más"}]""";
+        remove.Gate.SetResult();
+        await removing;
+
+        Assert.Empty(setup.Module.Of("replaceBody"));
+        Assert.Contains("Has seguido escribiendo", setup.Form.Text("#validationMessage"));
     }
 
     // ── Corregir con IA ───────────────────────────────────────────────────
@@ -324,6 +375,30 @@ public partial class ArticleFormTests
         Assert.Empty(setup.Update.Received);
         Assert.Empty(setup.Create.Received);
         Assert.Empty(setup.Approve.Received);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Si_se_escribe_mientras_la_IA_trabaja_pregunta_antes_de_sustituirlo(bool accept)
+    {
+        var correct = new CommandDouble<CorrectArticleWithAiCommand, ArticleCorrectionProposal>(_ => Proposal()) { Gate = new() };
+        var setup = await OpenReviewAsync(Article(), WithIssues, tools: With(correct));
+        setup.Module.Results["replaceBody"] = true;
+        setup.Form.Js.ConfirmWhen = question => accept || !question.StartsWith("Has seguido escribiendo", StringComparison.Ordinal);
+        await setup.Form.ClickAsync("validate");
+
+        var correcting = setup.Form.ClickAsync("correctAi");
+        await setup.Form.UntilAsync(() => correct.Received.Count == 1, "empieza a corregir");
+        await setup.Form.ChangeAsync("title", "Un titular mejor, escrito mientras tanto");
+        correct.Gate.SetResult();
+        await correcting;
+
+        Assert.Contains(setup.Form.Js.Asked, q => q.StartsWith("Has seguido escribiendo", StringComparison.Ordinal));
+        Assert.Equal(accept ? "Título corregido por la IA" : "Un titular mejor, escrito mientras tanto",
+            setup.Form.Html().QuerySelector("#title")!.GetAttribute("value"));
+        Assert.Equal(accept ? 1 : 0, setup.Module.Of("replaceBody").Count());
+        if (!accept) Assert.Contains("se queda lo que has escrito", setup.Form.Text("#validationMessage"));
     }
 
     [Fact]
@@ -483,7 +558,8 @@ public partial class ArticleFormTests
         await setup.Form.ClickTextAsync("Revisar");
 
         var draft = review.Received.Last().Draft;
-        Assert.Equal(("Baterías para autoconsumo", "c1", "direccion-nueva"), (draft.Title, draft.CategoryId, draft.Slug));
+        Assert.Equal(("Un titular que se está escribiendo", "abc"), (draft.Title, draft.Summary)); // también lo que aún no salió del campo
+        Assert.Equal(("c1", "direccion-nueva"), (draft.CategoryId, draft.Slug));
         Assert.Equal(1, draft.Blocks!.Count);
         Assert.Equal(["solar", "baterías"], draft.Tags);
     }

@@ -35,7 +35,8 @@ public class ArticleDto
     public string? CoverImageUrl { get; set; }
     public List<string> ImageIds { get; set; } = [];
     public List<string> DocumentIds { get; set; } = [];
-    public bool Featured { get; set; } = false;
+    /// <summary>Destacado en la portada del sitio. Sin valor, se conserva el que tenga el artículo; uno nuevo no va destacado.</summary>
+    public bool? Featured { get; set; }
 
     /// <summary>"Borrador", "Programado" o "Publicado"</summary>
     public string Status { get; set; } = "Borrador";

@@ -24,10 +24,9 @@ public sealed record ArticleFormOptions(
     ArticleFormPermissions Permissions);
 
 /// <summary>
-/// Revisión humana: lo que propuso la automatización y quién revisó. <paramref name="SuggestedDecision"/> y
-/// <paramref name="SuggestedScheduledAt"/> (UTC, solo con una propuesta que aún no pasó) se ofrecen como punto de
-/// partida: la persona elige. La fecha por defecto cuando no hay propuesta (mañana a las 9:00) es de quien pinta,
-/// en la hora del portal.
+/// Revisión humana: lo que propuso la automatización y quién revisó. La propuesta solo se cuenta: qué hacer lo elige siempre la
+/// persona. <paramref name="SuggestedScheduledAt"/> (UTC, solo con una propuesta que aún no pasó) rellena la fecha. La fecha por
+/// defecto cuando no hay propuesta (mañana a las 9:00) es de quien pinta, en la hora del portal.
 /// </summary>
 public sealed record ArticleReview(
     bool GeneratedByAi,
@@ -36,7 +35,6 @@ public sealed record ArticleReview(
     bool PublishOnApproval,
     string? ReviewedBy,
     DateTime? ReviewedAt,
-    ApprovalDecision SuggestedDecision,
     DateTime? SuggestedScheduledAt);
 
 /// <summary>
@@ -131,24 +129,15 @@ internal sealed class GetArticleForEditHandler(
         return string.IsNullOrWhiteSpace(image.Url) ? null : image.Url;
     }
 
-    /// <summary>
-    /// Con una fecha propuesta que aún no pasó, programar; si la automatización habría publicado ya, publicar; si no,
-    /// dejar como borrador.
-    /// </summary>
-    private static ArticleReview ReviewOf(ArticleResponseDto article, DateTime now)
-    {
-        var upcoming = article.ProposedPublishAt is { } proposed && proposed > now;
-
-        return new ArticleReview(
+    private static ArticleReview ReviewOf(ArticleResponseDto article, DateTime now) =>
+        new(
             string.Equals(article.Origin, nameof(ArticleOrigin.Ia), StringComparison.OrdinalIgnoreCase),
             article.RequiresReview,
             article.ProposedPublishAt,
             article.PublishOnApproval,
             article.ReviewedBy,
             article.ReviewedAt,
-            upcoming ? ApprovalDecision.Schedule : article.PublishOnApproval ? ApprovalDecision.Publish : ApprovalDecision.KeepDraft,
-            upcoming ? article.ProposedPublishAt : null);
-    }
+            article.ProposedPublishAt is { } proposed && proposed > now ? proposed : null);
 }
 
 internal sealed class GetArticleFormDefaultsHandler(

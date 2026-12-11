@@ -57,8 +57,8 @@ public partial class ArticleFormTests
         Article(a => { a.Status = "EnRevision"; a.Origin = "Ia"; a.RequiresReview = true; change?.Invoke(a); });
 
     private static ArticleReview Review(
-        ApprovalDecision decision = ApprovalDecision.KeepDraft, DateTime? proposed = null, DateTime? suggested = null, bool publishOnApproval = false) =>
-        new(true, true, proposed, publishOnApproval, null, null, decision, suggested);
+        DateTime? proposed = null, DateTime? suggested = null, bool publishOnApproval = false) =>
+        new(true, true, proposed, publishOnApproval, null, null, suggested);
 
     private static ArticleFormPermissions Permissions(AdminRole role) => role switch
     {
@@ -81,7 +81,7 @@ public partial class ArticleFormTests
     private static ArticleResponseDto Echo(ArticleDto dto, string id = ArticleId) => new()
     {
         Id = id, Title = dto.Title, Slug = dto.Slug, Summary = dto.Summary, Status = dto.Status,
-        ScheduledAt = dto.ScheduledAt, Tags = dto.Tags, Featured = dto.Featured, CoverImageId = dto.CoverImageId, CoverImageUrl = dto.CoverImageUrl,
+        ScheduledAt = dto.ScheduledAt, Tags = dto.Tags, Featured = dto.Featured ?? false, CoverImageId = dto.CoverImageId, CoverImageUrl = dto.CoverImageUrl,
         DocumentIds = dto.DocumentIds, AuthorId = dto.AuthorId, CategoryId = dto.CategoryId, SubcategoryId = dto.SubcategoryId,
         Blocks = dto.Blocks, UpdatedAt = Later, CreatedById = "u1", PublishedAt = dto.Status == "Publicado" ? Later : null
     };
@@ -344,37 +344,59 @@ public partial class ArticleFormTests
     [Fact]
     public async Task El_panel_de_aprobacion_enseña_la_propuesta_de_la_IA_y_si_la_fecha_ya_paso()
     {
-        var future = await OpenAsync(InReview(), review: Review(ApprovalDecision.Schedule, Now.AddDays(3), Now.AddDays(3)));
-        var past = await OpenAsync(InReview(), review: Review(ApprovalDecision.Publish, Now.AddDays(-1), null, publishOnApproval: true));
-        var immediate = await OpenAsync(InReview(), review: Review(ApprovalDecision.Publish, null, null, publishOnApproval: true));
+        var future = await OpenAsync(InReview(), review: Review(Now.AddDays(3), Now.AddDays(3)));
+        var past = await OpenAsync(InReview(), review: Review(Now.AddDays(-1), null, publishOnApproval: true));
+        var immediate = await OpenAsync(InReview(), review: Review(publishOnApproval: true));
 
         Assert.Contains("Generado con IA", future.Form.Text("#approvalTitle"));
         Assert.Contains(PortalTime.Display(Now.AddDays(3)), future.Form.Text("#approvalProposal"));
         Assert.DoesNotContain("ya pasó", future.Form.Text("#approvalProposal"));
         Assert.Contains("esa fecha ya pasó", past.Form.Text("#approvalProposal"));
         Assert.Contains("en cuanto se aprobara", immediate.Form.Text("#approvalProposal"));
-        Assert.True(future.Form.Html().QuerySelector("#decisionSchedule")!.HasAttribute("checked"));
+        Assert.All([future, past, immediate], s => Assert.Empty(s.Form.Html().QuerySelectorAll("[data-approval] input[type=radio][checked]"))); // decide una persona
         Assert.Equal(PortalTime.ToInput(Now.AddDays(3)), future.Form.Html().QuerySelector("#approvalScheduledAt")!.GetAttribute("value"));
     }
 
     [Fact]
-    public async Task Sin_propuesta_no_se_publica_por_defecto_y_la_fecha_sugerida_es_manana_a_las_9_del_portal()
+    public async Task Sin_propuesta_la_fecha_sugerida_es_manana_a_las_9_del_portal()
     {
         var setup = await OpenAsync(InReview(a => a.Origin = "Manual"), review: Review());
         var html = setup.Form.Html();
 
-        Assert.True(html.QuerySelector("#decisionKeep")!.HasAttribute("checked"));
-        Assert.False(html.QuerySelector("#decisionPublish")!.HasAttribute("checked"));
-        Assert.False(html.QuerySelector("#decisionSchedule")!.HasAttribute("checked"));
+        Assert.Empty(html.QuerySelectorAll("[data-approval] input[type=radio][checked]"));
         var value = html.QuerySelector("#approvalScheduledAt")!.GetAttribute("value");
         Assert.Equal(PortalTime.TomorrowAt(9, Now).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture), value);
         Assert.EndsWith("T09:00", value); // las 9:00 se ven como las 9:00
     }
 
     [Fact]
+    public async Task Sin_elegir_nada_no_se_aprueba_y_se_pide_la_decision()
+    {
+        var setup = await OpenAsync(InReview(), review: Review(publishOnApproval: true));
+
+        await setup.Form.ClickAsync("approve");
+
+        Assert.Empty(setup.Approve.Received);
+        Assert.Contains("Elige qué hacer con el artículo", setup.Form.Text("[data-approval]"));
+    }
+
+    [Fact]
+    public async Task Escribir_la_fecha_elige_programar()
+    {
+        var setup = await OpenAsync(InReview());
+
+        await setup.Form.ChangeAsync("approvalScheduledAt", "2026-12-24T10:15");
+        Assert.True(setup.Form.Html().QuerySelector("#decisionSchedule")!.HasAttribute("checked"));
+        await setup.Form.ClickAsync("approve");
+
+        Assert.Equal(ApprovalDecision.Schedule, Assert.Single(setup.Approve.Received).Decision);
+    }
+
+    [Fact]
     public async Task Aprobar_como_borrador_manda_la_decision_con_la_version_y_el_formulario_refleja_el_estado_nuevo()
     {
         var setup = await OpenAsync(InReview(), AdminRole.Editor);
+        await setup.Form.ChangeAsync("decisionKeep", "on");
 
         await setup.Form.ClickAsync("approve");
 
@@ -427,6 +449,7 @@ public partial class ArticleFormTests
     public async Task Con_cambios_sin_guardar_aprobar_avisa_y_guarda_primero()
     {
         var setup = await OpenAsync(InReview());
+        await setup.Form.ChangeAsync("decisionKeep", "on");
         await setup.Form.RunAsync(() => Editor(setup).HandleDirtyChanged(true));
         Assert.Equal("Guardar y aprobar", setup.Form.Text("#approve"));
         Assert.Contains("se guardan primero", setup.Form.Text("#approvalDirty"));
@@ -442,6 +465,7 @@ public partial class ArticleFormTests
     public async Task Si_guardar_falla_no_se_aprueba()
     {
         var setup = await OpenAsync(InReview(), update: _ => Error.Validation("El resumen debe tener entre 20 y 500 caracteres.", "Summary"));
+        await setup.Form.ChangeAsync("decisionPublish", "on");
         await setup.Form.ChangeAsync("summary", "corto");
         await setup.Form.RunAsync(() => Editor(setup).HandleDirtyChanged(true));
 
@@ -453,12 +477,13 @@ public partial class ArticleFormTests
     }
 
     [Fact]
-    public async Task Si_el_articulo_cambio_antes_de_aprobar_se_avisa_y_aprobar_de_todas_formas_no_comprueba_la_version()
+    public async Task Si_el_articulo_cambio_antes_de_aprobar_se_avisa_y_aprobar_de_todas_formas_guarda_lo_que_se_ve_y_aprueba_eso()
     {
         var calls = 0;
         var setup = await OpenAsync(InReview(), approve: c => ++calls == 1
             ? Error.Conflict("Alguien ha guardado este artículo después de que lo abrieras.", UpdateArticleCommand.StaleField)
             : Article(a => { a.Status = "Borrador"; a.UpdatedAt = Later; }));
+        await setup.Form.ChangeAsync("decisionPublish", "on");
 
         await setup.Form.ClickAsync("approve");
         var notice = setup.Form.Html().QuerySelector("[data-concurrent-edit]")!;
@@ -466,10 +491,34 @@ public partial class ArticleFormTests
         await setup.Form.UntilAsync(() => setup.Module.Of("focusField").Any(c => c.Args[0] is "concurrentEdit"), "el foco va al aviso");
         Assert.Equal($"/admin/articulos/editar/{ArticleId}", notice.QuerySelector("a")!.GetAttribute("href"));
 
+        Assert.Empty(setup.Update.Received);
+
+        await setup.Form.ChangeAsync("decisionKeep", "on"); // la persona cambia de idea al ver el aviso
         await setup.Form.ClickTextAsync("Aprobar de todas formas");
 
-        Assert.Equal(new DateTime?[] { Opened, null }, setup.Approve.Received.Select(c => c.ExpectedUpdatedAt));
+        // Sin cambios propios también se guarda: si no, se aprobaría un texto que no está en esta pantalla.
+        var saved = Assert.Single(setup.Update.Received);
+        Assert.Equal(("Baterías para autoconsumo", null), (saved.Article.Title, saved.ExpectedUpdatedAt));
+        Assert.Equal([(ApprovalDecision.Publish, Opened), (ApprovalDecision.KeepDraft, Later)],
+            setup.Approve.Received.Select(c => (c.Decision!.Value, c.ExpectedUpdatedAt!.Value)));
         Assert.False(setup.Form.Has("[data-concurrent-edit]"));
+    }
+
+    [Fact]
+    public async Task Si_otra_persona_ya_lo_aprobo_aprobar_de_todas_formas_no_guarda_ni_aprueba_y_lo_dice()
+    {
+        var article = InReview();
+        var setup = await OpenAsync(article, approve: _ => Error.Conflict("Ya no está en revisión.", UpdateArticleCommand.StaleField));
+        await setup.Form.ChangeAsync("decisionKeep", "on");
+        await setup.Form.ClickAsync("approve");
+        (article.Status, article.PublishedAt) = ("Publicado", Later);
+
+        await setup.Form.ClickTextAsync("Aprobar de todas formas");
+
+        Assert.Empty(setup.Update.Received);
+        Assert.Single(setup.Approve.Received);
+        Assert.Contains("Otra persona ya revisó este artículo", setup.Form.Text("#formMessage"));
+        Assert.Equal("Publicado", setup.Form.Html().QuerySelector("select#status")!.GetAttribute("value"));
     }
 
     [Fact]
@@ -557,6 +606,12 @@ public partial class ArticleFormTests
         setup.Changes.Push(CmsModule.Categories);
         await setup.Form.UntilAsync(() => !setup.Form.Has("#subcategory option[value=c1a]"), "se va la subcategoría borrada");
         Assert.Null(setup.Form.Html().QuerySelector("#subcategory")!.GetAttribute("value"));
+        Assert.Equal("c1", setup.Form.Html().QuerySelector("#category")!.GetAttribute("value")); // la categoría sigue existiendo
+        await setup.Form.UntilAsync(() => setup.Module.Of("fieldsChanged").Any(), "cuenta como cambio sin guardar");
+
+        await setup.Form.ClickAsync("saveTop");
+        var sent = Assert.Single(setup.Update.Received).Article;
+        Assert.Equal(("c1", null), (sent.CategoryId, sent.SubcategoryId));
     }
 
     [Theory]
@@ -613,7 +668,7 @@ public partial class ArticleFormTests
         Assert.False(none.Form.Has("[data-featured]"));
 
         await waiting.Form.ClickAsync("saveTop");
-        Assert.True(Assert.Single(waiting.Update.Received).Article.Featured);
+        Assert.Null(Assert.Single(waiting.Update.Received).Article.Featured); // sin valor, el caso de uso conserva el que haya ahora
     }
 
     // ── Guardar ───────────────────────────────────────────────────────────
@@ -676,6 +731,7 @@ public partial class ArticleFormTests
         Assert.Equal("/admin/articulos/editar/a00000000000000000000099?creada=true", visit.Uri);
         Assert.True(visit.ForceLoad);
         Assert.Contains("markSaved", visit.ModuleCalls); // si no, saltaría el aviso del navegador al irse
+        Assert.Equal("articulo:a00000000000000000000099:u1", setup.Module.Of("markSaved").Single().Args[1]); // lo escrito mientras se creaba
     }
 
     [Theory]
@@ -784,7 +840,109 @@ public partial class ArticleFormTests
         Assert.False(setup.Form.Has("[data-concurrent-edit]"));
     }
 
+    [Fact]
+    public async Task Guardar_encima_no_despublica_lo_que_otra_persona_publico_y_conserva_sus_etiquetas()
+    {
+        var article = Article();
+        var calls = 0;
+        var setup = await OpenAsync(article, update: c => ++calls == 1
+            ? Error.Conflict("Alguien ha guardado este artículo después de que lo abrieras.", UpdateArticleCommand.StaleField)
+            : Echo(c.Article));
+        await setup.Form.ChangeAsync("title", "Mi titular, escrito a la vez");
+        await setup.Form.ClickAsync("saveTop");
+        (article.Status, article.PublishedAt, article.Tags, article.Title) = ("Publicado", Later, ["nueva"], "El titular de la otra persona");
+
+        await setup.Form.ClickTextAsync("Guardar encima");
+
+        var sent = setup.Update.Received[^1].Article;
+        Assert.Equal(("Mi titular, escrito a la vez", "Publicado"), (sent.Title, sent.Status));
+        Assert.Equal(["nueva"], sent.Tags);
+        Assert.Equal("Artículo actualizado y publicado.", setup.Form.Text("div[role=status]"));
+    }
+
+    [Fact]
+    public async Task Guardar_encima_respeta_el_estado_elegido_a_proposito()
+    {
+        var article = Article();
+        var calls = 0;
+        var setup = await OpenAsync(article, update: c => ++calls == 1
+            ? Error.Conflict("Alguien ha guardado este artículo después de que lo abrieras.", UpdateArticleCommand.StaleField)
+            : Echo(c.Article));
+        await setup.Form.ChangeAsync("status", "Publicado");
+        await setup.Form.ClickAsync("saveTop");
+
+        await setup.Form.ClickTextAsync("Guardar encima");
+
+        Assert.Equal("Publicado", setup.Update.Received[^1].Article.Status);
+    }
+
+    [Fact]
+    public async Task Lo_que_se_cambia_mientras_se_guarda_se_queda_en_pantalla_sin_guardar()
+    {
+        var setup = await OpenAsync(Article(a => { a.CoverImageUrl = "https://fuera.example/portada.jpg"; a.DocumentIds = [DocA]; }),
+            documents: [Document(DocA, "Guía de ayudas")]);
+        setup.Update.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        setup.Module.Results["markSaved"] = true; // el editor dice que se siguió escribiendo
+
+        var saving = setup.Form.ClickAsync("saveTop");
+        await setup.Form.UntilAsync(() => setup.Update.Received.Count == 1, "empieza a guardar");
+        await setup.Form.ChangeAsync("coverUrl", "");
+        await setup.Form.ChangeAsync("status", "Publicado");
+        setup.Module.Results["settle"] = true;
+        setup.Update.Gate.SetResult();
+        await saving;
+
+        var html = setup.Form.Html();
+        Assert.Equal(string.Empty, html.QuerySelector("#coverUrl")!.GetAttribute("value") ?? string.Empty);
+        Assert.Equal("Publicado", html.QuerySelector("select#status")!.GetAttribute("value"));
+        Assert.Equal("Cambios sin guardar", setup.Form.Text("header [role=status]"));
+        setup.Update.Gate = null;
+        await setup.Form.ClickAsync("saveTop");
+        Assert.Equal((null, "Publicado"), (setup.Update.Received[1].Article.CoverImageUrl, setup.Update.Received[1].Article.Status));
+    }
+
+    [Fact]
+    public async Task Quitar_el_bloque_de_un_documento_quita_el_documento_y_un_adjunto_se_queda()
+    {
+        var setup = await OpenAsync(Article(a =>
+        {
+            a.Blocks = [new ContentParagraphBlockDto { Text = "Hola" }, new ContentDocumentBlockDto { DocumentId = DocA }];
+            a.DocumentIds = [DocA, DocB];
+        }), documents: [Document(DocA, "Guía de ayudas"), Document(DocB, "Factura tipo")]);
+
+        await setup.Form.ClickAsync("saveTop"); // el cuerpo que se lee ya no trae el bloque del documento
+
+        Assert.Equal([DocB], Assert.Single(setup.Update.Received).Article.DocumentIds);
+    }
+
+    [Fact]
+    public async Task Un_cuerpo_demasiado_grande_dice_cuanto_ocupa_y_no_llega_a_guardarse()
+    {
+        var setup = await OpenAsync(Article());
+        setup.Module.Results["readBody"] = new string(' ', 600 * 1024);
+
+        await setup.Form.ClickAsync("saveTop");
+
+        Assert.Empty(setup.Update.Received);
+        Assert.Contains("El cuerpo ocupa 600 KB y el máximo son 512 KB", setup.Form.Text("#blocks-error"));
+    }
+
     // ── Copia local ───────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("Borrador", true)]
+    [InlineData("EnRevision", false)]
+    public async Task La_copia_local_no_devuelve_el_estado_si_el_articulo_cambio_despues_o_esta_en_revision(string status, bool serverChanged)
+    {
+        var draft = new BlockEditor.LocalDraft(new() { ["title"] = "Título de la copia", ["status"] = "Publicado" }, Opened.AddHours(1), serverChanged);
+        var setup = await OpenAsync(Article(a => a.Status = status), draft: draft);
+
+        await setup.Form.ClickTextAsync("Recuperar");
+        await setup.Form.ClickAsync("saveTop");
+
+        var sent = Assert.Single(setup.Update.Received).Article;
+        Assert.Equal(("Título de la copia", status), (sent.Title, sent.Status));
+    }
 
     [Fact]
     public async Task Recuperar_la_copia_local_pone_cada_campo_en_su_sitio()
@@ -813,6 +971,17 @@ public partial class ArticleFormTests
     }
 
     // ── Portada ───────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Guardar_con_el_teclado_desde_la_direccion_vacia_no_quita_la_portada_de_la_biblioteca()
+    {
+        var setup = await OpenAsync(Article(a => a.CoverImageId = ImageA));
+
+        await setup.Form.ChangeAsync("coverUrl", ""); // Ctrl+S avisa del campo con el foco aunque nadie haya escrito
+        await setup.Form.ClickAsync("saveTop");
+
+        Assert.Equal(ImageA, Assert.Single(setup.Update.Received).Article.CoverImageId);
+    }
 
     [Fact]
     public async Task La_portada_de_la_biblioteca_se_enseña_sin_direccion_escrita_y_se_conserva_al_guardar()

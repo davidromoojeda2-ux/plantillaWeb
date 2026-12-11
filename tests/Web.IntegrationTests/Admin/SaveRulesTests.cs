@@ -176,6 +176,58 @@ public class SaveRulesTests(SiteFactory factory)
     }
 
     [Fact]
+    public async Task Abrir_y_guardar_un_articulo_cuya_subcategoria_se_borro_conserva_la_categoria()
+    {
+        var article = await InsertPublishedAsync($"guardar-sin-subcategoria-{Guid.NewGuid():N}", a =>
+        {
+            a.CategoryId = TestData.CategoriaId;
+            a.SubcategoryId = "c000000000000000000000ff"; // ya no existe
+        });
+        try
+        {
+            var form = await factory.OpenAsync<ArticleForm>(await AdminClient.AddUserAsync(factory, AdminRole.Editor), new() { ["Id"] = article.Id });
+            await form.ClickAsync("saveTop");
+
+            Assert.Equal("Artículo actualizado y publicado.", form.Text("div[role=status]"));
+            var stored = await Db.Articles.Find(a => a.Id == article.Id).SingleAsync();
+            Assert.Equal((TestData.CategoriaId, null), (stored.CategoryId, stored.SubcategoryId));
+        }
+        finally
+        {
+            await Db.Articles.DeleteOneAsync(a => a.Id == article.Id);
+            await Db.ContentVersions.DeleteManyAsync(v => v.ContentId == article.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Aprobar_de_todas_formas_publica_el_texto_de_la_pantalla_y_no_el_de_otra_persona()
+    {
+        var article = await SendToReviewAsync($"aprobar-encima-{Guid.NewGuid():N}");
+        try
+        {
+            var form = await factory.OpenAsync<ArticleForm>(await AdminClient.AddUserAsync(factory, AdminRole.Editor), new() { ["Id"] = article.Id });
+            form.Js.Module.Results["readBody"] = """[{"type":"paragraph","text":"Texto que ve quien aprueba."}]""";
+            await Db.Articles.UpdateOneAsync(a => a.Id == article.Id, Builders<Article>.Update
+                .Set(a => a.Title, "Título que nadie ha revisado").Set(a => a.UpdatedAt, DateTime.UtcNow.AddMinutes(1)));
+            await form.ChangeAsync("decisionPublish", "on");
+
+            await form.ClickAsync("approve");
+            Assert.Equal(ArticleStatus.EnRevision, (await Db.Articles.Find(a => a.Id == article.Id).SingleAsync()).Status);
+            await form.ClickTextAsync("Aprobar de todas formas");
+
+            Assert.Equal("Artículo aprobado y publicado.", form.Text("div[role=status]"));
+            var stored = await Db.Articles.Find(a => a.Id == article.Id).SingleAsync();
+            Assert.Equal((article.Title, ArticleStatus.Publicado), (stored.Title, stored.Status));
+            Assert.Contains("Texto que ve quien aprueba.", Assert.IsType<ContentParagraphBlock>(Assert.Single(stored.Blocks)).Text.Html);
+        }
+        finally
+        {
+            await Db.Articles.DeleteOneAsync(a => a.Id == article.Id);
+            await Db.ContentVersions.DeleteManyAsync(v => v.ContentId == article.Id);
+        }
+    }
+
+    [Fact]
     public async Task Validar_corregir_y_revisar_el_SEO_con_los_servicios_reales_leen_la_pantalla_y_no_guardan_nada()
     {
         var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
@@ -219,9 +271,8 @@ public class SaveRulesTests(SiteFactory factory)
         try
         {
             var reviewer = await factory.OpenAsync<ArticleForm>(await AdminClient.AddUserAsync(factory, AdminRole.Revisor), new() { ["Id"] = article.Id });
-            // El panel ofrece «Aprobar como borrador» por defecto: sin elegir otra cosa, no se publica.
-            Assert.True(reviewer.Html().QuerySelector("#decisionKeep")!.HasAttribute("checked"));
-            Assert.False(reviewer.Html().QuerySelector("#decisionPublish")!.HasAttribute("checked"));
+            await reviewer.ClickAsync("approve");
+            Assert.Contains("Elige qué hacer con el artículo", reviewer.Text("[data-approval]")); // el panel no trae nada marcado
 
             // Y el caso de uso se niega a aprobar sin decisión, venga la petición de donde venga.
             using var scope = factory.CreateSystemScope();
@@ -248,6 +299,7 @@ public class SaveRulesTests(SiteFactory factory)
             var reviewerUser = await AdminClient.AddUserAsync(factory, AdminRole.Revisor);
             var reviewer = await factory.OpenAsync<ArticleForm>(reviewerUser, new() { ["Id"] = article.Id });
 
+            await reviewer.ChangeAsync("decisionKeep", "on");
             await reviewer.ClickAsync("approve");
 
             Assert.Equal("Artículo aprobado. Queda como borrador revisado.", reviewer.Text("div[role=status]"));

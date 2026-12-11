@@ -53,13 +53,13 @@
 
         <form id="pageForm" novalidate @onsubmit:preventDefault class="@($"{SectionClass} space-y-6")">
             <AdminField For="title" Label="Título" Error="@ErrorFor("title")">
-                <input @ref="_titleInput" id="title" type="text" @bind="_title" @bind:event="onchange" data-draft-field="title"
+                <input @ref="_titleInput" id="title" type="text" @bind="_title" @bind:event="onchange" @bind:after="MarkFieldsChanged" data-draft-field="title"
                        placeholder="Políticas de calidad" autocomplete="off" aria-invalid="@InvalidFor("title")" aria-describedby="@DescribedByFor("title")"
                        class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-xl font-bold text-slate-900" />
             </AdminField>
 
             <SlugField @ref="_slugField" Id="slug" Title="@_title" @bind-Value="_slug" Prefix="@(_isFixed ? "/" : "/info/")"
-                       FollowTitle="@(Id is null)" ReadOnly="_isFixed" Error="@ErrorFor("slug")" Help="@SlugHelp" data-draft-field="slug" />
+                       FollowTitle="@(Id is null)" ReadOnly="HasFixedAddress" Error="@ErrorFor("slug")" Help="@SlugHelp" data-draft-field="slug" />
 
             <AdminField For="subtitle" Label="Subtítulo (opcional)" Help="Aparece bajo el título en la página pública." Error="@ErrorFor("subtitle")">
                 <textarea @ref="_subtitleInput" id="subtitle" rows="2" @bind="_subtitle" @bind:event="onchange" data-draft-field="subtitle"
@@ -123,10 +123,12 @@
     /// <summary>Se llega justo después de crear la página: lo dice el mensaje de arriba.</summary>
     [Parameter] public bool Created { get; set; }
 
+    private bool HasFixedAddress => Id is not null && _page is not null && FixedPages.HasFixedAddress(_page.Slug);
+
     private string SaveLabel => Id is null ? "Crear página" : "Guardar cambios";
 
     private string SlugHelp =>
-        _isFixed ? "Dirección fija: el pie del sitio enlaza siempre esta página, así que no se puede cambiar."
+        HasFixedAddress ? "Dirección fija: el sitio enlaza siempre esta página, así que no se puede cambiar."
         : Id is null ? "Sale del título. Puedes escribir otra."
         : "Si la cambias, la dirección anterior redirige a la nueva.";
 
@@ -150,10 +152,11 @@
         return null;
     }
 
-    protected override void ApplyDraftFields(IReadOnlyDictionary<string, string> fields)
+    protected override void ApplyDraftFields(BlockEditor.LocalDraft draft)
     {
+        var fields = draft.Fields;
         if (fields.TryGetValue("title", out var title)) _title = title;
-        if (fields.TryGetValue("slug", out var slug) && !_isFixed) _slug = slug;
+        if (fields.TryGetValue("slug", out var slug) && !HasFixedAddress) _slug = slug;
         if (fields.TryGetValue("subtitle", out var subtitle)) _subtitle = subtitle;
         if (fields.TryGetValue("showInFooter", out var footer) && !_isFixed) _showInFooter = footer == "true";
     }
@@ -176,7 +179,8 @@
             {
                 _savedId = page.Id;
                 _publicPath = FixedPages.PublicPath(page.Slug);
-            });
+            },
+            created ? page => DraftKeyAsync("pagina", page.Id) : null);
 
         // Ya guardado y con la copia local borrada: ahora se puede cambiar de dirección sin que salte el aviso de salida.
         if (saved && created) Navigation.NavigateTo($"/admin/secciones/editar/{_savedId}?creada=true", forceLoad: true);
@@ -186,7 +190,7 @@
     protected override async Task<bool> FocusFirstErrorAsync()
     {
         if (ErrorFor("title") is not null) await _titleInput.FocusAsync();
-        else if (ErrorFor("slug") is not null && _slugField is not null && !_isFixed) await _slugField.FocusAsync();
+        else if (ErrorFor("slug") is not null && _slugField is not null && !HasFixedAddress) await _slugField.FocusAsync();
         else if (ErrorFor("subtitle") is not null) await _subtitleInput.FocusAsync();
         else return await base.FocusFirstErrorAsync();
         return true;

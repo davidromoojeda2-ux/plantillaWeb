@@ -1,6 +1,7 @@
 using Application.Articles;
 using Application.Common;
 using Application.DTOs;
+using Application.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace paginaWeb.Components.Admin.Articles;
@@ -10,6 +11,9 @@ public partial class ArticleValidationPanel
 {
     private static readonly (string Severity, string Heading)[] Groups =
         [(ArticleIssueSeverity.Error, "Errores"), (ArticleIssueSeverity.Warning, "Avisos")];
+
+    private static readonly Error ChangedMeanwhile =
+        Error.Failure("Has seguido escribiendo mientras se comprobaba el enlace. No se ha cambiado nada: vuelve a intentarlo.");
 
     private static readonly Error NotReady = Error.Failure("El editor todavía no ha cargado. Espera un momento y vuelve a intentarlo.");
 
@@ -48,19 +52,25 @@ public partial class ArticleValidationPanel
         return InvokeAsync(StateHasChanged);
     }
 
-    // Lo que ya dice la revisión SEO (categoría, imágenes, título y resumen, enlaces internos) sale solo allí.
+    // Lo que ya dice la revisión SEO (categoría, imágenes, título y resumen, enlaces a otros artículos) sale solo allí.
     private bool Shown(ArticleValidationIssue issue) =>
         issue.Code is not ("category" or "cover")
         && !(issue.Code == "length" && issue.Field is "titleInput" or "Summary")
-        && !(issue.Code == "link" && IsInternal(issue));
+        && !(issue is { Code: "link", Url: { } url } && ArticleFormValidator.ExtractArticleSlug(url, BaseUri) is not null);
 
-    private bool IsInternal(ArticleValidationIssue issue) => issue.Url is not null && _report!.InternalLinkUrls.Contains(issue.Url);
-
+    // Solo se quitan los enlaces externos que seguro que ya no existen (404 o 410): un sitio que no responde puede volver, y en un
+    // enlace interno lo normal es corregir la dirección.
     private bool Removable(ArticleValidationIssue issue) =>
-        issue.Code == "link" && issue.Severity == ArticleIssueSeverity.Error && issue.Url is not null && issue.BlockIndexes is { Count: > 0 };
+        issue.Code == "link" && issue.BlockIndexes is { Count: > 0 } && !Internal(issue)
+        && _report!.Links.Any(l => l.Url == issue.Url && l.Status == "caido");
+
+    private bool Internal(ArticleValidationIssue issue) => issue.Url is not null && _report!.InternalLinkUrls.Contains(issue.Url);
+
+    /// <summary>Hay enlaces rotos a otros artículos: esta lista no los enseña, y decir que los enlaces están bien sería falso.</summary>
+    private bool BrokenArticleLinks => _report!.Issues.Any(i => i.Code == "link" && !Shown(i));
 
     private List<ArticleValidationIssue> Correctable =>
-        [.. _shown.Where(i => i.Code != "status" && !(i.Code == "link" && i.Severity != ArticleIssueSeverity.Error))];
+        [.. _shown.Where(i => i.Code != "status" && !(i.Code == "link" && (i.Severity != ArticleIssueSeverity.Error || Internal(i))))];
 
     private static (string Label, string Tone) LinkState(ArticleLinkCheckResult link) => link.Status switch
     {
@@ -163,8 +173,10 @@ public partial class ArticleValidationPanel
         {
             _working = "Quitando el enlace y volviendo a validar…";
             if (Editor() is not { } editor) return NotReady;
-            var result = await RemoveLinks.HandleAsync(new RemoveBrokenLinksCommand(await editor.ReadAsync(), [url], true, BaseUri));
+            var before = await editor.ReadAsync();
+            var result = await RemoveLinks.HandleAsync(new RemoveBrokenLinksCommand(before, [url], true, BaseUri));
             if (result.IsFailure) return result.Error;
+            if (result.Value.Applied > 0 && await editor.ReadAsync() != before) return ChangedMeanwhile;
 
             removed = result.Value.Applied;
             if (removed > 0 && !await editor.ReplaceAsync(result.Value.BlocksJson))
@@ -191,6 +203,15 @@ public partial class ArticleValidationPanel
             var proposal = await CorrectArticle.HandleAsync(new CorrectArticleWithAiCommand(
                 snapshot.Title, snapshot.Summary, snapshot.BlocksJson, issues, BaseUri, ArticleId));
             if (proposal.IsFailure) return proposal.Error;
+
+            // Tarda, y mientras tanto se puede seguir escribiendo: lo escrito después no se sustituye sin preguntar.
+            if (await Read() != snapshot && !await ConfirmAsync(
+                "Has seguido escribiendo mientras la IA corregía. La corrección parte del texto de antes: si la aplicas, sustituye lo que has escrito en el título, el resumen y el cuerpo. ¿Aplicarla?",
+                "Aplicar", "danger"))
+            {
+                done = "No se ha aplicado la corrección: se queda lo que has escrito.";
+                return null;
+            }
 
             // El cuerpo primero: si el editor no lo acepta, el título y el resumen se quedan como estaban.
             var fix = proposal.Value;
@@ -221,8 +242,11 @@ public partial class ArticleValidationPanel
         if (!await ConfirmAsync(ask, "Aplicar", "warning")) return " No se han aplicado los cambios de enlaces.";
 
         var actions = verified.Select(a => new LinkActionInput(a.Type, a.Url, a.Replacement)).ToList();
-        var result = await ApplyLinks.HandleAsync(new ApplyLinkActionsCommand(await editor.ReadAsync(), actions, true, BaseUri));
+        var before = await editor.ReadAsync();
+        var result = await ApplyLinks.HandleAsync(new ApplyLinkActionsCommand(before, actions, true, BaseUri));
         if (result.IsFailure) return $" No se han aplicado los cambios de enlaces: {result.Error!.Message}";
+        if (result.Value.Applied > 0 && await editor.ReadAsync() != before)
+            return " No se han aplicado los cambios de enlaces porque has seguido escribiendo.";
         if (result.Value.Applied > 0 && !await editor.ReplaceAsync(result.Value.BlocksJson))
             return " El editor no pudo leer el cuerpo con los enlaces cambiados: no se han aplicado.";
 

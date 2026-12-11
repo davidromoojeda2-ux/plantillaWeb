@@ -107,16 +107,36 @@
     public int MaxJsonBytes => Settings.MaxJsonBytes;
 
     /// <summary>Los bloques como JSON. Viaja como flujo, con el máximo de <c>ContentSecurity:MaxJsonBytes</c>.</summary>
-    public async Task<string> ReadAsync(CancellationToken cancellationToken = default)
+    public Task<string> ReadAsync(CancellationToken cancellationToken = default) => ReadAsync("readBody", cancellationToken);
+
+    /// <summary>Igual, para guardarlo: el editor recuerda lo que entrega, y <see cref="MarkSavedAsync"/> da por guardado solo eso.</summary>
+    public Task<string> ReadForSaveAsync(CancellationToken cancellationToken = default) => ReadAsync("readForSave", cancellationToken);
+
+    private async Task<string> ReadAsync(string function, CancellationToken cancellationToken)
     {
-        await using var reference = await Module.InvokeAsync<IJSStreamReference>("readBody");
+        await using var reference = await Module.InvokeAsync<IJSStreamReference>(function);
+        if (reference.Length > Settings.MaxJsonBytes)
+            throw new Domain.Exceptions.DomainValidationException(
+                $"El cuerpo ocupa {DocumentMapper.FormatSize(reference.Length)} y el máximo son {DocumentMapper.FormatSize(Settings.MaxJsonBytes)}. Quita bloques o reparte el texto en otro contenido.", "Blocks");
+
         await using var stream = await reference.OpenReadStreamAsync(Settings.MaxJsonBytes, cancellationToken);
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return await reader.ReadToEndAsync(cancellationToken);
     }
 
-    /// <summary>Da por guardado todo el formulario: borra la copia local y deja de avisar al salir. Llámalo tras guardar bien y antes de navegar.</summary>
-    public Task MarkSavedAsync(string? versionStamp) => Module.InvokeVoidAsync("markSaved", versionStamp).AsTask();
+    /// <summary>
+    /// Da por guardado lo que leyó <see cref="ReadForSaveAsync"/> y borra la copia local. Llámalo tras guardar bien y antes de navegar.
+    /// Devuelve <c>true</c> si se siguió escribiendo mientras tanto: eso queda sin guardar. Con <paramref name="nextDraftKey"/>
+    /// (la página va a cambiar a la dirección del contenido recién creado) pasa a la copia local de esa dirección.
+    /// </summary>
+    public Task<bool> MarkSavedAsync(string? versionStamp, string? nextDraftKey = null) =>
+        Module.InvokeAsync<bool>("markSaved", versionStamp, nextDraftKey).AsTask();
+
+    /// <summary>
+    /// El servidor cambió campos al guardar o aprobar y ya están pintados: no cuentan como cambios. Devuelve <c>true</c> si queda
+    /// algo que la persona escribió y no se ha guardado.
+    /// </summary>
+    public Task<bool> SettleAsync(string? versionStamp) => Module.InvokeAsync<bool>("settle", versionStamp).AsTask();
 
     /// <summary>Sustituye el cuerpo (se puede deshacer). Devuelve <c>false</c> si el JSON no es una lista de bloques.</summary>
     public async Task<bool> ReplaceAsync(string json) =>

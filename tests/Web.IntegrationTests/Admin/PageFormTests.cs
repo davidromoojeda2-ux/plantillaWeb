@@ -22,9 +22,9 @@ public class PageFormTests
     private static readonly DateTime Opened = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Later = Opened.AddMinutes(5).AddTicks(1234); // con más precisión que los milisegundos de MongoDB
 
-    private static PageResponseDto Page(string slug = "politica-de-cookies") => new()
+    private static PageResponseDto Page(string slug = "terminos-de-uso") => new()
     {
-        Id = "p1", Title = "Política de cookies", Slug = slug, Subtitle = "Cómo las usamos", ShowInFooter = true, Order = 3,
+        Id = "p1", Title = "Términos de uso", Slug = slug, Subtitle = "Condiciones del sitio", ShowInFooter = true, Order = 3,
         Blocks = [new ContentParagraphBlockDto { Text = "Hola" }], UpdatedAt = Opened
     };
 
@@ -94,9 +94,9 @@ public class PageFormTests
 
         foreach (var name in new[] { "title", "slug", "subtitle", "showInFooter" })
             Assert.NotNull(html.QuerySelector($"[data-draft-field={name}]"));
-        Assert.Equal("Política de cookies", html.QuerySelector("#title")!.GetAttribute("value"));
-        Assert.Equal("politica-de-cookies", html.QuerySelector("#slug")!.GetAttribute("value"));
-        Assert.Equal("Cómo las usamos", html.QuerySelector("#subtitle")!.GetAttribute("value"));
+        Assert.Equal("Términos de uso", html.QuerySelector("#title")!.GetAttribute("value"));
+        Assert.Equal("terminos-de-uso", html.QuerySelector("#slug")!.GetAttribute("value"));
+        Assert.Equal("Condiciones del sitio", html.QuerySelector("#subtitle")!.GetAttribute("value"));
         Assert.NotNull(html.QuerySelector("form#pageForm #contentBlocksEditor"));
     }
 
@@ -106,11 +106,24 @@ public class PageFormTests
         var html = (await OpenAsync(Page())).Form.Html();
 
         Assert.Equal("/admin/secciones/p1/historial", html.QuerySelector("a[href$='/historial']")!.GetAttribute("href"));
-        var view = html.QuerySelector("a[href='/info/politica-de-cookies']")!;
+        var view = html.QuerySelector("a[href='/info/terminos-de-uso']")!;
         Assert.Equal("_blank", view.GetAttribute("target"));
         Assert.Contains("Ver página pública", view.TextContent);
         Assert.Equal("Guardar cambios", html.QuerySelector("#saveTop")!.TextContent.Trim());
         Assert.Contains("redirige", html.Body!.TextContent);
+    }
+
+    [Theory]
+    [InlineData("politica-de-privacidad")]
+    [InlineData("politica-de-cookies")]
+    public async Task Las_paginas_que_el_sitio_enlaza_siempre_tienen_la_direccion_fija_pero_si_preguntan_por_el_pie(string slug)
+    {
+        var html = (await OpenAsync(Page(slug))).Form.Html();
+
+        Assert.True(html.QuerySelector("#slug")!.HasAttribute("readonly"));
+        Assert.Contains("no se puede cambiar", html.Body!.TextContent);
+        Assert.NotNull(html.QuerySelector("[data-draft-field=showInFooter]"));
+        Assert.NotNull(html.QuerySelector($"a[href='/info/{slug}']"));
     }
 
     [Fact]
@@ -186,7 +199,7 @@ public class PageFormTests
 
         await setup.Form.ChangeAsync("title", "Otro título distinto");
 
-        Assert.Equal("politica-de-cookies", setup.Form.Html().QuerySelector("#slug")!.GetAttribute("value"));
+        Assert.Equal("terminos-de-uso", setup.Form.Html().QuerySelector("#slug")!.GetAttribute("value"));
     }
 
     // ── Guardar ───────────────────────────────────────────────────────────
@@ -205,7 +218,7 @@ public class PageFormTests
         Assert.Equal("p1", sent.Id);
         Assert.Equal(Opened, sent.ExpectedUpdatedAt);
         Assert.Equal("Cookies y similares", sent.Values.Title);
-        Assert.Equal("politica-de-cookies", sent.Values.Slug);
+        Assert.Equal("terminos-de-uso", sent.Values.Slug);
         Assert.Equal("", sent.Values.Subtitle);
         Assert.True(sent.Values.ShowInFooter);
         Assert.Equal("Hola", Assert.IsType<ContentParagraphBlockDto>(Assert.Single(sent.Values.Blocks)).Text);
@@ -241,6 +254,7 @@ public class PageFormTests
         Assert.Equal("/admin/secciones/editar/nueva?creada=true", visit.Uri);
         Assert.True(visit.ForceLoad);
         Assert.Contains("markSaved", visit.ModuleCalls); // si no, saltaría el aviso del navegador al irse
+        Assert.Equal("pagina:nueva:u1", setup.Module.Of("markSaved").Single().Args[1]); // lo escrito mientras se creaba se recupera en la dirección nueva
     }
 
     [Fact]
@@ -398,6 +412,31 @@ public class PageFormTests
     }
 
     [Fact]
+    public async Task Guardar_sin_decidir_sobre_la_copia_la_deja_para_despues_y_avisa_de_que_es_anterior()
+    {
+        var setup = await OpenWithDraftAsync(serverChanged: false);
+
+        await setup.Form.ClickAsync("saveTop");
+
+        Assert.Contains("se guardó otra vez después", setup.Form.Text("[data-local-draft]"));
+    }
+
+    [Fact]
+    public async Task Si_la_copia_ya_no_esta_no_se_cambia_ningun_campo_y_se_dice()
+    {
+        var setup = await OpenWithDraftAsync(serverChanged: false);
+        setup.Module.Results["restoreDraftBody"] = false;
+
+        await setup.Form.ClickTextAsync("Recuperar");
+
+        Assert.Equal("Términos de uso", setup.Form.Html().QuerySelector("#title")!.GetAttribute("value"));
+        Assert.Contains("La copia ya no está", setup.Form.Text("#formMessage"));
+        Assert.False(setup.Form.Has("[data-local-draft]"));
+        await setup.Form.UntilAsync(() => setup.Module.Of("focusField").Any(c => c.Args[0] is "formMessage"), "el foco va al aviso");
+        Assert.Empty(setup.Module.Of("fieldsChanged"));
+    }
+
+    [Fact]
     public async Task Recuperar_la_copia_pone_cuerpo_y_campos_y_avisa_al_editor_de_que_cambiaron()
     {
         var setup = await OpenWithDraftAsync(serverChanged: false);
@@ -425,7 +464,7 @@ public class PageFormTests
 
         Assert.False(setup.Form.Has("[data-local-draft]"));
         Assert.Single(setup.Module.Of("discardDraft"));
-        Assert.Equal("Política de cookies", setup.Form.Html().QuerySelector("#title")!.GetAttribute("value"));
+        Assert.Equal("Términos de uso", setup.Form.Html().QuerySelector("#title")!.GetAttribute("value"));
     }
 
     // ── Medios ────────────────────────────────────────────────────────────

@@ -332,8 +332,8 @@ internal sealed class FakeModule : IJSObjectReference
 {
     public List<JsCall> Calls { get; } = [];
 
-    /// <summary>Lo que devuelve cada función; <c>readBody</c> es el cuerpo como texto.</summary>
-    public Dictionary<string, object?> Results { get; } = new() { ["readBody"] = "[]" };
+    /// <summary>Lo que devuelve cada función; <c>readBody</c> es el cuerpo como texto, también al leerlo para guardar.</summary>
+    public Dictionary<string, object?> Results { get; } = new() { ["readBody"] = "[]", ["restoreDraftBody"] = true };
 
     /// <summary>El editor devuelve el cuerpo con el que se montó, como si nadie lo hubiera tocado.</summary>
     public bool EchoBody { get; set; }
@@ -344,7 +344,7 @@ internal sealed class FakeModule : IJSObjectReference
         if (EchoBody && identifier == "mountForm" && args is [_, DotNetStreamReference body, ..])
             Results["readBody"] = new StreamReader(body.Stream, Encoding.UTF8, leaveOpen: true).ReadToEnd();
         if (typeof(TValue) == typeof(IJSStreamReference))
-            return new((TValue)(object)new FakeStream((string)Results[identifier]!));
+            return new((TValue)(object)new FakeStream((string)Results[identifier == "readForSave" ? "readBody" : identifier]!));
         return new(Results.TryGetValue(identifier, out var result) ? (TValue)result! : default!);
     }
 
@@ -402,9 +402,13 @@ internal sealed class CommandDouble<TCommand, TResponse>(Func<TCommand, Result<T
 {
     public List<TCommand> Received { get; } = [];
 
-    public Task<Result<TResponse>> HandleAsync(TCommand command, CancellationToken ct = default)
+    /// <summary>Si se pone, el comando no responde hasta que termine: así se ve qué pasa mientras el servidor trabaja.</summary>
+    public TaskCompletionSource? Gate { get; set; }
+
+    public async Task<Result<TResponse>> HandleAsync(TCommand command, CancellationToken ct = default)
     {
         Received.Add(command);
-        return Task.FromResult(respond(command));
+        if (Gate is not null) await Gate.Task;
+        return respond(command);
     }
 }

@@ -32,7 +32,7 @@ public static class ArticleMapper
             CoverImageUrl = NullIfEmpty(dto.CoverImageUrl),
             ImageIds = DeriveImageIds(dto.CoverImageId, blocks),
             DocumentIds = MergeDocumentIds(dto.DocumentIds, blocks),
-            Featured = dto.Featured
+            Featured = dto.Featured ?? false
         };
     }
 
@@ -53,7 +53,7 @@ public static class ArticleMapper
         existing.CoverImageUrl = NullIfEmpty(dto.CoverImageUrl);
         existing.ImageIds = DeriveImageIds(dto.CoverImageId, blocks);
         existing.DocumentIds = MergeDocumentIds(dto.DocumentIds, blocks);
-        existing.Featured = dto.Featured;
+        existing.Featured = dto.Featured ?? existing.Featured;
         existing.UpdatedAt = DateTime.UtcNow;
 
         return existing;
