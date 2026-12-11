@@ -35,6 +35,7 @@ public class DocumentValidatorTests
     [InlineData("RD 244/2019", "RD 244/2019")]
     [InlineData("Precio en €/kWh", "Precio en €/kWh")]
     [InlineData("acaba en/", "acaba en")]
+    [InlineData("Ayudas 2025 / 2026", "Ayudas 2025 / 2026")]
     [InlineData("../../Informe/2025", "Informe/2025")]
     [InlineData("..\\..\\Informe", "Informe")]
     [InlineData("", "informe")]

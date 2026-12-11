@@ -120,9 +120,8 @@ public sealed class DocumentValidator
         // «.» y «..». El nombre del archivo de reserva pierde la ruta y la extensión.
         var candidate = string.IsNullOrWhiteSpace(displayName)
             ? Path.GetFileNameWithoutExtension(fallbackOriginalName)
-            : string.Join('/', displayName.Trim().Replace('\\', '/')
-                .Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                .Where(part => part is not ("." or "..")));
+            : string.Join('/', displayName.Replace('\\', '/').Split('/')
+                .Where(part => part.Trim() is not ("" or "." or "..")));
 
         candidate = Regex.Replace(candidate, @"[\u0000-\u001F\u007F]", " ");
         candidate = Regex.Replace(candidate, @"\s+", " ").Trim();

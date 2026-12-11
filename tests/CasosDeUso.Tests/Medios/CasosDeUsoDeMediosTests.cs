@@ -195,6 +195,8 @@ public class CasosDeUsoDeMediosTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
+    [InlineData("/")]
+    [InlineData("../")]
     public async Task Un_nombre_visible_vacio_se_rechaza_en_el_campo_del_nombre(string name)
     {
         StoredDocument();

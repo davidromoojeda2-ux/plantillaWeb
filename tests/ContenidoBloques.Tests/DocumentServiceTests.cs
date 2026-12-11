@@ -260,6 +260,9 @@ public class DocumentServiceTests
     [InlineData("Ayudas autoconsumo 2025/2026", "Ayudas autoconsumo 2025-2026.pdf")]
     [InlineData("RD 244/2019", "RD 244-2019.pdf")]
     [InlineData("Precio en €/kWh", "Precio en €-kWh.pdf")]
+    [InlineData("RD-ley 15/2018, art. 4", "RD-ley 15-2018, art. 4.pdf")]
+    [InlineData("Guía v1.2", "Guía v1.2.pdf")]
+    [InlineData("informe.PDF", "informe.PDF")]
     public async Task OpenDownload_ConservaLoQueHayTrasUnaBarraDelNombreVisible(string displayName, string expected)
     {
         var document = new DocumentMetadata
