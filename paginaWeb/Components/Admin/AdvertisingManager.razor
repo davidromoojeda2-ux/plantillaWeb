@@ -53,7 +53,7 @@
             <section class="@SectionClass">
                 <h3 class="font-bold text-slate-800 text-lg">Unidades de anuncio</h3>
                 <p class="text-sm text-slate-600 mt-2">
-                    Crea la unidad en AdSense y copia aquí su número (<code>data-ad-slot</code>). Para el cuerpo y el final del artículo, usa el formato «In-article».
+                    Crea la unidad en AdSense y copia aquí su número (<code>data-ad-slot</code>). Para el cuerpo, el final y el bloque «Anuncio», usa el formato «In-article».
                 </p>
                 <div class="space-y-4 mt-4">
                     @foreach (var unit in _form.Units)
@@ -311,6 +311,7 @@
         AdPlacement.CuerpoArticulo => "Cuerpo del artículo",
         AdPlacement.FinalArticulo => "Final del artículo",
         AdPlacement.LateralArticulo => "Lateral del artículo",
+        AdPlacement.BloqueAnuncio => "Bloque «Anuncio» de los artículos",
         _ => "Calculadora solar, bajo el método"
     };
 }

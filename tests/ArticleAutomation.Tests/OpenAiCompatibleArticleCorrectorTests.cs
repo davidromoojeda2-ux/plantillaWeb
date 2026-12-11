@@ -105,6 +105,35 @@ public class OpenAiCompatibleArticleCorrectorTests
     }
 
     [Fact]
+    public async Task La_correccion_no_envia_ni_cambia_preguntas_botones_videos_anuncios_ni_citas_con_fuente()
+    {
+        List<ContentBlockDto> preserved =
+        [
+            new ContentFaqBlockDto { Questions = [new() { Question = "Pregunta secreta", Answer = "Respuesta secreta" }] },
+            new ContentCtaBlockDto { ButtonText = "Botón secreto", Url = "/secreto" },
+            new ContentVideoBlockDto { VideoId = "M7lc1UVf-VE", Title = "Vídeo secreto" },
+            new ContentAdBlockDto(),
+            new ContentQuoteBlockDto { Text = "Cita secreta", SourceUrl = "/fuente" }
+        ];
+        List<ContentBlockDto> original =
+            [new ContentParagraphBlockDto { Text = "Uno" }, .. preserved, new ContentQuoteBlockDto { Text = "Cita sin fuente" }];
+
+        var prompt = await OpenAiPromptCapture.CaptureAsync(async http =>
+            await new OpenAiCompatibleArticleCorrector(http, NullLogger<OpenAiCompatibleArticleCorrector>.Instance)
+                .CorrectAsync(new ArticleCorrectionRequest { Title = "T", Summary = "R", Blocks = original, ApiKey = "k" }));
+        Assert.DoesNotContain("secret", prompt);
+        Assert.Contains("Cita sin fuente", prompt);
+
+        var merged = OpenAiCompatibleArticleCorrector.MergePreservedBlocks(original,
+        [
+            new ContentParagraphBlockDto { Text = "Uno corregido" }, new ContentFaqBlockDto(), new ContentQuoteBlockDto { Text = "Cita corregida" }
+        ]);
+        Assert.Equal(preserved, merged.Skip(1).Take(preserved.Count));
+        Assert.Equal("Cita corregida", Assert.IsType<ContentQuoteBlockDto>(merged[^1]).Text);
+        Assert.Equal(original.Count, merged.Count);
+    }
+
+    [Fact]
     public void MergePreservedBlocks_Keeps_Media_In_Place()
     {
         var original = new List<ContentBlockDto>

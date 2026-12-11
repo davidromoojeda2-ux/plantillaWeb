@@ -21,7 +21,8 @@ ImageMapper.GetBestUrl(coverImage);
     var documents = Model.Documents;
     ViewData["BodyImages"] = Model.Images;
     ViewData["BodyDocuments"] = Model.BodyDocuments;
-    ViewData["BodyAds"] = ContentBlockViewHelpers.BodyAds(Model.Article.Blocks, ViewData.Site().Ads.Units(AdPlacement.CuerpoArticulo));
+    ViewData["BodyAds"] = ContentBlockViewHelpers.BodyAds(Model.Article.Blocks,
+        ViewData.Site().Ads.Units(AdPlacement.CuerpoArticulo), ViewData.Site().Ads.Units(AdPlacement.BloqueAnuncio));
     var author = Model.Author;
     var authorInitial = author.Name.Length > 0 ? author.Name[..1].ToUpper() : "A";
     var updatedAt = Model.Article.PublishedAt is { } published && Model.Article.UpdatedAt.Date > published.Date
@@ -205,7 +206,7 @@ ImageMapper.GetBestUrl(coverImage);
         var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(breadcrumbItems, structuredDataBaseUrl);
     }
     <json-ld graph="articleJsonLd" />
-    <json-ld graph="breadcrumbJsonLd" />
+    <json-ld graph="breadcrumbJsonLd" /><json-ld graph="StructuredDataBuilder.BuildFaqPage(Model.Article.Blocks)" />
 }
 
 @section Scripts {

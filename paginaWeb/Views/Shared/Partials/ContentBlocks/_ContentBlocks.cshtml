@@ -1,6 +1,7 @@
 @model IReadOnlyList<ContentBlockDto>
 @{
-    // Anuncios dentro del cuerpo, por el bloque que los sigue; solo los fija la página de artículo.
+    // Anuncios dentro del cuerpo, por el bloque ante el que van (o el propio bloque «Anuncio»);
+    // solo los fija la página de artículo.
     var bodyAds = ViewData["BodyAds"] as IReadOnlyDictionary<int, IReadOnlyList<AdUnit>>;
 }
 
@@ -11,7 +12,7 @@
 
     if (bodyAds is not null && bodyAds.TryGetValue(i, out var units))
     {
-        @await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.CuerpoArticulo, units })
+        @await Component.InvokeAsync("AdSlot", new { placement = block is ContentAdBlockDto ? AdPlacement.BloqueAnuncio : AdPlacement.CuerpoArticulo, units })
     }
 
     if (block is ContentParagraphBlockDto paragraph)
@@ -57,5 +58,17 @@
     else if (block is ContentDividerBlockDto)
     {
         <partial name="Partials/ContentBlocks/_DividerBlock" />
+    }
+    else if (block is ContentFaqBlockDto faq)
+    {
+        <partial name="Partials/ContentBlocks/_FaqBlock" model="faq" />
+    }
+    else if (block is ContentCtaBlockDto cta)
+    {
+        <partial name="Partials/ContentBlocks/_CtaBlock" model="cta" />
+    }
+    else if (block is ContentVideoBlockDto video)
+    {
+        <partial name="Partials/ContentBlocks/_VideoBlock" model="video" />
     }
 }

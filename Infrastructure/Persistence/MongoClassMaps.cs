@@ -76,27 +76,38 @@ public static class MongoClassMaps
             cm.AddKnownType(typeof(ContentTableBlock));
             cm.AddKnownType(typeof(ContentCodeBlock));
             cm.AddKnownType(typeof(ContentDividerBlock));
+            cm.AddKnownType(typeof(ContentFaqBlock));
+            cm.AddKnownType(typeof(ContentCtaBlock));
+            cm.AddKnownType(typeof(ContentVideoBlock));
+            cm.AddKnownType(typeof(ContentAdBlock));
         });
 
         RegisterBlock<ContentParagraphBlock>("paragraph");
         RegisterBlock<ContentHeadingBlock>("heading");
         RegisterBlock<ContentOrderedListBlock>("ordered-list");
         RegisterBlock<ContentBulletListBlock>("bullet-list");
-        RegisterBlock<ContentQuoteBlock>("quote");
+        // Sin fuente no se guarda el campo: una versión anterior de la aplicación no sabría leerlo.
+        RegisterBlock<ContentQuoteBlock>("quote", cm => cm.GetMemberMap(b => b.SourceUrl).SetIgnoreIfNull(true));
         RegisterBlock<ContentCalloutBlock>("callout");
         RegisterBlock<ContentImageBlock>("image");
         RegisterBlock<ContentDocumentBlock>("document");
         RegisterBlock<ContentTableBlock>("table");
         RegisterBlock<ContentCodeBlock>("code");
         RegisterBlock<ContentDividerBlock>("divider");
+        RegisterBlock<ContentFaqBlock>("faq");
+        RegisterBlock<ContentCtaBlock>("cta");
+        RegisterBlock<ContentVideoBlock>("video");
+        RegisterBlock<ContentAdBlock>("ad");
     }
 
-    private static void RegisterBlock<TBlock>(string discriminator) where TBlock : ContentBlock
+    private static void RegisterBlock<TBlock>(string discriminator, Action<BsonClassMap<TBlock>>? configure = null)
+        where TBlock : ContentBlock
     {
         BsonClassMap.RegisterClassMap<TBlock>(cm =>
         {
             cm.AutoMap();
             cm.SetDiscriminator(discriminator);
+            configure?.Invoke(cm);
         });
     }
 

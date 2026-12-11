@@ -2,6 +2,7 @@
  * JavaScript Global del Sitio — Portal Noticias
  * - Inicialización de clase JS en el documento.
  * - Comportamiento del Navbar global (efecto scroll, menú desplegable, drawer móvil).
+ * - Vídeos de YouTube que se cargan al pulsarlos.
  * - Widget de WhatsApp y preferencias de interfaz (el consentimiento vive en site-preferences.js).
  */
 (function () {
@@ -194,15 +195,34 @@
         });
     }
 
+    // 6. Vídeos de YouTube: el enlace se cambia por el reproductor al pulsarlo
+    function initVideos() {
+        document.addEventListener('click', function (event) {
+            var link = event.target.closest ? event.target.closest('[data-youtube]') : null;
+            if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+
+            var player = document.createElement('iframe');
+            player.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(link.dataset.youtube) + '?autoplay=1&rel=0';
+            player.title = link.querySelector('.article-video__title').lastChild.textContent.trim();
+            player.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+            player.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube no reproduce sin referente
+            link.replaceWith(player);
+            player.focus();
+        });
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
             initNavbar();
             initWhatsAppGroupsModal();
             initWhatsAppFloatToggle();
+            initVideos();
         });
     } else {
         initNavbar();
         initWhatsAppGroupsModal();
         initWhatsAppFloatToggle();
+        initVideos();
     }
 })();

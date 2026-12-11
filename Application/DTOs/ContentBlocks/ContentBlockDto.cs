@@ -18,6 +18,10 @@ namespace Application.DTOs.ContentBlocks;
 [JsonDerivedType(typeof(ContentTableBlockDto), "table")]
 [JsonDerivedType(typeof(ContentCodeBlockDto), "code")]
 [JsonDerivedType(typeof(ContentDividerBlockDto), "divider")]
+[JsonDerivedType(typeof(ContentFaqBlockDto), "faq")]
+[JsonDerivedType(typeof(ContentCtaBlockDto), "cta")]
+[JsonDerivedType(typeof(ContentVideoBlockDto), "video")]
+[JsonDerivedType(typeof(ContentAdBlockDto), "ad")]
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public abstract class ContentBlockDto
 {
@@ -54,6 +58,7 @@ public sealed class ContentQuoteBlockDto : ContentBlockDto
 {
     public string Text { get; set; } = string.Empty;
     public string? Attribution { get; set; }
+    public string? SourceUrl { get; set; }
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -101,5 +106,42 @@ public sealed class ContentCodeBlockDto : ContentBlockDto
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class ContentDividerBlockDto : ContentBlockDto
+{
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class ContentFaqBlockDto : ContentBlockDto
+{
+    public List<ContentFaqItemDto> Questions { get; set; } = [];
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class ContentFaqItemDto
+{
+    public string Question { get; set; } = string.Empty;
+
+    /// <summary>HTML inline; se sanitiza en servidor.</summary>
+    public string Answer { get; set; } = string.Empty;
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class ContentCtaBlockDto : ContentBlockDto
+{
+    public string? Title { get; set; }
+    public string? Text { get; set; }
+    public string ButtonText { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class ContentVideoBlockDto : ContentBlockDto
+{
+    /// <summary>Identificador de YouTube; al guardar también se admite su dirección.</summary>
+    public string VideoId { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class ContentAdBlockDto : ContentBlockDto
 {
 }

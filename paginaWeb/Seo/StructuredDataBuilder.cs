@@ -1,5 +1,8 @@
 using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
 using Application.DTOs;
+using Application.DTOs.ContentBlocks;
 using Domain.Entities;
 
 namespace paginaWeb.Seo;
@@ -15,7 +18,7 @@ public sealed record ArticleListItem(string Name, string Url);
 /// No depende de <see cref="HttpContext"/>: recibe la URL base y los datos ya cargados,
 /// lo que mantiene los builders puros y testables.
 /// </summary>
-public static class StructuredDataBuilder
+public static partial class StructuredDataBuilder
 {
     private const string Context = "https://schema.org";
     private const string Language = "es-ES";
@@ -383,6 +386,29 @@ public static class StructuredDataBuilder
 
         return utc.ToString("yyyy-MM-dd'T'HH:mm:ss'+00:00'", CultureInfo.InvariantCulture);
     }
+
+    /// <summary>Preguntas de todos los bloques del contenido, en un solo <c>FAQPage</c>. <c>null</c> si no hay.</summary>
+    public static Dictionary<string, object?>? BuildFaqPage(IReadOnlyList<ContentBlockDto> blocks)
+    {
+        var questions = blocks.OfType<ContentFaqBlockDto>().SelectMany(block => block.Questions)
+            .Select(item => new Dictionary<string, object?>
+            {
+                ["@type"] = "Question",
+                ["name"] = item.Question,
+                ["acceptedAnswer"] = new Dictionary<string, object?> { ["@type"] = "Answer", ["text"] = PlainText(item.Answer) }
+            })
+            .ToList();
+
+        return questions.Count == 0
+            ? null
+            : Wrap(new Dictionary<string, object?> { ["@type"] = "FAQPage", ["mainEntity"] = questions });
+    }
+
+    private static string PlainText(string html) =>
+        WebUtility.HtmlDecode(TagPattern().Replace(BreakPattern().Replace(html, " "), string.Empty)).Trim();
+
+    [GeneratedRegex("<[^>]+>")] private static partial Regex TagPattern();
+    [GeneratedRegex(@"\s*<br\s*/?>\s*", RegexOptions.IgnoreCase)] private static partial Regex BreakPattern();
 
     private static Dictionary<string, object?> Wrap(Dictionary<string, object?> graph)
     {

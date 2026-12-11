@@ -147,6 +147,12 @@ public static class ArticleFormValidator
                     "Esta tabla necesita al menos 2 filas de datos. Complétala o elimina el bloque.",
                 ContentCodeBlockDto =>
                     "Este bloque de código está vacío. Complétalo o elimina el bloque.",
+                ContentFaqBlockDto =>
+                    "Hay una pregunta o una respuesta sin texto. Complétala o quítala.",
+                ContentCtaBlockDto =>
+                    "El botón necesita texto y enlace. Complétalos o elimina el bloque.",
+                ContentVideoBlockDto =>
+                    "El vídeo necesita dirección y título. Complétalos o elimina el bloque.",
                 _ => "Este bloque está vacío o incompleto. Complétalo o elimina el bloque."
             };
         }
@@ -515,6 +521,7 @@ public static class ArticleFormValidator
                 case ContentQuoteBlockDto q:
                     q.Text = transform(q.Text);
                     if (q.Attribution is not null) q.Attribution = transform(q.Attribution);
+                    if (q.SourceUrl is not null) q.SourceUrl = TransformUrl(q.SourceUrl, transform);
                     break;
                 case ContentCalloutBlockDto c:
                     if (c.Title is not null) c.Title = transform(c.Title);
@@ -533,9 +540,26 @@ public static class ArticleFormValidator
                         for (var i = 0; i < row.Count; i++)
                             row[i] = transform(row[i]);
                     break;
+                case ContentFaqBlockDto f:
+                    foreach (var item in f.Questions) item.Answer = transform(item.Answer);
+                    break;
+                case ContentCtaBlockDto c:
+                    c.Url = TransformUrl(c.Url, transform) ?? string.Empty;
+                    break;
             }
         }
     }
+
+    /// <summary>Una dirección suelta, como el enlace que es. El texto es ella misma: los enlaces se restauran por su texto.</summary>
+    private static string AsAnchor(string url)
+    {
+        var encoded = WebUtility.HtmlEncode(url);
+        return $"<a href=\"{encoded}\">{encoded}</a>";
+    }
+
+    /// <summary>Aplica la transformación a una dirección suelta. <c>null</c> si quita el enlace.</summary>
+    private static string? TransformUrl(string url, Func<string, string> transform) =>
+        string.IsNullOrWhiteSpace(url) ? url : ExtractHrefs(transform(AsAnchor(url))).FirstOrDefault();
 
     private static string RemoveBrokenAnchors(
         string? html, HashSet<string> broken, Uri? baseUri)
@@ -722,6 +746,7 @@ public static class ArticleFormValidator
                 case ContentQuoteBlockDto q:
                     if (!string.IsNullOrWhiteSpace(q.Text)) yield return q.Text;
                     if (!string.IsNullOrWhiteSpace(q.Attribution)) yield return q.Attribution;
+                    if (!string.IsNullOrWhiteSpace(q.SourceUrl)) yield return AsAnchor(q.SourceUrl);
                     break;
                 case ContentCalloutBlockDto c:
                     if (!string.IsNullOrWhiteSpace(c.Title)) yield return c.Title;
@@ -741,6 +766,13 @@ public static class ArticleFormValidator
                     foreach (var row in t.Rows)
                         foreach (var cell in row)
                             if (!string.IsNullOrWhiteSpace(cell)) yield return cell;
+                    break;
+                case ContentFaqBlockDto f:
+                    foreach (var item in f.Questions)
+                        if (!string.IsNullOrWhiteSpace(item.Answer)) yield return item.Answer;
+                    break;
+                case ContentCtaBlockDto c:
+                    if (!string.IsNullOrWhiteSpace(c.Url)) yield return AsAnchor(c.Url);
                     break;
             }
         }

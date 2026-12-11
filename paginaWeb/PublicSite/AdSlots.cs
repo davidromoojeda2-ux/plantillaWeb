@@ -9,7 +9,7 @@ public sealed record AdSlotViewModel(AdPlacement Placement, AdUnit? Unit, string
     public string Format => Placement switch
     {
         AdPlacement.LateralArticulo => "sidebar",
-        AdPlacement.CuerpoArticulo or AdPlacement.FinalArticulo => "in-article",
+        AdPlacement.CuerpoArticulo or AdPlacement.FinalArticulo or AdPlacement.BloqueAnuncio => "in-article",
         _ => "leaderboard"
     };
 
