@@ -129,6 +129,47 @@ public class MediaPickerTests
         Assert.False(picker.Has("dialog"));
     }
 
+    // ── Qué se puede elegir ───────────────────────────────────────────────
+
+    private static ImageLibraryItem Item(string id, string file, string? articleId = null) =>
+        new(new ImageMetadataResponseDto { Id = id, OriginalFileName = file, ArticleId = articleId }, [], false);
+
+    [Fact]
+    public async Task Una_imagen_elegida_que_ya_no_existe_no_cuenta_como_elegida()
+    {
+        var picker = await StartAsync(Item("b00000000000000000000001", "tejado.png"));
+
+        _ = picker.RunAsync(() => picker.Component.PickImageAsync("b000000000000000000000ff", null));
+        await picker.UntilAsync(() => picker.Html().Body!.TextContent.Contains("tejado.png"), "sale la lista");
+
+        var use = picker.Html().QuerySelectorAll("button").Single(b => b.TextContent.Trim() == "Usar esta imagen");
+        Assert.True(use.HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task Las_subidas_desde_el_articulo_se_pueden_ver_aparte()
+    {
+        var picker = await StartAsync(Item("b00000000000000000000001", "tejado.png"), Item("b00000000000000000000002", "cocina.png", ArticleId));
+        _ = picker.RunAsync(() => picker.Component.PickImageAsync(null, ArticleId));
+        await picker.UntilAsync(() => picker.Has("#pickerFromArticle"), "sale el filtro");
+
+        await picker.CheckAsync("pickerFromArticle", true);
+
+        var text = picker.Html().Body!.TextContent;
+        Assert.Contains("cocina.png", text);
+        Assert.DoesNotContain("tejado.png", text);
+    }
+
+    [Fact]
+    public async Task Sin_subidas_de_este_articulo_no_hay_nada_que_filtrar()
+    {
+        var picker = await StartAsync(Item("b00000000000000000000001", "tejado.png", "a000000000000000000000ff"));
+        _ = picker.RunAsync(() => picker.Component.PickImageAsync(null, ArticleId));
+        await picker.UntilAsync(() => picker.Html().Body!.TextContent.Contains("tejado.png"), "sale la lista");
+
+        Assert.False(picker.Has("#pickerFromArticle"));
+    }
+
     // ── Subida con el circuito cortado ────────────────────────────────────
 
     [Fact]

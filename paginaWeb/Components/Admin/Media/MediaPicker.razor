@@ -21,6 +21,10 @@
                        placeholder="@(IsImage ? "Nombre, texto alternativo, etiqueta o artículo que la usa" : "Nombre, descripción, etiqueta o artículo que lo usa")"
                        class="@FieldClass" />
             </div>
+            @if (IsImage && _articleId is not null && _images.Any(FromArticle))
+            {
+                <AdminCheck id="pickerFromArticle" Label="Solo las subidas desde este artículo" Value="_onlyFromArticle" ValueChanged="OnlyFromArticleChanged" Class="pb-2" />
+            }
         </div>
 
         @if (_canUpload)
@@ -136,6 +140,7 @@
     private bool _canUpload;
     private string? _articleId;
     private string? _text;
+    private bool _onlyFromArticle;
     private int _page;
     private HashSet<string> _selected = [];
     private List<ImageLibraryItem> _images = [];
@@ -152,9 +157,10 @@
 
     private bool IsImage => _kind == MediaKind.Image;
     private int PageSize => IsImage ? ImagePageSize : DocumentPageSize;
-    private int Total => IsImage ? _images.Count : _documents.Count;
+    private int Total => IsImage ? ShownImages.Count() : _documents.Count;
     private int TotalPages => Math.Max(1, (int)Math.Ceiling(Total / (double)PageSize));
-    private IEnumerable<ImageLibraryItem> ImagePage => _images.Skip((Math.Max(_page, 1) - 1) * ImagePageSize).Take(ImagePageSize);
+    private IEnumerable<ImageLibraryItem> ShownImages => _onlyFromArticle ? _images.Where(FromArticle) : _images;
+    private IEnumerable<ImageLibraryItem> ImagePage => ShownImages.Skip((Math.Max(_page, 1) - 1) * ImagePageSize).Take(ImagePageSize);
     private IEnumerable<DocumentLibraryItem> DocumentPage => _documents.Skip((Math.Max(_page, 1) - 1) * DocumentPageSize).Take(DocumentPageSize);
     private ImageLibraryItem? SelectedImage => IsImage ? _images.FirstOrDefault(i => _selected.Contains(i.Image.Id)) : null;
 
@@ -194,7 +200,7 @@
             (_kind, _multiple, _articleId, _text, _page, _open) = (kind, multiple, articleId, null, 0, true);
             _selected = [.. (multiple ? selected : selected.Take(1))];
             _uploaded.Clear();
-            (_uploading, _asking) = (false, false);
+            (_uploading, _asking, _onlyFromArticle) = (false, false, false);
             StateHasChanged();
             await PerformAsync(async () =>
             {
@@ -225,6 +231,9 @@
         }
 
         _page = 1;
+        if (!IsImage || !_images.Any(FromArticle)) _onlyFromArticle = false;
+        // Lo elegido que ya no está en la biblioteca no se puede volver a usar: no cuenta como elegido.
+        if (preselect) _selected.RemoveWhere(id => !(IsImage ? _images.Exists(i => i.Image.Id == id) : _documents.Exists(d => d.Document.Id == id)));
         if (preselect && _selected.Count > 0)
         {
             // La imagen o el documento ya elegido se enseña sin tener que buscarlo.
@@ -240,6 +249,10 @@
         _text = string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value!.ToString()!.Trim();
         return PerformAsync(() => LoadResultsAsync());
     }
+
+    private bool FromArticle(ImageLibraryItem item) => _articleId is not null && item.Image.ArticleId == _articleId;
+
+    private void OnlyFromArticleChanged(bool only) => (_onlyFromArticle, _page) = (only, 1);
 
     private Task GoTo(int page)
     {
@@ -268,11 +281,15 @@
         // Lo que se acaba de subir queda elegido; si la búsqueda lo ocultaría, se quita.
         _text = null;
         await PerformAsync(() => LoadResultsAsync());
-        if (_uploaded.Count == 0) return;
-
-        if (IsImage || !_multiple) _selected = [_uploaded[^1]];
-        else _selected.UnionWith(_uploaded);
+        // Si la lista no se pudo leer, lo subido no se puede elegir todavía: el aviso lo dice y buscar lo vuelve a intentar.
+        var ready = _uploaded.Where(id => IsImage ? _knownImages.ContainsKey(id) : _knownDocuments.ContainsKey(id)).ToList();
+        var missing = _uploaded.Count > ready.Count;
         _uploaded.Clear();
+        if (missing) await PerformAsync(() => Task.FromResult<Error?>(Error.Failure("Se ha subido, pero la lista no se ha podido actualizar. Búscalo por su nombre.")));
+        if (ready.Count == 0) return;
+
+        if (IsImage || !_multiple) _selected = [ready[^1]];
+        else _selected.UnionWith(ready);
     }
 
     private Task ConfirmImageAsync(string id)

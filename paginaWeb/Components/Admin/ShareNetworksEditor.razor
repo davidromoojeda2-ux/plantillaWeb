@@ -15,17 +15,22 @@
                             Class="p-3 rounded-xl border border-slate-200 bg-slate-50/60" />
             }
         </div>
-        <button type="submit" disabled="@(Busy || Loading)" class="@PrimaryButtonClass">Guardar redes para compartir</button>
+        <button type="submit" disabled="@(Busy || !_loaded)" class="@PrimaryButtonClass">Guardar redes para compartir</button>
     </form>
 </details>
 
 @code {
     private readonly HashSet<string> _enabled = new(StringComparer.OrdinalIgnoreCase);
 
+    // Sin haber leído las que hay, guardar las borraría.
+    private bool _loaded;
+
     protected override async Task<Error?> LoadAsync()
     {
+        var saved = (await Settings.GetAsync()).EnabledShareNetworks;
         _enabled.Clear();
-        _enabled.UnionWith((await Settings.GetAsync()).EnabledShareNetworks);
+        _enabled.UnionWith(saved);
+        _loaded = true;
         return null;
     }
 

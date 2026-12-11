@@ -136,7 +136,7 @@ public abstract class MediaLibraryScreen<TItem> : AdminScreenBase where TItem : 
     protected async Task DeleteSelectionAsync()
     {
         var ids = Selected.ToList();
-        var message = $"¿Borrar {Count(ids.Count)}? Las que se usan en algún contenido se quedan; el resto no se puede recuperar.";
+        var message = $"¿Borrar {Count(ids.Count)}? Lo que se use en algún contenido se queda; el resto no se puede recuperar.";
         // Leer el historial tarda y puede fallar: pasa por PerformAsync para no cerrar el circuito ni admitir otra pulsación.
         var counted = await PerformAsync(async () =>
         {
@@ -147,7 +147,7 @@ public abstract class MediaLibraryScreen<TItem> : AdminScreenBase where TItem : 
         });
         if (!counted || !await ConfirmAsync(message, "Borrar", "danger")) return;
 
-        await SubmitAsync(() => DeleteMedia.HandleAsync(new DeleteMediaCommand(Kind, ids)), "Borrado terminado. Mira qué pasó con cada una.", report =>
+        await SubmitAsync(() => DeleteMedia.HandleAsync(new DeleteMediaCommand(Kind, ids)), "Borrado terminado. Mira el resultado de cada archivo.", report =>
         {
             DeleteReport = report;
             Selected.ExceptWith(report.Where(r => r.Deleted).Select(r => r.Id));

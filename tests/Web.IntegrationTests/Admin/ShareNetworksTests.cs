@@ -55,6 +55,17 @@ public class ShareNetworksTests(SiteFactory factory)
     }
 
     [Fact]
+    public async Task Si_no_se_pueden_leer_las_redes_no_se_puede_guardar_y_borrar_las_que_hay()
+    {
+        var form = await FormHarness<ShareNetworksEditor>.StartAsync(services => services.AddSingleton(
+            Stub<ISiteSettingsService>.Of(("GetAsync", _ => throw new TimeoutException("MongoDB no responde.")))));
+
+        await form.UntilAsync(() => form.Has("[role=alert]"), "el aviso de que no cargó");
+
+        Assert.True(form.Html().QuerySelector("#shareNetworksForm button[type=submit]")!.HasAttribute("disabled"));
+    }
+
+    [Fact]
     public async Task Un_autor_no_puede_cambiar_las_redes_para_compartir()
     {
         var form = await OpenAsync(AdminRole.Autor);
