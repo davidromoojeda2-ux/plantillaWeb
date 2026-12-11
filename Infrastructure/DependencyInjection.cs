@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddScoped<IAdvertisingRepository, AdvertisingRepository>();
         services.AddScoped<IContentVersionRepository, ContentVersionRepository>();
         services.AddScoped<IAuthorRepository, AuthorRepository>();
+        services.AddScoped<Application.Media.IMediaUsageSource, Infrastructure.Media.MediaUsageSource>();
 
         // Seguridad y autenticación
         services.AddSingleton<IHtmlSanitizer, GanssHtmlSanitizer>();
