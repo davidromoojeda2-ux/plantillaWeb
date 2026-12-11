@@ -331,9 +331,35 @@ public class UsoDeMediosTests
         };
 
         Assert.Equal(
-            "el artículo «Guía» (portada), la página «Aviso» (cuerpo), el autor «Ana» (foto) y 1 usos más",
+            "el artículo «Guía» (portada), la página «Aviso» (cuerpo), el autor «Ana» (foto) y 1 uso más",
             MediaUseText.Describe(uses));
         Assert.Equal("el artículo «Otra» (adjunto, borrador)", MediaUseText.Describe(uses[3]));
+    }
+
+    [Fact]
+    public void Describe_usa_el_plural_correcto_para_los_usos_que_se_cortan()
+    {
+        var uses = Enumerable.Range(1, 5)
+            .Select(i => new MediaUse(MediaOwner.Pagina, i.ToString(), $"P{i}", null, MediaPlace.Cuerpo)).ToList();
+
+        Assert.EndsWith("y 2 usos más", MediaUseText.Describe(uses));
+    }
+
+    [Theory]
+    [InlineData("EnRevision", "En revisión")]
+    [InlineData("Borrador", "Borrador")]
+    [InlineData("Programado", "Programado")]
+    [InlineData("Publicado", "Publicado")]
+    [InlineData("Otro", "Otro")]
+    public void StatusLabel_traduce_el_estado_del_articulo(string status, string label) =>
+        Assert.Equal(label, MediaUseText.StatusLabel(status));
+
+    [Fact]
+    public void Describe_escribe_en_revision_con_tilde_y_espacio()
+    {
+        var use = new MediaUse(MediaOwner.Articulo, "1", "Guía", "EnRevision", MediaPlace.Cuerpo);
+
+        Assert.Equal("el artículo «Guía» (cuerpo, en revisión)", MediaUseText.Describe(use));
     }
 
     [Fact]

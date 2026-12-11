@@ -1,3 +1,5 @@
+using Domain.Entities;
+
 namespace Application.Media;
 
 /// <summary>Textos con los que el panel dice dónde se usa un medio.</summary>
@@ -10,12 +12,23 @@ public static class MediaUseText
     {
         var parts = uses.Take(Shown).Select(Describe).ToList();
         if (uses.Count > Shown)
-            parts.Add($"{uses.Count - Shown} usos más");
+        {
+            var more = uses.Count - Shown;
+            parts.Add($"{more} {(more == 1 ? "uso" : "usos")} más");
+        }
 
         return parts.Count < 2
             ? string.Concat(parts)
             : $"{string.Join(", ", parts[..^1])} y {parts[^1]}";
     }
+
+    /// <summary>Estado de un artículo como se lee en el panel: «En revisión», no «EnRevision».</summary>
+    public static string StatusLabel(string? status) => status switch
+    {
+        nameof(ArticleStatus.EnRevision) => "En revisión",
+        null => string.Empty,
+        _ => status
+    };
 
     public static string Describe(MediaUse use)
     {
@@ -34,7 +47,7 @@ public static class MediaUseText
             MediaPlace.Enlace => "enlace",
             _ => "foto"
         };
-        var status = string.IsNullOrEmpty(use.Status) || use.Status == "Publicado" ? string.Empty : $", {use.Status.ToLowerInvariant()}";
+        var status = string.IsNullOrEmpty(use.Status) || use.Status == "Publicado" ? string.Empty : $", {StatusLabel(use.Status).ToLowerInvariant()}";
         return $"{owner} «{use.Title}» ({place}{status})";
     }
 }

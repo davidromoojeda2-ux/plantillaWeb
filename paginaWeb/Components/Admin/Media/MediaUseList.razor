@@ -16,7 +16,7 @@ else
                 <span class="text-xs text-slate-500">@Place(use.Place)</span>
                 @if (!string.IsNullOrEmpty(use.Status))
                 {
-                    <span class="ml-auto px-2 py-0.5 rounded-full text-xs font-semibold border @StatusClass(use.Status)">@use.Status</span>
+                    <span class="ml-auto px-2 py-0.5 rounded-full text-xs font-semibold border @StatusClass(use.Status)">@MediaUseText.StatusLabel(use.Status)</span>
                 }
             </li>
         }
