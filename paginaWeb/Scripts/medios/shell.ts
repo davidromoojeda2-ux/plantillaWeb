@@ -5,6 +5,8 @@ import { register, type DotNetRef } from './registry.ts';
 export function openDialog(id: string, dialog: HTMLDialogElement, dotnet: DotNetRef): void {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const onCancel = (event: Event): void => {
+    // El explorador de archivos de un campo de dentro también lanza «cancel» y burbujea: no es cerrar la ventana.
+    if (event.target !== dialog) return;
     event.preventDefault();
     void dotnet.invokeMethodAsync('RequestClose');
   };
