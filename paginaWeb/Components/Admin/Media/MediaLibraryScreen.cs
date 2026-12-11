@@ -130,10 +130,15 @@ public abstract class MediaLibraryScreen<TItem> : AdminScreenBase where TItem : 
     {
         var ids = Selected.ToList();
         var message = $"¿Borrar {Count(ids.Count)}? Las que se usan en algún contenido se quedan; el resto no se puede recuperar.";
-        var inHistory = await HistoryCount.HandleAsync(new GetMediaInHistoryCountQuery(Kind, ids));
-        if (inHistory.IsSuccess && inHistory.Value > 0)
-            message += " " + MediaUseText.HistoryWarning(inHistory.Value);
-        if (!await ConfirmAsync(message, "Borrar", "danger")) return;
+        // Leer el historial tarda y puede fallar: pasa por PerformAsync para no cerrar el circuito ni admitir otra pulsación.
+        var counted = await PerformAsync(async () =>
+        {
+            var inHistory = await HistoryCount.HandleAsync(new GetMediaInHistoryCountQuery(Kind, ids));
+            if (inHistory.IsFailure) return inHistory.Error;
+            if (inHistory.Value > 0) message += " " + MediaUseText.HistoryWarning(inHistory.Value);
+            return null;
+        });
+        if (!counted || !await ConfirmAsync(message, "Borrar", "danger")) return;
 
         await SubmitAsync(() => DeleteMedia.HandleAsync(new DeleteMediaCommand(Kind, ids)), "Borrado terminado. Mira qué pasó con cada una.", report =>
         {
