@@ -51,11 +51,6 @@ public interface IImageService
     /// <summary>Imágenes por id (los vacíos y repetidos se ignoran).</summary>
     Task<Dictionary<string, ImageMetadataResponseDto>> GetVariantsDictAsync(IEnumerable<string> ids);
 
-    Task UpdateAltAsync(string id, string alt);
-
-    /// <summary>Renombra el nombre visible manteniendo las variantes y las URL públicas.</summary>
-    Task<ImageMetadataResponseDto> RenameAsync(string id, string newName, CancellationToken ct = default);
-
     Task<List<ImageMetadataResponseDto>> GetByArticleIdAsync(string articleId);
 
     /// <summary>

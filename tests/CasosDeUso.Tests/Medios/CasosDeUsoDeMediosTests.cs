@@ -454,17 +454,4 @@ public class CasosDeUsoDeMediosTests
 
         _changes.Verify(c => c.Publish(CmsModule.Media, ImageId, CmsChangeOperation.Created), Times.Once);
     }
-
-    [Fact]
-    public async Task Renombrar_por_el_camino_antiguo_se_audita_y_avisa_y_un_autor_no_puede()
-    {
-        _imageService.Setup(s => s.RenameAsync(ImageId, "nueva.jpg", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ImageMetadataResponseDto { Id = ImageId, OriginalFileName = "nueva.jpg" });
-
-        await GuardedImages(AdminRole.Editor).RenameAsync(ImageId, "nueva.jpg");
-        await Assert.ThrowsAsync<Application.Exceptions.PermissionDeniedException>(() => GuardedImages(AdminRole.Autor).RenameAsync(ImageId, "x.jpg"));
-
-        _audit.Verify(a => a.RecordAsync(AuditAction.ImageEdited, ImageId, "nueva.jpg", It.IsAny<CancellationToken>()), Times.Once);
-        _changes.Verify(c => c.Publish(CmsModule.Media, ImageId, CmsChangeOperation.Updated), Times.Once);
-    }
 }

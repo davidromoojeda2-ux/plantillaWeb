@@ -184,23 +184,6 @@ public sealed class GuardedImageService(IImageService inner, AccessGuard guard, 
         return stored;
     }
 
-    public async Task UpdateAltAsync(string id, string alt)
-    {
-        await guard.RequireAsync(Permission.MediaUpload);
-        await inner.UpdateAltAsync(id, alt);
-        changes?.Publish(CmsModule.Media, id, CmsChangeOperation.Updated);
-        await guard.Audit.RecordAsync(AuditAction.ImageEdited, id, "Texto alternativo");
-    }
-
-    public async Task<ImageMetadataResponseDto> RenameAsync(string id, string newName, CancellationToken ct = default)
-    {
-        await guard.RequireAsync(Permission.MediaManage, ct);
-        var renamed = await inner.RenameAsync(id, newName, ct);
-        changes?.Publish(CmsModule.Media, id, CmsChangeOperation.Updated);
-        await guard.Audit.RecordAsync(AuditAction.ImageEdited, id, renamed.OriginalFileName, ct);
-        return renamed;
-    }
-
     public async Task DeleteFilesAsync(ImageMetadata metadata, CancellationToken ct = default)
     {
         await guard.RequireAsync(Permission.MediaManage, ct);

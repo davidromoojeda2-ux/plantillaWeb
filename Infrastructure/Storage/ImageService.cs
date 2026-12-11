@@ -249,43 +249,6 @@ public class ImageService : IImageService
         return images.ToDictionary(img => img.Id, ImageMapper.ToDto);
     }
 
-    public Task UpdateAltAsync(string id, string alt) =>
-        _metadataRepo.UpdateAltAsync(id, alt);
-
-    /// <summary>
-    /// Renombra el nombre visible de una imagen manteniendo intactas sus variantes y URLs públicas.
-    /// </summary>
-    public async Task<ImageMetadataResponseDto> RenameAsync(string id, string newName, CancellationToken ct = default)
-    {
-        var metadata = await _metadataRepo.GetByIdAsync(id)
-            ?? throw new NotFoundException($"No se encontró la imagen con ID '{id}'.");
-
-        var fileName = (newName ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(fileName))
-        {
-            throw new DomainValidationException("El nombre de la imagen es obligatorio.", nameof(newName));
-        }
-
-        // Si el usuario no incluye extensión, se conserva la del nombre actual.
-        if (!Path.HasExtension(fileName) && Path.HasExtension(metadata.OriginalFileName))
-        {
-            fileName += Path.GetExtension(metadata.OriginalFileName);
-        }
-
-        if (!string.Equals(fileName, metadata.OriginalFileName, StringComparison.OrdinalIgnoreCase) &&
-            await _metadataRepo.ExistsByNameAsync(fileName, ct))
-        {
-            throw new ConflictException(
-                $"Ya existe una imagen registrada con el nombre \"{fileName}\". Elige un nombre diferente.",
-                nameof(newName));
-        }
-
-        await _metadataRepo.UpdateFileNameAsync(id, fileName);
-        metadata.OriginalFileName = fileName;
-
-        return ImageMapper.ToDto(metadata);
-    }
-
     public async Task<List<ImageMetadataResponseDto>> GetByArticleIdAsync(string articleId) =>
         ImageMapper.ToDtoList(await _metadataRepo.GetByArticleIdAsync(articleId));
 

@@ -163,8 +163,6 @@ public interface IImageMetadataRepository
     Task<long> CountAsync(string? search = null, string? storage = null, string? articleId = null, CancellationToken ct = default);
     Task<List<ImageMetadata>> GetPagedAsync(int skip, int take, string? search = null, string? storage = null, string? articleId = null, CancellationToken ct = default);
     Task InsertAsync(ImageMetadata image);
-    Task UpdateAltAsync(string id, string alt);
-    Task UpdateFileNameAsync(string id, string fileName);
 
     /// <summary>Guarda nombre, texto alternativo, etiquetas y punto focal sin tocar nada más. Sin punto, lo quita.</summary>
     Task UpdateDetailsAsync(string id, string fileName, string alt, IReadOnlyList<string> tags, FocalPoint? focal, DateTime now, CancellationToken ct = default);

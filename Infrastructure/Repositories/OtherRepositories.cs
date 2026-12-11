@@ -105,14 +105,6 @@ public class ImageMetadataRepository : IImageMetadataRepository
 
     public async Task InsertAsync(ImageMetadata image) => await _col.InsertOneAsync(image);
 
-    public async Task UpdateAltAsync(string id, string alt) =>
-        await _col.UpdateOneAsync(i => i.Id == id,
-            Builders<ImageMetadata>.Update.Set(i => i.Alt, alt).Set(i => i.UpdatedAt, DateTime.UtcNow));
-
-    public async Task UpdateFileNameAsync(string id, string fileName) =>
-        await _col.UpdateOneAsync(i => i.Id == id,
-            Builders<ImageMetadata>.Update.Set(i => i.OriginalFileName, fileName).Set(i => i.UpdatedAt, DateTime.UtcNow));
-
     public async Task UpdateDetailsAsync(
         string id, string fileName, string alt, IReadOnlyList<string> tags, FocalPoint? focal, DateTime now, CancellationToken ct = default)
     {
