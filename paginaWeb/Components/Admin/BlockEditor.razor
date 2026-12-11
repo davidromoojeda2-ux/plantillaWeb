@@ -200,7 +200,9 @@
         public static EditorImage From(ImageMetadataResponseDto image)
         {
             var url = ImageMapper.GetBestUrl(image);
-            return new(image.Id, url, ImageMapper.GetThumbnailUrl(image) ?? url, image.Alt, image.OriginalFileName,
+            return new(image.Id, url, ImageMapper.GetThumbnailUrl(image) ?? url,
+                Domain.Content.ImageAlt.IsAutomatic(image.Alt, Domain.Content.ImageAlt.Names(image.OriginalFileName, image.Variants.Select(v => v.Key))) ? null : image.Alt,
+                image.OriginalFileName,
                 image.OriginalWidth, image.OriginalHeight);
         }
     }

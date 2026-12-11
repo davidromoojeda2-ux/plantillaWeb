@@ -31,7 +31,8 @@ public static class ImageCatalogHelper
         return new ImageCatalogItem(
             image.Id,
             image.OriginalFileName,
-            image.Alt,
+            // Un texto que es el nombre del archivo no lo escribió nadie: el campo queda vacío y obliga a escribirlo.
+            item.MissingAlt ? string.Empty : image.Alt,
             image.OriginalWidth,
             image.OriginalHeight,
             image.UploadedAt.ToString("dd/MM/yyyy"),
