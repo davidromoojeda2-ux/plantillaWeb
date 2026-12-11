@@ -1,7 +1,7 @@
 # Tasks
 
 - [x] 1. Editor montable y desmontable, con pruebas, sin cambiar el que usan las vistas actuales.
-- [ ] 2. Reglas de guardado en los casos de uso: límites, dirección, imágenes, portada y edición simultánea.
+- [x] 2. Reglas de guardado en los casos de uso: límites, dirección, imágenes, portada y edición simultánea.
 - [x] 3. Base de formularios: pantalla sin recarga, errores por campo, copia local y aviso de salida.
 - [ ] 4. Formulario de página.
 - [ ] 5. Formulario de artículo: campos, portada, documentos, estado y aprobación.
