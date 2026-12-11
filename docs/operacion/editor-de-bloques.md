@@ -28,16 +28,30 @@ La imagen de Docker lo compila siempre, y la compilación falla si no encuentra 
 | `richtext.ts`, `caret.ts` | Limpieza del texto con formato y posición del cursor |
 | `libraries.ts` | Biblioteca de imágenes y catálogo de documentos |
 
+## Bloques con reglas propias
+
+| Bloque | Qué conviene saber |
+|---|---|
+| Preguntas frecuentes | Cada respuesta se despliega al pulsarla. Todas las preguntas de la página van en un solo `FAQPage`. Google ya casi nunca lo muestra en sus resultados |
+| Llamada a la acción | El enlace es una ruta del sitio (`/calculadora-solar`) o una dirección `https`. Si apunta fuera, se abre en otra pestaña |
+| Vídeo de YouTube | Se pega la dirección y se guarda solo el identificador. La web no contacta con YouTube hasta que se pulsa |
+| Anuncio | Solo en artículos. Marca el sitio; la unidad se elige en `/admin/publicidad` (guía `publicidad.md`) |
+| Cita | Con enlace a la fuente, la atribución enlaza a ella |
+
+- La corrección con IA no ve ni cambia las preguntas, los botones, los vídeos, los anuncios ni las citas con fuente: revísalos a mano.
+- **Antes de publicar el primer vídeo**, añade YouTube a la política de cookies: puede usarlas al reproducir.
+- **Antes de volver a una versión anterior de la aplicación**, quita estos bloques, las fuentes de las citas y la unidad de la ubicación «Bloque Anuncio». Esa versión no sabe leerlos: fallarían el contenido y los listados donde salga, también en la web pública, y la publicidad volvería a los valores iniciales.
+
 ## Añadir un tipo de bloque
 
-1. En el servidor: el bloque en `Domain/ContentBlocks`, su DTO en `Application/DTOs/ContentBlocks`, la conversión, la limpieza del texto y la vista pública. El compilador y las pruebas señalan casi todos los sitios.
+1. En el servidor: el bloque en `Domain/ContentBlocks`, su DTO en `Application/DTOs/ContentBlocks`, la conversión, la limpieza del texto y la vista pública. El compilador no avisa de todos los sitios: busca `ContentVideoBlock` para ver los que hacen falta (búsqueda, historial, validación, corrección con IA, MongoDB y vista).
 2. Regenera los tipos del editor:
 
    ```powershell
    $env:ACTUALIZAR_TIPOS_EDITOR = '1'; dotnet test tests/ContenidoBloques.Tests -c Release --filter EditorContractTests; Remove-Item Env:ACTUALIZAR_TIPOS_EDITOR
    ```
 
-3. `pnpm run check:js` falla hasta que el tipo nuevo tenga módulo. Créalo en `blocks/` (el más corto es `divider.ts`) y añádelo a `blocks/index.ts`. Con eso ya sale en «Añadir bloque», en «Convertir en» y en el buscador.
+3. `pnpm run check:js` falla hasta que el tipo nuevo tenga módulo. Créalo en `blocks/` (el más corto es `divider.ts`) y añádelo a `blocks/index.ts`. Con eso ya sale en «Añadir bloque», en «Convertir en» y en el buscador. Si solo tiene sentido en artículos, añádelo también a `ARTICLE_ONLY`.
 4. Añade su caso a `editor.test.ts` y ejecuta `pnpm run test:js`.
 
 Si alguien cambia un bloque en el servidor y olvida el paso 2, `EditorContractTests` falla.

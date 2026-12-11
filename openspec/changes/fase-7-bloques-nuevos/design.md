@@ -38,7 +38,7 @@ El botón y la fuente entran en el comprobador de enlaces caídos. Solo admiten 
 
 ## Risks / Trade-offs
 
-- **Volver a una versión anterior con bloques nuevos guardados**: esa versión falla al leer esos contenidos → `SourceUrl` solo se guarda si tiene valor, de modo que las citas actuales no se ven afectadas. Antes de volver atrás hay que quitar los bloques nuevos, o recuperar la versión anterior desde el historial.
+- **Volver a una versión anterior con bloques nuevos guardados**: esa versión falla al leer esos contenidos y los listados que los incluyan → `SourceUrl` solo se guarda si tiene valor, de modo que las citas actuales no se ven afectadas. Antes de volver atrás hay que quitar los bloques nuevos, o recuperar la versión anterior desde el historial.
 - **Cookies de YouTube al reproducir** → el bloque lo avisa. Conviene mencionarlo en la política de cookies al publicar el primer vídeo.
 
 ## Migration Plan
