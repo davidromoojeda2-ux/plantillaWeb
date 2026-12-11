@@ -36,4 +36,16 @@ public class AdminLayoutTests(SiteFactory factory)
         Assert.DoesNotContain("min-h-screen", sidebar.ClassList);
         Assert.Contains("md:min-h-screen", sidebar.ClassList);
     }
+
+    [Theory]
+    [InlineData(AdminRole.Editor, true)]
+    [InlineData(AdminRole.Autor, false)]
+    public async Task Las_bibliotecas_de_medios_estan_en_el_menu_solo_con_permiso(AdminRole role, bool visible)
+    {
+        using var http = await AdminClient.SignInAsync(factory, role);
+        using var page = new HtmlParser().ParseDocument(await http.GetStringAsync("/admin/articulos"));
+
+        Assert.Equal(visible, page.QuerySelector("nav a[href='/admin/imagenes']") is not null);
+        Assert.Equal(visible, page.QuerySelector("nav a[href='/admin/documentos']") is not null);
+    }
 }

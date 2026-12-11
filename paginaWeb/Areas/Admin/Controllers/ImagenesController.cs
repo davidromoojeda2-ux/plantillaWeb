@@ -5,7 +5,6 @@ using Application.Interfaces;
 using Application.Mappers;
 using Application.Media;
 using Application.Security;
-using Application.Services;
 using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,55 +20,20 @@ namespace paginaWeb.Areas.Admin.Controllers;
 public class ImagenesController : Controller
 {
     private readonly IImageService _imageService;
-    private readonly ISiteSettingsService _siteSettingsService;
     private readonly IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> _uses;
     private readonly IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> _search;
     private readonly ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> _delete;
 
     public ImagenesController(
         IImageService imageService,
-        ISiteSettingsService siteSettingsService,
         IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> uses,
         IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> search,
         ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> delete)
     {
         _imageService = imageService;
-        _siteSettingsService = siteSettingsService;
         _uses = uses;
         _search = search;
         _delete = delete;
-    }
-
-    [HttpGet("")]
-    [HasPermission(Permission.MediaManage)]
-    public async Task<IActionResult> Index(
-        int page = 1,
-        string? search = null,
-        string? storage = null,
-        string? articleId = null)
-    {
-        const int pageSize = 24;
-        var (images, totalCount) = await _imageService.GetPagedAsync(page, pageSize, search, storage, articleId);
-        var uses = await _uses.HandleAsync(new GetMediaUsesQuery(MediaKind.Image, [.. images.Select(i => i.Id)]), HttpContext.RequestAborted);
-        ImageCatalogHelper.ApplyUsage(images, uses.IsSuccess ? uses.Value : new Dictionary<string, IReadOnlyList<MediaUse>>());
-
-        var storageStatus = await _imageService.GetStorageStatusAsync();
-        var imageQuality = await _siteSettingsService.GetImageQualityAsync();
-
-        var viewModel = new ImageLibraryViewModel
-        {
-            Images = images,
-            StorageStatus = storageStatus,
-            ImageQuality = imageQuality,
-            CurrentPage = page,
-            PageSize = pageSize,
-            TotalCount = totalCount,
-            Search = search,
-            StorageFilter = storage,
-            ArticleFilter = articleId
-        };
-
-        return View(viewModel);
     }
 
     /// <summary>
@@ -81,82 +45,6 @@ public class ImagenesController : Controller
         var result = await ImageCatalogHelper.BuildAsync(_search, currentArticleId, HttpContext.RequestAborted);
 
         return Json(result);
-    }
-
-    [HttpGet("verificar-nombre")]
-    public async Task<IActionResult> CheckName(string fileName)
-    {
-        if (string.IsNullOrWhiteSpace(fileName))
-        {
-            return Json(new { exists = false, available = true });
-        }
-
-        var exists = await _imageService.ExistsByNameAsync(fileName);
-        return Json(new
-        {
-            exists = exists,
-            available = !exists,
-            fileName = fileName.Trim()
-        });
-    }
-
-    [HttpPost("subir")]
-    [HasPermission(Permission.MediaUpload)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Upload(
-        IFormFile file,
-        string? customName,
-        string? alt,
-        string? articleId)
-    {
-        if (file is null || file.Length == 0)
-        {
-            TempData["Error"] = "Selecciona un archivo de imagen válido.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        try
-        {
-            var metadata = await ProcessUploadAsync(file, customName, alt, articleId);
-
-            var storageProviderName = metadata.Storage.Equals("r2", StringComparison.OrdinalIgnoreCase) ||
-                                      metadata.Storage.Equals("s3", StringComparison.OrdinalIgnoreCase)
-                ? "S3 / Cloudflare R2 (Prioritario)"
-                : "Almacenamiento Local (Fallback)";
-
-            TempData["Success"] = $"Imagen '{metadata.OriginalFileName}' optimizada con variantes WebP y guardada en {storageProviderName}." +
-                                  (!string.IsNullOrEmpty(articleId) ? " Vinculada al artículo." : "");
-        }
-        catch (ConflictException ex)
-        {
-            TempData["Error"] = ex.Message;
-        }
-        catch (DomainValidationException ex)
-        {
-            TempData["Error"] = ex.Message;
-        }
-        catch (NotFoundException ex)
-        {
-            TempData["Error"] = ex.Message;
-        }
-        catch (ArgumentException ex)
-        {
-            TempData["Error"] = "Error en el archivo de imagen: " + ex.Message;
-        }
-        catch (UnsupportedImageFormatException)
-        {
-            TempData["Error"] = "El archivo proporcionado no es un formato de imagen soportado (JPEG, PNG, WEBP, GIF, BMP, TIFF, AVIF o HEIC).";
-        }
-        catch (InvalidImageContentException)
-        {
-            TempData["Error"] = "El archivo de imagen está dañado o su contenido no es válido.";
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = "Error inesperado al procesar la imagen: " + ex.Message;
-        }
-
-        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
@@ -219,16 +107,6 @@ public class ImagenesController : Controller
         }
     }
 
-    [HttpPost("actualizar-alt")]
-    [HasPermission(Permission.MediaUpload)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateAlt(string id, string alt)
-    {
-        await _imageService.UpdateAltAsync(id, alt ?? "");
-        TempData["Success"] = "Texto alternativo actualizado.";
-        return RedirectToAction(nameof(Index));
-    }
-
     [HttpPost("actualizar-alt-ajax")]
     [HasPermission(Permission.MediaUpload)]
     [ValidateAntiForgeryToken]
@@ -243,20 +121,6 @@ public class ImagenesController : Controller
         {
             return BadRequest(new { success = false, message = ex.Message });
         }
-    }
-
-    [HttpPost("eliminar/{id}")]
-    [HasPermission(Permission.MediaManage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(string id)
-    {
-        var (status, message) = await DeleteCoreAsync(id);
-        if (status == MediaDeleteStatus.Deleted)
-            TempData["Success"] = "La imagen y todas sus variantes WebP han sido eliminadas correctamente del almacenamiento y del catálogo.";
-        else
-            TempData["Error"] = message;
-
-        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("eliminar-ajax/{id}")]

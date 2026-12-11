@@ -1,13 +1,10 @@
 using System.Text;
 using Application.Common;
-using Application.Configuration;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Media;
-using Application.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 using Moq;
 using paginaWeb.Areas.Admin.Controllers;
 
@@ -64,20 +61,6 @@ public class DocumentosControllerTests
     }
 
     [Fact]
-    public async Task Rename_WhenTheUseCaseRejects_ReturnsBadRequest()
-    {
-        var update = new Mock<ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto>>();
-        update.Setup(handler => handler.HandleAsync(It.IsAny<UpdateDocumentDetailsCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Error.Validation("El nombre visible es obligatorio.", "DisplayName"));
-
-        var controller = BuildController(update: update);
-
-        var result = await controller.Rename("doc-1", "", null, false);
-
-        Assert.IsType<BadRequestObjectResult>(result);
-    }
-
-    [Fact]
     public async Task DeleteAjax_WhenTheDocumentIsInUse_ReturnsConflictWithWhereItIs()
     {
         var delete = new Mock<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>();
@@ -97,19 +80,13 @@ public class DocumentosControllerTests
 
     private static DocumentosController BuildController(
         Mock<IDocumentService>? documentService = null,
-        Mock<ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto>>? update = null,
         Mock<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>? delete = null)
     {
         documentService ??= new Mock<IDocumentService>();
-        var articleService = new Mock<IArticleService>();
 
         return new DocumentosController(
             documentService.Object,
-            articleService.Object,
-            Options.Create(new DocumentsOptions()),
-            new Mock<IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>>>().Object,
             new Mock<IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>>().Object,
-            (update ?? new Mock<ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto>>()).Object,
             (delete ?? new Mock<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>()).Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }

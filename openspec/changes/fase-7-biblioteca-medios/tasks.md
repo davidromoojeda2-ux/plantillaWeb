@@ -5,7 +5,7 @@
 - [x] 3. Persistencia: campos opcionales, índices, proyecciones y actualizaciones dirigidas.
 - [x] 4. Casos de uso de biblioteca, edición, etiquetado y borrado, con permisos, auditoría y aviso de cambios.
 - [x] 5. Subida: límite propio, errores claros, token y sin guardar artículos.
-- [ ] 6. Pantallas de imágenes y documentos, y selector reutilizable en Autores.
+- [x] 6. Pantallas de imágenes y documentos, y selector reutilizable en Autores.
 - [ ] 7. Sitio público: texto alternativo del bloque y punto focal, con pruebas propias e instantáneas intactas.
-- [ ] 8. Retirar vistas, acciones y modelos sin uso.
+- [x] 8. Retirar vistas, acciones y modelos sin uso.
 - [ ] 9. Pruebas, comprobación en el navegador y documentación.

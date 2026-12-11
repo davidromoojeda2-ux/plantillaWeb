@@ -1,5 +1,4 @@
 using Application.Common;
-using Application.Configuration;
 using Application.DTOs;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -10,8 +9,6 @@ using Application.Services;
 using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
-using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Helpers;
 using paginaWeb.Security;
 
@@ -23,63 +20,17 @@ namespace paginaWeb.Areas.Admin.Controllers;
 public class DocumentosController : Controller
 {
     private readonly IDocumentService _documentService;
-    private readonly IArticleService _articleService;
-    private readonly DocumentsOptions _options;
-    private readonly IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> _uses;
     private readonly IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> _search;
-    private readonly ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto> _update;
     private readonly ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> _delete;
 
     public DocumentosController(
         IDocumentService documentService,
-        IArticleService articleService,
-        IOptions<DocumentsOptions> options,
-        IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> uses,
         IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> search,
-        ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto> update,
         ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> delete)
     {
         _documentService = documentService;
-        _articleService = articleService;
-        _options = options.Value;
-        _uses = uses;
         _search = search;
-        _update = update;
         _delete = delete;
-    }
-
-    [HttpGet("")]
-    [HasPermission(Permission.MediaManage)]
-    public async Task<IActionResult> Index(
-        int page = 1,
-        string? search = null,
-        string? storage = null,
-        string? extension = null,
-        string? articleId = null)
-    {
-        const int pageSize = 20;
-        var (documents, total) = await _documentService.GetPagedAsync(
-            page, pageSize, search, storage, extension, articleId);
-
-        var articles = await _articleService.GetAllAdminAsync(1, 200);
-        var uses = await _uses.HandleAsync(new GetMediaUsesQuery(MediaKind.Document, [.. documents.Select(d => d.Id)]), HttpContext.RequestAborted);
-        DocumentCatalogHelper.ApplyUsage(documents, uses.IsSuccess ? uses.Value : new Dictionary<string, IReadOnlyList<MediaUse>>());
-
-        var model = new DocumentLibraryViewModel
-        {
-            Documents = documents,
-            Articles = articles,
-            AllowedExtensions = _options.NormalizedExtensions().OrderBy(item => item).ToList(),
-            CurrentPage = page,
-            PageSize = pageSize,
-            TotalCount = total,
-            Search = search,
-            StorageFilter = storage,
-            ExtensionFilter = extension,
-            ArticleFilter = articleId
-        };
-
-        return View(model);
     }
 
     [HttpGet("listado")]
@@ -88,34 +39,6 @@ public class DocumentosController : Controller
         var result = await DocumentCatalogHelper.BuildAsync(_search, currentArticleId, HttpContext.RequestAborted);
 
         return Json(result);
-    }
-
-    [HttpPost("subir")]
-    [HasPermission(Permission.MediaUpload)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Upload(
-        IFormFile file,
-        string? displayName,
-        string? description,
-        bool isPublic = false)
-    {
-        if (file is null || file.Length == 0)
-        {
-            TempData["Error"] = "Selecciona un documento válido.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        try
-        {
-            var document = await UploadCoreAsync(file, displayName, description, isPublic);
-            TempData["Success"] = $"Documento '{document.DisplayName}' guardado correctamente.";
-        }
-        catch (Exception ex)
-        {
-            TempData["Error"] = ResolveError(ex);
-        }
-
-        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("subir-ajax")]
@@ -156,44 +79,6 @@ public class DocumentosController : Controller
         {
             return BadRequest(new { success = false, message = ResolveError(ex) });
         }
-    }
-
-    [HttpPost("renombrar")]
-    [HasPermission(Permission.MediaManage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rename(string id, string displayName, string? description, bool isPublic = false)
-    {
-        var result = await _update.HandleAsync(
-            new UpdateDocumentDetailsCommand(id, displayName, description, isPublic), HttpContext.RequestAborted);
-        if (result.IsFailure)
-            return BadRequest(new { success = false, message = result.Error!.Message });
-
-        var document = result.Value;
-        return Json(new
-        {
-            success = true,
-            document = new
-            {
-                id = document.Id,
-                displayName = document.DisplayName,
-                description = document.Description,
-                isPublic = document.IsPublic
-            }
-        });
-    }
-
-    [HttpPost("eliminar/{id}")]
-    [HasPermission(Permission.MediaManage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(string id)
-    {
-        var (status, message) = await DeleteCoreAsync(id);
-        if (status == MediaDeleteStatus.Deleted)
-            TempData["Success"] = "El documento y su archivo asociado han sido eliminados.";
-        else
-            TempData["Error"] = message;
-
-        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("eliminar-ajax/{id}")]

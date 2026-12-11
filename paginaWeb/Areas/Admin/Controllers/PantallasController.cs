@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Components.Admin;
+using paginaWeb.Components.Admin.Media;
 using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
@@ -81,6 +82,14 @@ public sealed class PantallasController : Controller
     [HttpGet("admin/autores")]
     [HasPermission(Permission.AuthorsManage)]
     public IActionResult Autores() => Screen("Autores", typeof(AuthorList));
+
+    [HttpGet("admin/imagenes")]
+    [HasPermission(Permission.MediaManage)]
+    public IActionResult Imagenes() => Screen("Imágenes", typeof(ImageLibrary));
+
+    [HttpGet("admin/documentos")]
+    [HasPermission(Permission.MediaManage)]
+    public IActionResult Documentos() => Screen("Documentos", typeof(DocumentLibrary));
 
     [HttpGet("admin/articulos/{id}/historial")]
     public Task<IActionResult> HistorialArticulo(
