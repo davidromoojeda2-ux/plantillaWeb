@@ -43,6 +43,18 @@ describe('openDialog', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
+  test('si el navegador la cierra por su cuenta, vuelve a abrirse: solo la cierra el componente', () => {
+    // Chromium deja de atender a preventDefault() si se pulsa Escape varias veces seguidas sin otra interacción.
+    const { dialog, dotnet } = setup();
+
+    dialog.close();
+    expect(dialog.open).toBe(true);
+
+    unmount('d1');
+    expect(dialog.open).toBe(false);
+    expect(dotnet.invokeMethodAsync).not.toHaveBeenCalled();
+  });
+
   test('al desmontar, el foco vuelve a quien la abrió', () => {
     const { opener, dialog } = setup();
     (document.getElementById('inside') as HTMLElement).focus();

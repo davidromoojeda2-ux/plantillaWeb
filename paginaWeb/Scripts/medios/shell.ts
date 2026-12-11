@@ -11,13 +11,21 @@ export function openDialog(id: string, dialog: HTMLDialogElement, dotnet: DotNet
     void dotnet.invokeMethodAsync('RequestClose');
   };
 
+  // Si se pulsa Escape varias veces seguidas, Chromium la cierra aunque «cancel» lo impida. El componente la sigue teniendo
+  // abierta (por ejemplo, preguntando si se corta una subida), así que vuelve a abrirse: solo la cierra él, al desmontarla.
+  const onClose = (): void => {
+    if (dialog.isConnected && !dialog.open) dialog.showModal();
+  };
+
   dialog.addEventListener('cancel', onCancel);
+  dialog.addEventListener('close', onClose);
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
 
   register(id, {
     dispose() {
       dialog.removeEventListener('cancel', onCancel);
+      dialog.removeEventListener('close', onClose);
       if (dialog.open && typeof dialog.close === 'function') dialog.close();
       if (opener?.isConnected) opener.focus();
     }
