@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
+using Domain.Entities;
 
 namespace Application.Services;
 
@@ -388,8 +389,7 @@ public static class ArticleFormValidator
             AddWarning(issues, "cover", "Sin imagen de portada asignada.", "coverImageUrlInput");
 
         if (!string.IsNullOrWhiteSpace(status) &&
-            !string.Equals(status, "Publicado", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(status, "Borrador", StringComparison.OrdinalIgnoreCase))
+            !Enum.GetNames<ArticleStatus>().Contains(status, StringComparer.OrdinalIgnoreCase))
         {
             AddWarning(issues, "status",
                 $"El estado «{status}» no es un estado editorial reconocido.", "Status");

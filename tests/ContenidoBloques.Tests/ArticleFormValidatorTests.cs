@@ -235,6 +235,43 @@ public class ArticleFormValidatorTests
         Assert.Contains("encabezado está vacío", emptyIssues[1].Message);
     }
 
+    [Theory]
+    [InlineData("Borrador")]
+    [InlineData("EnRevision")]
+    [InlineData("Programado")]
+    [InlineData("Publicado")]
+    [InlineData("enrevision")]
+    public void Acepta_todos_los_estados_editoriales(string status)
+    {
+        var result = ArticleFormValidator.Validate(
+            "Título de prueba",
+            "Resumen suficientemente largo para validar el artículo.",
+            "titulo-de-prueba",
+            "Redacción",
+            "cat-1",
+            "/uploads/portada.webp",
+            status,
+            ValidBlocks());
+
+        Assert.DoesNotContain(result.Warnings, w => w.Contains("estado editorial"));
+    }
+
+    [Fact]
+    public void Avisa_de_un_estado_que_no_existe()
+    {
+        var result = ArticleFormValidator.Validate(
+            "Título de prueba",
+            "Resumen suficientemente largo para validar el artículo.",
+            "titulo-de-prueba",
+            "Redacción",
+            "cat-1",
+            "/uploads/portada.webp",
+            "Archivado",
+            ValidBlocks());
+
+        Assert.Contains(result.Warnings, w => w.Contains("«Archivado» no es un estado editorial reconocido"));
+    }
+
     [Fact]
     public void Los_errores_de_campo_apuntan_al_input()
     {
