@@ -201,12 +201,12 @@
             Clear();
     }
 
-    private Task PickPhotoAsync() => PerformAsync(async () =>
+    // Sin PerformAsync: desactivaría el botón mientras se elige y el foco no podría volver a él al cerrar la ventana.
+    private async Task PickPhotoAsync()
     {
         var image = await _picker!.PickImageAsync(null, null);
         if (image is not null) _photo = ImageMapper.GetThumbnailUrl(image);
-        return null;
-    });
+    }
 
     private static string[] Lines(string? text) => (text ?? string.Empty).Split('\n');
 }
