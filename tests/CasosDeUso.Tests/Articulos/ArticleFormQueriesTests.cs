@@ -23,6 +23,7 @@ public class ArticleFormQueriesTests
 
     private readonly Mock<IArticleService> _articles = new();
     private readonly Mock<IDocumentService> _documents = new();
+    private readonly Mock<IImageService> _images = new();
     private readonly Mock<ICategoryService> _categories = new();
     private readonly Mock<IAuthorRepository> _authors = new();
     private readonly Mock<IAdminUserRepository> _users = new();
@@ -70,7 +71,7 @@ public class ArticleFormQueriesTests
 
     private static IOptions<DocumentsOptions> Options_(DocumentsOptions value) => Microsoft.Extensions.Options.Options.Create(value);
 
-    private GetArticleForEditHandler ForEdit(Actor actor) => new(_articles.Object, _documents.Object, Options(), new FakeActor(actor), _clock);
+    private GetArticleForEditHandler ForEdit(Actor actor) => new(_articles.Object, _documents.Object, _images.Object, Options(), new FakeActor(actor), _clock);
 
     private static Actor User(AdminRole role, string id = AuthorOwner) => Actor.User(id, "ana", role);
 
@@ -139,7 +140,7 @@ public class ArticleFormQueriesTests
     }
 
     [Fact]
-    public async Task Con_la_propuesta_pasada_sugiere_publicar_o_borrador_y_manana_a_las_9_de_Madrid()
+    public async Task Con_la_propuesta_pasada_sugiere_publicar_o_borrador_y_no_inventa_una_fecha()
     {
         _articles.Setup(a => a.GetByIdAsync(ArticleId)).ReturnsAsync(Stored(a =>
         {
@@ -152,9 +153,46 @@ public class ArticleFormQueriesTests
 
         Assert.Equal(ApprovalDecision.Publish, publish.SuggestedDecision);
         Assert.Equal(ApprovalDecision.KeepDraft, draft.SuggestedDecision);
-        Assert.Equal(new DateTime(2026, 12, 11, 8, 0, 0, DateTimeKind.Utc), draft.SuggestedScheduledAt); // 9:00 en invierno, UTC+1
+        Assert.Null(publish.SuggestedScheduledAt); // «mañana a las 9:00» lo pone quien pinta, en la hora del portal
+        Assert.Null(draft.SuggestedScheduledAt);
         Assert.Equal(("lucia", Now), (draft.ReviewedBy, draft.ReviewedAt));
     }
+
+    [Fact]
+    public async Task Sin_portada_el_formulario_enseña_la_imagen_vinculada_o_la_del_cuerpo_sin_fijarla()
+    {
+        _images.Setup(i => i.GetByIdAsync("i1")).ReturnsAsync(Image("i1", "https://cdn.test/vinculada.webp"));
+        _images.Setup(i => i.GetByIdAsync("i2")).ReturnsAsync(Image("i2", "https://cdn.test/cuerpo.webp"));
+
+        _articles.Setup(a => a.GetByIdAsync(ArticleId)).ReturnsAsync(Stored(a => a.ImageIds = ["i1"]));
+        var linked = (await ForEdit(User(AdminRole.Autor)).HandleAsync(new GetArticleForEditQuery(ArticleId))).Value;
+
+        _articles.Setup(a => a.GetByIdAsync(ArticleId)).ReturnsAsync(Stored(a =>
+            a.Blocks = [new Application.DTOs.ContentBlocks.ContentImageBlockDto { ImageId = "i2", Alt = "Un tejado" }]));
+        var inBody = (await ForEdit(User(AdminRole.Autor)).HandleAsync(new GetArticleForEditQuery(ArticleId))).Value;
+
+        Assert.Equal("https://cdn.test/vinculada.webp", linked.InheritedCoverUrl);
+        Assert.Equal("https://cdn.test/cuerpo.webp", inBody.InheritedCoverUrl);
+        Assert.Null(linked.Article.CoverImageUrl);
+        Assert.Null(inBody.Article.CoverImageId);
+    }
+
+    [Fact]
+    public async Task Con_portada_propia_no_hay_imagen_heredada()
+    {
+        _images.Setup(i => i.GetByIdAsync("i1")).ReturnsAsync(Image("i1", "https://cdn.test/vinculada.webp"));
+        _articles.Setup(a => a.GetByIdAsync(ArticleId)).ReturnsAsync(Stored(a => { a.ImageIds = ["i1"]; a.CoverImageUrl = "https://fuera.test/p.jpg"; }));
+        var external = (await ForEdit(User(AdminRole.Autor)).HandleAsync(new GetArticleForEditQuery(ArticleId))).Value;
+
+        _articles.Setup(a => a.GetByIdAsync(ArticleId)).ReturnsAsync(Stored(a => { a.ImageIds = ["i1"]; a.CoverImageId = "i1"; }));
+        var library = (await ForEdit(User(AdminRole.Autor)).HandleAsync(new GetArticleForEditQuery(ArticleId))).Value;
+
+        Assert.Null(external.InheritedCoverUrl);
+        Assert.Null(library.InheritedCoverUrl);
+    }
+
+    private static ImageMetadataResponseDto Image(string id, string url) =>
+        new() { Id = id, Variants = [new ImageVariantDto { Width = 800, PublicUrl = url }] };
 
     [Fact]
     public async Task Los_valores_iniciales_de_un_articulo_nuevo_dependen_de_quien_puede_publicar_y_proponen_su_autor()

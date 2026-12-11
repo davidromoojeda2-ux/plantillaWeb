@@ -1,6 +1,7 @@
 using Application.Authors;
 using Application.Common;
 using Application.Configuration;
+using Application.Content;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Mappers;
@@ -24,7 +25,9 @@ public sealed record ArticleFormOptions(
 
 /// <summary>
 /// Revisión humana: lo que propuso la automatización y quién revisó. <paramref name="SuggestedDecision"/> y
-/// <paramref name="SuggestedScheduledAt"/> (UTC) solo se ofrecen como punto de partida: la persona elige.
+/// <paramref name="SuggestedScheduledAt"/> (UTC, solo con una propuesta que aún no pasó) se ofrecen como punto de
+/// partida: la persona elige. La fecha por defecto cuando no hay propuesta (mañana a las 9:00) es de quien pinta,
+/// en la hora del portal.
 /// </summary>
 public sealed record ArticleReview(
     bool GeneratedByAi,
@@ -34,15 +37,19 @@ public sealed record ArticleReview(
     string? ReviewedBy,
     DateTime? ReviewedAt,
     ApprovalDecision SuggestedDecision,
-    DateTime SuggestedScheduledAt);
+    DateTime? SuggestedScheduledAt);
 
-/// <summary>El artículo con todo lo que pinta su formulario. <paramref name="VersionStamp"/> es el <c>ExpectedUpdatedAt</c> al guardar.</summary>
+/// <summary>
+/// El artículo con todo lo que pinta su formulario. <paramref name="VersionStamp"/> es el <c>ExpectedUpdatedAt</c> al guardar.
+/// <paramref name="InheritedCoverUrl"/> es la imagen que un artículo sin portada hereda de su cuerpo: solo se enseña, guardar no la fija.
+/// </summary>
 public sealed record ArticleForEdit(
     ArticleResponseDto Article,
     ArticleReview Review,
     IReadOnlyList<DocumentResponseDto> Documents,
     ArticleFormOptions Options,
-    DateTime VersionStamp);
+    DateTime VersionStamp,
+    string? InheritedCoverUrl);
 
 /// <summary>Valores iniciales del formulario de un artículo nuevo.</summary>
 public sealed record ArticleFormDefaults(ArticleDto Article, ArticleFormOptions Options);
@@ -79,12 +86,11 @@ internal sealed class ArticleFormOptionsProvider(
 internal sealed class GetArticleForEditHandler(
     IArticleService articles,
     IDocumentService documents,
+    IImageService images,
     ArticleFormOptionsProvider options,
     ICurrentActor currentActor,
     TimeProvider clock) : IQueryHandler<GetArticleForEditQuery, ArticleForEdit>
 {
-    private static readonly TimeZoneInfo Madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
-
     public async Task<Result<ArticleForEdit>> HandleAsync(GetArticleForEditQuery query, CancellationToken ct = default)
     {
         var article = await articles.GetByIdAsync(query.Id);
@@ -101,18 +107,37 @@ internal sealed class GetArticleForEditHandler(
             ReviewOf(article, clock.GetUtcNow().UtcDateTime),
             [.. article.DocumentIds.Where(attached.ContainsKey).Select(id => attached[id])],
             await options.GetAsync(actor, article.AuthorId, ct),
-            article.UpdatedAt);
+            article.UpdatedAt,
+            await InheritedCoverAsync(article));
+    }
+
+    /// <summary>Sin portada propia, la primera imagen vinculada o la primera del cuerpo: es la que el formulario enseña.</summary>
+    private async Task<string?> InheritedCoverAsync(ArticleResponseDto article)
+    {
+        if (!string.IsNullOrWhiteSpace(article.CoverImageUrl) || !string.IsNullOrWhiteSpace(article.CoverImageId)) return null;
+
+        foreach (var id in article.ImageIds.Take(1))
+        {
+            if (ImageMapper.GetBestUrl(await images.GetByIdAsync(id)) is { Length: > 0 } linked) return linked;
+        }
+
+        if (ContentImageResolver.FindFirstImage(article.Blocks) is not { } image) return null;
+        if (!string.IsNullOrWhiteSpace(image.ImageId)
+            && ImageMapper.GetBestUrl(await images.GetByIdAsync(image.ImageId)) is { Length: > 0 } stored)
+        {
+            return stored;
+        }
+
+        return string.IsNullOrWhiteSpace(image.Url) ? null : image.Url;
     }
 
     /// <summary>
     /// Con una fecha propuesta que aún no pasó, programar; si la automatización habría publicado ya, publicar; si no,
-    /// dejar como borrador. Sin propuesta futura la fecha sugerida es mañana a las 9:00, hora de Madrid.
+    /// dejar como borrador.
     /// </summary>
     private static ArticleReview ReviewOf(ArticleResponseDto article, DateTime now)
     {
         var upcoming = article.ProposedPublishAt is { } proposed && proposed > now;
-        var tomorrowAt9 = TimeZoneInfo.ConvertTimeToUtc(
-            DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(now, Madrid).Date.AddDays(1).AddHours(9), DateTimeKind.Unspecified), Madrid);
 
         return new ArticleReview(
             string.Equals(article.Origin, nameof(ArticleOrigin.Ia), StringComparison.OrdinalIgnoreCase),
@@ -122,7 +147,7 @@ internal sealed class GetArticleForEditHandler(
             article.ReviewedBy,
             article.ReviewedAt,
             upcoming ? ApprovalDecision.Schedule : article.PublishOnApproval ? ApprovalDecision.Publish : ApprovalDecision.KeepDraft,
-            upcoming ? article.ProposedPublishAt!.Value : tomorrowAt9);
+            upcoming ? article.ProposedPublishAt : null);
     }
 }
 

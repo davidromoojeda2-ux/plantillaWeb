@@ -53,10 +53,12 @@ public enum ApprovalDecision
 
 /// <summary>
 /// Aprobación humana de un artículo generado con IA, con la publicación que decida la persona. Quien revisa es quien
-/// ejecuta el comando; sin <paramref name="Decision"/> no se aprueba ni se publica.
+/// ejecuta el comando; sin <paramref name="Decision"/> no se aprueba ni se publica. Con <paramref name="ExpectedUpdatedAt"/>
+/// (la marca de versión del texto que se revisó) falla con <c>Conflict</c> si el artículo cambió desde entonces.
 /// </summary>
 [RequiresPermission(Permission.ArticlesApprove)]
-public sealed record ApproveArticleCommand(string Id, ApprovalDecision? Decision, DateTime? ScheduledAt = null)
+public sealed record ApproveArticleCommand(
+    string Id, ApprovalDecision? Decision, DateTime? ScheduledAt = null, DateTime? ExpectedUpdatedAt = null)
     : ICommand<ArticleResponseDto>
 {
     public const string DecisionField = "Decision";
@@ -273,6 +275,9 @@ internal sealed class ApproveArticleHandler(
         var article = await articles.GetByIdAsync(command.Id);
         if (article is null)
             return Error.NotFound("El artículo no existe.");
+
+        if (command.ExpectedUpdatedAt is { } expected && !Versioning.SameInstant(expected, article.UpdatedAt))
+            return Error.Conflict(Versioning.StaleMessage("artículo"), UpdateArticleCommand.StaleField);
 
         if (command.Decision is not { } decision || !Enum.IsDefined(decision))
             return Error.Validation("Elige qué hacer con el artículo: publicarlo, programarlo o dejarlo como borrador.", ApproveArticleCommand.DecisionField);

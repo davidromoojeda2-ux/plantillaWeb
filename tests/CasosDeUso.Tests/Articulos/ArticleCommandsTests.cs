@@ -309,6 +309,22 @@ public class ArticleCommandsTests
     }
 
     [Fact]
+    public async Task Aprobar_un_articulo_que_cambio_despues_de_abrirlo_no_aprueba_y_pide_decidir()
+    {
+        var id = await CreateAiArticleAsync(new AiProposal(null, true));
+        var opened = _store[id].UpdatedAt;
+        _store[id].UpdatedAt = opened.AddMinutes(3); // otra persona lo guardó
+
+        var stale = await Approve().HandleAsync(new ApproveArticleCommand(id, ApprovalDecision.Publish, ExpectedUpdatedAt: opened));
+        var same = await Approve().HandleAsync(new ApproveArticleCommand(id, ApprovalDecision.Publish, ExpectedUpdatedAt: _store[id].UpdatedAt));
+
+        Assert.Equal(ErrorType.Conflict, stale.Error!.Type);
+        Assert.Equal(UpdateArticleCommand.StaleField, stale.Error.Field);
+        Assert.True(same.IsSuccess, same.Error?.Message);
+        Assert.Equal("Publicado", same.Value.Status);
+    }
+
+    [Fact]
     public async Task Aprobar_un_articulo_inexistente_devuelve_no_encontrado()
     {
         var result = await Approve().HandleAsync(new ApproveArticleCommand("nope", ApprovalDecision.Publish));
