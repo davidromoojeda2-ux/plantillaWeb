@@ -1,6 +1,8 @@
 using Application.Common;
 using Application.History;
+using Application.Pages;
 using Application.Security;
+using Domain.Common;
 using Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,6 +45,28 @@ public sealed class PantallasController : Controller
     [HasPermission(Permission.PagesManage)]
     public IActionResult Secciones() =>
         Screen("Páginas informativas", typeof(PageList), action: new("Nueva página", "/admin/secciones/nueva", Permission.PagesManage));
+
+    [HttpGet("admin/secciones/nueva")]
+    [HasPermission(Permission.PagesManage)]
+    public IActionResult NuevaPagina() => Screen("Nueva página", typeof(PageForm), live: false);
+
+    [HttpGet("admin/secciones/editar/{id}")]
+    [HasPermission(Permission.PagesManage)]
+    public async Task<IActionResult> EditarPagina(
+        string id, bool creada, [FromServices] IQueryHandler<GetPageForEditQuery, PageForEdit> page)
+    {
+        // Un id que no tiene forma de id (una dirección escrita a mano) no existe: no llega ni a la base de datos.
+        if (!EntityId.IsValid(id)) return NotFound();
+
+        var result = await page.HandleAsync(new GetPageForEditQuery(id), HttpContext.RequestAborted);
+        if (result.IsFailure) return NotFound();
+
+        return Screen("Editar página", typeof(PageForm), new()
+        {
+            [nameof(PageForm.Id)] = id,
+            [nameof(PageForm.Created)] = creada
+        }, live: false);
+    }
 
     [HttpGet("admin/comentarios")]
     [HasPermission(Permission.CommentsModerate)]

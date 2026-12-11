@@ -4,6 +4,7 @@ using Application.Exceptions;
 using Application.Security;
 using Application.Services;
 using Domain.Common;
+using Domain.Content;
 using Domain.Entities;
 using Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,6 +53,9 @@ public class AdminAccessTests(SiteFactory factory)
     [InlineData(AdminRole.Autor, "/admin/autores", false)]
     [InlineData(AdminRole.Revisor, "/admin/autores", false)]
     [InlineData(AdminRole.Editor, "/admin/secciones", true)]
+    [InlineData(AdminRole.Editor, "/admin/secciones/nueva", true)]
+    [InlineData(AdminRole.Autor, "/admin/secciones/nueva", false)]
+    [InlineData(AdminRole.Revisor, "/admin/secciones/nueva", false)]
     [InlineData(AdminRole.Editor, "/admin/categorias", true)]
     [InlineData(AdminRole.Editor, "/admin/imagenes", true)]
     [InlineData(AdminRole.Editor, "/admin/documentos", true)]
@@ -76,6 +80,23 @@ public class AdminAccessTests(SiteFactory factory)
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         else
             Assert.Equal(Denied, response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task El_formulario_de_una_pagina_se_abre_con_su_direccion_de_siempre_y_da_404_si_no_existe()
+    {
+        var page = await Db.Pages.Find(p => p.Slug == FixedPages.Contacto).SingleAsync();
+        using var editor = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+        using var author = await AdminClient.SignInAsync(factory, AdminRole.Autor);
+
+        using var opened = await editor.GetAsync($"/admin/secciones/editar/{page.Id}");
+        using var missing = await editor.GetAsync("/admin/secciones/editar/no-existe");
+        using var denied = await author.GetAsync($"/admin/secciones/editar/{page.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal(Denied, denied.Headers.Location?.OriginalString);
+        Assert.Contains("Editar página", WebUtility.HtmlDecode(await opened.Content.ReadAsStringAsync()));
     }
 
     [Fact]
