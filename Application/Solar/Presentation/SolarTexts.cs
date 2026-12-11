@@ -56,6 +56,51 @@ public static class SolarTexts
         _ => $"{value.ToString("#,##0.##", Spanish)}{Nbsp}{unit}"
     };
 
+    /// <summary>Las mismas palabras que las opciones de la página.</summary>
+    public static string Name(PropertyType property) => property switch
+    {
+        PropertyType.House => "Casa",
+        PropertyType.Flat => "Piso",
+        PropertyType.Business => "Negocio",
+        _ => throw Unnamed(property)
+    };
+
+    public static string Name(ConsumptionPattern pattern) => pattern switch
+    {
+        ConsumptionPattern.Daytime => "De día",
+        ConsumptionPattern.Spread => "Repartido",
+        ConsumptionPattern.Night => "Por la noche",
+        _ => throw Unnamed(pattern)
+    };
+
+    public static string Name(RoofPitch pitch) => pitch switch
+    {
+        RoofPitch.Normal => "Inclinado",
+        RoofPitch.Steep => "Muy inclinado",
+        RoofPitch.Flat => "Plano o azotea",
+        _ => throw Unnamed(pitch)
+    };
+
+    public static string Name(RoofOrientation orientation) => orientation switch
+    {
+        RoofOrientation.South => "Sur",
+        RoofOrientation.SouthEast => "Sureste",
+        RoofOrientation.SouthWest => "Suroeste",
+        RoofOrientation.East => "Este",
+        RoofOrientation.West => "Oeste",
+        _ => throw Unnamed(orientation)
+    };
+
+    public static string Name(BatteryChoice battery) => battery switch
+    {
+        BatteryChoice.Without => "Sin batería",
+        BatteryChoice.With => "Con batería",
+        BatteryChoice.Compare => "Comparar las dos",
+        _ => throw Unnamed(battery)
+    };
+
+    private static ArgumentOutOfRangeException Unnamed(Enum value) => new(nameof(value), value, "Opción sin texto.");
+
     private static string Horizon => $"{SolarParameters.HorizonYears}{Nbsp}años";
 
     private static string Years(double years) => $"{years.ToString("0.#", Spanish)}{Nbsp}{(years == 1 ? "año" : "años")}";

@@ -173,11 +173,6 @@ public class EstimarAhorroTests
         Assert.DoesNotContain(registros.Lineas, l => l.Contains("83") || l.Contains("13,37") || l.Contains("13.37") || l.Contains("madrid"));
     }
 
-    private sealed class Reloj(string ahora) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => DateTimeOffset.Parse(ahora);
-    }
-
     private sealed class CatalogoDePrueba : ISolarProductionCatalog
     {
         public SolarDataSource Source { get; } = new("datos-1", "PVGIS", "Atribución", "https://example.test", new DateOnly(2026, 12, 10));
