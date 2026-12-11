@@ -15,6 +15,17 @@ export function plainInput(
   return input;
 }
 
+/** Campo para una dirección: ruta del sitio o https. La comprueba el servidor al guardar. */
+export function linkInput(
+  context: BlockContext, field: string, value: string | null, placeholder: string
+): HTMLInputElement {
+  const input = plainInput(context, field, value, placeholder);
+  input.inputMode = 'url';
+  input.maxLength = context.config.maxUrlLength;
+  input.setAttribute('aria-label', placeholder);
+  return input;
+}
+
 /** Campo de texto con formato. Sin `onEnter`, Intro inserta un salto de línea. */
 export function richInput(
   context: BlockContext, value: string, placeholder: string,

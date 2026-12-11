@@ -45,11 +45,41 @@ public class AdPositionTests
         Assert.Equal([mobile, desktop], ContentBlockViewHelpers.BodyAds(Blocks("hphphp"), [mobile, desktop])[2]);
     }
 
+    // «a» es un bloque «Anuncio»: ni al principio, ni al final, ni dos seguidos, y tres como máximo.
+    [Theory]
+    [InlineData("pap", "1")]
+    [InlineData("ahpap", "3")]
+    [InlineData("hpa", "")]
+    [InlineData("hpaa", "")]
+    [InlineData("hpaap", "2")]
+    [InlineData("papapapap", "1,3,5")]
+    public void Los_bloques_anuncio_marcan_el_sitio(string cuerpo, string esperado)
+    {
+        var body = new AdUnit { Name = "automática", AfterParagraph = 1 };
+        var block = new AdUnit { Name = "bloque" };
+
+        var ads = ContentBlockViewHelpers.BodyAds(Blocks(cuerpo), [body], [block]);
+
+        if (esperado.Length > 0) Assert.All(ads.Values, units => Assert.Equal([block], units));
+        else Assert.All(ads.Values, units => Assert.Equal([body], units));
+        if (esperado.Length > 0) Assert.Equal(esperado, string.Join(",", ads.Keys.Order()));
+    }
+
+    [Fact]
+    public void Sin_unidad_para_el_bloque_sigue_el_anuncio_automatico()
+    {
+        var body = new AdUnit { AfterParagraph = 1 };
+
+        Assert.Equal([2], ContentBlockViewHelpers.BodyAds(Blocks("hphap"), [body], []).Keys);
+        Assert.Equal([2], ContentBlockViewHelpers.BodyAds(Blocks("hphp"), [body], [new AdUnit()]).Keys);
+    }
+
     private static List<ContentBlockDto> Blocks(string cuerpo) =>
         cuerpo.Select<char, ContentBlockDto>(c => c switch
         {
             'h' => new ContentHeadingBlockDto { Level = 2, Text = "Sección" },
             '3' => new ContentHeadingBlockDto { Level = 3, Text = "Subtítulo" },
+            'a' => new ContentAdBlockDto(),
             _ => new ContentParagraphBlockDto()
         }).ToList();
 }

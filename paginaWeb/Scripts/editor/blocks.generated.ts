@@ -25,6 +25,7 @@ export interface QuoteBlock {
   type: 'quote';
   text: string;
   attribution: string | null;
+  sourceUrl: string | null;
 }
 
 export interface CalloutBlock {
@@ -69,6 +70,34 @@ export interface DividerBlock {
   type: 'divider';
 }
 
+export interface FaqBlock {
+  type: 'faq';
+  questions: FaqItem[];
+}
+
+export interface CtaBlock {
+  type: 'cta';
+  title: string | null;
+  text: string | null;
+  buttonText: string;
+  url: string;
+}
+
+export interface VideoBlock {
+  type: 'video';
+  videoId: string;
+  title: string;
+}
+
+export interface AdBlock {
+  type: 'ad';
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
 export type Block =
   | ParagraphBlock
   | HeadingBlock
@@ -80,4 +109,8 @@ export type Block =
   | DocumentBlock
   | TableBlock
   | CodeBlock
-  | DividerBlock;
+  | DividerBlock
+  | FaqBlock
+  | CtaBlock
+  | VideoBlock
+  | AdBlock;

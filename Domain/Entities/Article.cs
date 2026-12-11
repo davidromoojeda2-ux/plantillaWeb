@@ -145,6 +145,16 @@ public class Article : IHasDomainEvents
                 case ContentCodeBlock code:
                     parts.Add(code.Code.Value);
                     break;
+                case ContentFaqBlock faq:
+                    parts.AddRange(faq.Questions.SelectMany(q => new[] { q.Question.Value, q.Answer.Text }));
+                    break;
+                case ContentCtaBlock cta:
+                    if (cta.Title is not null) parts.Add(cta.Title.Value);
+                    if (cta.Text is not null) parts.Add(cta.Text.Value);
+                    break;
+                case ContentVideoBlock video:
+                    parts.Add(video.Title.Value);
+                    break;
             }
         }
 

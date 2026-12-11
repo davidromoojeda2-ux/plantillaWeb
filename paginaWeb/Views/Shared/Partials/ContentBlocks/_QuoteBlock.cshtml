@@ -1,8 +1,12 @@
 @model ContentQuoteBlockDto
 
-<blockquote class="article-quote">
+<blockquote class="article-quote" cite="@Model.SourceUrl">
     <p><safe-html html="@Model.Text" /></p>
-    @if (!string.IsNullOrWhiteSpace(Model.Attribution))
+    @if (Model.SourceUrl is not null)
+    {
+        <cite><a href="@Model.SourceUrl" target="_blank" rel="noopener noreferrer">@(string.IsNullOrWhiteSpace(Model.Attribution) ? "Fuente" : Model.Attribution)</a></cite>
+    }
+    else if (!string.IsNullOrWhiteSpace(Model.Attribution))
     {
         <cite>@Model.Attribution</cite>
     }

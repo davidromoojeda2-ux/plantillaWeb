@@ -1,0 +1,12 @@
+@model ContentVideoBlockDto
+@* Un enlace normal: site.js lo cambia por el reproductor al pulsarlo. Antes no se contacta con YouTube. *@
+
+<figure class="article-video">
+    <a href="https://www.youtube.com/watch?v=@Model.VideoId" data-youtube="@Model.VideoId" target="_blank" rel="noopener noreferrer">
+        <span class="article-video__play" aria-hidden="true">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg>
+        </span>
+        <span class="article-video__title"><span class="sr-only">Reproducir el vídeo: </span>@Model.Title</span>
+        <span class="article-video__note">Al reproducirlo, YouTube puede usar cookies.</span>
+    </a>
+</figure>

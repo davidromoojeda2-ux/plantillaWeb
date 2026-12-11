@@ -403,7 +403,8 @@ public static class InstitutionalPagesSeed
             ContentQuoteBlock quote => new ContentQuoteBlock
             {
                 Text = ResolveRichText(quote.Text, values),
-                Attribution = quote.Attribution is null ? null : ResolvePlainText(quote.Attribution, values)
+                Attribution = quote.Attribution is null ? null : ResolvePlainText(quote.Attribution, values),
+                SourceUrl = quote.SourceUrl
             },
             ContentCalloutBlock callout => new ContentCalloutBlock
             {

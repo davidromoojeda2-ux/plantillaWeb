@@ -7,4 +7,4 @@ namespace paginaWeb.Areas.Admin.Models;
 public sealed record ContentBlocksEditorViewModel(
     string? Id,
     string BlocksJson,
-    bool EnableDocumentBlock = false);
+    bool ArticleBlocks = false);

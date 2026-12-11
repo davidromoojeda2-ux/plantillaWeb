@@ -69,7 +69,8 @@ public sealed class ContentBodySanitizer
         ContentQuoteBlockDto quote => new ContentQuoteBlock
         {
             Text = SanitizeRichText(quote.Text, index, "cita", required: true),
-            Attribution = OptionalPlainText(quote.Attribution)
+            Attribution = OptionalPlainText(quote.Attribution),
+            SourceUrl = string.IsNullOrWhiteSpace(quote.SourceUrl) ? null : SafeUrl.CreateLinkUrl(quote.SourceUrl, _options.MaxUrlLength)
         },
         ContentCalloutBlockDto callout => SanitizeCallout(callout, index),
         ContentImageBlockDto image => SanitizeImage(image, index),
@@ -77,6 +78,21 @@ public sealed class ContentBodySanitizer
         ContentTableBlockDto table => SanitizeTable(table, index),
         ContentCodeBlockDto code => SanitizeCode(code, index),
         ContentDividerBlockDto => new ContentDividerBlock(),
+        ContentFaqBlockDto faq => SanitizeFaq(faq, index),
+        ContentCtaBlockDto cta => new ContentCtaBlock
+        {
+            Title = OptionalPlainText(cta.Title),
+            Text = OptionalPlainText(cta.Text),
+            ButtonText = RequiredPlainText(cta.ButtonText, index, "El botón necesita un texto."),
+            Url = SafeUrl.CreateLinkUrl(cta.Url, _options.MaxUrlLength)
+        },
+        ContentVideoBlockDto video => new ContentVideoBlock
+        {
+            VideoId = YouTubeVideoId.Parse(video.VideoId)
+                ?? throw BlockError(index, "El vídeo debe ser una dirección de YouTube o su identificador."),
+            Title = RequiredPlainText(video.Title, index, "El vídeo necesita un título.")
+        },
+        ContentAdBlockDto => new ContentAdBlock(),
         _ => throw BlockError(index, "El tipo de bloque no está soportado.")
     };
 
@@ -218,6 +234,28 @@ public sealed class ContentBodySanitizer
             Language = language.Length == 0 ? null : PlainText.Create(language, 30)
         };
     }
+
+    private ContentFaqBlock SanitizeFaq(ContentFaqBlockDto dto, int index)
+    {
+        var questions = dto.Questions ?? [];
+        if (questions.Count == 0)
+            throw BlockError(index, "Añade al menos una pregunta.");
+
+        if (questions.Count > _options.MaxListItems)
+            throw BlockError(index, $"No puede haber más de {_options.MaxListItems} preguntas.");
+
+        return new ContentFaqBlock
+        {
+            Questions = questions.Select(item => new ContentFaqItem
+            {
+                Question = RequiredPlainText(item?.Question, index, "Hay una pregunta sin texto."),
+                Answer = SanitizeRichText(item?.Answer, index, "texto de cada respuesta", required: true)
+            }).ToList()
+        };
+    }
+
+    private PlainText RequiredPlainText(string? value, int index, string message) =>
+        OptionalPlainText(value) ?? throw BlockError(index, message);
 
     private RichText SanitizeRichText(string? html, int index, string field, bool required)
     {
