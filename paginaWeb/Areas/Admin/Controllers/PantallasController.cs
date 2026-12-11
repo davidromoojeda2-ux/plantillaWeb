@@ -24,6 +24,16 @@ public sealed class PantallasController : Controller
     public IActionResult Articulos() =>
         Screen("Artículos", typeof(ArticleList), action: new("Nuevo artículo", "/admin/articulos/nuevo", Permission.ArticlesWrite));
 
+    [HttpGet("admin/seo")]
+    [HasPermission(Permission.ArticlesEditAll)]
+    public IActionResult Seo(string? tipo, string? q, int pagina = 1) =>
+        Screen("SEO", typeof(SeoOverview), new()
+        {
+            [nameof(SeoOverview.Tipo)] = tipo,
+            [nameof(SeoOverview.Q)] = q,
+            [nameof(SeoOverview.Pagina)] = pagina
+        });
+
     [HttpGet("admin/categorias")]
     [HasPermission(Permission.CategoriesManage)]
     public IActionResult Categorias() => Screen("Categorías y subcategorías", typeof(CategoryTree));

@@ -1,0 +1,220 @@
+@inherits AdminScreenBase
+@using System.Globalization
+@using Application.Seo
+@using SeoData = Application.Seo.SeoOverview
+@inject IQueryHandler<GetSeoOverviewQuery, SeoData> GetOverview
+@inject NavigationManager Navigation
+
+<CmsChangeListener Modules="@([CmsModule.Articles])" OnChange="RefreshAsync" />
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (_overview is { } overview)
+    {
+        var summary = overview.Summary;
+        var filtered = Filtered(overview).ToList();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(filtered.Count / (double)PageSize));
+        var current = Math.Clamp(Pagina, 1, totalPages);
+        var rows = filtered.Skip((current - 1) * PageSize).Take(PageSize).ToList();
+        var hasFilters = !string.IsNullOrWhiteSpace(Tipo) || !string.IsNullOrWhiteSpace(Q);
+
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <StatCard Label="Publicados" Value="@Number(summary.PublishedArticles)" />
+            <StatCard Label="Con avisos" Value="@Number(summary.ArticlesWithIssues)" />
+            <StatCard Label="Con errores" Value="@Number(summary.ArticlesWithErrors)" />
+            <StatCard Label="Desactualizados" Value="@Number(Count(summary, SeoRules.Stale))" Help="@($"Más de {SeoRules.StaleMonths} meses sin editar")" />
+            <StatCard Label="Sin enlaces que lleguen" Value="@Number(Count(summary, SeoRules.NotLinked))" Help="Ningún artículo los enlaza" />
+        </div>
+
+        <form method="get" action="/admin/seo" role="search"
+              class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col md:flex-row md:items-end gap-3">
+            <div class="flex-1">
+                <label for="seoQ" class="@LabelClass">Buscar por título o dirección</label>
+                <input id="seoQ" name="q" type="search" value="@Q" class="@FieldClass" />
+            </div>
+            <div class="md:w-80">
+                <label for="seoTipo" class="@LabelClass">Tipo de aviso</label>
+                <select id="seoTipo" name="tipo" class="@FieldClass">
+                    <option value="" selected="@string.IsNullOrWhiteSpace(Tipo)">Todos los artículos</option>
+                    <option value="@ErrorsOnly" selected="@(Tipo == ErrorsOnly)">Con errores (@Number(summary.ArticlesWithErrors))</option>
+                    @foreach (var count in summary.ByType)
+                    {
+                        <option value="@count.Type.Code" selected="@(Tipo == count.Type.Code)">@count.Type.Label (@Number(count.Articles))</option>
+                    }
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="@PrimaryButtonClass">Filtrar</button>
+                @if (hasFilters)
+                {
+                    <a href="/admin/seo" class="@SecondaryButtonClass">Quitar filtros</a>
+                }
+            </div>
+        </form>
+
+        @if (summary.PublishedArticles > 0 && summary.ArticlesWithIssues == 0)
+        {
+            <p role="status" class="rounded-xl px-4 py-3 text-sm font-semibold border bg-emerald-50 text-emerald-800 border-emerald-200">
+                Todo en orden: ningún artículo publicado tiene avisos.
+            </p>
+        }
+
+        <section aria-labelledby="seoListTitle" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+                <div class="flex items-baseline gap-2">
+                    <h3 id="seoListTitle" class="font-bold text-slate-800 text-base">Artículos publicados</h3>
+                    <span class="text-xs text-slate-500">@Number(filtered.Count)@(filtered.Count != summary.PublishedArticles ? $" de {Number(summary.PublishedArticles)}" : null)</span>
+                </div>
+                <RealtimeStatusBadge Text="Actualización automática" />
+            </div>
+
+            @if (rows.Count == 0)
+            {
+                <div class="p-8">
+                    @if (summary.PublishedArticles == 0)
+                    {
+                        <EmptyState Title="Todavía no hay artículos publicados" Text="Cuando publiques el primero, aquí verás qué le falta para posicionarse." />
+                    }
+                    else if (OnlyTypeFilter && TypeCount(summary) == 0)
+                    {
+                        <EmptyState Title="Ningún artículo tiene este aviso" Text="Todo en orden en este punto.">
+                            <a href="/admin/seo" class="mt-5 @SecondaryButtonClass">Ver todos los artículos</a>
+                        </EmptyState>
+                    }
+                    else
+                    {
+                        <EmptyState Title="Ningún resultado con este filtro" Text="Prueba con otro tipo de aviso o con otra búsqueda."
+                                    Art="paginaWeb.Helpers.EmptyStateArt.Search">
+                            <a href="/admin/seo" class="mt-5 @SecondaryButtonClass">Quitar filtros</a>
+                        </EmptyState>
+                    }
+                </div>
+            }
+            else
+            {
+                <ul class="divide-y divide-slate-100">
+                    @foreach (var row in rows)
+                    {
+                        <li @key="row.Id" class="p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                            <div class="min-w-0 flex-1">
+                                <a href="/admin/articulos/editar/@row.Id" data-seo-article class="font-semibold text-slate-800 text-sm hover:text-brand-500 hover:underline">@row.Title</a>
+                                <p class="text-xs text-slate-500 font-mono break-all">/@row.Slug</p>
+                                @if (row.Issues.Count == 0)
+                                {
+                                    <p class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800"><Icon Name="check" Class="w-3.5 h-3.5" /> Sin avisos</p>
+                                }
+                                else
+                                {
+                                    <ul class="mt-3 space-y-2">
+                                        @foreach (var issue in row.Issues)
+                                        {
+                                            <li class="flex items-start gap-2 text-sm text-slate-700">
+                                                <SeoIssueBadge Severity="@issue.Severity" />
+                                                <span class="min-w-0">@issue.Message</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+
+                            <dl class="grid grid-cols-3 lg:grid-cols-1 gap-3 lg:gap-1 lg:w-52 text-xs text-slate-600">
+                                <div><dt class="font-semibold text-slate-700">Enlaces que salen</dt><dd>@Number(row.OutgoingLinks)</dd></div>
+                                <div><dt class="font-semibold text-slate-700">Enlaces que llegan</dt><dd>@Number(row.IncomingLinks)</dd></div>
+                                <div><dt class="font-semibold text-slate-700">Actualizado</dt><dd>@Fecha(row.UpdatedAt)</dd></div>
+                            </dl>
+
+                            <div class="flex items-center gap-2 lg:flex-col lg:items-stretch">
+                                <a href="/admin/articulos/editar/@row.Id" class="@ActionClass" aria-label="@($"Editar {row.Title}")">
+                                    <Icon Name="edit" Class="w-3.5 h-3.5" /> Editar
+                                </a>
+                                <a href="/articulos/@row.Slug" target="_blank" rel="noopener" class="@ActionClass"
+                                   aria-label="@($"Ver {row.Title} en el sitio (se abre en otra pestaña)")">
+                                    <Icon Name="external" Class="w-3.5 h-3.5" /> Ver
+                                </a>
+                            </div>
+                        </li>
+                    }
+                </ul>
+
+                @if (totalPages > 1)
+                {
+                    <nav aria-label="Páginas de artículos"
+                         class="flex items-center justify-between gap-3 px-5 py-4 border-t border-slate-100 bg-slate-50/60 text-xs text-slate-600">
+                        @if (current > 1)
+                        {
+                            <a href="@PageUrl(current - 1)" rel="prev" class="@ActionClass">Anterior</a>
+                        }
+                        else
+                        {
+                            <span class="@ActionClass opacity-40" aria-disabled="true">Anterior</span>
+                        }
+                        <span>Página <span class="font-semibold text-slate-800">@current</span> de @totalPages</span>
+                        @if (current < totalPages)
+                        {
+                            <a href="@PageUrl(current + 1)" rel="next" class="@ActionClass">Siguiente</a>
+                        }
+                        else
+                        {
+                            <span class="@ActionClass opacity-40" aria-disabled="true">Siguiente</span>
+                        }
+                    </nav>
+                }
+            }
+        </section>
+    }
+    else if (Loading)
+    {
+        <p class="text-sm text-slate-500">Cargando…</p>
+    }
+</div>
+
+@code {
+    private const int PageSize = 20;
+    private const string ActionClass =
+        "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700";
+
+    /// <summary>Valor de «tipo» para ver solo los artículos con algún error.</summary>
+    public const string ErrorsOnly = "errores";
+
+    private static readonly CompareInfo Compare = CultureInfo.GetCultureInfo("es-ES").CompareInfo;
+
+    [Parameter] public string? Tipo { get; set; }
+    [Parameter] public string? Q { get; set; }
+    [Parameter] public int Pagina { get; set; } = 1;
+
+    private SeoData? _overview;
+
+    private bool OnlyTypeFilter => !string.IsNullOrWhiteSpace(Tipo) && string.IsNullOrWhiteSpace(Q);
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var result = await GetOverview.HandleAsync(new GetSeoOverviewQuery(new Uri(Navigation.BaseUri)));
+        if (result.IsSuccess) _overview = result.Value;
+        return result.Error;
+    }
+
+    private IEnumerable<SeoArticleRow> Filtered(SeoData overview) => overview.Articles.Where(row =>
+        (string.IsNullOrWhiteSpace(Tipo) || (Tipo == ErrorsOnly
+            ? row.Issues.Any(i => i.Severity == SeoSeverity.Error)
+            : row.Issues.Any(i => i.Code == Tipo)))
+        && (string.IsNullOrWhiteSpace(Q) || Contains(row.Title, Q) || Contains(row.Slug, Q)));
+
+    private static bool Contains(string text, string part) =>
+        Compare.IndexOf(text, part.Trim(), CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+
+    private static int Count(SeoHealthSummary summary, string code) =>
+        summary.ByType.FirstOrDefault(c => c.Type.Code == code)?.Articles ?? 0;
+
+    private int TypeCount(SeoHealthSummary summary) =>
+        Tipo == ErrorsOnly ? summary.ArticlesWithErrors : Count(summary, Tipo!);
+
+    private string PageUrl(int page)
+    {
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(Tipo)) query.Add($"tipo={Uri.EscapeDataString(Tipo)}");
+        if (!string.IsNullOrWhiteSpace(Q)) query.Add($"q={Uri.EscapeDataString(Q.Trim())}");
+        query.Add($"pagina={page}");
+        return $"/admin/seo?{string.Join('&', query)}";
+    }
+}
