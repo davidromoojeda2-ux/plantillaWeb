@@ -61,7 +61,7 @@ Los bloques del cuerpo se pintan con un solo parcial. El hueco va a mitad del cu
 ### D8. Elementos de la maqueta que no se hacen
 - Calculadora (enlace, paneles y tarjeta): decisión de la persona.
 - Recuadro «En resumen»: pide viñetas que el artículo no tiene; el resumen ya está bajo el título.
-- Selector «Ordenar» de la categoría: crearía URL nuevas.
+- Selector «Ordenar» de la categoría: crearía URL nuevas. (Se hizo después, con la canonical sin el orden: cambio `filtros-listados-y-pie`.)
 - Aviso «consulta a un profesional» del pie: sí se incluye; es texto de la maqueta.
 
 ## Risks / Trade-offs

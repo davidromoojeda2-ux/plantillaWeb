@@ -86,7 +86,7 @@ public class PaginaDeCalculadoraTests
     {
         _reader.Setup(r => r.GetCategoryBySlugAsync("ayudas", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CategoryResponseDto { Id = "c1", Name = "Ayudas" });
-        _reader.Setup(r => r.GetArticlesByCategoryAsync("c1", 1, 3, It.IsAny<CancellationToken>()))
+        _reader.Setup(r => r.GetArticlesByCategoryAsync("c1", 1, 3, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
             .ReturnsAsync(([new ArticleResponseDto { Id = "a1", CoverImageId = "i1" }], 1));
         _reader.Setup(r => r.GetImagesAsync(new[] { "i1" }, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<string, ImageMetadataResponseDto> { ["i1"] = new() { Id = "i1" } });

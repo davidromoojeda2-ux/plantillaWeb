@@ -1,5 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.OutputCaching;
+using paginaWeb.Models.Category;
+using paginaWeb.Models.Publicaciones;
 
 namespace paginaWeb.PublicSite;
 
@@ -24,7 +26,7 @@ public static class PublicSiteRegistration
             options.AddPolicy(PublicOutputCache.ListadoDeArticulos, policy => policy
                 .VaryByAdvertising()
                 .Expire(PublicOutputCache.Duracion)
-                .SetVaryByQuery("q", "page")
+                .SetVaryByQuery("q", "page", PublicacionesPageViewModel.CategoryKey, ArticleListOrderQuery.Key)
                 .Tag(PublicOutputCache.TagPublico, PublicOutputCache.TagArticulos));
         });
         services.AddHostedService<OutputCacheInvalidator>();

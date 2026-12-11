@@ -1,0 +1,15 @@
+@model SortViewModel
+@using Application.PublicSite
+@* Selector «Ordenar». site.js lo aplica al cambiar; sin JavaScript queda el botón. *@
+<form class="sort-form" method="get" action="@Model.Action" data-sort-form>
+    @if (Model.Category is not null)
+    {
+        <input type="hidden" name="@paginaWeb.Models.Publicaciones.PublicacionesPageViewModel.CategoryKey" value="@Model.Category" />
+    }
+    <label class="sort-form__label" for="orden">Ordenar por</label>
+    <select id="orden" name="@ArticleListOrderQuery.Key" class="sort-form__select" autocomplete="off">
+        <option value="" selected="@(Model.Current == ArticleListOrder.Newest)">Más recientes</option>
+        <option value="@ArticleListOrderQuery.MostRead" selected="@(Model.Current == ArticleListOrder.MostRead)">Más leídos</option>
+    </select>
+    <noscript><button type="submit" class="sort-form__submit">Aplicar</button></noscript>
+</form>

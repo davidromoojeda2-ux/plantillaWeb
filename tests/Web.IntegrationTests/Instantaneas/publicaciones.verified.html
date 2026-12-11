@@ -230,6 +230,27 @@
         </div>
     </header>
 
+        <div class="filter-bar">
+    <div class="container filter-bar__inner">
+        <nav class="filter-bar__nav" aria-label="Categor&#xED;as" data-filter-bar>
+            <ul class="filter-bar__list" role="list">
+                    <li><a class="filter-chip" href="/publicaciones" aria-current="page">Todas</a></li>
+                    <li><a class="filter-chip" href="/publicaciones?categoria=energia-solar">Energ&#xED;a solar</a></li>
+            </ul>
+        </nav>
+            <form class="sort-form" method="get" action="/publicaciones" data-sort-form>
+    <label class="sort-form__label" for="orden">Ordenar por</label>
+    <select id="orden" name="orden" class="sort-form__select" autocomplete="off">
+        <option value="" selected="selected">Más recientes</option>
+        <option value="mas-leidos">Más leídos</option>
+    </select>
+    <noscript><button type="submit" class="sort-form__submit">Aplicar</button></noscript>
+</form>
+
+    </div>
+</div>
+
+
     <!-- ─── 2. Contenido de Extremo a Extremo (Mismo contenedor de la Home) ─── -->
     <section class="page-section container" aria-label="Listado de publicaciones">
                 <ul class="post-grid" role="list">
@@ -317,7 +338,13 @@
                     <img src="/img/logos/logo-dark.svg" alt="" width="48" height="48" loading="lazy" decoding="async" />
                     unautonomo
                 </a>
-                <p>Noticias de energía solar, baterías y autoconsumo. Guías prácticas sobre placas, ayudas, ahorro y trámites para viviendas y comunidades.</p>
+                <p>Noticias y guías de energía solar, baterías y autoconsumo.</p>
+                <nav aria-label="Sobre unautonomo">
+                    <ul class="site-footer__about" role="list">
+                        <li><a href="/quienes-somos">Quiénes somos</a></li>
+                        <li><a href="/contacto">Contacto</a></li>
+                    </ul>
+                </nav>
             </div>
 
                 <nav aria-labelledby="footer-secciones">
@@ -330,8 +357,6 @@
             <nav aria-labelledby="footer-proyecto">
                 <h2 id="footer-proyecto" class="site-footer__title">El proyecto</h2>
                 <ul role="list">
-                    <li><a href="/quienes-somos">Quiénes somos</a></li>
-                    <li><a href="/contacto">Contacto</a></li>
                     <li><a href="/publicaciones">Publicaciones</a></li>
                 </ul>
             </nav>

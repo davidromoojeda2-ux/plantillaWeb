@@ -9,7 +9,13 @@
                     <img src="~/img/logos/logo-dark.svg" alt="" width="48" height="48" loading="lazy" decoding="async" />
                     @SiteBrand.Name
                 </a>
-                <p>Noticias de energía solar, baterías y autoconsumo. Guías prácticas sobre placas, ayudas, ahorro y trámites para viviendas y comunidades.</p>
+                <p>Noticias y guías de energía solar, baterías y autoconsumo.</p>
+                <nav aria-label="Sobre @SiteBrand.Name">
+                    <ul class="site-footer__about" role="list">
+                        <li><a asp-controller="Home" asp-action="QuienesSomos">Quiénes somos</a></li>
+                        <li><a asp-controller="Home" asp-action="Contacto">Contacto</a></li>
+                    </ul>
+                </nav>
                 @if (Model.HasCommunity)
                 {
                     <button type="button" class="site-footer__cta" data-open-whatsapp-groups aria-haspopup="dialog"
@@ -50,8 +56,6 @@
                     {
                         <li><a asp-controller="Calculadora" asp-action="Index">Calculadora solar</a></li>
                     }
-                    <li><a asp-controller="Home" asp-action="QuienesSomos">Quiénes somos</a></li>
-                    <li><a asp-controller="Home" asp-action="Contacto">Contacto</a></li>
                     <li><a asp-controller="Publicaciones" asp-action="Index">Publicaciones</a></li>
                 </ul>
             </nav>

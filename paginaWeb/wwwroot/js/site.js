@@ -2,6 +2,7 @@
  * JavaScript Global del Sitio — Portal Noticias
  * - Inicialización de clase JS en el documento.
  * - Comportamiento del Navbar global (efecto scroll, menú desplegable, drawer móvil).
+ * - Selector «Ordenar» de los listados.
  * - Vídeos de YouTube que se cargan al pulsarlos.
  * - Widget de WhatsApp y preferencias de interfaz (el consentimiento vive en site-preferences.js).
  */
@@ -212,17 +213,45 @@
         });
     }
 
+    // 7. Selector «Ordenar»: se aplica al cambiarlo. El orden por fecha vuelve a la dirección sin parámetro
+    function initSortForms() {
+        document.querySelectorAll('[data-sort-form]').forEach(function (form) {
+            form.addEventListener('change', function () {
+                // Sin enviar el formulario: la etiqueta de Google le añadiría su parámetro _gl
+                var url = new URL(form.action);
+                new FormData(form).forEach(function (value, name) {
+                    if (value) url.searchParams.set(name, value);
+                });
+                window.location.assign(url);
+            });
+            // Al volver atrás, el navegador puede conservar la opción elegida en lugar de la que se muestra
+            window.addEventListener('pageshow', function () { form.reset(); });
+        });
+    }
+
+    // 8. Barra de filtros: en móvil, deja a la vista el filtro activo
+    function initFilterBars() {
+        document.querySelectorAll('[data-filter-bar]').forEach(function (bar) {
+            var active = bar.querySelector('[aria-current]');
+            if (active) bar.scrollLeft += active.getBoundingClientRect().left - bar.getBoundingClientRect().left - 16;
+        });
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
             initNavbar();
             initWhatsAppGroupsModal();
             initWhatsAppFloatToggle();
             initVideos();
+            initSortForms();
+            initFilterBars();
         });
     } else {
         initNavbar();
         initWhatsAppGroupsModal();
         initWhatsAppFloatToggle();
         initVideos();
+        initSortForms();
+        initFilterBars();
     }
 })();

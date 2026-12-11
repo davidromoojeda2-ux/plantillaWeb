@@ -99,7 +99,7 @@ public sealed class GetSolarCalculatorPageHandler(
             || await reader.GetCategoryBySlugAsync(options.Value.RelatedCategorySlug, ct) is not { } category)
             return null;
 
-        var (articles, _) = await reader.GetArticlesByCategoryAsync(category.Id, 1, RelatedArticles, ct);
+        var (articles, _) = await reader.GetArticlesByCategoryAsync(category.Id, 1, RelatedArticles, ArticleListOrder.Newest, ct);
         if (articles.Count == 0)
             return null;
 

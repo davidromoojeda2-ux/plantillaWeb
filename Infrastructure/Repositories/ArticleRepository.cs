@@ -1,6 +1,7 @@
 ﻿using Application.Configuration;
 using Application.DTOs;
 using Application.Interfaces;
+using Application.PublicSite;
 using Domain.Entities;
 using Infrastructure.Persistence;
 using MongoDB.Bson;
@@ -14,9 +15,9 @@ public class ArticleRepository : IArticleRepository
 
     public ArticleRepository(MongoDbContext ctx) => _col = ctx.Articles;
 
-    public async Task<List<Article>> GetPublishedAsync(int skip = 0, int take = 9) =>
+    public async Task<List<Article>> GetPublishedAsync(int skip = 0, int take = 9, ArticleListOrder order = ArticleListOrder.Newest) =>
         await _col.Find(a => a.Status == ArticleStatus.Publicado)
-                  .SortByDescending(a => a.PublishedAt).Skip(skip).Limit(take).ToListAsync();
+                  .Sort(SortFor(order)).Skip(skip).Limit(take).ToListAsync();
 
     public async Task<List<Article>> GetAllPublishedAsync() =>
         await _col.Find(a => a.Status == ArticleStatus.Publicado)
@@ -36,9 +37,14 @@ public class ArticleRepository : IArticleRepository
                   .Sort(Builders<Article>.Sort.Descending(a => a.ViewCount).Descending(a => a.PublishedAt))
                   .Limit(take).ToListAsync();
 
-    public async Task<List<Article>> GetByCategoryAsync(string categoryId, int skip = 0, int take = 9) =>
+    public async Task<List<Article>> GetByCategoryAsync(string categoryId, int skip = 0, int take = 9, ArticleListOrder order = ArticleListOrder.Newest) =>
         await _col.Find(a => a.Status == ArticleStatus.Publicado && (a.CategoryId == categoryId || a.SubcategoryId == categoryId))
-                  .SortByDescending(a => a.PublishedAt).Skip(skip).Limit(take).ToListAsync();
+                  .Sort(SortFor(order)).Skip(skip).Limit(take).ToListAsync();
+
+    /// <summary>El Id deshace los empates de lecturas: sin él, un artículo podría repetirse entre páginas.</summary>
+    private static SortDefinition<Article> SortFor(ArticleListOrder order) => order == ArticleListOrder.MostRead
+        ? Builders<Article>.Sort.Descending(a => a.ViewCount).Descending(a => a.PublishedAt).Descending(a => a.Id)
+        : Builders<Article>.Sort.Descending(a => a.PublishedAt);
 
     public async Task<long> CountByCategoryAsync(string categoryId) =>
         await _col.CountDocumentsAsync(a => a.Status == ArticleStatus.Publicado && (a.CategoryId == categoryId || a.SubcategoryId == categoryId));
