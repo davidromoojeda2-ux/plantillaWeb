@@ -57,16 +57,12 @@ export class Editor implements BlockContext {
   private ready = false;
   private disposed = false;
 
-  /**
-   * `initial` es el JSON de los bloques. Con `input` (vistas MVC) el editor lo mantiene al día,
-   * avisa al salir con cambios y da por guardado el cuerpo al enviar el formulario.
-   */
+  /** `initial` es el JSON de los bloques. El formulario que lo monta avisa de los cambios y de salir con ellos. */
   constructor(
     private readonly root: HTMLElement,
     private readonly canvas: HTMLElement,
     readonly config: EditorConfig,
     initial: string,
-    private readonly input?: HTMLTextAreaElement,
     private readonly hooks: EditorHooks = {}
   ) {
     this.format = new InlineToolbar(root, () => this.sync(), (message) => this.notify(message), this.signal);
@@ -104,7 +100,6 @@ export class Editor implements BlockContext {
 
   markSaved(): void {
     this.baseline = this.current = this.toJson();
-    if (this.input) this.input.value = this.current;
     this.setDirty(false);
   }
 
@@ -115,7 +110,6 @@ export class Editor implements BlockContext {
     this.popover.close();
     this.format.dispose();
     this.notices.dispose();
-    if (window.contentBlocksEditor === this) delete window.contentBlocksEditor;
   }
 
   /** Lleva a un bloque, por ejemplo desde una observación. Devuelve `false` si no existe. */
@@ -157,7 +151,6 @@ export class Editor implements BlockContext {
     const json = this.toJson();
     const changed = json !== this.current;
     this.current = json;
-    if (this.input) this.input.value = json;
     this.setDirty(json !== this.baseline);
     if (changed && this.ready) this.hooks.onChange?.();
   }
@@ -418,14 +411,6 @@ export class Editor implements BlockContext {
   private listen(): void {
     const { signal } = this;
     window.addEventListener('resize', () => this.toolbar.align(), { signal });
-    if (this.input) {
-      // Con formulario propio. Las pantallas de Blazor avisan por su cuenta.
-      window.addEventListener('beforeunload', (event) => {
-        if (this.isDirty()) event.preventDefault();
-      }, { signal });
-      this.input.form?.addEventListener('submit', () => this.markSaved(), { signal });
-    }
-
     document.addEventListener('keydown', (event) => this.onShortcut(event), { signal });
     document.addEventListener('pointerdown', (event) => {
       const target = event.target as Node;
@@ -490,5 +475,5 @@ function convert(data: Block, type: BlockType): Raw {
 /** Con un diálogo del panel abierto, los atajos no son para el editor. */
 function isDialogOpen(): boolean {
   const dialog = document.getElementById('appDialog');
-  return (!!dialog && !dialog.classList.contains('hidden')) || document.body.classList.contains('cbe-modal-open');
+  return (!!dialog && !dialog.classList.contains('hidden')) || !!document.querySelector('dialog[open]');
 }

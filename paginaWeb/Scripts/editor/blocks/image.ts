@@ -3,7 +3,7 @@ import { isAllowedImageUrl } from '../config.ts';
 import { plainInput } from '../controls.ts';
 import { actionButton, element, fieldGroup, hiddenInput, positiveInt } from '../dom.ts';
 import { ICONS } from '../icons.ts';
-import { pickImage, type PickedImage } from '../libraries.ts';
+import type { PickedImage } from '../libraries.ts';
 import { optional, text, type BlockContext, type BlockModule } from './definition.ts';
 
 export const image: BlockModule<ImageBlock> = {
@@ -90,7 +90,10 @@ export const image: BlockModule<ImageBlock> = {
     });
 
     const library = actionButton('cbe-btn cbe-btn-small cbe-btn-primary', `${ICONS.image}<span>Biblioteca</span>`,
-      () => pickImage(context.config.articleId, use, context.signal));
+      () => {
+        if (window.openMediaLibraryModalForInline) window.openMediaLibraryModalForInline(use);
+        else context.notify('El selector de imágenes no está disponible.');
+      });
     const upload = actionButton('cbe-btn cbe-btn-small', `${ICONS.upload}<span>Subir</span>`, () => file.click());
     const clear = actionButton('cbe-btn cbe-btn-small cbe-btn-muted', 'Limpiar', () => {
       for (const input of [url, imageId, width, height]) input.value = '';

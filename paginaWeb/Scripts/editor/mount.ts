@@ -31,7 +31,7 @@ export function mount(host: HTMLElement, json: string, config: EditorConfig, hoo
   canvas.id = 'editorCanvas';
   canvas.setAttribute('data-cbe-canvas', '');
   host.replaceChildren(canvas);
-  const editor = new Editor(host, canvas, config, json, undefined, hooks);
+  const editor = new Editor(host, canvas, config, json, hooks);
 
   return {
     json: () => editor.toJson(),

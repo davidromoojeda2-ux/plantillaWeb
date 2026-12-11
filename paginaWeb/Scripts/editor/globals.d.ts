@@ -1,17 +1,8 @@
-import type { ValidationIssue } from './issues.ts';
 import type { PickedDocument, PickedImage } from './libraries.ts';
 
 declare global {
   interface Window {
-    /** Lo usa el formulario de artículo (_ArticleFormScripts). */
-    contentBlocksEditor?: {
-      focusBlock(index: number): boolean;
-      markIssues(issues: ValidationIssue[]): void;
-      clearIssueMarks(): void;
-      replaceBlocks(blocks: unknown): void;
-    };
-
-    // Del panel: app-dialogs.js, _ImageManagerModal y document-manager.js.
+    // Del panel: app-dialogs.js, y los selectores de medios que registra el formulario (formulario/main.ts).
     appConfirm?: (message: string, options?: DialogOptions) => Promise<boolean>;
     appPrompt?: (message: string, value: string, options?: DialogOptions) => Promise<string | null>;
     openMediaLibraryModalForInline?: (callback: (image: PickedImage) => void) => void;

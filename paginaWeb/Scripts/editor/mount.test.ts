@@ -89,18 +89,6 @@ describe('desmontar el editor', () => {
     handle.dispose();
     expect(host.childElementCount).toBe(0);
     expect(document.querySelector('.cbe-inserter-menu, .cbe-snackbar, .cbe-inline-toolbar')).toBeNull();
-    expect(document.body.classList.contains('cbe-modal-open')).toBe(false);
-  });
-
-  test('cierra la biblioteca básica de imágenes', async () => {
-    const { handle, cards } = start([{ type: 'image', imageId: null, url: null, alt: '', caption: null, credit: null }]);
-    button(cards()[0]!, 'Biblioteca').click();
-    expect(document.querySelector('.cbe-media-overlay')).not.toBeNull();
-    expect(document.body.classList.contains('cbe-modal-open')).toBe(true);
-
-    handle.dispose();
-    expect(document.querySelector('.cbe-media-overlay')).toBeNull();
-    expect(document.body.classList.contains('cbe-modal-open')).toBe(false);
   });
 
   test('desmontar dos veces no falla y no avisa de cambios después', () => {

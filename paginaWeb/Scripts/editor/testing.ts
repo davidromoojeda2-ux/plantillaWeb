@@ -1,14 +1,20 @@
-// Ayudas de las pruebas: montan el editor como la vista _ContentBlocksEditor y lo manejan desde fuera.
+// Ayudas de las pruebas: montan el editor como lo hace un formulario y lo manejan desde fuera.
 import { vi } from 'vitest';
-import { start } from './start.ts';
+import { readConfig } from './config.ts';
+import type { ValidationIssue } from './issues.ts';
+import { mount } from './mount.ts';
 
 export type Json = Record<string, unknown>;
 
 export interface Screen {
   root: HTMLElement;
-  form: HTMLFormElement;
-  editor: NonNullable<typeof window.contentBlocksEditor>;
-  /** Lo que se enviaría al servidor. */
+  editor: {
+    focusBlock(index: number): boolean;
+    markIssues(issues: ValidationIssue[]): void;
+    clearIssueMarks(): void;
+    replaceBlocks(blocks: unknown): void;
+  };
+  /** El cuerpo tal como se enviaría al servidor. */
   saved(): Json[];
   cards(): HTMLElement[];
   card(index: number): HTMLElement;
@@ -16,29 +22,26 @@ export interface Screen {
 
 export function open(blocks: unknown, data: Record<string, string> = {}): Screen {
   document.body.className = '';
-  document.body.innerHTML = `
-    <form>
-      <input type="hidden" name="__RequestVerificationToken" value="ficha">
-      <div data-content-blocks-editor data-input-id="BlocksJsonInput"><div data-cbe-canvas>Cargando el editor…</div></div>
-      <textarea id="BlocksJsonInput"></textarea>
-    </form>`;
-  const root = document.querySelector<HTMLElement>('[data-content-blocks-editor]')!;
-  const input = document.querySelector<HTMLTextAreaElement>('#BlocksJsonInput')!;
+  document.body.innerHTML = '<input type="hidden" name="__RequestVerificationToken" value="ficha"><div></div>';
+  const root = document.querySelector<HTMLElement>('div')!;
   Object.assign(root.dataset, {
     uploadUrl: '/admin/subir',
     articleId: 'a1',
     allowedImageHosts: 'img.unautonomo.com, cdn.unautonomo.com',
     ...data
   });
-  input.value = typeof blocks === 'string' ? blocks : JSON.stringify(blocks);
-  start();
+  const handle = mount(root, typeof blocks === 'string' ? blocks : JSON.stringify(blocks), readConfig(root));
 
   const cards = () => [...root.querySelectorAll<HTMLElement>('.cbe-block')];
   return {
     root,
-    form: document.querySelector('form')!,
-    editor: window.contentBlocksEditor!,
-    saved: () => JSON.parse(input.value) as Json[],
+    editor: {
+      focusBlock: (index) => handle.focusBlock(index),
+      markIssues: (issues) => handle.markIssues(issues),
+      clearIssueMarks: () => handle.clearIssueMarks(),
+      replaceBlocks: (replacement) => handle.replaceBlocks(JSON.stringify(replacement))
+    },
+    saved: () => JSON.parse(handle.json()) as Json[],
     cards,
     card: (index) => cards()[index]!
   };

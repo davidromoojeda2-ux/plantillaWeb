@@ -1,6 +1,6 @@
 import { positiveInt } from './dom.ts';
 
-/** Ajustes que escribe la vista _ContentBlocksEditor (ContentSecurityOptions). */
+/** Ajustes que escribe BlockEditor.razor a partir de ContentSecurityOptions. */
 export interface EditorConfig {
   uploadUrl: string;
   articleId: string;

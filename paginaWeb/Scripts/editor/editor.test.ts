@@ -424,18 +424,11 @@ describe('imágenes', () => {
     expect(screen.saved()).toEqual([empty]);
   });
 
-  test('sin el gestor de imágenes usa su propia biblioteca', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () =>
-      new Response('[{"id":"i3","url":"/uploads/z.webp","alt":"Placas","fileName":"<b>z</b>.webp"}]')));
+  test('sin selector de imágenes avisa en vez de abrir otra biblioteca', () => {
     const screen = open([empty]);
     button(screen.card(0), 'Biblioteca').click();
-    await settle();
-    const overlay = document.querySelector<HTMLElement>('.cbe-media-overlay')!;
-    expect(overlay.querySelector('.cbe-media-name')!.textContent).toBe('<b>z</b>.webp');
-    overlay.querySelector<HTMLElement>('.cbe-media-card')!.click();
-    button(overlay, 'Insertar').click();
-    expect(screen.saved()[0]).toMatchObject({ imageId: 'i3', alt: 'Placas' });
-    expect(document.querySelector('.cbe-media-overlay')).toBeNull();
+    expect(status(screen)).toBe('El selector de imágenes no está disponible.');
+    expect(screen.saved()).toEqual([empty]);
   });
 });
 
@@ -496,26 +489,5 @@ describe('lo que usa el formulario de artículo', () => {
     expect(screen.editor.focusBlock(1)).toBe(true);
     expect(screen.card(1).classList.contains('is-selected')).toBe(true);
     expect(screen.editor.focusBlock(9)).toBe(false);
-  });
-
-  test('avisa al salir solo si hay cambios sin enviar', () => {
-    const listeners: EventListener[] = [];
-    const add = window.addEventListener.bind(window);
-    vi.spyOn(window, 'addEventListener').mockImplementation((type: string, listener: unknown) => {
-      if (type === 'beforeunload') listeners.push(listener as EventListener);
-      else add(type, listener as EventListener);
-    });
-    const screen = open([paragraph('a')]);
-    const warns = () => {
-      const event = new Event('beforeunload', { cancelable: true });
-      listeners.at(-1)!(event);
-      return event.defaultPrevented;
-    };
-    const submit = () => screen.form.dispatchEvent(new Event('submit', { cancelable: true }));
-    expect(warns()).toBe(false);
-    write(field(screen.card(0), 'text'), 'x');
-    expect(warns()).toBe(true);
-    submit();
-    expect(warns()).toBe(false);
   });
 });
