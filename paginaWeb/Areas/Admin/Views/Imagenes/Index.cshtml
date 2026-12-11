@@ -291,7 +291,7 @@
                                 </button>
                             </div>
 
-                            <button type="button" onclick="confirmDeleteImage('@img.Id', '@img.OriginalFileName', '@img.Variants.Count')"
+                            <button type="button" data-delete-image data-image-id="@img.Id" data-image-name="@img.OriginalFileName" data-variants-count="@img.Variants.Count"
                                     class="text-rose-600 hover:text-rose-800 font-semibold transition" title="Eliminar archivo y variantes">
                                 Eliminar
                             </button>
@@ -562,6 +562,13 @@
         modal.classList.remove('hidden');
         modal.classList.add('flex');
     }
+
+    // El nombre del archivo viaja en atributos data-*, nunca dentro de código JavaScript.
+    document.addEventListener('click', function (e) {
+        const button = e.target.closest('[data-delete-image]');
+        if (!button) return;
+        confirmDeleteImage(button.dataset.imageId, button.dataset.imageName, button.dataset.variantsCount);
+    });
 
     function closeDeleteModal() {
         const modal = document.getElementById('deleteModal');
