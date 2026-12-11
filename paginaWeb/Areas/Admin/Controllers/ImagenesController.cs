@@ -8,6 +8,7 @@ using Application.Security;
 using Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Helpers;
 using paginaWeb.Security;
@@ -23,17 +24,20 @@ public class ImagenesController : Controller
     private readonly IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> _uses;
     private readonly IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> _search;
     private readonly ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> _delete;
+    private readonly ILogger<ImagenesController> _logger;
 
     public ImagenesController(
         IImageService imageService,
         IQueryHandler<GetMediaUsesQuery, IReadOnlyDictionary<string, IReadOnlyList<MediaUse>>> uses,
         IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> search,
-        ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> delete)
+        ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> delete,
+        ILogger<ImagenesController> logger)
     {
         _imageService = imageService;
         _uses = uses;
         _search = search;
         _delete = delete;
+        _logger = logger;
     }
 
     /// <summary>
@@ -171,7 +175,7 @@ public class ImagenesController : Controller
         return await _imageService.ProcessAndStoreDtoAsync(file.FileName, stream, alt ?? string.Empty, articleId, fileName);
     }
 
-    private static string ResolveImageErrorMessage(Exception ex) => ex switch
+    private string ResolveImageErrorMessage(Exception ex) => ex switch
     {
         ConflictException => ex.Message,
         DomainValidationException => ex.Message,
@@ -181,6 +185,13 @@ public class ImagenesController : Controller
             "El archivo proporcionado no es un formato de imagen soportado (JPEG, PNG, WEBP, GIF, BMP, TIFF, AVIF o HEIC).",
         InvalidImageContentException =>
             "El archivo de imagen está dañado o su contenido no es válido.",
-        _ => "Error inesperado al procesar la imagen: " + ex.Message
+        _ => Unexpected(ex)
     };
+
+    // El detalle de un fallo inesperado (MongoDB, almacén) no sale en la respuesta: va al registro.
+    private string Unexpected(Exception ex)
+    {
+        _logger.LogError(ex, "Error inesperado al procesar una imagen subida.");
+        return "Error inesperado al procesar la imagen. Inténtalo de nuevo.";
+    }
 }

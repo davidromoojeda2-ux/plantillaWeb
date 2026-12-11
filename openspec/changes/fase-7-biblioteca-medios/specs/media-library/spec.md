@@ -95,6 +95,35 @@ El texto alternativo SHALL escribirlo una persona.
 - **WHEN** el bloque de imagen tiene un texto alternativo escrito y la biblioteca otro
 - **THEN** la página pública usa el del bloque
 
+#### Scenario: Imagen renombrada
+
+- **WHEN** una imagen se renombra y el bloque conserva como texto el nombre con el que se subió
+- **THEN** ese texto sigue contando como automático: gana el de la biblioteca si lo escribió una persona, y si no, la imagen sale en «Sin texto alternativo»
+
+#### Scenario: Elegir una imagen antigua
+
+- **WHEN** se elige en la biblioteca una imagen cuyo texto es su nombre de archivo
+- **THEN** el bloque queda con el texto vacío y obliga a escribirlo
+
+### Requirement: Subida íntegra
+
+Una subida SHALL dejar la biblioteca y el almacenamiento en el mismo estado, salga bien o mal.
+
+#### Scenario: Artículo no válido
+
+- **WHEN** se sube una imagen con un identificador de artículo que no es válido
+- **THEN** se rechaza con un mensaje claro y no queda ningún archivo en el almacenamiento
+
+#### Scenario: Fallo a mitad de la subida
+
+- **WHEN** falla el guardado de los datos después de subir las variantes
+- **THEN** las variantes ya subidas se borran y el error no enseña detalles internos
+
+#### Scenario: Nombre visible de un documento
+
+- **WHEN** se guarda un documento con una barra en el nombre («RD 244/2019»)
+- **THEN** el nombre se conserva entero; con el nombre vacío se rechaza en ese campo
+
 ### Requirement: Punto focal
 
 El punto focal SHALL decidir qué parte se ve cuando el sitio recorta la imagen.
