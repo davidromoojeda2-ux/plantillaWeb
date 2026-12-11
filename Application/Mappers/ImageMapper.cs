@@ -73,17 +73,23 @@ public static class ImageMapper
     /// variantes registradas (o no se ha indicado URL). Si la URL es externa, devuelve
     /// <c>null</c> para no mezclar orígenes distintos en el mismo atributo.
     /// </summary>
-    public static string? GetSrcSetForUrl(ImageMetadataResponseDto? image, string? preferredUrl)
-    {
-        if (image is null) return null;
-        if (string.IsNullOrWhiteSpace(preferredUrl)) return GetSrcSet(image);
+    public static string? GetSrcSetForUrl(ImageMetadataResponseDto? image, string? preferredUrl) =>
+        image is not null && BelongsTo(image, preferredUrl) ? GetSrcSet(image) : null;
 
-        var isRegisteredVariant = image.Variants.Any(v =>
+    /// <summary>
+    /// Valor de <c>object-position</c> con el punto focal elegido, o <c>null</c> si no hay punto focal
+    /// o la URL mostrada no pertenece a esa imagen (misma condición que <see cref="GetSrcSetForUrl"/>).
+    /// </summary>
+    public static string? GetObjectPosition(ImageMetadataResponseDto? image, string? preferredUrl) =>
+        image?.Focal is { } focal && BelongsTo(image, preferredUrl)
+            ? $"{focal.X}% {focal.Y}%"
+            : null;
+
+    private static bool BelongsTo(ImageMetadataResponseDto image, string? preferredUrl) =>
+        string.IsNullOrWhiteSpace(preferredUrl) ||
+        image.Variants.Any(v =>
             !string.IsNullOrWhiteSpace(v.PublicUrl) &&
             string.Equals(v.PublicUrl, preferredUrl, StringComparison.OrdinalIgnoreCase));
-
-        return isRegisteredVariant ? GetSrcSet(image) : null;
-    }
 
     /// <summary>
     /// Resuelve la URL de una tarjeta priorizando la portada explícita del artículo

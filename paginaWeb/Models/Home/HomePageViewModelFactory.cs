@@ -104,6 +104,6 @@ public static class HomePageViewModelFactory
 
         var alt = !string.IsNullOrWhiteSpace(cover?.Alt) ? cover!.Alt : article.Title;
 
-        return new CardImage(url, alt, CardImageWidth, CardImageHeight, srcSet);
+        return new CardImage(url, alt, CardImageWidth, CardImageHeight, srcSet, ImageMapper.GetObjectPosition(cover, url));
     }
 }

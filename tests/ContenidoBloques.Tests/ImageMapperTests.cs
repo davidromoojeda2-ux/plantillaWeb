@@ -94,4 +94,26 @@ public class ImageMapperTests
         Assert.Equal("https://cdn.example.com/foto-800.webp", ImageMapper.GetUrlForWidth(image, 700));
         Assert.Equal("https://cdn.example.com/foto-1600.webp", ImageMapper.GetUrlForWidth(image, 1400));
     }
+
+    [Fact]
+    public void GetObjectPosition_DevuelveElPuntoFocal_CuandoLaUrlEsDeLaImagenOFalta()
+    {
+        var image = BuildImage(new ImageVariantDto { Width = 800, PublicUrl = "https://cdn.example.com/foto-800.webp" });
+        image.Focal = Domain.ValueObjects.FocalPoint.Create(30, 20);
+
+        Assert.Equal("30% 20%", ImageMapper.GetObjectPosition(image, "https://cdn.example.com/foto-800.webp"));
+        Assert.Equal("30% 20%", ImageMapper.GetObjectPosition(image, null));
+    }
+
+    [Fact]
+    public void GetObjectPosition_DevuelveNull_SiNoHayPuntoFocalOLaUrlEsExterna()
+    {
+        var image = BuildImage(new ImageVariantDto { Width = 800, PublicUrl = "https://cdn.example.com/foto-800.webp" });
+
+        Assert.Null(ImageMapper.GetObjectPosition(image, null));
+        Assert.Null(ImageMapper.GetObjectPosition(null, null));
+
+        image.Focal = Domain.ValueObjects.FocalPoint.Create(0, 100);
+        Assert.Null(ImageMapper.GetObjectPosition(image, "https://otro.example.com/portada.jpg"));
+    }
 }

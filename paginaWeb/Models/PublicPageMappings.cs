@@ -75,6 +75,9 @@ public static class PublicPageMappings
     {
         var cover = article.CoverImageId != null && images.TryGetValue(article.CoverImageId, out var image) ? image : null;
         var imageUrl = ImageMapper.GetCardUrl(article, cover);
-        return new ArticleCardViewModel(article, imageUrl, categoryName, ImageMapper.GetSrcSetForUrl(cover, imageUrl));
+        return new ArticleCardViewModel(
+            article, imageUrl, categoryName,
+            ImageMapper.GetSrcSetForUrl(cover, imageUrl),
+            ImageMapper.GetObjectPosition(cover, imageUrl));
     }
 }

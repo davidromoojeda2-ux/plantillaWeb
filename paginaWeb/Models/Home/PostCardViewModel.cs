@@ -7,9 +7,13 @@ namespace paginaWeb.Models.Home;
 // Son exclusivos de la capa de vista: no alteran DTOs, servicios ni la API.
 
 /// <summary>Imagen de tarjeta con dimensiones explícitas para evitar saltos de layout (CLS).</summary>
-public sealed record CardImage(string? Url, string Alt, int Width, int Height, string? SrcSet = null)
+public sealed record CardImage(
+    string? Url, string Alt, int Width, int Height, string? SrcSet = null, string? ObjectPosition = null)
 {
     public bool HasUrl => !string.IsNullOrWhiteSpace(Url);
+
+    /// <summary>Valor del atributo <c>style</c>: solo existe si la imagen tiene punto focal.</summary>
+    public string? PositionStyle => ObjectPosition is null ? null : $"object-position: {ObjectPosition}";
 }
 
 /// <summary>Tarjeta de la cuadrícula "Últimas publicaciones" y catálogo general de artículos.</summary>
@@ -46,7 +50,8 @@ public sealed record PostCardViewModel(
                 Alt: title,
                 Width: 800,
                 Height: 500,
-                SrcSet: item.ImageSrcSet),
+                SrcSet: item.ImageSrcSet,
+                ObjectPosition: item.ImageObjectPosition),
             ViewCount: item.Article?.ViewCount ?? 0,
             ReadingMinutes: item.Article?.ReadingTimeMinutes ?? 0
         );
@@ -71,7 +76,8 @@ public sealed record PostCardViewModel(
         var url = ImageMapper.GetCardUrl(article, cover);
         return FromArticle(
             new paginaWeb.Models.Category.ArticleCardViewModel(
-                article, url, categoryName ?? string.Empty, ImageMapper.GetSrcSetForUrl(cover, url)),
+                article, url, categoryName ?? string.Empty, ImageMapper.GetSrcSetForUrl(cover, url),
+                ImageMapper.GetObjectPosition(cover, url)),
             href);
     }
 }

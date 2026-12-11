@@ -10,7 +10,8 @@ public sealed record ArticleCardViewModel(
     ArticleResponseDto Article,
     string? ImageUrl,
     string CategoryName,
-    string? ImageSrcSet = null)
+    string? ImageSrcSet = null,
+    string? ImageObjectPosition = null)
 {
     public static implicit operator (ArticleResponseDto Article, string? ImageUrl, string? CategoryName)(ArticleCardViewModel vm)
         => (vm.Article, vm.ImageUrl, vm.CategoryName);

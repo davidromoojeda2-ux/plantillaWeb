@@ -60,7 +60,7 @@
                         @if (lead.Image.HasUrl)
                         {
                             <img src="@lead.Image.Url" srcset="@lead.Image.SrcSet"
-                                 sizes="(min-width: 1024px) 600px, 100vw" alt="@lead.Image.Alt"
+                                 sizes="(min-width: 1024px) 600px, 100vw" alt="@lead.Image.Alt" style="@lead.Image.PositionStyle"
                                  width="@lead.Image.Width" height="@lead.Image.Height" loading="lazy" decoding="async" />
                         }
                     </div>
@@ -80,7 +80,7 @@
                                     @if (entry.Image.HasUrl)
                                     {
                                         <img src="@entry.Image.Url" srcset="@entry.Image.SrcSet" sizes="132px"
-                                             alt="" width="@entry.Image.Width" height="@entry.Image.Height"
+                                             style="@entry.Image.PositionStyle" alt="" width="@entry.Image.Width" height="@entry.Image.Height"
                                              loading="lazy" decoding="async" />
                                     }
                                 </div>
