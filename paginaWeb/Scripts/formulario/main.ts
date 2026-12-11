@@ -44,6 +44,8 @@ interface Form {
   savedBody: string;
   savedFields: Fields;
   dirty: boolean;
+  /** Se avisará a .NET de la próxima edición (una sola vez). */
+  watching: boolean;
   /** Hay una copia pendiente de recuperar o descartar: no se pisa. */
   holdCopy: boolean;
   stop: AbortController;
@@ -74,6 +76,7 @@ export async function mountForm(
     savedBody: editor.json(),
     savedFields: readFields(host),
     dirty: false,
+    watching: false,
     holdCopy: false,
     stop
   };
@@ -171,9 +174,23 @@ export function focusBlock(index: number): boolean {
   return form().editor.focusBlock(index);
 }
 
-/** Pide volver a mirar los campos: .NET los cambió sin que la persona escribiera (al recuperar la copia). */
+/** Lleva el foco al control con ese id y lo centra en pantalla. Devuelve `false` si no existe. */
+export function focusField(id: string): boolean {
+  const control = document.getElementById(id);
+  if (!control) return false;
+  control.scrollIntoView({ block: 'center' });
+  control.focus({ preventScroll: true });
+  return true;
+}
+
+/** Pide que la próxima edición (en un campo o en el cuerpo) avise a .NET, una sola vez: sirve para saber si un resultado quedó viejo. */
+export function watchEdit(): void {
+  form().watching = true;
+}
+
+/** Pide volver a mirar los campos: .NET los cambió sin que la persona escribiera (al recuperar la copia o aplicar una corrección). */
 export function fieldsChanged(): void {
-  touch();
+  touch(false);
 }
 
 /** La copia local si difiere de lo guardado. Mientras se decide, no se pisa. */
@@ -253,10 +270,16 @@ function checkDirty(): void {
   });
 }
 
-/** Algo ha cambiado: se revisa el estado y se guarda la copia un segundo después. */
-function touch(): void {
+/** Algo ha cambiado: se revisa el estado y se guarda la copia un segundo después. `byPerson`: no lo hizo .NET. */
+function touch(byPerson = true): void {
   const f = current;
   if (!f) return;
+  if (byPerson && f.watching) {
+    f.watching = false;
+    f.dotNet.invokeMethodAsync('OnEdited').catch(() => {
+      // Con el circuito caído el aviso no llega; el resultado se vuelve a pedir igualmente.
+    });
+  }
   checkDirty();
   if (f.holdCopy) return;
   f.copy?.schedule((): Content | null => {

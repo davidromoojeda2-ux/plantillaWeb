@@ -10,7 +10,7 @@
 @inject IOptions<ContentSecurityOptions> ContentSecurity
 @* El editor (Scripts/editor, vía Scripts/formulario) pinta dentro del contenedor: Blazor no debe volver a tocarlo.
    El marcado es el de Areas/Admin/Views/Shared/_ContentBlocksEditor.cshtml, sin lienzo ni textarea. *@
-<div @ref="_host" id="contentBlocksEditor" class="content-blocks-editor" data-content-blocks-editor
+<div @ref="_host" id="contentBlocksEditor" tabindex="-1" class="content-blocks-editor" data-content-blocks-editor
      data-upload-url="/admin/articulos/upload-inline"
      data-article-id="@(ArticleBlocks ? ContentId : null)"
      data-article-blocks="@ArticleBlocks.ToString().ToLowerInvariant()"
@@ -54,6 +54,9 @@
 
     /// <summary>El editor ya está montado: a partir de aquí se puede leer, guardar y buscar la copia local.</summary>
     [Parameter] public EventCallback OnMounted { get; set; }
+
+    /// <summary>Hubo una edición (en un campo o en el cuerpo) después de <see cref="WatchEditAsync"/>. Avisa una sola vez por cada petición.</summary>
+    [Parameter] public EventCallback OnEdited { get; set; }
 
     /// <summary>Se pulsó Ctrl+S o Cmd+S. Sin quien lo atienda, el atajo no se activa y el navegador hace lo suyo.</summary>
     [Parameter] public EventCallback OnSaveRequested { get; set; }
@@ -122,6 +125,12 @@
     public Task MarkIssuesAsync(IEnumerable<ArticleValidationIssue> issues) =>
         Module.InvokeVoidAsync("markIssues", issues).AsTask();
 
+    /// <summary>Pide el aviso <see cref="OnEdited"/> para la próxima edición: así se sabe si un resultado ya es de una versión anterior.</summary>
+    public Task WatchEditAsync() => Module.InvokeVoidAsync("watchEdit").AsTask();
+
+    /// <summary>Lleva el foco al control del formulario con ese id (o al editor, con <c>contentBlocksEditor</c>). Devuelve <c>false</c> si no existe.</summary>
+    public Task<bool> FocusFieldAsync(string id) => Module.InvokeAsync<bool>("focusField", id).AsTask();
+
     public Task ClearIssueMarksAsync() => Module.InvokeVoidAsync("clearIssueMarks").AsTask();
 
     /// <summary>Lleva al bloque con ese índice. Devuelve <c>false</c> si no existe.</summary>
@@ -148,6 +157,9 @@
 
     [JSInvokable("OnDirtyChanged")]
     public Task HandleDirtyChanged(bool dirty) => OnDirtyChanged.InvokeAsync(dirty);
+
+    [JSInvokable("OnEdited")]
+    public Task HandleEdited() => OnEdited.InvokeAsync();
 
     [JSInvokable("RequestSave")]
     public Task HandleSaveRequested() => OnSaveRequested.InvokeAsync();

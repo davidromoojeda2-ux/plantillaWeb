@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { field, write } from '../editor/testing.ts';
 import { DELAY_MS } from './copia-local.ts';
 import {
-  discardDraft, fieldsChanged, findDraft, markSaved, mountForm, readBody, replaceBody, restoreDraftBody,
-  unmountForm, type DotNetRef, type FormOptions
+  discardDraft, fieldsChanged, findDraft, focusField, markSaved, mountForm, readBody, replaceBody, restoreDraftBody,
+  unmountForm, watchEdit, type DotNetRef, type FormOptions
 } from './main.ts';
 
 const paragraph = (text: string) => ({ type: 'paragraph', text });
@@ -373,6 +373,56 @@ describe('guardar con el teclado', () => {
     await open([paragraph('uno')], { save: true });
     unmountForm();
     expect(press({ ctrlKey: true }).defaultPrevented).toBe(false);
+  });
+});
+
+describe('avisar de la próxima edición', () => {
+  const edits = (ref: ReturnType<typeof dotNet>) =>
+    ref.invokeMethodAsync.mock.calls.filter(([method]) => method === 'OnEdited').length;
+
+  test('sin pedirlo no avisa', async () => {
+    const { ref, title } = await open([paragraph('uno')]);
+    type(title, 'Otro');
+    expect(edits(ref)).toBe(0);
+  });
+
+  test('avisa una sola vez, con la primera edición de un campo', async () => {
+    const { ref, title } = await open([paragraph('uno')]);
+    watchEdit();
+    type(title, 'Otro');
+    type(title, 'Otro más');
+    expect(edits(ref)).toBe(1);
+  });
+
+  test('un cambio de campos hecho desde .NET no cuenta como edición', async () => {
+    const { ref } = await open([paragraph('uno')]);
+    watchEdit();
+    fieldsChanged();
+    expect(edits(ref)).toBe(0);
+  });
+
+  test('vuelve a avisar si se pide otra vez, también con una edición del cuerpo', async () => {
+    const { ref, cards } = await open([paragraph('uno')]);
+    watchEdit();
+    write(field(cards()[0]!, 'text'), 'cambiado');
+    expect(edits(ref)).toBe(1);
+    watchEdit();
+    write(field(cards()[0]!, 'text'), 'otra vez');
+    expect(edits(ref)).toBe(2);
+  });
+});
+
+describe('llevar al campo', () => {
+  test('enfoca el control y lo centra', async () => {
+    const { title } = await open([paragraph('uno')]);
+    expect(focusField('title')).toBe(true);
+    expect(document.activeElement).toBe(title);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+  });
+
+  test('con un id que no existe devuelve false', async () => {
+    await open([paragraph('uno')]);
+    expect(focusField('no-hay')).toBe(false);
   });
 });
 
