@@ -6,7 +6,8 @@ public enum CmsModule
     Automation,
     Articles,
     Categories,
-    Comments
+    Comments,
+    Pages
 }
 
 /// <summary>Operación que originó un cambio visible en el panel.</summary>

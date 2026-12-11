@@ -5,7 +5,7 @@ namespace paginaWeb.PublicSite;
 
 /// <summary>
 /// Vacía la caché de salida del sitio público cuando el CMS avisa de un cambio. Los artículos solo
-/// afectan a los listados; las categorías cambian el menú y el pie de todas las páginas.
+/// afectan a los listados; las categorías y las páginas cambian el menú y el pie de todas las páginas.
 /// </summary>
 public sealed class OutputCacheInvalidator(
     ICmsChangeStream changes,
@@ -15,7 +15,7 @@ public sealed class OutputCacheInvalidator(
     public static string? TagFor(CmsModule module) => module switch
     {
         CmsModule.Articles => PublicOutputCache.TagArticulos,
-        CmsModule.Categories => PublicOutputCache.TagPublico,
+        CmsModule.Categories or CmsModule.Pages => PublicOutputCache.TagPublico,
         _ => null
     };
 

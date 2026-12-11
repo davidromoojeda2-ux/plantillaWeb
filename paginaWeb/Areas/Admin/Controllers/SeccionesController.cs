@@ -1,7 +1,7 @@
-using Application.Exceptions;
+using Application.Common;
+using Application.DTOs;
+using Application.Pages;
 using Application.Security;
-using Application.Services;
-using Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Helpers;
@@ -14,11 +14,15 @@ namespace paginaWeb.Areas.Admin.Controllers;
 [Route("admin/secciones")]
 public class SeccionesController : Controller
 {
-    private readonly IPageService _pageService;
+    private readonly ICommandHandler<SavePageCommand, PageResponseDto> _save;
+    private readonly IQueryHandler<GetPageForEditQuery, PageForEdit> _getForEdit;
 
-    public SeccionesController(IPageService pageService)
+    public SeccionesController(
+        ICommandHandler<SavePageCommand, PageResponseDto> save,
+        IQueryHandler<GetPageForEditQuery, PageForEdit> getForEdit)
     {
-        _pageService = pageService;
+        _save = save;
+        _getForEdit = getForEdit;
     }
 
     [HttpGet("nueva")]
@@ -36,35 +40,24 @@ public class SeccionesController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        try
+        var result = await _save.HandleAsync(new SavePageCommand(null, model.ToDto(blocks)), HttpContext.RequestAborted);
+        if (result.IsFailure)
         {
-            // El orden no se pide en el formulario: se asigna al final.
-            var pages = await _pageService.GetAllAsync();
-            model.Order = pages.Count == 0 ? 1 : pages.Max(p => p.Order) + 1;
+            ModelState.AddError(result.Error!);
+            return View(model);
+        }
 
-            await _pageService.CreateAsync(model.ToDto(blocks));
-            TempData["Success"] = "Página informativa creada correctamente.";
-            return LocalRedirect(AdminPaths.Pages);
-        }
-        catch (DomainValidationException ex)
-        {
-            ModelState.AddModelError(ex.PropertyName ?? string.Empty, ex.Message);
-            return View(model);
-        }
-        catch (ConflictException ex)
-        {
-            ModelState.AddModelError(ex.PropertyName ?? string.Empty, ex.Message);
-            return View(model);
-        }
+        TempData["Success"] = "Página informativa creada correctamente.";
+        return LocalRedirect(AdminPaths.Pages);
     }
 
     [HttpGet("editar/{id}")]
     public async Task<IActionResult> Edit(string id)
     {
-        var page = await _pageService.GetByIdAsync(id);
-        if (page is null) return NotFound();
+        var page = await _getForEdit.HandleAsync(new GetPageForEditQuery(id), HttpContext.RequestAborted);
+        if (page.IsFailure) return NotFound();
 
-        var model = PageFormViewModel.FromDto(page);
+        var model = PageFormViewModel.FromDto(page.Value.Page);
 
         ViewBag.PageId = id;
         return View(model);
@@ -76,33 +69,20 @@ public class SeccionesController : Controller
     {
         ContentBlockFormHelper.TryParse(model.BlocksJson, ModelState, out var blocks);
 
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            ViewBag.PageId = id;
-            return View(model);
+            var result = await _save.HandleAsync(new SavePageCommand(id, model.ToDto(blocks)), HttpContext.RequestAborted);
+            if (result.IsSuccess)
+            {
+                TempData["Success"] = "Página informativa actualizada.";
+                return LocalRedirect(AdminPaths.Pages);
+            }
+
+            if (result.Error!.Type == ErrorType.NotFound) return NotFound();
+            ModelState.AddError(result.Error);
         }
 
-        try
-        {
-            await _pageService.UpdateAsync(id, model.ToDto(blocks));
-            TempData["Success"] = "Página informativa actualizada.";
-            return LocalRedirect(AdminPaths.Pages);
-        }
-        catch (DomainValidationException ex)
-        {
-            ModelState.AddModelError(ex.PropertyName ?? string.Empty, ex.Message);
-            ViewBag.PageId = id;
-            return View(model);
-        }
-        catch (ConflictException ex)
-        {
-            ModelState.AddModelError(ex.PropertyName ?? string.Empty, ex.Message);
-            ViewBag.PageId = id;
-            return View(model);
-        }
-        catch (NotFoundException)
-        {
-            return NotFound();
-        }
+        ViewBag.PageId = id;
+        return View(model);
     }
 }

@@ -127,11 +127,13 @@ public class PageService : IPageService
 
     private readonly IRedirectRegistrar? _redirects;
     private readonly ContentHistory _history;
+    private readonly ICmsChangePublisher? _changes;
 
     public PageService(
         IInformativePageRepository repo, ContentBodySanitizer contentSanitizer, ContentHistory history,
-        IRedirectRegistrar? redirects = null)
+        IRedirectRegistrar? redirects = null, ICmsChangePublisher? changes = null)
     {
+        _changes = changes;
         _history = history;
         _redirects = redirects;
         _repo = repo;
@@ -167,6 +169,7 @@ public class PageService : IPageService
 
         await _repo.InsertAsync(page);
         await _history.RecordAsync(ContentState.Of(page), VersionChange.Creacion);
+        _changes?.Publish(CmsModule.Pages, page.Id, CmsChangeOperation.Created);
         return PageMapper.ToDto(page);
     }
 
@@ -196,6 +199,7 @@ public class PageService : IPageService
         await _repo.UpdateAsync(page);
         await _history.RecordAsync(
             ContentState.Of(page), restoredFrom is null ? VersionChange.Edicion : VersionChange.Restauracion, restoredFrom);
+        _changes?.Publish(CmsModule.Pages, page.Id, CmsChangeOperation.Updated);
         return PageMapper.ToDto(page);
     }
 
@@ -210,6 +214,7 @@ public class PageService : IPageService
 
         await _repo.DeleteAsync(id);
         await _history.DeleteAsync(VersionedContent.Pagina, id);
+        _changes?.Publish(CmsModule.Pages, id, CmsChangeOperation.Deleted);
     }
 }
 

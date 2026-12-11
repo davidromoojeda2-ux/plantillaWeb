@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Serialization;
+using Domain.Content;
 
 namespace paginaWeb.Areas.Admin.Models;
 
@@ -14,7 +15,7 @@ public class PageFormViewModel
     public string? Id { get; set; }
 
     [Required(ErrorMessage = "El título es obligatorio.")]
-    [StringLength(200, MinimumLength = 3)]
+    [StringLength(ContentLimits.PageTitleMax, MinimumLength = ContentLimits.PageTitleMin)]
     public string Title { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El slug es obligatorio.")]
@@ -23,8 +24,8 @@ public class PageFormViewModel
     [Required(ErrorMessage = "El cuerpo de la página es obligatorio.")]
     public string BlocksJson { get; set; } = "[]";
 
-    [StringLength(300)]
-    public string Subtitle { get; set; } = string.Empty;
+    [StringLength(ContentLimits.PageSubtitleMax)]
+    public string? Subtitle { get; set; } = string.Empty;
 
     public int Order { get; set; } = 1;
     public bool ShowInFooter { get; set; } = true;
@@ -34,7 +35,7 @@ public class PageFormViewModel
         Title = Title,
         Slug = Slug,
         Blocks = [.. blocks],
-        Subtitle = Subtitle,
+        Subtitle = Subtitle ?? string.Empty,
         Order = Order,
         ShowInFooter = ShowInFooter
     };
