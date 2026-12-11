@@ -35,7 +35,14 @@
         {
             <li class="flex items-start gap-1.5">
                 <Icon Name="warning" Class="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-700" />
-                <span>Sin resumen: la página usaría la descripción genérica del sitio. Escribe un resumen propio.</span>
+                @if (FallbackDescription is null)
+                {
+                    <span>Sin resumen: la página saldría sin descripción y Google elegiría un fragmento del texto. Escribe un resumen propio.</span>
+                }
+                else
+                {
+                    <span>Sin resumen: la página usaría la descripción genérica del sitio. Escribe un resumen propio.</span>
+                }
             </li>
         }
         else if (description.Truncated)
@@ -59,7 +66,7 @@
     /// <summary>Dirección pública de la página.</summary>
     [Parameter] public string? Url { get; set; }
 
-    /// <summary>Descripción que publica el sitio si la página no tiene la suya.</summary>
+    /// <summary>Descripción que publica el sitio si la página no tiene la suya; <c>null</c> si la página saldría sin ninguna.</summary>
     [Parameter] public string? FallbackDescription { get; set; }
 
     private string Address() =>

@@ -261,6 +261,28 @@ public class SeoScreensTests(SiteFactory factory)
         Assert.Contains("descripción genérica del sitio", page.Body!.TextContent);
     }
 
+    [Fact]
+    public async Task Sin_resumen_y_sin_descripcion_generica_la_vista_previa_dice_lo_que_publica_la_pagina()
+    {
+        using var page = await RenderAsync<GooglePreview>(AdminRole.Editor, new()
+        {
+            [nameof(GooglePreview.Title)] = "Cuánto cuesta el autoconsumo",
+            [nameof(GooglePreview.Description)] = ""
+        });
+
+        Assert.Equal("", page.QuerySelector("[data-preview-description]")!.TextContent);
+        Assert.Contains("la página saldría sin descripción y Google elegiría un fragmento del texto", page.Body!.TextContent);
+        Assert.DoesNotContain("genérica", page.Body.TextContent);
+    }
+
+    [Fact]
+    public async Task El_panel_de_un_articulo_no_enseña_una_descripcion_que_la_pagina_no_publica()
+    {
+        using var page = await RenderAsync<ArticleSeoPanel>(AdminRole.Editor, PanelParameters(null, new ArticleSeoDraft("Título", "", "slug", null, null, null)));
+
+        Assert.DoesNotContain(SiteBrand.DefaultDescription, page.Body!.TextContent);
+    }
+
     private static Dictionary<string, object?> PanelParameters(string? articleId, ArticleSeoDraft? draft) => new()
     {
         [nameof(ArticleSeoPanel.ArticleId)] = articleId,
