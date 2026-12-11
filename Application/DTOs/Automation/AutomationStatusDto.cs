@@ -5,6 +5,7 @@ using Application.Realtime;
 /// <summary>Estado consolidado de la automatización para el panel administrativo.</summary>
 public sealed class AutomationStatusDto
 {
+    public bool Enabled { get; set; }
     public bool Paused { get; set; }
 
     /// <summary>Indica si hay una corrida en curso (o solicitada) para la barra de estado.</summary>

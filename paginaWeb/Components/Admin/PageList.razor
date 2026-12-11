@@ -1,0 +1,69 @@
+@using Domain.Content
+@inherits AdminScreenBase
+@inject IPageService PageService
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="p-6 border-b border-slate-100">
+            <h3 class="font-bold text-slate-800 text-lg">Páginas (@_pages.Count)</h3>
+            <p class="text-sm text-slate-600 mt-1">Textos legales, contacto y demás páginas del pie. Las páginas fijas no se pueden eliminar.</p>
+        </div>
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500 p-6">Cargando…</p>
+        }
+        else if (_pages.Count == 0)
+        {
+            <p class="p-12 text-center text-sm text-slate-600">Todavía no hay páginas. Crea la primera con «Nueva página».</p>
+        }
+        else
+        {
+            <ul class="divide-y divide-slate-100">
+                @foreach (var item in _pages)
+                {
+                    var isFixed = FixedPages.IsFixed(item.Slug);
+                    <li @key="item.Id" class="p-5 flex flex-wrap items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="flex flex-wrap items-center gap-x-2">
+                                <span class="font-semibold text-slate-800 text-sm">@item.Title</span>
+                                <span class="text-xs text-slate-500 font-mono break-all">@FixedPages.PublicPath(item.Slug)</span>
+                            </p>
+                            <p class="text-xs text-slate-600 mt-0.5">
+                                Orden @item.Order · @(item.ShowInFooter || isFixed ? "En el pie" : "Fuera del pie") · Modificada el @Fecha(item.UpdatedAt)
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <a href="@FixedPages.PublicPath(item.Slug)" target="_blank" rel="noopener" title="Ver en el sitio" aria-label="@($"Ver {item.Title} en el sitio")"
+                               class="p-2 text-slate-500 hover:text-brand-500 hover:bg-blue-50 rounded-xl transition"><Icon Name="external" /></a>
+                            <a href="/admin/secciones/editar/@item.Id" title="Editar" aria-label="@($"Editar {item.Title}")"
+                               class="p-2 text-slate-500 hover:text-brand-500 hover:bg-blue-50 rounded-xl transition"><Icon Name="edit" /></a>
+                            @if (!isFixed)
+                            {
+                                <button type="button" disabled="@Busy" @onclick="() => DeleteAsync(item)" title="Eliminar" aria-label="@($"Eliminar {item.Title}")"
+                                        class="p-2 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition"><Icon Name="trash" /></button>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@code {
+    private IReadOnlyList<PageResponseDto> _pages = [];
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        _pages = await PageService.GetAllAsync();
+        return null;
+    }
+
+    private async Task DeleteAsync(PageResponseDto page)
+    {
+        if (await ConfirmAsync($"¿Eliminar «{page.Title}»? Su dirección dará error 404.", "Eliminar", "danger"))
+            await SubmitAsync(() => PageService.DeleteAsync(page.Id), "Página eliminada.");
+    }
+}

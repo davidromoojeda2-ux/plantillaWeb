@@ -1,6 +1,7 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Exceptions;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
@@ -103,7 +104,7 @@ public class SiteSettingsService : ISiteSettingsService
     {
         if (value < ImageQualitySettings.MinQuality || value > ImageQualitySettings.MaxQuality)
         {
-            throw new InvalidOperationException(
+            throw new DomainValidationException(
                 $"{label} debe estar entre {ImageQualitySettings.MinQuality} y {ImageQualitySettings.MaxQuality}.");
         }
 
@@ -127,16 +128,16 @@ public class SiteSettingsService : ISiteSettingsService
                 continue;
 
             if (name.Length == 0)
-                throw new InvalidOperationException("Cada grupo de WhatsApp debe tener un nombre.");
+                throw new DomainValidationException("Cada grupo de WhatsApp debe tener un nombre.");
 
             if (!IsHttpUrl(url))
-                throw new InvalidOperationException($"El enlace del grupo \"{name}\" no es una URL http/https válida.");
+                throw new DomainValidationException($"El enlace del grupo \"{name}\" no es una URL http/https válida.");
 
             if (!seenUrls.Add(url))
                 continue;
 
             if (result.Count >= MaxWhatsAppGroups)
-                throw new InvalidOperationException($"Solo se permiten hasta {MaxWhatsAppGroups} grupos de WhatsApp.");
+                throw new DomainValidationException($"Solo se permiten hasta {MaxWhatsAppGroups} grupos de WhatsApp.");
 
             var link = new WhatsAppGroupLink
             {
@@ -169,16 +170,16 @@ public class SiteSettingsService : ISiteSettingsService
                 continue;
 
             if (!SocialNetworks.IsProfile(platform))
-                throw new InvalidOperationException($"La red social \"{profile.Platform}\" no está soportada.");
+                throw new DomainValidationException($"La red social \"{profile.Platform}\" no está soportada.");
 
             if (!IsHttpUrl(url))
-                throw new InvalidOperationException($"El enlace de {SocialNetworks.ProfileLabel(platform)} no es una URL http/https válida.");
+                throw new DomainValidationException($"El enlace de {SocialNetworks.ProfileLabel(platform)} no es una URL http/https válida.");
 
             if (!seenPlatforms.Add(platform))
-                throw new InvalidOperationException($"La red {SocialNetworks.ProfileLabel(platform)} está repetida.");
+                throw new DomainValidationException($"La red {SocialNetworks.ProfileLabel(platform)} está repetida.");
 
             if (result.Count >= MaxSocialProfiles)
-                throw new InvalidOperationException($"Solo se permiten hasta {MaxSocialProfiles} redes sociales.");
+                throw new DomainValidationException($"Solo se permiten hasta {MaxSocialProfiles} redes sociales.");
 
             result.Add(new SocialProfileLink
             {

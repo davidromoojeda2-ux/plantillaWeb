@@ -1,0 +1,180 @@
+@using Application.Automation
+@inherits AdminScreenBase
+@inject IAutomationService Automation
+@inject ICurrentActor CurrentActor
+@inject ICommandHandler<StartAutomationRunCommand, bool> StartRun
+@inject ICommandHandler<StopAutomationRunCommand, bool> StopRun
+@inject ICommandHandler<ToggleAutomationPauseCommand, bool> TogglePause
+
+<CmsChangeListener Modules="@([CmsModule.Automation])" OnChange="OnChangeAsync" />
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (_status is null)
+    {
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500">Cargando…</p>
+        }
+    }
+    else
+    {
+        <div role="status" class="rounded-xl px-5 py-3.5 text-sm font-semibold flex flex-wrap items-center gap-3 text-white @(_running ? "bg-brand-700" : "bg-brand-900")">
+            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 @(_running ? "bg-accent animate-pulse" : "bg-emerald-400")"></span>
+            <span>@(_running ? "Procesando…" : "Lista")</span>
+            <span class="text-xs font-normal">@Detail</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            @if (_running)
+            {
+                <button type="button" disabled="@Busy" @onclick="StopAsync"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-50">Detener</button>
+            }
+            else
+            {
+                <button type="button" disabled="@Busy" @onclick="StartAsync" class="@PrimaryButtonClass">
+                    <Icon Name="bolt" /> Ejecutar ahora
+                </button>
+            }
+            @if (_canConfigure)
+            {
+                <button type="button" disabled="@Busy" @onclick="TogglePauseAsync" class="@SecondaryButtonClass">
+                    @(_status.Paused ? "Reanudar" : "Pausar")
+                </button>
+            }
+            <a href="/admin/automatizacion/historial" class="@SecondaryButtonClass">Ver historial</a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard Label="Corridas programadas" Value="@Schedule" Help="@($"Cada {Frequency}")" />
+            <StatCard Label="Al aprobar" Value="@(_status.AutoPublish ? "Publicar" : "Decidir")"
+                      Help="@(_status.AutoPublish ? "Es la propuesta para quien apruebe el artículo." : "Quien apruebe elige publicar, programar o dejar en borrador.")" />
+            <StatCard Label="Tokens de IA" Value="@Number(_status.Usage.TotalTokens)" Help="@($"{Number(_status.LastRun?.TotalTokens ?? 0)} en la última corrida")" />
+            <StatCard Label="Créditos de Serper" Value="@Number(_status.Usage.TotalCredits)" Help="@($"En {Number(_status.Usage.RunCount)} corridas")" />
+            <ProviderBalances />
+        </div>
+
+        <section class="@SectionClass">
+            <h3 class="font-bold text-slate-800 text-lg">Decisiones pendientes (@_decisions.Count)</h3>
+            <p class="text-sm text-slate-600 mt-1">Lo que guardes o generes queda «En revisión» hasta que una persona lo apruebe.</p>
+            @if (_decisions.Count == 0)
+            {
+                <p class="text-center py-8 text-slate-500 text-sm">No hay nada que decidir.</p>
+            }
+            else
+            {
+                <PendingDecisionsList Items="_decisions" Busy="Busy" OnResolve="ResolveAsync" />
+            }
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <h3 class="font-bold text-slate-800 text-lg p-6 pb-4">Últimas corridas</h3>
+            @if (_runs.Count == 0)
+            {
+                <p class="text-center pb-8 text-slate-500 text-sm">Todavía no hay corridas. Pulsa «Ejecutar ahora» para lanzar la primera.</p>
+            }
+            else
+            {
+                <AutomationRunTable Runs="_runs" />
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private AutomationStatusDto? _status;
+    private IReadOnlyList<PendingDecisionDto> _decisions = [];
+    private IReadOnlyList<AutomationRun> _runs = [];
+    private bool _running;
+    private bool _canConfigure;
+
+    private string Frequency
+    {
+        get
+        {
+            var (hours, minutes) = Math.DivRem(_status!.FrequencyMinutes, 60);
+            return (hours, minutes) switch
+            {
+                (0, _) => $"{minutes} min",
+                (_, 0) => $"{hours} h",
+                _ => $"{hours} h {minutes} min"
+            };
+        }
+    }
+
+    private string Schedule => _status switch
+    {
+        { Enabled: false } => "Deshabilitadas",
+        { Paused: true } => "En pausa",
+        _ => "Activas"
+    };
+
+    private string Detail
+    {
+        get
+        {
+            if (_running && _status!.Live is { IsRunning: true } live)
+                return $"{live.GeneratedCount} artículo(s) · {live.PendingCount} decisión(es) pendiente(s)";
+            if (_running) return "Esperando a que empiece la corrida.";
+            return _runs.FirstOrDefault() is { } last
+                ? $"Última corrida: {Fecha(last.StartedAt)} · {last.GeneratedArticles.Count} artículo(s)"
+                : "Todavía no hay corridas.";
+        }
+    }
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        _canConfigure = (await CurrentActor.GetAsync()).Can(Permission.AutomationConfigure);
+        _decisions = await Automation.GetPendingDecisionsAsync();
+        _runs = await Automation.GetRunsAsync(0, 10);
+        _status = await Automation.GetStatusAsync();
+        _running = _status.IsRunning || _status.Live is { IsRunning: true };
+        return null;
+    }
+
+    private async Task OnChangeAsync(CmsChangeEvent change)
+    {
+        await RefreshAsync();
+
+        // El aviso de fin puede llegar antes de que el worker suelte el bloqueo de la corrida.
+        if (change.Operation is CmsChangeOperation.Completed or CmsChangeOperation.Failed or CmsChangeOperation.Stopped
+            && _status?.Live is not { IsRunning: true })
+            _running = false;
+    }
+
+    private async Task StartAsync()
+    {
+        if (await ConfirmAsync("¿Ejecutar la automatización ahora? Consume créditos de Serper y tokens de IA.", "Ejecutar"))
+            await SubmitAsync(() => StartRun.HandleAsync(new StartAutomationRunCommand()), "Corrida pedida. El estado se actualiza solo.");
+    }
+
+    private async Task StopAsync()
+    {
+        if (!await ConfirmAsync("¿Detener la corrida en curso? Se conserva lo que ya haya generado.", "Detener", "warning")) return;
+        await SubmitAsync(async () =>
+        {
+            var result = await StopRun.HandleAsync(new StopAutomationRunCommand());
+            return result is { IsSuccess: true, Value: false } ? Error.Conflict("No hay ninguna corrida en curso.") : result;
+        }, "Se ha pedido detener la corrida.");
+    }
+
+    private async Task TogglePauseAsync()
+    {
+        var pause = !_status!.Paused;
+        if (pause && !await ConfirmAsync("¿Pausar la automatización? No habrá corridas programadas hasta que la reanudes.", "Pausar", "warning")) return;
+        await SubmitAsync(() => TogglePause.HandleAsync(new ToggleAutomationPauseCommand()),
+            pause ? "Automatización en pausa." : "Automatización reanudada.");
+    }
+
+    private Task ResolveAsync(PendingDecisionsList.Resolution resolution) => SubmitAsync(
+        () => Automation.ResolveDecisionAsync(
+            resolution.Decision.RunId, resolution.Decision.DecisionId, resolution.Accept, resolution.ProposedAt),
+        resolution switch
+        {
+            { Accept: false } => "Decisión guardada: no se creará el artículo.",
+            { Decision.Kind: AutomationDecisionKind.Validacion } => "Artículo guardado en revisión.",
+            _ => "Temática procesada. El artículo queda en revisión o, si no cumple el estándar, en esta lista."
+        });
+}

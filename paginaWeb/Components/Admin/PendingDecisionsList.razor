@@ -1,136 +1,66 @@
-@inherits RealtimeComponentBase
-@inject IAutomationService Automation
-
-<div class="bg-white rounded-2xl border border-slate-200/80 p-6">
-    <div class="flex items-center justify-between mb-5">
-        <h3 class="font-bold text-slate-800 text-lg">
-            Decisiones pendientes
-            <span class="text-slate-400 font-normal text-base">(requieren tu confirmación)</span>
-        </h3>
-        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-            @_items.Count
-        </span>
-    </div>
-
-    @if (!_items.Any())
+@* Temáticas repetidas y artículos fuera de estándar que esperan una decisión. *@
+@using paginaWeb.Helpers
+<div class="divide-y divide-slate-100">
+    @foreach (var decision in Items)
     {
-        <div class="text-center py-10 text-slate-400 text-sm">
-            No hay decisiones pendientes de confirmación.
-        </div>
-    }
-    else
-    {
-        <div class="divide-y divide-slate-100">
-            @foreach (var d in _items)
-            {
-                var isValidation = d.Kind == AutomationDecisionKind.Validacion;
-
-                <div class="py-4 flex flex-col gap-3">
-                    <div class="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <p class="font-medium text-slate-800 text-sm">@d.TopicTitle</p>
-                                @if (isValidation)
-                                {
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
-                                        Fuera de estándar
-                                    </span>
-                                }
-                            </div>
-                            @if (!string.IsNullOrWhiteSpace(d.Source))
-                            {
-                                <p class="text-xs text-slate-400 mt-0.5">Fuente: @d.Source</p>
-                            }
-                            @if (isValidation && d.ValidationErrors.Any())
-                            {
-                                <ul class="mt-2.5 space-y-1 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 list-disc list-inside">
-                                    @foreach (var error in d.ValidationErrors)
-                                    {
-                                        <li>@error</li>
-                                    }
-                                </ul>
-                            }
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-                            <input type="datetime-local" value="@ScheduledValue(d.DecisionId)"
-                                   @onchange="e => SetScheduled(d.DecisionId, e.Value?.ToString())"
-                                   class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs text-slate-600 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-                                   title="Fecha de publicación opcional" />
-                            <button type="button" @onclick="() => ResolveAsync(d, true)" disabled="@_busy"
-                                    class="px-3.5 py-1.5 rounded-lg text-white text-xs font-semibold transition-colors disabled:opacity-50 @(isValidation ? "bg-amber-500 hover:bg-amber-600" : "bg-emerald-600 hover:bg-emerald-700")">
-                                @(isValidation ? "Guardar de todos modos" : "Continuar")
-                            </button>
-                            <button type="button" @onclick="() => ResolveAsync(d, false)" disabled="@_busy"
-                                    class="px-3.5 py-1.5 rounded-lg bg-slate-500 hover:bg-slate-600 text-white text-xs font-semibold transition-colors disabled:opacity-50">
-                                @(isValidation ? "Descartar" : "Omitir")
-                            </button>
-                        </div>
-                    </div>
+        var isValidation = decision.Kind == AutomationDecisionKind.Validacion;
+        <div @key="decision.DecisionId" class="py-4 flex flex-col lg:flex-row lg:items-start gap-4">
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <p class="font-medium text-slate-800 text-sm">@decision.TopicTitle</p>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
+                        @(isValidation ? "Fuera de estándar" : "Temática repetida")
+                    </span>
                 </div>
-            }
+                @if (!string.IsNullOrWhiteSpace(decision.Source))
+                {
+                    <p class="text-xs text-slate-500 mt-0.5 break-all">Fuente: @decision.Source</p>
+                }
+                @if (decision.ValidationErrors.Count > 0)
+                {
+                    <ul class="mt-2.5 space-y-1 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 list-disc list-inside">
+                        @foreach (var error in decision.ValidationErrors)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                }
+            </div>
+            <div class="flex flex-wrap items-end gap-2 flex-shrink-0">
+                <label class="text-xs text-slate-600">
+                    Fecha propuesta (opcional)
+                    <input type="datetime-local" value="@_dates.GetValueOrDefault(decision.DecisionId)"
+                           @onchange="e => _dates[decision.DecisionId] = e.Value?.ToString()"
+                           class="block mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                </label>
+                <button type="button" disabled="@Busy" @onclick="() => ResolveAsync(decision, true)"
+                        class="px-3.5 py-2 rounded-lg bg-brand-500 hover:bg-brand-700 text-white text-xs font-semibold transition-colors disabled:opacity-50">
+                    @(isValidation ? "Guardar de todos modos" : "Generar igualmente")
+                </button>
+                <button type="button" disabled="@Busy" @onclick="() => ResolveAsync(decision, false)"
+                        class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors disabled:opacity-50">
+                    @(isValidation ? "Descartar" : "Omitir")
+                </button>
+            </div>
         </div>
     }
 </div>
 
 @code {
-    [Parameter] public List<PendingDecisionDto> InitialItems { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<PendingDecisionDto> Items { get; set; } = [];
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<Resolution> OnResolve { get; set; }
 
-    private List<PendingDecisionDto> _items = [];
-    private readonly Dictionary<string, string> _scheduled = new();
-    private bool _busy;
+    private readonly Dictionary<string, string?> _dates = [];
 
-    protected override void OnInitialized()
+    /// <summary>Respuesta a una decisión. La fecha, en UTC, es solo una propuesta para quien apruebe el artículo.</summary>
+    public sealed record Resolution(PendingDecisionDto Decision, bool Accept, DateTime? ProposedAt);
+
+    private Task ResolveAsync(PendingDecisionDto decision, bool accept)
     {
-        _items = InitialItems;
-    }
-
-    private string ScheduledValue(string decisionId) =>
-        _scheduled.TryGetValue(decisionId, out var value) ? value : string.Empty;
-
-    private void SetScheduled(string decisionId, string? value)
-    {
-        _scheduled[decisionId] = value ?? string.Empty;
-    }
-
-    private async Task ResolveAsync(PendingDecisionDto decision, bool continueCreating)
-    {
-        if (_busy) return;
-
-        _busy = true;
-        try
-        {
-            DateTime? scheduledAt = null;
-            if (continueCreating
-                && _scheduled.TryGetValue(decision.DecisionId, out var raw)
-                && DateTime.TryParse(raw, out var parsed))
-            {
-                scheduledAt = parsed;
-            }
-
-            await Automation.ResolveDecisionAsync(
-                decision.RunId, decision.DecisionId, continueCreating, scheduledAt);
-
-            _items = await Automation.GetPendingDecisionsAsync();
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    protected override bool Accepts(CmsChangeEvent change) =>
-        change.Module == CmsModule.Automation;
-
-    protected override async Task OnChangeAsync(CmsChangeEvent change)
-    {
-        if (change.Operation is CmsChangeOperation.DecisionCreated
-            or CmsChangeOperation.DecisionResolved
-            or CmsChangeOperation.Completed
-            or CmsChangeOperation.Failed
-            or CmsChangeOperation.Stopped)
-        {
-            _items = await Automation.GetPendingDecisionsAsync();
-        }
+        DateTime? proposedAt = accept && DateTime.TryParse(_dates.GetValueOrDefault(decision.DecisionId), out var date)
+            ? PortalTime.ToUtc(date)
+            : null;
+        return OnResolve.InvokeAsync(new Resolution(decision, accept, proposedAt));
     }
 }

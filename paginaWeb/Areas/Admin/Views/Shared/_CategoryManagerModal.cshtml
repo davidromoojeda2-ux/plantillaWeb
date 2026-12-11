@@ -523,7 +523,7 @@
             if (!confirmed) return;
 
             try {
-                var response = await fetch('/admin/categorias/eliminar-ajax/' + encodeURIComponent(category.id) + '?deleteChildren=true', {
+                var response = await fetch('/admin/categorias/eliminar-ajax/' + encodeURIComponent(category.id), {
                     method: 'POST',
                     headers: { 'RequestVerificationToken': token() }
                 });

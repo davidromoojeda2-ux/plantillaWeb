@@ -1,0 +1,321 @@
+@using Application.Automation
+@inherits AdminScreenBase
+@inject IQueryHandler<GetAutomationConfigurationQuery, AutomationConfigurationDto> GetConfiguration
+@inject ICommandHandler<SaveAutomationConfigurationCommand, Unit> SaveConfiguration
+@inject ICategoryService CategoryService
+
+<CmsChangeListener Modules="@([CmsModule.Categories])" OnChange="_ => LoadCategoriesAsync()" />
+
+<div class="space-y-6 max-w-5xl">
+    <a href="/admin/automatizacion" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-500 hover:underline">
+        <Icon Name="arrow-left" /> Volver a Automatización
+    </a>
+
+    @if (_values is { } v)
+    {
+        @* Sin validación del navegador: un campo fuera de rango dentro de la sección plegada bloquearía el guardado sin decirlo. *@
+        <form @onsubmit="SaveAsync" class="space-y-6" novalidate>
+            <section class="@($"{SectionClass} space-y-4")">
+                <h3 class="@TitleClass">General</h3>
+                <AdminCheck Label="Automatización habilitada" @bind-Value="v.Enabled"
+                            Help="Necesita las dos claves, una temática base y una categoría." />
+                <div class="@GridClass">
+                    <div>
+                        <span id="frequencyLabel" class="@LabelClass">Frecuencia</span>
+                        <div role="group" aria-labelledby="frequencyLabel" class="flex items-center gap-2 text-sm text-slate-600">
+                            <input type="number" min="0" max="168" @bind="v.FrequencyHours" aria-label="Horas" class="@FieldClass" /> h
+                            <input type="number" min="0" max="59" @bind="v.FrequencyMinutePart" aria-label="Minutos" class="@FieldClass" /> min
+                        </div>
+                    </div>
+                    <AdminField For="maxArticles" Label="Artículos por corrida">
+                        <input id="maxArticles" type="number" min="1" @bind="v.MaxArticlesPerRun" class="@FieldClass" />
+                    </AdminField>
+                    <AdminField For="targetWords" Label="Longitud del artículo">
+                        <select id="targetWords" @bind="v.TargetWords" @bind:after="ApplyStandard" class="@FieldClass">
+                            @foreach (var words in ArticleLengthOptions.Words.Append(v.TargetWords).Distinct().Order())
+                            {
+                                <option value="@words">@words palabras</option>
+                            }
+                        </select>
+                    </AdminField>
+                    <AdminField For="country" Label="País" Help="La IA descarta los temas que no correspondan a este país.">
+                        <select id="country" @bind="v.Country" class="@FieldClass">
+                            @foreach (var (key, name) in LocaleOptions.Countries)
+                            {
+                                <option value="@key">@name</option>
+                            }
+                        </select>
+                    </AdminField>
+                    <AdminField For="language" Label="Idioma">
+                        <select id="language" @bind="v.Language" class="@FieldClass">
+                            @foreach (var (key, name) in LocaleOptions.Languages)
+                            {
+                                <option value="@key">@name</option>
+                            }
+                        </select>
+                    </AdminField>
+                </div>
+                <AdminField For="baseTopics" Label="Temáticas base (una por línea)">
+                    <textarea id="baseTopics" rows="4" @bind="v.BaseTopicsText" class="@FieldClass"></textarea>
+                </AdminField>
+                <AdminCheck Label="Repartir entre temáticas" @bind-Value="v.RoundRobinTopics"
+                            Help="Genera al menos un artículo por temática, aunque «Artículos por corrida» sea menor." />
+                <AdminCheck Label="Descubrir temas con Serper" @bind-Value="v.DiscoverWithSerper"
+                            Help="Busca noticias y tendencias de cada temática. Sin esto, escribe directamente sobre las temáticas base." />
+            </section>
+
+            <section class="@($"{SectionClass} space-y-4")">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="@TitleClass">Categorías habilitadas</h3>
+                    <a href="/admin/categorias" target="_blank" rel="noopener" class="text-sm font-semibold text-brand-500 hover:underline">Gestionar categorías</a>
+                </div>
+                @if (_categories.Count == 0)
+                {
+                    <p class="text-sm text-slate-500">Todavía no hay categorías. Crea una en «Gestionar categorías».</p>
+                }
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2">
+                    @foreach (var category in _categories)
+                    {
+                        <AdminCheck @key="category.Id" Label="@category.Name" Class="@(category.ParentId is null ? null : "pl-5")"
+                                    Value="v.CategoryIds.Contains(category.Id)" ValueChanged="on => ToggleCategory(category.Id, on)" />
+                    }
+                </div>
+            </section>
+
+            <section class="@($"{SectionClass} space-y-4")">
+                <h3 class="@TitleClass">Propuesta de publicación</h3>
+                <p class="text-sm text-slate-600">
+                    Nada generado con IA se publica solo: siempre queda «En revisión». Esto es lo que se propone a quien lo aprueba.
+                </p>
+                <AdminCheck Label="Proponer publicar al aprobar" @bind-Value="v.AutoPublish" />
+                <AdminCheck Label="Proponer una hora" @bind-Value="v.ScheduleEnabled" Help="Tiene prioridad sobre la opción anterior." />
+                @if (v.ScheduleEnabled)
+                {
+                    <div class="@GridClass">
+                        <AdminField For="publishHour" Label="Hora (0–23)" Help="En la hora del servidor.">
+                            <input id="publishHour" type="number" min="0" max="23" @bind="v.PublishHour" class="@FieldClass" />
+                        </AdminField>
+                        <AdminField For="publishMinute" Label="Minuto (0–59)">
+                            <input id="publishMinute" type="number" min="0" max="59" @bind="v.PublishMinute" class="@FieldClass" />
+                        </AdminField>
+                    </div>
+                }
+            </section>
+
+            <section class="@($"{SectionClass} space-y-4")">
+                <h3 class="@TitleClass">Proveedor de IA</h3>
+                <div class="@GridClass">
+                    <AdminField For="aiProvider" Label="Proveedor">
+                        <select id="aiProvider" @bind="v.AiProvider" @bind:after="ApplyProvider" class="@FieldClass">
+                            @foreach (var provider in AiProviderPresets.All)
+                            {
+                                <option value="@provider.Key">@provider.Name</option>
+                            }
+                        </select>
+                    </AdminField>
+                    <AdminField For="aiBaseUrl" Label="URL base">
+                        <input id="aiBaseUrl" type="url" @bind="v.AiBaseUrl" class="@FieldClass" />
+                    </AdminField>
+                    <AdminField For="aiModel" Label="Modelo" Help="Usa uno sin razonamiento: los demás gastan el presupuesto de tokens en razonar.">
+                        <input id="aiModel" @bind="v.AiModel" class="@FieldClass" />
+                    </AdminField>
+                </div>
+                <AdminField For="aiKey" Label="Clave de la IA" Help="@KeyHelp(v.HasAiKey)">
+                    <input id="aiKey" type="password" autocomplete="new-password" @bind="v.AiApiKey" class="@FieldClass" />
+                </AdminField>
+            </section>
+
+            <section class="@($"{SectionClass} space-y-4")">
+                <h3 class="@TitleClass">Serper</h3>
+                <div class="@GridClass">
+                    <AdminField For="serperType" Label="Tipo de búsqueda">
+                        <select id="serperType" @bind="v.SerperType" class="@FieldClass">
+                            <option value="news">Noticias</option>
+                            <option value="search">Búsqueda web</option>
+                        </select>
+                    </AdminField>
+                    <AdminField For="serperRecency" Label="Antigüedad">
+                        <select id="serperRecency" @bind="v.SerperRecency" class="@FieldClass">
+                            <option value="">Cualquier fecha</option>
+                            <option value="qdr:d">Últimas 24 horas</option>
+                            <option value="qdr:w">Última semana</option>
+                            <option value="qdr:m">Último mes</option>
+                            <option value="qdr:y">Último año</option>
+                        </select>
+                    </AdminField>
+                    <AdminField For="serperNum" Label="Resultados por consulta (1–100)">
+                        <input id="serperNum" type="number" min="1" max="100" @bind="v.SerperNum" class="@FieldClass" />
+                    </AdminField>
+                    <AdminField For="serperSafe" Label="Búsqueda segura">
+                        <select id="serperSafe" @bind="v.SerperSafe" class="@FieldClass">
+                            <option value="off">Desactivada</option>
+                            <option value="active">Activa</option>
+                        </select>
+                    </AdminField>
+                </div>
+                <AdminCheck Label="Corregir la búsqueda automáticamente" @bind-Value="v.SerperAutocorrect" />
+                <AdminField For="serperKey" Label="Clave de Serper" Help="@KeyHelp(v.HasSerperKey)">
+                    <input id="serperKey" type="password" autocomplete="new-password" @bind="v.SerperApiKey" class="@FieldClass" />
+                </AdminField>
+            </section>
+
+            <details class="bg-white rounded-2xl border border-slate-200/80 shadow-xs">
+                <summary class="p-6 cursor-pointer font-bold text-slate-800 text-lg">Generación avanzada</summary>
+                <div class="px-6 pb-6 space-y-4">
+                    <div class="@GridClass">
+                        <AdminField For="template" Label="Plantilla">
+                            <select id="template" @bind="v.ArticleTemplate" class="@FieldClass">
+                                @foreach (var style in v.ParagraphStyles)
+                                {
+                                    <option value="@style.Template">@style.Label</option>
+                                }
+                            </select>
+                        </AdminField>
+                        <AdminField For="tone" Label="Tono">
+                            <select id="tone" @bind="v.Tone" class="@FieldClass">
+                                <option value="informativo">Informativo</option>
+                                <option value="analitico">Analítico</option>
+                                <option value="cronica">Crónica</option>
+                                <option value="divulgativo">Divulgativo</option>
+                                <option value="amigable">Amigable</option>
+                            </select>
+                        </AdminField>
+                        <AdminField For="temperature" Label="Temperatura (0–1,5)" Help="Más baja, estructura más estable.">
+                            <input id="temperature" type="number" step="0.1" min="0" max="1.5" @bind="v.Temperature" class="@FieldClass" />
+                        </AdminField>
+                        <AdminField For="attempts" Label="Intentos con corrección (1–5)" Help="Si no cumple la estructura, se repite indicando los errores.">
+                            <input id="attempts" type="number" min="1" max="5" @bind="v.MaxGenerationAttempts" class="@FieldClass" />
+                        </AdminField>
+                    </div>
+
+                    <fieldset>
+                        <legend class="@LabelClass">Incluir en el artículo</legend>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            <AdminCheck Label="Lista" @bind-Value="v.IncludeList" />
+                            <AdminCheck Label="Tabla" @bind-Value="v.IncludeTable" />
+                            <AdminCheck Label="Cita" @bind-Value="v.IncludeQuote" />
+                            <AdminCheck Label="Conclusión" @bind-Value="v.IncludeConclusion" />
+                            <AdminCheck Label="Preguntas frecuentes" @bind-Value="v.IncludeFaq" />
+                            <AdminCheck Label="Llamada a la acción" @bind-Value="v.IncludeCta" />
+                            <AdminCheck Label="Enlaces de referencia" @bind-Value="v.IncludeLinks" />
+                        </div>
+                    </fieldset>
+
+                    <AdminCheck Label="Calcular los límites según la longitud" Value="v.AutoStandards" ValueChanged="ToggleStandards"
+                                Help="Desactívalo para fijar a mano los bloques, los tokens y la tolerancia." />
+                    <div class="@GridClass">
+                        <AdminField For="minBlocks" Label="Bloques mínimos (3–20)">
+                            <input id="minBlocks" type="number" min="3" max="20" disabled="@v.AutoStandards" @bind="v.MinBlocks" class="@LimitClass" />
+                        </AdminField>
+                        <AdminField For="maxTokens" Label="Tokens por artículo (0, sin límite)">
+                            <input id="maxTokens" type="number" min="0" disabled="@v.AutoStandards" @bind="v.MaxTokensPerArticle" class="@LimitClass" />
+                        </AdminField>
+                        <AdminField For="tolerance" Label="Tolerancia de palabras (0–80 %)">
+                            <input id="tolerance" type="number" min="0" max="80" disabled="@v.AutoStandards" @bind="v.WordTolerancePercent" class="@LimitClass" />
+                        </AdminField>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <caption class="text-left pb-2">
+                                <span class="block font-semibold text-slate-700">Párrafos por plantilla</span>
+                                <span class="block text-xs text-slate-500">Pasarse provoca un reintento, pero nunca impide guardar el artículo.</span>
+                            </caption>
+                            <thead class="border-b border-slate-100">
+                                <tr class="@HeadRowClass">
+                                    <th class="py-2 pr-4">Plantilla</th>
+                                    <th class="py-2 pr-4">Palabras, mínimo</th>
+                                    <th class="py-2 pr-4">Palabras, máximo</th>
+                                    <th class="py-2">Párrafos seguidos</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var style in v.ParagraphStyles)
+                                {
+                                    <tr @key="style.Template">
+                                        <td class="py-1.5 pr-4 text-slate-700">@style.Label</td>
+                                        <td class="py-1.5 pr-4"><input type="number" min="20" max="200" @bind="style.MinWords" aria-label="@($"Mínimo de palabras, {style.Label}")" class="@FieldClass" /></td>
+                                        <td class="py-1.5 pr-4"><input type="number" min="40" max="300" @bind="style.MaxWords" aria-label="@($"Máximo de palabras, {style.Label}")" class="@FieldClass" /></td>
+                                        <td class="py-1.5"><input type="number" min="1" max="6" @bind="style.MaxConsecutive" aria-label="@($"Párrafos seguidos, {style.Label}")" class="@FieldClass" /></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+
+            <div class="space-y-3">
+                <ScreenMessage Text="@Message" IsError="IsError" />
+                <button type="submit" disabled="@Busy" class="@PrimaryButtonClass">Guardar configuración</button>
+            </div>
+        </form>
+    }
+    else if (Loading)
+    {
+        <p class="text-sm text-slate-500">Cargando…</p>
+    }
+    else
+    {
+        <ScreenMessage Text="@Message" IsError="IsError" />
+    }
+</div>
+
+@code {
+    private const string TitleClass = "font-bold text-slate-800 text-lg";
+    private const string GridClass = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
+    private const string LimitClass = FieldClass + " disabled:bg-slate-100 disabled:text-slate-500";
+
+    private AutomationConfigurationDto? _values;
+    private IReadOnlyList<CategoryResponseDto> _categories = [];
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        await LoadCategoriesAsync();
+        var result = await GetConfiguration.HandleAsync(new GetAutomationConfigurationQuery());
+        if (result.IsSuccess) _values = result.Value;
+        return result.Error;
+    }
+
+    /// <summary>Cada principal seguida de sus subcategorías; al final, las que se hayan quedado sin principal.</summary>
+    private async Task LoadCategoriesAsync()
+    {
+        var all = (await CategoryService.GetAllAsync()).OrderBy(c => c.Order).ToList();
+        var children = all.Where(c => c.ParentId is not null).ToLookup(c => c.ParentId);
+        var tree = all.Where(c => c.ParentId is null).SelectMany(c => children[c.Id].Prepend(c)).ToList();
+        _categories = [.. tree, .. all.Except(tree)];
+    }
+
+    private Task SaveAsync() =>
+        SubmitAsync(() => SaveConfiguration.HandleAsync(new SaveAutomationConfigurationCommand(_values!)), "Configuración guardada.");
+
+    private void ToggleCategory(string id, bool on)
+    {
+        _values!.CategoryIds.Remove(id);
+        if (on) _values.CategoryIds.Add(id);
+    }
+
+    private void ToggleStandards(bool on)
+    {
+        _values!.AutoStandards = on;
+        ApplyStandard();
+    }
+
+    private void ApplyStandard()
+    {
+        if (!_values!.AutoStandards) return;
+        var standard = ArticleGenerationStandards.ForWords(_values.TargetWords);
+        (_values.MinBlocks, _values.MaxTokensPerArticle, _values.WordTolerancePercent) =
+            (standard.MinBlocks, standard.MaxTokens, standard.WordTolerancePercent);
+    }
+
+    private void ApplyProvider()
+    {
+        // «Personalizado» no trae dirección ni modelo: se deja lo que hubiera.
+        if (AiProviderPresets.All.FirstOrDefault(p => p.Key == _values!.AiProvider) is { BaseUrl.Length: > 0 } preset)
+            (_values!.AiBaseUrl, _values.AiModel) = (preset.BaseUrl, preset.DefaultModel);
+    }
+
+    private static string KeyHelp(bool hasKey) =>
+        hasKey ? "Hay una clave guardada. Déjalo en blanco para conservarla." : "Todavía no hay ninguna clave guardada.";
+}

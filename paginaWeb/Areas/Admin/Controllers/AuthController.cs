@@ -20,7 +20,7 @@ public class AuthController : Controller
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+            return LocalRedirect(AdminPaths.Home);
 
         ViewData["ReturnUrl"] = returnUrl;
         return View();
@@ -59,7 +59,7 @@ public class AuthController : Controller
 
         return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
             ? Redirect(returnUrl)
-            : RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+            : LocalRedirect(AdminPaths.Home);
     }
 
     [HttpGet]

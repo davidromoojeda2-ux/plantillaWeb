@@ -1,0 +1,20 @@
+@* Fila de un enlace de comunidad: su nombre o red, la dirección y si se muestra. *@
+<div class="grid grid-cols-1 sm:grid-cols-[1fr_2fr_auto_auto] items-center gap-3 p-3 rounded-xl border border-slate-200">
+    @ChildContent
+    <input type="url" required maxlength="500" value="@Url" @onchange="e => UrlChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)"
+           placeholder="https://…" aria-label="Enlace" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" />
+    <AdminCheck Label="Visible" Value="Active" ValueChanged="ActiveChanged" />
+    <button type="button" @onclick="OnRemove" title="Quitar" aria-label="@($"Quitar {Name}")"
+            class="justify-self-start p-2 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition"><Icon Name="trash" /></button>
+</div>
+
+@code {
+    /// <summary>Cómo nombrar la fila en las acciones, para lectores de pantalla.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+    [Parameter] public string Url { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> UrlChanged { get; set; }
+    [Parameter] public bool Active { get; set; }
+    [Parameter] public EventCallback<bool> ActiveChanged { get; set; }
+    [Parameter] public EventCallback OnRemove { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

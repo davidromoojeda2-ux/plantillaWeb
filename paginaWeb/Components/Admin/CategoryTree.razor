@@ -1,290 +1,220 @@
-@inherits RealtimeComponentBase
+@using Application.Categories
+@inherits AdminScreenBase
 @inject ICategoryService CategoryService
-@inject IMenuService MenuService
 @inject IArticleService ArticleService
+@inject ICommandHandler<SaveCategoryCommand, CategoryResponseDto> SaveCategory
+@inject ICommandHandler<DeleteCategoryCommand, int> DeleteCategory
 
-@{
-    var parentIds = _parents.Select(p => p.Id).ToHashSet();
-    var orphanSubs = _subs.Where(s => !string.IsNullOrEmpty(s.ParentId) && !parentIds.Contains(s.ParentId)).ToList();
-}
+<CmsChangeListener Modules="@([CmsModule.Categories, CmsModule.Articles])" OnChange="RefreshAsync" />
 
-<div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-    @if (!string.IsNullOrWhiteSpace(_message))
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (_form is { } form)
     {
-        <div class="px-6 py-3 text-sm font-semibold bg-amber-50 text-amber-900 border-b border-amber-200">@_message</div>
-    }
-    <div class="p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h3 class="font-bold text-slate-800 text-base">Estructura Jerárquica del Portal y Menú</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Gestiona las categorías principales y sus respectivas subcategorías. Los cambios se sincronizan en vivo en la barra de navegación.</p>
-        </div>
-        <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-brand-700">
-                @_parents.Count Categorías Principales
-            </span>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800">
-                @_subs.Count Subcategorías
-            </span>
-            <RealtimeStatusBadge Text="En vivo" />
-        </div>
-    </div>
-
-    @if (!_parents.Any() && !_subs.Any())
-    {
-        <div class="p-8">
-            <EmptyState Title="Todavía no hay categorías"
-                        Text="Crea la primera categoría principal para organizar las publicaciones del portal.">
-                <a href="/admin/categorias/nueva" class="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-light text-brand-900 font-bold text-xs shadow-sm transition">
-                    Crear primera categoría <Icon Name="arrow-right" Class="w-3.5 h-3.5" />
-                </a>
-            </EmptyState>
-        </div>
-    }
-    else
-    {
-        <div class="divide-y divide-slate-100">
-            @foreach (var parent in _parents)
-            {
-                var children = _subs.Where(s => s.ParentId == parent.Id).OrderBy(s => s.Order).ToList();
-                var parentTheme = paginaWeb.Helpers.CategoryTheme.Resolve(parent.Name, parent.Slug);
-
-                <div @key="parent.Id" class="p-5 hover:bg-slate-50/50 transition">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <span class="energy-tile energy-pattern @parentTheme.CssClass relative w-11 h-11 rounded-xl" title="Orden #@parent.Order">
-                                <Icon Name="@parentTheme.Icon" Class="w-6 h-6" />
-                                <span class="absolute -bottom-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-600 flex items-center justify-center">@parent.Order</span>
-                            </span>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h4 class="font-bold text-slate-800 text-base">@parent.Name</h4>
-                                    <span class="text-xs text-slate-400 font-mono bg-slate-100 px-2 py-0.5 rounded-md">/@parent.Slug</span>
-                                    <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-500">
-                                        Categoría Principal
-                                    </span>
-                                </div>
-                                <div class="flex items-center gap-3 text-xs text-slate-500 mt-1 flex-wrap">
-                                    <span class="flex items-center gap-1">
-                                        <span class="w-1.5 h-1.5 rounded-full @(parent.ShowInMenu ? "bg-emerald-500" : "bg-slate-300")"></span>
-                                        @(parent.ShowInMenu ? "Visible en barra de menú" : "Oculto de barra de menú")
-                                    </span>
-                                    <span>•</span>
-                                    <span class="@(parent.IsActive ? "text-emerald-600 font-semibold" : "text-slate-400")">
-                                        @(parent.IsActive ? "Activa" : "Inactiva")
-                                    </span>
-                                    <span>•</span>
-                                    <span class="text-slate-500 font-medium">@children.Count subcategoría(s)</span>
-                                    <span>•</span>
-                                    @ArticleCount(parent.Id, children.Select(c => c.Id))
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-2">
-                            <a href="@($"/admin/categorias/nueva?parentId={parent.Id}")"
-                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-700 font-bold text-xs transition"
-                               title="Añadir una subcategoría directamente bajo @parent.Name"><Icon Name="plus" Class="w-3 h-3" /> Subcategoría</a>
-                            <a href="@($"/admin/categorias/editar/{parent.Id}")"
-                               class="p-2 text-slate-500 hover:text-brand-500 hover:bg-blue-50 rounded-xl transition" title="Editar categoría principal"><Icon Name="edit" Class="w-4 h-4" /></a>
-                            <button type="button" @onclick="() => DeleteCategoryAsync(parent, true)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition" title="Eliminar categoría"><Icon Name="trash" Class="w-4 h-4" /></button>
-                        </div>
-                    </div>
-
-                    @if (children.Any())
-                    {
-                        <div class="mt-4 ml-3 sm:ml-14 pl-3 sm:pl-0 border-l-2 sm:border-l-0 border-slate-100 space-y-2">
-                            @foreach (var child in children)
-                            {
-                                var childTheme = paginaWeb.Helpers.CategoryTheme.Resolve(child.Name, child.Slug, parent.Name);
-                                <div @key="child.Id" class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200/80 bg-white">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        <span class="energy-tile @childTheme.CssClass w-8 h-8 rounded-lg" title="Orden #@child.Order">
-                                            <Icon Name="@childTheme.Icon" Class="w-4.5 h-4.5" />
-                                        </span>
-                                        <div class="min-w-0">
-                                            <div class="flex items-center gap-2 flex-wrap">
-                                                <span class="font-semibold text-slate-800 text-sm">@child.Name</span>
-                                                <span class="text-[10px] text-slate-400 font-mono">/@child.Slug</span>
-                                                <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Subcategoría</span>
-                                            </div>
-                                            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 mt-0.5">
-                                                <span class="@(child.IsActive ? "text-emerald-600 font-semibold" : "text-slate-400")">@(child.IsActive ? "Activa" : "Inactiva")</span>
-                                                <span>•</span>
-                                                <span>@(child.ShowInMenu ? "Visible en menú" : "Oculta del menú")</span>
-                                                <span>•</span>
-                                                <span>Orden #@child.Order</span>
-                                                <span>•</span>
-                                                @ArticleCount(child.Id, [])
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-center gap-1">
-                                        <a href="@($"/admin/categorias/editar/{child.Id}")" class="p-2 text-slate-500 hover:text-brand-500 hover:bg-blue-50 rounded-xl transition" title="Editar subcategoría"><Icon Name="edit" Class="w-4 h-4" /></a>
-                                        <button type="button" @onclick="() => DeleteCategoryAsync(child, false)" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition" title="Eliminar subcategoría"><Icon Name="trash" Class="w-4 h-4" /></button>
-                                    </div>
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-            }
-
-            @if (orphanSubs.Any())
-            {
-                <div class="p-5">
-                    <p class="text-xs font-semibold text-amber-700 mb-2">Subcategorías sin categoría principal visible</p>
-                    <div class="space-y-2">
-                        @foreach (var orphan in orphanSubs)
+        <section class="@SectionClass">
+            <h3 class="font-bold text-slate-800 text-lg">@(_editing is null ? "Nueva categoría" : $"Editar «{_editing.Name}»")</h3>
+            <form @onsubmit="SaveAsync" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <AdminField For="categoryName" Label="Nombre">
+                    <input id="categoryName" @ref="_nameInput" @bind="form.Name" required maxlength="100" autocomplete="off" class="@FieldClass" />
+                </AdminField>
+                <AdminField For="categorySlug" Label="Dirección (slug)"
+                            Help="@(_editing is null ? "En blanco, sale del nombre." : "Si la cambias, la antigua redirige a la nueva.")">
+                    <input id="categorySlug" @bind="form.Slug" maxlength="100" autocomplete="off" class="@($"{FieldClass} font-mono")" />
+                </AdminField>
+                <AdminField For="categoryParent" Label="Categoría principal"
+                            Help="@(EditingHasChildren ? "Tiene subcategorías: no puede colgar de otra." : null)">
+                    <select id="categoryParent" @bind="form.ParentId" disabled="@EditingHasChildren" class="@FieldClass">
+                        <option value="">Ninguna (es una categoría principal)</option>
+                        @foreach (var parent in Parents.Where(p => p.Id != _editing?.Id))
                         {
-                            <div @key="orphan.Id" class="flex items-center justify-between gap-3 p-3 rounded-xl border border-amber-200 bg-amber-50/50">
-                                <span class="text-sm text-slate-700">@orphan.Name <span class="text-xs text-slate-400 font-mono">/@orphan.Slug</span></span>
-                                <a href="@($"/admin/categorias/editar/{orphan.Id}")" class="text-xs font-semibold text-brand-500 hover:underline">Editar</a>
-                            </div>
+                            <option value="@parent.Id">@parent.Name</option>
                         }
-                    </div>
+                    </select>
+                </AdminField>
+                <AdminField For="categoryOrder" Label="Orden" Help="El menú las muestra de menor a mayor.">
+                    <input id="categoryOrder" type="number" min="0" @bind="form.Order" class="@FieldClass" />
+                </AdminField>
+                <AdminField For="categoryDescription" Label="Descripción" Class="md:col-span-2">
+                    <textarea id="categoryDescription" rows="2" maxlength="500" @bind="form.Description" class="@FieldClass"></textarea>
+                </AdminField>
+                <AdminCheck Label="Mostrar en el menú" @bind-Value="form.ShowInMenu" />
+                <AdminCheck Label="Activa" @bind-Value="form.IsActive" />
+                <div class="md:col-span-2 flex gap-3">
+                    <button type="submit" disabled="@Busy" class="@PrimaryButtonClass">Guardar categoría</button>
+                    <button type="button" @onclick="() => _form = null" class="@SecondaryButtonClass">Cancelar</button>
                 </div>
-            }
-        </div>
+            </form>
+        </section>
     }
+
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h3 class="font-bold text-slate-800 text-lg">Categorías (@_categories.Count)</h3>
+                <p class="text-sm text-slate-600 mt-1">Los cambios se ven enseguida en el menú del sitio.</p>
+            </div>
+            <button type="button" disabled="@Loading" @onclick="() => Open(null)" class="@PrimaryButtonClass"><Icon Name="plus" /> Nueva categoría</button>
+        </div>
+
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500 p-6">Cargando…</p>
+        }
+        else if (_categories.Count == 0)
+        {
+            <div class="p-8">
+                <EmptyState Title="Todavía no hay categorías" Text="Crea la primera con «Nueva categoría» para organizar los artículos." />
+            </div>
+        }
+        else
+        {
+            <ul class="divide-y divide-slate-100">
+                @foreach (var parent in Parents)
+                {
+                    var children = ChildrenOf(parent.Id);
+                    <li @key="parent.Id" class="p-5">
+                        @Row(parent, null, children)
+                        @if (children.Count > 0)
+                        {
+                            <ul class="mt-4 sm:ml-14 space-y-2">
+                                @foreach (var child in children)
+                                {
+                                    <li @key="child.Id" class="p-3 rounded-xl border border-slate-200/80">@Row(child, parent, [])</li>
+                                }
+                            </ul>
+                        }
+                    </li>
+                }
+                @foreach (var orphan in Orphans)
+                {
+                    <li @key="orphan.Id" class="p-5 bg-amber-50/50">
+                        <p class="text-xs font-semibold text-amber-800 mb-2">Subcategoría sin categoría principal: edítala para asignarle una.</p>
+                        @Row(orphan, null, [])
+                    </li>
+                }
+            </ul>
+        }
+    </section>
 </div>
 
 @code {
-    [Parameter] public List<CategoryResponseDto> InitialParents { get; set; } = [];
-    [Parameter] public List<CategoryResponseDto> InitialSubs { get; set; } = [];
+    private IReadOnlyList<CategoryResponseDto> _categories = [];
+    private IReadOnlyList<ArticleResponseDto> _articles = [];
+    private CategoryDto? _form;
+    private CategoryResponseDto? _editing;
+    private ElementReference _nameInput;
+    private bool _focusName;
 
-    private List<CategoryResponseDto> _parents = [];
-    private List<CategoryResponseDto> _subs = [];
-    private bool _busy;
-    private string? _message;
+    private IEnumerable<CategoryResponseDto> Parents => _categories.Where(c => c.ParentId is null);
+    private IEnumerable<CategoryResponseDto> Orphans =>
+        _categories.Where(c => c.ParentId is not null && _categories.All(p => p.Id != c.ParentId));
+    private bool EditingHasChildren => _editing is not null && ChildrenOf(_editing.Id).Count > 0;
 
-    // Ids de artículos por id de categoría (categoría principal o subcategoría asignada).
-    private Dictionary<string, HashSet<string>> _articlesByCategory = [];
-    private HashSet<string> _publishedArticleIds = [];
-    private bool _countsLoaded;
+    private List<CategoryResponseDto> ChildrenOf(string id) => _categories.Where(c => c.ParentId == id).ToList();
 
-    protected override async Task OnInitializedAsync()
+    private RenderFragment Row(CategoryResponseDto item, CategoryResponseDto? parent, List<CategoryResponseDto> children) => __builder =>
     {
-        _parents = InitialParents;
-        _subs = InitialSubs;
-        await LoadArticleCountsAsync();
-    }
-
-    protected override bool Accepts(CmsChangeEvent change) =>
-        change.Module is CmsModule.Categories or CmsModule.Articles;
-
-    private async Task LoadArticleCountsAsync()
-    {
-        const int batchSize = 200;
-        var byCategory = new Dictionary<string, HashSet<string>>();
-        var publishedIds = new HashSet<string>();
-        var page = 1;
-
-        try
-        {
-            while (true)
-            {
-                var batch = await ArticleService.GetAllAdminAsync(page, batchSize);
-                foreach (var article in batch)
+        var theme = paginaWeb.Helpers.CategoryTheme.Resolve(item.Name, item.Slug, parent?.Name);
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="energy-tile @theme.CssClass w-10 h-10 rounded-xl flex-shrink-0"><Icon Name="@theme.Icon" Class="w-5 h-5" /></span>
+                <div class="min-w-0">
+                    <p class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-slate-800">@item.Name</span>
+                        <span class="text-xs text-slate-500 font-mono break-all">/@item.Slug</span>
+                    </p>
+                    <p class="text-xs text-slate-600 mt-0.5">@Summary(item, children)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1">
+                @if (item.ParentId is null)
                 {
-                    if (string.Equals(article.Status, "Publicado", StringComparison.OrdinalIgnoreCase))
-                        publishedIds.Add(article.Id);
-
-                    foreach (var id in new[] { article.CategoryId, article.SubcategoryId })
-                    {
-                        if (string.IsNullOrEmpty(id)) continue;
-                        if (!byCategory.TryGetValue(id, out var set))
-                            byCategory[id] = set = [];
-                        set.Add(article.Id);
-                    }
+                    <button type="button" disabled="@Busy" @onclick="() => OpenChild(item)" aria-label="@($"Añadir una subcategoría a {item.Name}")"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-700 font-semibold text-xs transition"><Icon Name="plus" Class="w-3 h-3" /> Subcategoría</button>
                 }
-
-                if (batch.Count < batchSize)
-                    break;
-
-                page++;
-            }
-
-            _articlesByCategory = byCategory;
-            _publishedArticleIds = publishedIds;
-            _countsLoaded = true;
-        }
-        catch (Exception)
-        {
-            // El recuento es informativo: si falla, el árbol se muestra sin él.
-            _countsLoaded = false;
-        }
-    }
-
-    /// <summary>Recuento de artículos de una categoría y, si se indican, de sus subcategorías (sin duplicados).</summary>
-    private RenderFragment ArticleCount(string categoryId, IEnumerable<string> childIds) => __builder =>
-    {
-        if (!_countsLoaded)
-            return;
-
-        var ids = new HashSet<string>();
-        foreach (var id in childIds.Prepend(categoryId))
-        {
-            if (_articlesByCategory.TryGetValue(id, out var set))
-                ids.UnionWith(set);
-        }
-
-        var total = ids.Count;
-        var published = ids.Count(_publishedArticleIds.Contains);
-
-        <span class="inline-flex items-center gap-1 font-medium @(total == 0 ? "text-slate-400" : "text-brand-500")"
-              title="@published publicados de @total artículos">
-            @total @(total == 1 ? "artículo" : "artículos")
-            @if (total > 0 && published < total)
-            {
-                <span class="text-slate-400 font-normal">(@published publicados)</span>
-            }
-        </span>
+                <button type="button" disabled="@Busy" @onclick="() => Open(item)" aria-label="@($"Editar {item.Name}")" title="Editar"
+                        class="p-2 text-slate-500 hover:text-brand-500 hover:bg-blue-50 rounded-xl transition"><Icon Name="edit" /></button>
+                <button type="button" disabled="@Busy" @onclick="() => DeleteAsync(item, children)" aria-label="@($"Eliminar {item.Name}")" title="Eliminar"
+                        class="p-2 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition"><Icon Name="trash" /></button>
+            </div>
+        </div>
     };
 
-    protected override async Task OnChangeAsync(CmsChangeEvent change)
+    private string Summary(CategoryResponseDto item, List<CategoryResponseDto> children)
     {
-        await LoadArticleCountsAsync();
-        if (change.Module != CmsModule.Categories)
-            return;
-
-        var all = await CategoryService.GetAllAsync();
-        _parents = all.Where(c => c.ParentId is null).OrderBy(c => c.Order).ToList();
-        _subs = all.Where(c => c.ParentId is not null).ToList();
+        var ids = children.Select(c => c.Id).Append(item.Id).ToHashSet();
+        var articles = _articles.Where(a => ids.Contains(a.CategoryId ?? "") || ids.Contains(a.SubcategoryId ?? "")).ToList();
+        var published = articles.Count(a => a.Status == nameof(ArticleStatus.Publicado));
+        return string.Join(" · ",
+            item.IsActive ? "Activa" : "Inactiva",
+            item.ShowInMenu ? "En el menú" : "Fuera del menú",
+            $"Orden {item.Order}",
+            $"{articles.Count} {(articles.Count == 1 ? "artículo" : "artículos")} ({published} publicados)");
     }
 
-    private async Task DeleteCategoryAsync(CategoryResponseDto category, bool deleteChildren)
+    protected override async Task<Error?> LoadAsync()
     {
-        if (_busy) return;
+        _categories = (await CategoryService.GetAllAsync()).OrderBy(c => c.Order).ToList();
 
-        var message = deleteChildren
-            ? $"¿Eliminar '{category.Name}' y sus subcategorías asociadas?"
-            : $"¿Eliminar la subcategoría '{category.Name}'?";
-
-        if (!await JS.InvokeAsync<bool>("confirm", message)) return;
-
-        _busy = true;
-        try
+        const int batch = 200;
+        var articles = new List<ArticleResponseDto>();
+        for (var page = 1; ; page++)
         {
-            if (deleteChildren)
+            var items = await ArticleService.GetAllAdminAsync(page, batch);
+            articles.AddRange(items);
+            if (items.Count < batch) break;
+        }
+        _articles = articles;
+        return null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusName) return;
+        _focusName = false;
+        await _nameInput.FocusAsync();
+    }
+
+    private void OpenChild(CategoryResponseDto parent)
+    {
+        Open(null);
+        _form!.ParentId = parent.Id;
+    }
+
+    private void Open(CategoryResponseDto? category)
+    {
+        _editing = category;
+        _form = category is null
+            ? new CategoryDto()
+            : new CategoryDto
             {
-                foreach (var child in _subs.Where(s => s.ParentId == category.Id))
-                    await CategoryService.DeleteAsync(child.Id);
-            }
+                Name = category.Name,
+                Slug = category.Slug,
+                ParentId = category.ParentId,
+                Description = category.Description,
+                Order = category.Order,
+                ShowInMenu = category.ShowInMenu,
+                IsActive = category.IsActive
+            };
+        _focusName = true;
+    }
 
-            await CategoryService.DeleteAsync(category.Id);
-            MenuService.InvalidateMenu();
+    private async Task SaveAsync()
+    {
+        if (await SubmitAsync(() => SaveCategory.HandleAsync(new SaveCategoryCommand(_editing?.Id, _form!)), "Categoría guardada."))
+            _form = null;
+    }
 
-            var all = await CategoryService.GetAllAsync();
-            _parents = all.Where(c => c.ParentId is null).OrderBy(c => c.Order).ToList();
-            _subs = all.Where(c => c.ParentId is not null).ToList();
-        }
-        catch (Exception ex)
-        {
-            _message = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
+    private async Task DeleteAsync(CategoryResponseDto category, List<CategoryResponseDto> children)
+    {
+        var message = children.Count == 0
+            ? $"¿Eliminar «{category.Name}»? Sus artículos no se borran, pero se quedan sin ella."
+            : $"¿Eliminar «{category.Name}» y sus subcategorías ({children.Count})? Sus artículos no se borran, pero se quedan sin ellas.";
+        if (!await ConfirmAsync(message, "Eliminar", "danger")) return;
+
+        if (await SubmitAsync(() => DeleteCategory.HandleAsync(new DeleteCategoryCommand(category.Id)), "Categoría eliminada.")
+            && _editing?.Id == category.Id)
+            _form = null;
     }
 }

@@ -1,0 +1,35 @@
+@* Grupos de WhatsApp del botón «Únete». *@
+@inherits AdminScreenBase
+@inject ISiteSettingsService Settings
+
+<details class="@SectionClass">
+    <summary class="cursor-pointer font-bold text-slate-800">Grupos de WhatsApp <span class="font-normal text-sm text-slate-600">(visibles en «Únete»: @_groups.Count(g => g.Active))</span></summary>
+    <form @onsubmit="SaveAsync" class="mt-4 space-y-3">
+        <ScreenMessage Text="@Message" IsError="IsError" />
+        @foreach (var group in _groups)
+        {
+            <CommunityLinkRow @key="group" Name="@(group.Name.Length > 0 ? group.Name : "el grupo nuevo")"
+                              @bind-Url="group.Url" @bind-Active="group.Active" OnRemove="() => _groups.Remove(group)">
+                <input @bind="group.Name" required maxlength="80" placeholder="Comunidad solar" aria-label="Nombre del grupo" class="@FieldClass" />
+            </CommunityLinkRow>
+        }
+        <div class="flex flex-wrap gap-3">
+            <button type="button" @onclick="() => _groups.Add(new())" class="@SecondaryButtonClass"><Icon Name="plus" /> Añadir grupo</button>
+            <button type="submit" disabled="@(Busy || Loading)" class="@PrimaryButtonClass">Guardar grupos</button>
+        </div>
+    </form>
+</details>
+
+@code {
+    private List<WhatsAppGroupDto> _groups = [];
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        // Copias: el servicio devuelve lo que tiene en caché, y el sitio público lee de ahí.
+        _groups = [.. (await Settings.GetAsync()).WhatsAppGroups
+            .Select(g => new WhatsAppGroupDto { Id = g.Id, Name = g.Name, Url = g.Url, Active = g.Active })];
+        return null;
+    }
+
+    private Task SaveAsync() => SubmitAsync(() => Settings.SaveWhatsAppGroupsAsync(_groups), "Grupos guardados.");
+}

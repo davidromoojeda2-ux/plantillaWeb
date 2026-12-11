@@ -48,28 +48,6 @@ public class ArticulosController : Controller
         _siteSettingsService = siteSettingsService;
     }
 
-    [HttpGet("")]
-    public async Task<IActionResult> Index(int page = 1)
-    {
-        var articles = await _articleService.GetAllAdminAsync(page, 50);
-        var categories = await _categoryService.GetAllAsync();
-        ViewBag.Categories = categories.ToDictionary(c => c.Id, c => c.Name);
-        ViewBag.Page = page;
-
-        var coverIds = articles
-            .Select(a => !string.IsNullOrEmpty(a.CoverImageId)
-                ? a.CoverImageId
-                : ContentImageResolver.FindFirstImage(a.Blocks)?.ImageId)
-            .Where(id => !string.IsNullOrEmpty(id))
-            .Select(id => id!)
-            .Distinct()
-            .ToList();
-        var images = await _imageService.GetVariantsDictAsync(coverIds);
-        ViewBag.CoverImages = ImageMapper.ToThumbnailDictionary(images);
-
-        return View(articles);
-    }
-
     [HttpPost("toggle-destacado/{id}")]
     [HasPermission(Permission.ArticlesPublish)]
     [ValidateAntiForgeryToken]
@@ -86,7 +64,7 @@ public class ArticulosController : Controller
             if (result.Error!.Type == ErrorType.NotFound) return NotFound();
             if (wantsJson) return Json(new { success = false, message = result.Error.Message });
             TempData["Error"] = result.Error.Message;
-            return RedirectToAction(nameof(Index));
+            return LocalRedirect(AdminPaths.Articles);
         }
 
         if (wantsJson)
@@ -101,7 +79,7 @@ public class ArticulosController : Controller
             ? "Artículo fijado como destacado en el Hero principal."
             : "Artículo removido de los destacados del Hero.";
 
-        return RedirectToAction(nameof(Index));
+        return LocalRedirect(AdminPaths.Articles);
     }
 
     [HttpGet("nuevo")]
@@ -134,7 +112,7 @@ public class ArticulosController : Controller
             if (result.IsSuccess)
             {
                 TempData["Success"] = SavedMessage(result.Value, "guardado");
-                return RedirectToAction(nameof(Index));
+                return LocalRedirect(AdminPaths.Articles);
             }
 
             ModelState.AddError(result.Error!);
@@ -176,7 +154,7 @@ public class ArticulosController : Controller
             if (result.IsSuccess)
             {
                 TempData["Success"] = SavedMessage(result.Value, "actualizado");
-                return RedirectToAction(nameof(Index));
+                return LocalRedirect(AdminPaths.Articles);
             }
 
             if (result.Error!.Type == ErrorType.NotFound) return NotFound();
@@ -223,7 +201,7 @@ public class ArticulosController : Controller
 
         return decision == ApprovalDecision.KeepDraft
             ? RedirectToAction(nameof(Edit), new { id })
-            : RedirectToAction(nameof(Index));
+            : LocalRedirect(AdminPaths.Articles);
     }
 
     [HttpPost("eliminar/{id}")]
@@ -238,11 +216,11 @@ public class ArticulosController : Controller
         {
             if (result.Error!.Type == ErrorType.NotFound) return NotFound();
             TempData["Error"] = result.Error.Message;
-            return RedirectToAction(nameof(Index));
+            return LocalRedirect(AdminPaths.Articles);
         }
 
         TempData["Success"] = "Artículo eliminado correctamente.";
-        return RedirectToAction(nameof(Index));
+        return LocalRedirect(AdminPaths.Articles);
     }
 
     private static string SavedMessage(ArticleResponseDto article, string verb) => article.Status switch

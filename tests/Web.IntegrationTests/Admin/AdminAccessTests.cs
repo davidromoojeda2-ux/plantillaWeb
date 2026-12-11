@@ -41,6 +41,8 @@ public class AdminAccessTests(SiteFactory factory)
     [InlineData(AdminRole.Editor, "/admin/claves-api", false)]
     [InlineData(AdminRole.Editor, "/admin/publicidad", false)]
     [InlineData(AdminRole.Editor, "/admin/automatizacion", true)]
+    [InlineData(AdminRole.Editor, "/admin/automatizacion/historial", true)]
+    [InlineData(AdminRole.Autor, "/admin/automatizacion/historial", false)]
     [InlineData(AdminRole.Editor, "/admin/automatizacion/configuracion", false)]
     [InlineData(AdminRole.Editor, "/admin/redirecciones", true)]
     [InlineData(AdminRole.Editor, "/admin/autores", true)]
@@ -86,7 +88,7 @@ public class AdminAccessTests(SiteFactory factory)
 
         Assert.DoesNotContain("/admin/usuarios", html);
         Assert.DoesNotContain("/admin/comentarios", html);
-        Assert.DoesNotContain("btnOpenWhatsAppGroupsModal", html);
+        Assert.DoesNotContain("/admin/categorias", html);
         Assert.Contains("Autor · Mi cuenta", html);
     }
 
