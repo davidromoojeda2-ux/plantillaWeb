@@ -1,10 +1,10 @@
 # Editor de bloques
 
-Es el editor del cuerpo de los artículos y las páginas informativas. Está en `paginaWeb/Scripts/editor`, escrito en TypeScript, y se monta en la vista `_ContentBlocksEditor`. Guarda los bloques como JSON en el campo `BlocksJsonInput`, que se envía con el formulario.
+Es el editor del cuerpo de los artículos y las páginas informativas. Está en `paginaWeb/Scripts/editor`, escrito en TypeScript, y lo monta `BlockEditor.razor`, que usan los formularios de artículo y de página en Blazor. El formulario lee los bloques como JSON al guardar.
 
 ## Ponerlo en marcha
 
-El resultado compilado (`wwwroot/js/dist/editor/main.js`) no va al repositorio. `dotnet build` y `dotnet run` lo generan. Si compilas con `SkipTailwind=true`, genéralo aparte:
+El resultado compilado (`wwwroot/js/dist/formulario/main.js`, que arrastra el editor) no va al repositorio. `dotnet build` y `dotnet run` lo generan. Si compilas con `SkipTailwind=true`, genéralo aparte:
 
 ```powershell
 cd paginaWeb
@@ -12,7 +12,7 @@ pnpm install
 pnpm run build:js
 ```
 
-Si al abrir un artículo solo aparece «Cargando el editor…», falta ese archivo. El texto guardado no corre peligro: sigue en el formulario y se envía sin cambios.
+Si al abrir un artículo el cuerpo no aparece, falta ese archivo. El texto guardado no corre peligro: está en la base de datos.
 
 La imagen de Docker lo compila siempre, y la compilación falla si no encuentra ningún script.
 
@@ -20,13 +20,13 @@ La imagen de Docker lo compila siempre, y la compilación falla si no encuentra 
 
 | Archivo | Qué hace |
 |---|---|
-| `editor.ts` | Bloques, orden, volcado al campo del formulario y lo que usa la página (`focusBlock`, `markIssues`, `clearIssueMarks`, `replaceBlocks`) |
+| `editor.ts` | Bloques, orden y lo que usa el formulario (`toJson`, `markSaved`, `focusBlock`, `markIssues`, `clearIssueMarks`, `replaceBlocks`) |
 | `blocks/` | Un módulo por tipo de bloque, con la misma forma (`definition.ts`) |
 | `blocks.generated.ts` | Tipos de los bloques, generados desde el servidor. No se edita a mano |
 | `toolbar.ts`, `menus.ts`, `popover.ts`, `inline-toolbar.ts` | Barra del editor, menús y barra de formato |
 | `history.ts`, `drag.ts`, `notices.ts`, `issues.ts` | Deshacer, arrastrar, avisos y marcas de validación |
 | `richtext.ts`, `caret.ts` | Limpieza del texto con formato y posición del cursor |
-| `libraries.ts` | Biblioteca de imágenes y catálogo de documentos |
+| `libraries.ts` | Tipos de la imagen y el documento elegidos, y el catálogo de documentos |
 | `mount.ts` | `mount(host, json, config, hooks)`: monta el editor dentro de un contenedor vacío y devuelve un `EditorHandle` (`json`, `markSaved`, `isDirty`, `replaceBlocks`, `markIssues`, `clearIssueMarks`, `focusBlock`, `dispose`) |
 | `../formulario/main.ts` | Lo que importa `BlockEditor.razor`: monta el editor, avisa a .NET de «hay cambios», guarda la copia local (`copia-local.ts`) y avisa al salir |
 
@@ -34,11 +34,11 @@ La imagen de Docker lo compila siempre, y la compilación falla si no encuentra 
 
 `BlockEditor.razor` (`Components/Admin`) pinta un contenedor vacío que no se vuelve a pintar e importa `js/dist/formulario/main.js` con la versión del archivo en la dirección. Detalles que conviene saber:
 
-- `dispose()` cancela un `AbortController` con todos los oyentes de `window` y `document`, y quita lo que cuelga de `body` (aviso flotante, menús, biblioteca básica). Un oyente global nuevo debe usar `{ signal }`; la prueba `mount.test.ts` falla si no lo hace.
+- `dispose()` cancela un `AbortController` con todos los oyentes de `window` y `document`, y quita lo que cuelga de `body` (aviso flotante, menús). Un oyente global nuevo debe usar `{ signal }`; la prueba `mount.test.ts` falla si no lo hace.
 - El cuerpo viaja como flujo (`DotNetStreamReference` hacia el navegador, `IJSStreamReference` de vuelta), con el máximo de `ContentSecurity:MaxJsonBytes`. Un mensaje normal del circuito se corta a los 32 KB.
 - El aviso de «hay cambios» llega a .NET solo al pasar de un estado al otro, no en cada tecla. Cuenta también los controles con `data-draft-field` del formulario.
 - La copia local está en `localStorage` (`borrador:{clave}`), se guarda un segundo después de dejar de escribir, caduca a los 7 días y se borra al guardar. Lee los campos del documento, no de .NET, así que recoge lo escrito aunque el circuito esté caído.
-- Las vistas MVC siguen usando `start()` y el campo `BlocksJsonInput`; no cambian.
+- Las ventanas de imágenes y documentos son el `MediaPicker` de Blazor. El formulario las registra en `window.openMediaLibraryModalForInline` y `window.openDocumentPicker`; sin ellas, el bloque avisa de que el selector no está disponible.
 
 ## Bloques con reglas propias
 

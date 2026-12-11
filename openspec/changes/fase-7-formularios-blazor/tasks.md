@@ -6,5 +6,5 @@
 - [x] 4. Formulario de página.
 - [x] 5. Formulario de artículo: campos, portada, documentos, estado y aprobación.
 - [x] 6. Validación, corrección y reescritura con IA, y revisión SEO.
-- [ ] 7. Retirar vistas, scripts, ventanas y endpoints sin uso, y migrar sus pruebas.
+- [x] 7. Retirar vistas, scripts, ventanas y endpoints sin uso, y migrar sus pruebas.
 - [ ] 8. Pruebas, comprobación en el navegador y documentación.
