@@ -15,12 +15,6 @@ interface StreamRef {
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 
-declare global {
-  interface Window {
-    DotNet?: { createJSStreamReference(data: ArrayBufferView): unknown };
-  }
-}
-
 export interface FormOptions {
   /** Clave de la copia local; sin ella no se guarda copia. */
   draftKey: string | null;
@@ -127,11 +121,12 @@ export function unmountForm(host?: HTMLElement): void {
   form.editor.dispose();
 }
 
-/** El cuerpo como JSON en UTF-8, en un flujo: un mensaje normal se corta a los 32 KB. */
-export function readBody(): unknown {
-  const bytes = new TextEncoder().encode(form().editor.json());
-  if (!window.DotNet) throw new Error('Blazor no está cargado.');
-  return window.DotNet.createJSStreamReference(bytes);
+/**
+ * El cuerpo como JSON en UTF-8. Blazor lo convierte en flujo (IJSStreamReference), porque un mensaje normal
+ * se corta a los 32 KB: aquí se devuelven los bytes, sin envolver.
+ */
+export function readBody(): Uint8Array {
+  return new TextEncoder().encode(form().editor.json());
 }
 
 export async function replaceBody(stream: StreamRef): Promise<boolean> {

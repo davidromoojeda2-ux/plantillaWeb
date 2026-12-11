@@ -74,7 +74,6 @@ beforeEach(() => {
 
 afterEach(() => {
   unmountForm();
-  delete window.DotNet;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -281,12 +280,11 @@ describe('recuperar la copia', () => {
 });
 
 describe('cuerpo y ventanas de medios', () => {
-  test('lee el cuerpo como flujo de bytes y lo reemplaza desde un flujo', async () => {
-    const created = vi.fn((bytes: ArrayBufferView) => ({ stream: bytes }));
-    window.DotNet = { createJSStreamReference: created };
+  test('lee el cuerpo en bytes y lo reemplaza desde un flujo', async () => {
     const { cards } = await open([paragraph('uno')]);
-    readBody();
-    const bytes = created.mock.calls[0]![0] as Uint8Array;
+    // Blazor crea el flujo con lo que devuelve la función y solo admite bytes.
+    const bytes = readBody();
+    expect(bytes.buffer instanceof ArrayBuffer).toBe(true);
     expect(JSON.parse(new TextDecoder().decode(bytes))).toEqual([paragraph('uno')]);
 
     expect(await replaceBody(stream(JSON.stringify([paragraph('uno'), paragraph('ñandú')])))).toBe(true);
