@@ -1,0 +1,192 @@
+@using System.Text
+@using System.Text.Json.Serialization
+@using Application.Configuration
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@using Microsoft.Extensions.Options
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IFileVersionProvider FileVersion
+@inject IOptions<ContentSecurityOptions> ContentSecurity
+@* El editor (Scripts/editor, vía Scripts/formulario) pinta dentro del contenedor: Blazor no debe volver a tocarlo.
+   El marcado es el de Areas/Admin/Views/Shared/_ContentBlocksEditor.cshtml, sin lienzo ni textarea. *@
+<div @ref="_host" id="contentBlocksEditor" class="content-blocks-editor" data-content-blocks-editor
+     data-upload-url="/admin/articulos/upload-inline"
+     data-article-id="@(ArticleBlocks ? ContentId : null)"
+     data-article-blocks="@ArticleBlocks.ToString().ToLowerInvariant()"
+     data-allowed-image-hosts="@string.Join(",", Settings.AllowedImageHosts)"
+     data-max-blocks="@Settings.MaxBlocks"
+     data-max-list-items="@Settings.MaxListItems"
+     data-max-table-rows="@Settings.MaxTableRows"
+     data-max-table-columns="@Settings.MaxTableColumns"
+     data-max-url-length="@Settings.MaxUrlLength"></div>
+
+@code {
+    /// <summary>Dónde está el módulo. Con la versión del archivo en la dirección: los estáticos se guardan 7 días en el navegador.</summary>
+    private const string ModulePath = "/js/dist/formulario/main.js";
+
+    private ElementReference _host;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<BlockEditor>? _self;
+    private bool _rendered;
+    private bool _mounted;
+    private bool _disposed;
+
+    private ContentSecurityOptions Settings => ContentSecurity.Value;
+
+    /// <summary>Bloques del contenido al abrirlo (JSON). Solo se lee al montar; para cambiarlo después, <see cref="ReplaceAsync"/>.</summary>
+    [Parameter] public string? BlocksJson { get; set; }
+
+    /// <summary>Id del artículo. Las páginas no lo llevan: sus subidas no se ligan a ningún artículo.</summary>
+    [Parameter] public string? ContentId { get; set; }
+
+    /// <summary>Con <c>true</c> el editor ofrece los bloques Documento y Anuncio, que solo existen en artículos.</summary>
+    [Parameter] public bool ArticleBlocks { get; set; }
+
+    /// <summary>Clave de la copia local (véase <see cref="DraftKeyFor"/>). Sin ella no se guarda copia.</summary>
+    [Parameter] public string? DraftKey { get; set; }
+
+    /// <summary>Marca de versión del contenido que se abrió (<c>UpdatedAt</c>), para saber si cambió desde la copia.</summary>
+    [Parameter] public string? VersionStamp { get; set; }
+
+    /// <summary>Cambia entre «hay cambios sin guardar» (<c>true</c>) y «no hay» (<c>false</c>), en todo el formulario.</summary>
+    [Parameter] public EventCallback<bool> OnDirtyChanged { get; set; }
+
+    /// <summary>Abre la biblioteca de imágenes y devuelve la elegida, o <c>null</c> si se cierra. Recibe el id del artículo.</summary>
+    [Parameter] public Func<string?, Task<EditorImage?>>? RequestImage { get; set; }
+
+    /// <summary>Igual con los documentos.</summary>
+    [Parameter] public Func<string?, Task<EditorDocument?>>? RequestDocument { get; set; }
+
+    /// <summary>Clave de la copia local: una por contenido y persona. Sin <paramref name="id"/>, es un contenido nuevo.</summary>
+    public static string DraftKeyFor(string kind, string? id, string user) =>
+        $"{kind}:{(string.IsNullOrEmpty(id) ? "nuevo" : id)}:{user}";
+
+    protected override bool ShouldRender() => !_rendered;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _rendered = true;
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", FileVersion.AddFileVersionToPath(PathString.Empty, ModulePath));
+            if (_disposed) return;
+            _self = DotNetObjectReference.Create(this);
+            var body = Encoding.UTF8.GetBytes(string.IsNullOrWhiteSpace(BlocksJson) ? "[]" : BlocksJson);
+            await _module.InvokeVoidAsync("mountForm", _host, new DotNetStreamReference(new MemoryStream(body)), _self,
+                new
+                {
+                    draftKey = DraftKey,
+                    version = VersionStamp,
+                    pickImage = RequestImage is not null,
+                    pickDocument = RequestDocument is not null
+                });
+            _mounted = true;
+        }
+        catch (JSDisconnectedException)
+        {
+            // El circuito se cerró antes de montar.
+        }
+    }
+
+    // ── Lo que usa el formulario ──────────────────────────────────────────
+
+    /// <summary>Los bloques como JSON. Viaja como flujo, con el máximo de <c>ContentSecurity:MaxJsonBytes</c>.</summary>
+    public async Task<string> ReadAsync(CancellationToken cancellationToken = default)
+    {
+        await using var reference = await Module.InvokeAsync<IJSStreamReference>("readBody");
+        await using var stream = await reference.OpenReadStreamAsync(Settings.MaxJsonBytes, cancellationToken);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return await reader.ReadToEndAsync(cancellationToken);
+    }
+
+    /// <summary>Da por guardado todo el formulario: borra la copia local y deja de avisar al salir. Llámalo tras guardar bien y antes de navegar.</summary>
+    public Task MarkSavedAsync(string? versionStamp) => Module.InvokeVoidAsync("markSaved", versionStamp).AsTask();
+
+    /// <summary>Sustituye el cuerpo (se puede deshacer). Devuelve <c>false</c> si el JSON no es una lista de bloques.</summary>
+    public async Task<bool> ReplaceAsync(string json) =>
+        await Module.InvokeAsync<bool>("replaceBody", new DotNetStreamReference(new MemoryStream(Encoding.UTF8.GetBytes(json))));
+
+    public Task MarkIssuesAsync(IEnumerable<ArticleValidationIssue> issues) =>
+        Module.InvokeVoidAsync("markIssues", issues).AsTask();
+
+    public Task ClearIssueMarksAsync() => Module.InvokeVoidAsync("clearIssueMarks").AsTask();
+
+    /// <summary>Lleva al bloque con ese índice. Devuelve <c>false</c> si no existe.</summary>
+    public Task<bool> FocusBlockAsync(int index) => Module.InvokeAsync<bool>("focusBlock", index).AsTask();
+
+    /// <summary>
+    /// La copia local si hay una distinta de lo guardado y de menos de 7 días. Mientras no se recupere o descarte,
+    /// lo que se escriba no la sustituye.
+    /// </summary>
+    public Task<LocalDraft?> FindDraftAsync() => Module.InvokeAsync<LocalDraft?>("findDraft").AsTask();
+
+    /// <summary>
+    /// Pone el cuerpo de la copia en el editor. Los campos del formulario los recupera quien los pinta,
+    /// con <see cref="LocalDraft.Fields"/>, y después llama a <see cref="FieldsChangedAsync"/>.
+    /// </summary>
+    public Task<bool> RestoreDraftBodyAsync() => Module.InvokeAsync<bool>("restoreDraftBody").AsTask();
+
+    public Task DiscardDraftAsync() => Module.InvokeVoidAsync("discardDraft").AsTask();
+
+    /// <summary>Avisa de que .NET cambió los campos (al recuperar la copia): se cuentan como cambios y se guardan en la copia.</summary>
+    public Task FieldsChangedAsync() => Module.InvokeVoidAsync("fieldsChanged").AsTask();
+
+    // ── Lo que llama el módulo ────────────────────────────────────────────
+
+    [JSInvokable("OnDirtyChanged")]
+    public Task HandleDirtyChanged(bool dirty) => OnDirtyChanged.InvokeAsync(dirty);
+
+    [JSInvokable("PickImage")]
+    public async Task<EditorImage?> PickImageAsync(string? contentId) =>
+        RequestImage is null ? null : await RequestImage(contentId);
+
+    [JSInvokable("PickDocument")]
+    public async Task<EditorDocument?> PickDocumentAsync(string? contentId) =>
+        RequestDocument is null ? null : await RequestDocument(contentId);
+
+    private IJSObjectReference Module =>
+        _mounted && _module is not null ? _module : throw new InvalidOperationException("El editor todavía no está montado.");
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try
+        {
+            if (_module is not null)
+            {
+                if (_mounted) await _module.InvokeVoidAsync("unmountForm", _host);
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // El circuito ya no existe: el navegador ha soltado el editor al cerrar la página.
+        }
+        _self?.Dispose();
+    }
+
+    /// <summary>Copia local de lo escrito (véase <see cref="BlockEditor.FindDraftAsync"/>).</summary>
+    /// <param name="Fields">Los campos con <c>data-draft-field</c>, por nombre y como texto (casillas: <c>true</c> o <c>false</c>).</param>
+    /// <param name="ServerChanged">El contenido se guardó en el servidor después de escribir la copia.</param>
+    public sealed record LocalDraft(Dictionary<string, string> Fields, DateTimeOffset SavedAt, bool ServerChanged);
+
+    /// <summary>Imagen elegida en la biblioteca, con la forma que espera el editor.</summary>
+    public sealed record EditorImage(
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Id,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Url,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ThumbnailUrl,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Alt,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FileName,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Width,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Height);
+
+    /// <summary>Documento elegido, con la forma que espera el editor.</summary>
+    public sealed record EditorDocument(
+        string Id,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Title,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DisplayName,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OriginalFileName,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Extension,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SizeLabel);
+}
