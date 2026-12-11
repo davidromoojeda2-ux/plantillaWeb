@@ -242,7 +242,9 @@
 
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        // Al abrir el panel, el foco está en el propio diálogo, antes del primer control.
+        const atStart = document.activeElement === first || document.activeElement === settingsDialog;
+        if (event.shiftKey && atStart) {
             event.preventDefault();
             last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {

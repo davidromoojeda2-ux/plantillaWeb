@@ -132,3 +132,16 @@ test('si el panel se abrió desde el aviso, el foco va a lo que se lee', () => {
   expect($('main').contains(document.activeElement)).toBe(true);
   expect(inView(document.activeElement!)).toBe(true);
 });
+
+test('con el panel recién abierto, Mayús+Tab va a su último control y no a la página', () => {
+  // happy-dom no tiene `offsetParent`, con el que el script descarta los controles ocultos.
+  $('[data-ads-consent]').remove();
+  $('.site-footer__cookies').click();
+  expect(document.activeElement).toBe($('.site-preferences__dialog'));
+
+  const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true });
+  document.dispatchEvent(event);
+
+  expect(event.defaultPrevented).toBe(true);
+  expect(document.activeElement).toBe($('#sitePreferences [data-preferences-accept-all]'));
+});
