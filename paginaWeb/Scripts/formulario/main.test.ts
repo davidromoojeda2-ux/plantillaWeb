@@ -327,6 +327,55 @@ describe('cuerpo y ventanas de medios', () => {
   });
 });
 
+describe('guardar con el teclado', () => {
+  const press = (init: KeyboardEventInit) => {
+    const event = new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true, ...init });
+    document.body.dispatchEvent(event);
+    return event;
+  };
+  const saves = (ref: ReturnType<typeof dotNet>) =>
+    ref.invokeMethodAsync.mock.calls.filter(([method]) => method === 'RequestSave').length;
+
+  test('Ctrl+S y Cmd+S piden guardar y no abren el guardado del navegador', async () => {
+    const { ref } = await open([paragraph('uno')], { save: true });
+    expect(press({ ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(press({ metaKey: true }).defaultPrevented).toBe(true);
+    expect(saves(ref)).toBe(2);
+  });
+
+  test('antes de guardar avisa del cambio pendiente del campo en el que se está escribiendo', async () => {
+    const { title } = await open([paragraph('uno')], { save: true });
+    const changed = vi.fn();
+    title.addEventListener('change', changed);
+    title.focus();
+    press({ ctrlKey: true });
+    expect(changed).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(title);
+  });
+
+  test('con otras teclas, con una ventana abierta o sin pedirlo no hace nada', async () => {
+    const { ref } = await open([paragraph('uno')], { save: true });
+    expect(press({ ctrlKey: true, key: 'a' }).defaultPrevented).toBe(false);
+    expect(press({ ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(false);
+    expect(press({}).defaultPrevented).toBe(false);
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+    dialog.setAttribute('open', '');
+    expect(press({ ctrlKey: true }).defaultPrevented).toBe(false);
+    dialog.remove();
+    expect(saves(ref)).toBe(0);
+
+    const other = await open([paragraph('dos')]);
+    expect(press({ ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(saves(other.ref)).toBe(0);
+  });
+
+  test('desmontar quita el atajo', async () => {
+    await open([paragraph('uno')], { save: true });
+    unmountForm();
+    expect(press({ ctrlKey: true }).defaultPrevented).toBe(false);
+  });
+});
+
 describe('desmontar', () => {
   test('retira el aviso de salida y deja el contenedor vacío', async () => {
     const { host, title } = await open([paragraph('uno')]);

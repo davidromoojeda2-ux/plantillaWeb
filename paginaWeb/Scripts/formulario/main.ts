@@ -23,6 +23,8 @@ export interface FormOptions {
   /** Hay quien atienda las ventanas de imágenes y de documentos. */
   pickImage: boolean;
   pickDocument: boolean;
+  /** Ctrl+S o Cmd+S piden guardar al formulario. */
+  save?: boolean;
 }
 
 export interface DraftInfo {
@@ -88,6 +90,17 @@ export async function mountForm(
     form.copy?.flush();
     event.preventDefault();
   }, { signal });
+
+  if (options.save) {
+    window.addEventListener('keydown', (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 's') return;
+      // Con una ventana abierta, el atajo es del navegador: guardar con medias elecciones sería peor que no hacerlo.
+      if (document.querySelector('dialog[open], #appDialog:not(.hidden)')) return;
+      event.preventDefault();
+      commitField(document.activeElement);
+      void dotNet.invokeMethodAsync('RequestSave').catch(warn);
+    }, { signal });
+  }
 
   if (options.pickImage) {
     const open = (done: (image: PickedImage) => void) => {
@@ -198,6 +211,13 @@ function form(): Form {
 
 function warn(error: unknown): void {
   console.warn('No se pudo abrir la ventana de medios', error);
+}
+
+/** Los campos de Blazor se envían al salir de ellos: se avisa del cambio antes de guardar, sin quitar el foco. */
+function commitField(active: Element | null): void {
+  if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
+    active.dispatchEvent(new Event('change', { bubbles: true }));
+  }
 }
 
 const fieldScope = (host: HTMLElement): ParentNode => host.closest('form') ?? document;

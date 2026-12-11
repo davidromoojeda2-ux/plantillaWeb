@@ -1,6 +1,7 @@
 @using System.Text
 @using System.Text.Json.Serialization
 @using Application.Configuration
+@using Application.Mappers
 @using Microsoft.AspNetCore.Mvc.ViewFeatures
 @using Microsoft.Extensions.Options
 @implements IAsyncDisposable
@@ -51,6 +52,12 @@
     /// <summary>Cambia entre «hay cambios sin guardar» (<c>true</c>) y «no hay» (<c>false</c>), en todo el formulario.</summary>
     [Parameter] public EventCallback<bool> OnDirtyChanged { get; set; }
 
+    /// <summary>El editor ya está montado: a partir de aquí se puede leer, guardar y buscar la copia local.</summary>
+    [Parameter] public EventCallback OnMounted { get; set; }
+
+    /// <summary>Se pulsó Ctrl+S o Cmd+S. Sin quien lo atienda, el atajo no se activa y el navegador hace lo suyo.</summary>
+    [Parameter] public EventCallback OnSaveRequested { get; set; }
+
     /// <summary>Abre la biblioteca de imágenes y devuelve la elegida, o <c>null</c> si se cierra. Recibe el id del artículo.</summary>
     [Parameter] public Func<string?, Task<EditorImage?>>? RequestImage { get; set; }
 
@@ -79,9 +86,11 @@
                     draftKey = DraftKey,
                     version = VersionStamp,
                     pickImage = RequestImage is not null,
-                    pickDocument = RequestDocument is not null
+                    pickDocument = RequestDocument is not null,
+                    save = OnSaveRequested.HasDelegate
                 });
             _mounted = true;
+            await OnMounted.InvokeAsync();
         }
         catch (JSDisconnectedException)
         {
@@ -90,6 +99,9 @@
     }
 
     // ── Lo que usa el formulario ──────────────────────────────────────────
+
+    /// <summary>Máximo de bytes del cuerpo (<c>ContentSecurity:MaxJsonBytes</c>).</summary>
+    public int MaxJsonBytes => Settings.MaxJsonBytes;
 
     /// <summary>Los bloques como JSON. Viaja como flujo, con el máximo de <c>ContentSecurity:MaxJsonBytes</c>.</summary>
     public async Task<string> ReadAsync(CancellationToken cancellationToken = default)
@@ -137,6 +149,9 @@
     [JSInvokable("OnDirtyChanged")]
     public Task HandleDirtyChanged(bool dirty) => OnDirtyChanged.InvokeAsync(dirty);
 
+    [JSInvokable("RequestSave")]
+    public Task HandleSaveRequested() => OnSaveRequested.InvokeAsync();
+
     [JSInvokable("PickImage")]
     public async Task<EditorImage?> PickImageAsync(string? contentId) =>
         RequestImage is null ? null : await RequestImage(contentId);
@@ -179,7 +194,16 @@
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Alt,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FileName,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Width,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Height);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Height)
+    {
+        /// <summary>La imagen de la biblioteca, con la variante más grande como dirección y la más pequeña como miniatura.</summary>
+        public static EditorImage From(ImageMetadataResponseDto image)
+        {
+            var url = ImageMapper.GetBestUrl(image);
+            return new(image.Id, url, ImageMapper.GetThumbnailUrl(image) ?? url, image.Alt, image.OriginalFileName,
+                image.OriginalWidth, image.OriginalHeight);
+        }
+    }
 
     /// <summary>Documento elegido, con la forma que espera el editor.</summary>
     public sealed record EditorDocument(
@@ -188,5 +212,10 @@
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DisplayName,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OriginalFileName,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Extension,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SizeLabel);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SizeLabel)
+    {
+        public static EditorDocument From(DocumentResponseDto document) =>
+            new(document.Id, document.DisplayName, document.DisplayName, document.OriginalFileName, document.Extension,
+                DocumentMapper.FormatSize(document.SizeBytes));
+    }
 }

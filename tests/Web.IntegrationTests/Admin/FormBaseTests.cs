@@ -1,6 +1,7 @@
 using System.Runtime.ExceptionServices;
 using Application.Common;
 using Application.Configuration;
+using Application.DTOs;
 using Application.Services;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
@@ -422,6 +423,57 @@ public class FormBaseTests
         var (_, editor) = renderer.Start<BlockEditor>();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => editor.ReadAsync());
+    }
+
+    [Fact]
+    public async Task El_editor_avisa_cuando_ya_esta_montado_y_activa_el_atajo_de_guardar_solo_si_hay_quien_lo_atienda()
+    {
+        var js = new FakeJs();
+        await using var services = Services(js);
+        using var renderer = new TestRenderer(services);
+        var (id, editor) = renderer.Start<BlockEditor>();
+        var mounted = 0;
+        var saves = 0;
+        await renderer.RenderAsync(id, new()
+        {
+            ["OnMounted"] = EventCallback.Factory.Create(Receiver, () => mounted++),
+            ["OnSaveRequested"] = EventCallback.Factory.Create(Receiver, () => saves++)
+        });
+        await js.WaitFor("mountForm");
+        for (var i = 0; i < 200 && mounted == 0; i++) await Task.Delay(10);
+
+        await renderer.Dispatcher.InvokeAsync(() => editor.HandleSaveRequested());
+
+        Assert.Equal(1, mounted);
+        Assert.Equal(1, saves);
+        Assert.Contains("\"save\":true", System.Text.Json.JsonSerializer.Serialize(js.Module.Calls.Single(c => c.Identifier == "mountForm").Args[3]));
+    }
+
+    [Fact]
+    public void La_imagen_elegida_llega_al_editor_con_la_variante_mayor_y_la_miniatura_de_la_menor()
+    {
+        var image = new ImageMetadataResponseDto
+        {
+            Id = "i1", OriginalFileName = "tejado.jpg", Alt = "Un tejado", OriginalWidth = 1600, OriginalHeight = 900,
+            Variants = [new ImageVariantDto { Width = 1600, PublicUrl = "/u/grande.webp" }, new ImageVariantDto { Width = 400, PublicUrl = "/u/pequena.webp" }]
+        };
+
+        var picked = BlockEditor.EditorImage.From(image);
+
+        Assert.Equal(new BlockEditor.EditorImage("i1", "/u/grande.webp", "/u/pequena.webp", "Un tejado", "tejado.jpg", 1600, 900), picked);
+    }
+
+    [Fact]
+    public void El_documento_elegido_llega_al_editor_con_su_tamaño_legible()
+    {
+        var document = new DocumentResponseDto { Id = "d1", DisplayName = "Guía", OriginalFileName = "guia.pdf", Extension = ".pdf", SizeBytes = 2048 };
+
+        var picked = BlockEditor.EditorDocument.From(document);
+
+        Assert.Equal("d1", picked.Id);
+        Assert.Equal("Guía", picked.DisplayName);
+        Assert.Equal("guia.pdf", picked.OriginalFileName);
+        Assert.Equal(Application.Mappers.DocumentMapper.FormatSize(2048), picked.SizeLabel);
     }
 
     // ── Piezas de las pruebas ─────────────────────────────────────────────
