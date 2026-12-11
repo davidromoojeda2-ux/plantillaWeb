@@ -1,0 +1,9 @@
+@using paginaWeb.Models.Calculadora
+@model SolarProposalResponse
+@* Las cuatro cifras de una propuesta. El navegador pinta las suyas igual: Scripts/calculadora/result.ts. *@
+<dl class="calc-figures">
+    <div><dt>Ahorro al año</dt><dd>@Model.Saving<small>@Model.SavingNote</small></dd></div>
+    <div><dt>Amortización</dt><dd>@Model.Payback<small>@Model.PaybackNote</small></dd></div>
+    <div><dt>Inversión</dt><dd>@Model.Investment<small>@Model.InvestmentNote</small></dd></div>
+    <div><dt>Instalación</dt><dd>@Model.Size<small>@Model.Panels</small></dd></div>
+</dl>

@@ -22,6 +22,7 @@ páginas».
 | Portada y listados (tras la sexta tarjeta) | 300 × 250 en móvil y tableta, 970 × 90 en escritorio |
 | Cuerpo y final del artículo | Ancho del texto, 250 de alto como mínimo |
 | Lateral del artículo | 300 × 600 |
+| Calculadora solar, bajo el método | Como la portada |
 
 - «Tras el párrafo» vacío coloca la unidad ante la sección más cercana a la mitad. Si el artículo no llega a ese
   párrafo, o acaba en él, la unidad no sale.

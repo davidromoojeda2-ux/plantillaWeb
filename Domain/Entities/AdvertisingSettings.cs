@@ -5,7 +5,7 @@ using Domain.Exceptions;
 namespace Domain.Entities;
 
 /// <summary>Sitios donde puede ir una unidad de anuncio.</summary>
-public enum AdPlacement { Portada, Listados, CuerpoArticulo, FinalArticulo, LateralArticulo }
+public enum AdPlacement { Portada, Listados, CuerpoArticulo, FinalArticulo, LateralArticulo, Calculadora }
 
 public enum AdDevices { Todos, Movil, Escritorio }
 

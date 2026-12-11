@@ -37,7 +37,7 @@ disponible = SolarCalculator:Enabled y (cifras revisadas o no se exige revisión
 |---|---|
 | `Application/Solar` | `GetSolarCalculatorPageQuery`: localidades, supuestos, quién y cuándo revisó, artículos relacionados y ejemplo calculado con el mismo caso de uso. Devuelve «no encontrado» si no está disponible |
 | `paginaWeb` | `CalculadoraController` con dos acciones finas; modelos de entrada y salida; textos |
-| `Scripts/calculadora` | `contract`, `api`, `state`, `location`, `charts`, `numbers` y `main` |
+| `Scripts/calculadora` | `contract`, `answers` (respuestas y validación), `steps`, `api`, `location`, `charts`, `result`, `dom`, `app` y `main` |
 
 El menú recibe un dato más en `SiteChromeData`.
 
@@ -90,7 +90,7 @@ La maqueta enseña una «estimación provisional» desde la primera pregunta. No
 
 ### D8. Gráficos
 
-Dos SVG propios: producción y consumo por mes, y saldo acumulado a 25 años. Cada uno tiene una tabla equivalente desplegable. Sin librerías ni estilos en línea, para la CSP prevista en la fase 4. El del saldo señala el cambio de inversor y de batería, que explica las caídas.
+Dos SVG propios: producción y consumo por mes, y saldo acumulado a 25 años. Cada uno tiene una tabla equivalente desplegable. Sin librerías ni estilos en línea, para la CSP de la fase 4. El del saldo señala el cambio de inversor y de batería, que explica las caídas.
 
 ### D9. Ubicación
 
@@ -104,7 +104,7 @@ Dos SVG propios: producción y consumo por mes, y saldo acumulado a 25 años. Ca
 
 - Sin JavaScript se ven el método, los supuestos, el ejemplo resuelto y un aviso de que la herramienta lo necesita.
 - Si el servidor no responde en 10 segundos o falla, las respuestas se conservan y hay un botón para reintentar.
-- Un error de un campo lleva al paso correspondiente y enfoca el campo.
+- Un error de un campo lleva al paso correspondiente y enfoca el campo. Si la persona está escribiendo en ese mismo paso, se señala sin mover el foco.
 
 ### D11. SEO y confianza
 

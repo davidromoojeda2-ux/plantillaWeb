@@ -1,6 +1,7 @@
 using Application.Common;
 using Application.DTOs;
 using Application.Services;
+using Application.Solar;
 
 namespace Application.PublicSite;
 
@@ -11,13 +12,18 @@ public sealed record SiteChromeData(
     List<PageResponseDto> FooterPages,
     List<SocialProfileDto> SocialProfiles,
     List<WhatsAppGroupDto> WhatsAppGroups,
-    List<string> ShareNetworks);
+    List<string> ShareNetworks)
+{
+    /// <summary>Si la calculadora solar está disponible y se enlaza en el menú.</summary>
+    public bool HasSolarCalculator { get; init; }
+}
 
 /// <summary>Marco del sitio para la cabecera, el pie y los datos estructurados.</summary>
 public sealed record GetSiteChromeQuery : IQuery<SiteChromeData>;
 
-public sealed class GetSiteChromeHandler(IPublicContentReader reader) : IQueryHandler<GetSiteChromeQuery, SiteChromeData>
+public sealed class GetSiteChromeHandler(IPublicContentReader reader, SolarCalculatorAvailability solarCalculator)
+    : IQueryHandler<GetSiteChromeQuery, SiteChromeData>
 {
     public async Task<Result<SiteChromeData>> HandleAsync(GetSiteChromeQuery query, CancellationToken ct = default) =>
-        await reader.GetSiteChromeAsync(ct);
+        await reader.GetSiteChromeAsync(ct) with { HasSolarCalculator = solarCalculator.Current.IsAvailable };
 }
