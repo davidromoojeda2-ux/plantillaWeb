@@ -837,13 +837,24 @@
     }
 
     /* ─── Artículo: cabecera ────────────────────────────────────────────────── */
+    /* Cabecera, portada, texto y comentarios comparten ancho: en pantallas grandes el lateral no se aleja del texto.
+       !important: la utilidad .container de Tailwind va en una capa posterior y fija su propio ancho. */
+    .article-head,
+    .article-cover,
+    .article-layout,
+    .container:has(> .article-comments) {
+        max-width: calc(1160px + 2 * var(--container-pad)) !important;
+    }
+
     .article-head {
         padding-top: 1.5rem;
+        text-align: center;
     }
 
     .article-crumbs {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
         margin-bottom: 1.5rem;
         font-size: 0.875rem;
         font-weight: 600;
@@ -866,8 +877,8 @@
     }
 
     .article-head__title {
-        max-width: 22ch;
-        margin-top: 1rem;
+        max-width: 26ch;
+        margin: 1rem auto 0;
         font-size: clamp(2rem, 1.35rem + 2.9vw, 3.375rem);
         font-weight: 800;
         line-height: 1.1;
@@ -878,8 +889,9 @@
 
     .article-head__summary {
         max-width: 62ch;
-        margin-top: 1.25rem;
+        margin: 1.25rem auto 0;
         font-family: var(--font-serif);
+        text-wrap: pretty;
         font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
         line-height: 1.6;
         color: #475569;
@@ -894,6 +906,7 @@
         margin-top: 1.75rem;
         padding-block: 1.25rem;
         border-top: 1px solid #e2e5ea;
+        text-align: left;
     }
 
     .article-author {
@@ -948,11 +961,14 @@
         color: #fff;
     }
 
+    /* La portada se ve entera. Una imagen vertical no pasa de 720 px de alto y queda centrada sobre el tinte. */
     .article-cover img {
         width: 100%;
-        max-height: 600px;
+        height: auto;
+        max-height: 720px;
         border-radius: 16px;
-        object-fit: cover;
+        background: var(--color-brand-50);
+        object-fit: contain;
     }
 
     /* ─── Artículo: cuerpo, índice y lateral ────────────────────────────────── */
@@ -962,7 +978,6 @@
 
     .article-layout__main {
         min-width: 0;
-        max-width: 780px;
     }
 
     .article-layout__side {
@@ -972,8 +987,7 @@
     @media (min-width: 1024px) {
         .article-layout {
             display: grid;
-            grid-template-columns: minmax(0, 780px) 300px;
-            justify-content: space-between;
+            grid-template-columns: minmax(0, 1fr) 300px;
             gap: 3.5rem;
             padding-block: 3rem 5rem;
         }
@@ -1231,8 +1245,11 @@
     }
 
     /* ─── Comentarios ───────────────────────────────────────────────────────── */
-    .article-comments {
-        max-width: 780px;
+    /* En escritorio, el mismo ancho que el texto: se descuentan el lateral (300 px) y su separación (3.5rem). */
+    @media (min-width: 1024px) {
+        .article-comments {
+            max-width: calc(100% - 300px - 3.5rem);
+        }
     }
 
     .comments-empty {
