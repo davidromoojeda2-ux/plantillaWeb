@@ -176,20 +176,19 @@ public class ContentHealthTests
     [Fact]
     public async Task Al_recortar_salen_primero_los_articulos_con_errores_y_despues_los_de_mas_avisos()
     {
-        // GetAllPublishedAsync da del más nuevo al más antiguo: el peor es el último.
+        // GetAllPublishedAsync da del más nuevo al más antiguo: los peores son los últimos.
         List<Article> published = [];
         for (var i = 0; i < 60; i++)
         {
-            var article = new Article { Id = $"r{i}", Slug = $"reciente-{i}", Title = $"Reciente {i}", Summary = new string('r', 100), Blocks = [Words(5)] };
-            article.Publicar(Now);
+            var article = Healthy(a => (a.Id, a.Slug, a.CategoryId) = ($"r{i}", $"reciente-{i}", null));
             published.Add(article);
         }
 
-        var worst = new Article { Id = "peor", Slug = "peor", Title = "Peor", Summary = "", Blocks = [Words(5)] };
-        worst.Publicar(Now);
-        var manyWarnings = new Article { Id = "muchos", Slug = "muchos", Title = "Muchos", Summary = new string('r', 100), Blocks = [Words(5)], CategoryId = null };
-        manyWarnings.Publicar(Now);
-        published.AddRange([manyWarnings, worst]);
+        // Muchos avisos y ningún error; el otro, menos avisos pero con un error. Manda el error.
+        var manyWarnings = Healthy(a =>
+            (a.Id, a.Slug, a.Title, a.CategoryId, a.CoverImageUrl, a.Blocks) = ("muchos", "otro", "Muchos", null, null, [Words(5)]));
+        var withError = Healthy(a => (a.Id, a.Slug, a.Summary) = ("error", "con-error", ""));
+        published.AddRange([manyWarnings, withError]);
 
         var repo = new Mock<IArticleRepository>();
         repo.Setup(r => r.GetAllPublishedAsync()).ReturnsAsync(published);
@@ -208,6 +207,7 @@ public class ContentHealthTests
 
         Assert.Equal(62, report.ArticlesWithIssues);
         Assert.Equal(5, report.Articles.Count);
-        Assert.Equal("peor", report.Articles[0].Id);
+        Assert.Equal(["error", "muchos", "r0"], report.Articles.Take(3).Select(a => a.Id));
+        Assert.True(report.Articles[0].Issues.Count < report.Articles[1].Issues.Count);
     }
 }

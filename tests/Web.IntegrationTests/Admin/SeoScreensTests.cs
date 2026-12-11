@@ -1,6 +1,9 @@
+using System.Runtime.CompilerServices;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
+using Application.Common;
 using Application.DTOs.ContentBlocks;
+using Application.Realtime;
 using Application.Seo;
 using Application.Users;
 using SeoScreen = paginaWeb.Components.Admin.SeoOverview;
@@ -367,5 +370,41 @@ public class SeoScreensTests(SiteFactory factory)
             Assert.DoesNotContain("Salud del contenido", author.Body!.TextContent);
             Assert.Null(author.QuerySelector("a[href^='/admin/seo']"));
         });
+    }
+
+    [Fact]
+    public async Task La_salud_del_inicio_se_recalcula_al_cambiar_un_articulo_y_no_con_un_comentario()
+    {
+        var loads = 0;
+        var changes = new ScriptedChanges(CmsModule.Comments, CmsModule.Articles, CmsModule.Comments, CmsModule.Categories);
+
+        await using var harness = await FormHarness<DashboardSeoHealth>.StartAsync(services => services
+            .AddSingleton<ICmsChangeStream>(changes)
+            .AddSingleton<IQueryHandler<GetSeoOverviewQuery, Application.Seo.SeoOverview>>(
+                new QueryDouble<GetSeoOverviewQuery, Application.Seo.SeoOverview>(_ =>
+                {
+                    loads++;
+                    return new Application.Seo.SeoOverview([], new SeoHealthSummary(0, 0, 0, []));
+                })));
+        await changes.Handled.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(2, loads); // Al abrir y con el artículo.
+    }
+
+    /// <summary>Emite un cambio de cada módulo; <see cref="Handled"/> termina cuando la pantalla los ha atendido todos.</summary>
+    private sealed class ScriptedChanges(params CmsModule[] modules) : ICmsChangeStream
+    {
+        private readonly TaskCompletionSource _handled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Handled => _handled.Task;
+
+        public async IAsyncEnumerable<CmsChangeEvent> SubscribeAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            foreach (var module in modules)
+                yield return new CmsChangeEvent(module, null, CmsChangeOperation.Updated, 1, DateTime.UtcNow);
+
+            _handled.TrySetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
     }
 }
