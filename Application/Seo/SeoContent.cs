@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.RegularExpressions;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Services;
@@ -46,7 +48,7 @@ public sealed record SeoContent(
             images.Count(i => MissesAlt(i.Alt.Value, i.ImageId, library)),
             article.CategoryId is not null,
             article.Blocks.OfType<ContentHeadingBlock>().Any(),
-            article.SearchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length,
+            WordsIn(article.SearchText),
             article.UpdatedAt,
             links);
     }
@@ -89,33 +91,50 @@ public sealed record SeoContent(
     // Cuenta lo mismo que Article.BuildSearchText, que es lo que se mide en los artículos guardados.
     private static int CountWords(IReadOnlyList<ContentBlockDto> blocks)
     {
-        var parts = new List<string?>();
+        var html = new List<string?>();
+        // Estos campos se guardan y se publican tal cual (PlainText): «<br>» en un código es una palabra.
+        var plain = new List<string?>();
         foreach (var block in blocks)
         {
             switch (block)
             {
-                case ContentParagraphBlockDto p: parts.Add(p.Text); break;
-                case ContentHeadingBlockDto h: parts.Add(h.Text); break;
-                case ContentOrderedListBlockDto l: parts.AddRange(l.Items); break;
-                case ContentBulletListBlockDto l: parts.AddRange(l.Items); break;
-                case ContentQuoteBlockDto q: parts.AddRange([q.Text, q.Attribution]); break;
-                case ContentCalloutBlockDto c: parts.AddRange([c.Title, c.Text]); break;
-                case ContentImageBlockDto i: parts.AddRange([i.Alt, i.Caption, i.Credit]); break;
-                case ContentDocumentBlockDto d: parts.AddRange([d.Title, d.Description]); break;
+                case ContentParagraphBlockDto p: html.Add(p.Text); break;
+                case ContentHeadingBlockDto h: plain.Add(h.Text); break;
+                case ContentOrderedListBlockDto l: html.AddRange(l.Items); break;
+                case ContentBulletListBlockDto l: html.AddRange(l.Items); break;
+                case ContentQuoteBlockDto q: html.Add(q.Text); plain.Add(q.Attribution); break;
+                case ContentCalloutBlockDto c: plain.Add(c.Title); html.Add(c.Text); break;
+                case ContentImageBlockDto i: plain.AddRange([i.Alt, i.Caption, i.Credit]); break;
+                case ContentDocumentBlockDto d: plain.AddRange([d.Title, d.Description]); break;
                 case ContentTableBlockDto t:
-                    parts.AddRange(t.Headers);
-                    parts.Add(t.Caption);
-                    parts.AddRange(t.Rows.SelectMany(r => r));
+                    plain.AddRange(t.Headers);
+                    plain.Add(t.Caption);
+                    plain.AddRange(t.Rows.SelectMany(r => r));
                     break;
-                case ContentCodeBlockDto c: parts.Add(c.Code); break;
-                case ContentFaqBlockDto f: parts.AddRange(f.Questions.SelectMany(q => new[] { q.Question, q.Answer })); break;
-                case ContentCtaBlockDto c: parts.AddRange([c.Title, c.Text]); break;
-                case ContentVideoBlockDto v: parts.Add(v.Title); break;
+                case ContentCodeBlockDto c: plain.Add(c.Code); break;
+                case ContentFaqBlockDto f:
+                    plain.AddRange(f.Questions.Select(q => q.Question));
+                    html.AddRange(f.Questions.Select(q => q.Answer));
+                    break;
+                case ContentCtaBlockDto c: plain.AddRange([c.Title, c.Text]); break;
+                case ContentVideoBlockDto v: plain.Add(v.Title); break;
             }
         }
 
-        return parts
-            .Select(ParagraphText.StripTags)
-            .Sum(text => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length);
+        return html.Select(TextOf).Concat(plain).Sum(WordsIn);
     }
+
+    private static int WordsIn(string? text) =>
+        text?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length ?? 0;
+
+    // Lo mismo que GanssHtmlSanitizer.ToPlainText, que es lo que acaba en Article.SearchText: solo las etiquetas de
+    // bloque y los saltos de línea separan palabras; una negrita o un enlace seguidos de una coma no.
+    private static string TextOf(string? html) => string.IsNullOrEmpty(html)
+        ? string.Empty
+        : WebUtility.HtmlDecode(InlineTag.Replace(BlockTag.Replace(html, " "), string.Empty));
+
+    private static readonly Regex BlockTag = new(
+        @"<\s*/?\s*(br|p|div|li|h[1-6]|blockquote|tr|td|th|table|ul|ol|pre)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex InlineTag = new(@"</?[a-zA-Z][^>]*>", RegexOptions.Compiled);
 }

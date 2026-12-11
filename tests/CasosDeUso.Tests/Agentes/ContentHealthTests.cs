@@ -172,4 +172,42 @@ public class ContentHealthTests
             "Texto corto: 5 palabras."
         ], await IssuesOfAsync(article));
     }
+
+    [Fact]
+    public async Task Al_recortar_salen_primero_los_articulos_con_errores_y_despues_los_de_mas_avisos()
+    {
+        // GetAllPublishedAsync da del más nuevo al más antiguo: los peores son los últimos.
+        List<Article> published = [];
+        for (var i = 0; i < 60; i++)
+        {
+            var article = Healthy(a => (a.Id, a.Slug, a.CategoryId) = ($"r{i}", $"reciente-{i}", null));
+            published.Add(article);
+        }
+
+        // Muchos avisos y ningún error; el otro, menos avisos pero con un error. Manda el error.
+        var manyWarnings = Healthy(a =>
+            (a.Id, a.Slug, a.Title, a.CategoryId, a.CoverImageUrl, a.Blocks) = ("muchos", "otro", "Muchos", null, null, [Words(5)]));
+        var withError = Healthy(a => (a.Id, a.Slug, a.Summary) = ("error", "con-error", ""));
+        published.AddRange([manyWarnings, withError]);
+
+        var repo = new Mock<IArticleRepository>();
+        repo.Setup(r => r.GetAllPublishedAsync()).ReturnsAsync(published);
+        var search = new Mock<IAgentArticleSearch>();
+        search.Setup(s => s.SearchAsync(null, ArticleStatus.EnRevision, 0, 1, It.IsAny<CancellationToken>())).ReturnsAsync(([], 0));
+        var comments = new Mock<ICommentService>();
+        comments.Setup(c => c.GetPendingAsync()).ReturnsAsync([]);
+        var redirects = new Mock<IRedirectRepository>();
+        redirects.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var images = new Mock<IImageService>();
+        images.Setup(i => i.GetVariantsDictAsync(It.IsAny<IEnumerable<string>>())).ReturnsAsync([]);
+
+        var report = (await new GetContentHealthHandler(
+                new SeoAnalysis(repo.Object, redirects.Object, images.Object, new FixedClock(Now)), search.Object, comments.Object)
+            .HandleAsync(new GetContentHealthQuery(Take: 5))).Value;
+
+        Assert.Equal(62, report.ArticlesWithIssues);
+        Assert.Equal(5, report.Articles.Count);
+        Assert.Equal(["error", "muchos", "r0"], report.Articles.Take(3).Select(a => a.Id));
+        Assert.True(report.Articles[0].Issues.Count < report.Articles[1].Issues.Count);
+    }
 }

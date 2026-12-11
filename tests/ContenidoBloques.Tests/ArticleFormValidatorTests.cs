@@ -412,6 +412,10 @@ public class ArticleFormValidatorTests
             "https://www.unautonomo.com/articulos/placas", baseUri));
         Assert.True(ArticleFormValidator.IsInternalLink(
             "articulos/sin-barra-inicial", baseUri));
+        Assert.True(ArticleFormValidator.IsInternalLink(
+            "http://unautonomo.com/articulos/placas", baseUri));
+        Assert.False(ArticleFormValidator.IsInternalLink(
+            "http://unautonomo.com:8080/articulos/placas", baseUri));
 
         Assert.False(ArticleFormValidator.IsInternalLink(
             "https://example.com/fuente", baseUri));

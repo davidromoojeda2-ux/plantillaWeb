@@ -35,15 +35,18 @@ public class SeoRulesTests
     public void Un_titulo_vacio_no_cuenta_como_corto() =>
         Assert.Empty(CodesOf(Healthy() with { Title = "" }));
 
+    // La regla usa la misma medida que la vista previa de Google: píxeles, no caracteres.
     [Theory]
-    [InlineData(52, false)]
-    [InlineData(53, true)]
-    [InlineData(65, true)]
-    public void Avisa_con_gravedad_informativa_si_el_sufijo_no_cabe(int length, bool warns)
+    [InlineData("mmmmmmmmmmmmmmmmmmmmmmmmmmmm", false)]
+    [InlineData("mmmmmmmmmmmmmmmmmmmmmmmmmmmmm", true)]
+    [InlineData("Cómo leer el certificado y la factura de la luz sin líos", false)]
+    [InlineData("Normativa de autoconsumo: cambios que debes conocer", true)]
+    public void Avisa_con_gravedad_informativa_si_el_sufijo_no_cabe_en_la_vista_previa(string title, bool warns)
     {
-        var issues = SeoRules.Check(Healthy() with { Title = new string('t', length) }, Now);
+        var issues = SeoRules.Check(Healthy() with { Title = title }, Now);
 
         Assert.Equal(warns, issues.Any(i => i.Code == SeoRules.TitleSuffixCut && i.Severity == SeoSeverity.Info));
+        Assert.Equal(warns, SearchSnippet.Title(title + SeoRules.TitleSuffix).Truncated);
         Assert.DoesNotContain(issues, i => i.Code == SeoRules.TitleLong);
     }
 
