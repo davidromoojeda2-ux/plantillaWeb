@@ -1,0 +1,9 @@
+# Tasks
+
+- [x] 1.1 Orden y filtro en las consultas y en el repositorio, con pruebas.
+- [x] 1.2 Barra de filtros en Categoría y Publicaciones; fuera el panel lateral del hero.
+- [x] 1.3 Selector de orden, paginación y caché de salida.
+- [x] 1.4 Pie: enlaces bajo la descripción y descripción corta.
+- [x] 1.5 Instantáneas revisadas: `head` sin cambios.
+- [x] 1.6 Compilación en Release y pruebas en verde.
+- [x] 1.7 Comprobación en navegador, escritorio y móvil.

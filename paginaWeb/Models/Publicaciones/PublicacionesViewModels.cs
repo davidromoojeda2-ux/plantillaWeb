@@ -1,3 +1,5 @@
+using Application.DTOs;
+using Application.PublicSite;
 using paginaWeb.Models.Category;
 
 namespace paginaWeb.Models.Publicaciones;
@@ -11,8 +13,14 @@ public sealed record PublicacionesPageViewModel(
     int TotalPages,
     long TotalCount,
     IReadOnlyList<ArticleCardViewModel> Items,
-    IReadOnlyList<ArticleCardViewModel>? Suggestions = null)
+    IReadOnlyList<ArticleCardViewModel> Suggestions,
+    IReadOnlyList<CategoryResponseDto> Categories,
+    CategoryResponseDto? Category,
+    ArticleListOrder Order)
 {
+    /// <summary>Parámetro de la URL con la categoría elegida.</summary>
+    public const string CategoryKey = "categoria";
+
     /// <summary>Indica si la vista actual corresponde a una búsqueda con filtro de texto.</summary>
     public bool IsSearch => !string.IsNullOrWhiteSpace(Query);
 }

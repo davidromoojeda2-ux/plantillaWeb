@@ -12,6 +12,24 @@
         : PostCardViewModel.FromArticle(featured, href: Url.Action("Articulo", "Home", new { slug = featured.Article.Slug }));
     var gridItems = Model.Articles.Skip(1).ToList();
     var mostRead = PostCardViewModel.Ranked(Model.MostRead, slug => Url.Action("Articulo", "Home", new { slug }));
+    // Con un solo artículo no hay nada que ordenar.
+    var sort = Model.TotalCount > 1
+        ? new SortViewModel($"{Url.Action("Categoria", "Category", new { slug = Model.Category.Slug })}#publicaciones", Model.Order)
+        : null;
+    // Filtro: «Todas» y las subcategorías. Sin subcategorías, las categorías principales.
+    var orden = Model.Order.ToQueryValue();
+    string? CategoryHref(string slug) => Url.Action("Categoria", "Category", new { slug, orden });
+    var root = Model.ParentCategory ?? Model.Category;
+    var hasSubcategories = Model.Subcategories is { Count: > 0 };
+    var filters = new FilterBarViewModel(
+        hasSubcategories ? $"Subcategorías de {root.Name}" : "Categorías",
+        [
+            hasSubcategories
+                ? new FilterChip("Todas", CategoryHref(root.Slug), Model.ParentCategory is null)
+                : new FilterChip("Todas", Url.Action("Index", "Publicaciones", new { orden }), false),
+            .. (hasSubcategories ? Model.Subcategories : Model.MainCategories ?? [])!
+                .Select(c => new FilterChip(c.Name, CategoryHref(c.Slug), c.Slug == Model.Category.Slug))
+        ]);
     var featuredTheme = CategoryTheme.Resolve(Model.Category.Name, Model.Category.Slug);
 }
 
@@ -53,84 +71,50 @@
                 <span class="page-hero__breadcrumb-current">@Model.Category.Name</span>
             </nav>
 
-            <div class="page-hero__layout">
-                <div class="page-hero__content">
-                    @if (featuredCard is not null)
+            <div class="page-hero__content">
+                @if (featuredCard is not null)
+                {
+                    <h1 class="page-hero__eyebrow">
+                        <partial name="_SvgIcon" model="@(new SvgIcon(featuredTheme.Icon, "w-4 h-4", StrokeWidth: "2"))" />
+                        @Model.Category.Name
+                        <span class="page-hero__eyebrow-count">· @Model.TotalCount artículos</span>
+                    </h1>
+
+                    <h2 class="page-hero__headline">
+                        <a href="@featuredCard.Href">@featuredCard.Title</a>
+                    </h2>
+
+                    @if (!string.IsNullOrWhiteSpace(featuredCard.Excerpt))
                     {
-                        <h1 class="page-hero__eyebrow">
-                            <partial name="_SvgIcon" model="@(new SvgIcon(featuredTheme.Icon, "w-4 h-4", StrokeWidth: "2"))" />
-                            @Model.Category.Name
-                            <span class="page-hero__eyebrow-count">· @Model.TotalCount artículos</span>
-                        </h1>
-
-                        <h2 class="page-hero__headline">
-                            <a href="@featuredCard.Href">@featuredCard.Title</a>
-                        </h2>
-
-                        @if (!string.IsNullOrWhiteSpace(featuredCard.Excerpt))
-                        {
-                            <p class="page-hero__lead">@featuredCard.Excerpt</p>
-                        }
-
-                        <div class="page-hero__actions">
-                            <a class="btn btn--accent" href="@featuredCard.Href">Leer artículo</a>
-                            <a class="btn btn--glass" href="#publicaciones">
-                                <partial name="_SvgIcon" model="@(new SvgIcon("article", "w-4 h-4", StrokeWidth: "2"))" />
-                                Ver publicaciones
-                            </a>
-                        </div>
+                        <p class="page-hero__lead">@featuredCard.Excerpt</p>
                     }
-                    else
+
+                    <div class="page-hero__actions">
+                        <a class="btn btn--accent" href="@featuredCard.Href">Leer artículo</a>
+                        <a class="btn btn--glass" href="#publicaciones">
+                            <partial name="_SvgIcon" model="@(new SvgIcon("article", "w-4 h-4", StrokeWidth: "2"))" />
+                            Ver publicaciones
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <h1 class="page-hero__title">@Model.Category.Name</h1>
+
+                    @if (!string.IsNullOrEmpty(Model.Category.Description))
                     {
-                        <h1 class="page-hero__title">@Model.Category.Name</h1>
-
-                        @if (!string.IsNullOrEmpty(Model.Category.Description))
-                        {
-                            <p class="page-hero__subtitle">@Model.Category.Description</p>
-                        }
-
-                        <div class="page-hero__count">
-                            <span>Total de publicaciones disponibles: <strong class="text-accent">@Model.TotalCount</strong> artículos</span>
-                        </div>
+                        <p class="page-hero__subtitle">@Model.Category.Description</p>
                     }
-                </div>
 
-                    <!-- Subcategorías asociadas / hermanas en el margen derecho -->
-                    @if (Model.Subcategories != null && Model.Subcategories.Any())
-                    {
-                        <aside class="page-hero__aside"
-                               aria-label="@(Model.ParentCategory != null ? "Otras subcategorías relacionadas" : "Especialidades y subcategorías")">
-                            <span class="page-hero__aside-title">
-                                @(Model.ParentCategory != null ? "Otras subcategorías relacionadas:" : "Especialidades y Subcategorías:")
-                            </span>
-                            <ul class="page-hero__sublist" role="list">
-                                @if (Model.ParentCategory != null)
-                                {
-                                    <li>
-                                        <a asp-controller="Category" asp-action="Categoria"
-                                           asp-route-slug="@Model.ParentCategory.Slug" class="page-hero__sublink">
-                                            <span>Todas en @Model.ParentCategory.Name</span>
-                                        </a>
-                                    </li>
-                                }
-                                @foreach (var sub in Model.Subcategories)
-                                {
-                                    var isCurrent = sub.Slug == Model.Category.Slug;
-                                    <li>
-                                        <a asp-controller="Category" asp-action="Categoria" asp-route-slug="@sub.Slug"
-                                           class="page-hero__sublink @(isCurrent ? "page-hero__sublink--active" : "")"
-                                           aria-current="@(isCurrent ? "page" : null)">
-                                            <span>@sub.Name</span>
-                                        </a>
-                                    </li>
-                                }
-                            </ul>
-                        </aside>
-                    }
-                </div>
-
+                    <div class="page-hero__count">
+                        <span>Total de publicaciones disponibles: <strong class="text-accent">@Model.TotalCount</strong> artículos</span>
+                    </div>
+                }
             </div>
-            </header>
+        </div>
+    </header>
+
+    <partial name="Partials/_FilterBar" model="filters" />
 
             <!-- ─── 2. Publicaciones ──────────────────────────────────────────── -->
             <section id="publicaciones" class="page-section container" aria-labelledby="publicaciones-title">
@@ -147,7 +131,7 @@
                 else
                 {
                     <partial name="Partials/_SectionHeader"
-                             model="@(new SectionHeaderViewModel("publicaciones-title", "Publicaciones", $"{Model.TotalCount} {(Model.TotalCount == 1 ? "artículo" : "artículos")} en {Model.Category.Name}."))" />
+                             model="@(new SectionHeaderViewModel("publicaciones-title", "Publicaciones", $"{Model.TotalCount} {(Model.TotalCount == 1 ? "artículo" : "artículos")} en {Model.Category.Name}.", Sort: sort))" />
 
                     @if (gridItems.Count > 0)
                     {
@@ -155,7 +139,7 @@
                     }
 
                     <partial name="Partials/_Pagination"
-                             model="PaginationViewModel.ForCategory(Model.CurrentPage, Model.TotalPages, Model.Category.Slug)" />
+                             model="PaginationViewModel.ForCategory(Model.CurrentPage, Model.TotalPages, Model.Category.Slug, Model.Order.ToQueryValue())" />
                 }
             </section>
 

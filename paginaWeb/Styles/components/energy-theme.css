@@ -198,10 +198,6 @@
         width: 100%;
     }
 
-    .page-hero--feature .page-hero__layout {
-        align-items: center;
-    }
-
     .page-hero--feature .page-hero__content {
         max-width: 48rem;
         gap: 1rem;

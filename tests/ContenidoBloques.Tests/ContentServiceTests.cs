@@ -5,6 +5,7 @@ using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.History;
 using Application.Interfaces;
+using Application.PublicSite;
 using Application.Security;
 using Application.Services;
 using Domain.Entities;
@@ -182,10 +183,10 @@ public class ContentServiceTests
         public Task<bool> SlugExistsAsync(string slug, string? excludeId = null) => Task.FromResult(false);
         public Task InsertAsync(Article article) { Inserted = article; return Task.CompletedTask; }
 
-        public Task<List<Article>> GetPublishedAsync(int skip = 0, int take = 9) => throw new NotImplementedException();
+        public Task<List<Article>> GetPublishedAsync(int skip = 0, int take = 9, ArticleListOrder order = ArticleListOrder.Newest) => throw new NotImplementedException();
         public Task<List<Article>> GetAllPublishedAsync() => throw new NotImplementedException();
         public Task<List<Article>> GetFeaturedAsync(int take = ArticleDisplayLimits.HeroFeaturedLimit) => throw new NotImplementedException();
-        public Task<List<Article>> GetByCategoryAsync(string categoryId, int skip = 0, int take = 9) => throw new NotImplementedException();
+        public Task<List<Article>> GetByCategoryAsync(string categoryId, int skip = 0, int take = 9, ArticleListOrder order = ArticleListOrder.Newest) => throw new NotImplementedException();
         public Task<long> CountByCategoryAsync(string categoryId) => throw new NotImplementedException();
         public Task<long> CountPublishedAsync() => throw new NotImplementedException();
         public Task<Article?> GetBySlugAsync(string slug) => throw new NotImplementedException();

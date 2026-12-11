@@ -1,5 +1,5 @@
 @model SectionHeaderViewModel
-@* Encabezado de sección: raya amarilla, h2 en mayúsculas y enlace opcional. *@
+@* Encabezado de sección: raya amarilla, h2 en mayúsculas y enlace o selector de orden opcionales. *@
 <div class="section-head">
     <div>
         <h2 id="@Model.HeadingId" class="section-head__title">@Model.Title</h2>
@@ -11,5 +11,9 @@
     @if (!string.IsNullOrWhiteSpace(Model.LinkText) && !string.IsNullOrWhiteSpace(Model.LinkHref))
     {
         <a class="section-head__link" href="@Model.LinkHref">@Model.LinkText <span aria-hidden="true">→</span></a>
+    }
+    @if (Model.Sort is not null)
+    {
+        <partial name="Partials/_SortForm" model="Model.Sort" />
     }
 </div>

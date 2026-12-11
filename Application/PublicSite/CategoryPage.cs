@@ -14,12 +14,15 @@ public sealed record CategoryPageData(
     int PageSize,
     Dictionary<string, ImageMetadataResponseDto> Images,
     /// <summary>Más leídos de la categoría; solo en la primera página.</summary>
-    List<ArticleResponseDto> MostRead)
+    List<ArticleResponseDto> MostRead,
+    ArticleListOrder Order,
+    /// <summary>Categorías principales: son el filtro cuando la categoría no tiene subcategorías.</summary>
+    List<CategoryResponseDto> MainCategories)
 {
     public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
 }
 
-public sealed record GetCategoryPageQuery(string Slug, int Page = 1) : IQuery<CategoryPageData>;
+public sealed record GetCategoryPageQuery(string Slug, int Page = 1, ArticleListOrder Order = ArticleListOrder.Newest) : IQuery<CategoryPageData>;
 
 public sealed class GetCategoryPageHandler(IPublicContentReader reader) : IQueryHandler<GetCategoryPageQuery, CategoryPageData>
 {
@@ -50,13 +53,17 @@ public sealed class GetCategoryPageHandler(IPublicContentReader reader) : IQuery
             .OrderBy(c => c.Order)
             .ToList();
 
-        var (articles, total) = await reader.GetArticlesByCategoryAsync(category.Id, query.Page, PageSize, ct);
+        var mainCategories = subcategories.Count == 0
+            ? await reader.GetMainCategoriesAsync(allCategories, category.Id, ct)
+            : [];
+
+        var (articles, total) = await reader.GetArticlesByCategoryAsync(category.Id, query.Page, PageSize, query.Order, ct);
         var mostRead = query.Page <= 1
             ? await reader.GetMostReadArticlesByCategoryAsync(category.Id, MostReadCount, ct)
             : [];
         var images = await reader.GetImagesAsync(
             articles.Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id))!, ct);
 
-        return new CategoryPageData(category, parentCategory, subcategories, articles, total, query.Page, PageSize, images, mostRead);
+        return new CategoryPageData(category, parentCategory, subcategories, articles, total, query.Page, PageSize, images, mostRead, query.Order, mainCategories);
     }
 }

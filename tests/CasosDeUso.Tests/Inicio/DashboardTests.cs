@@ -16,7 +16,7 @@ public class DashboardTests
     private Task<Result<DashboardDto>> GetAsync(Actor actor)
     {
         var articles = new Mock<IArticleService>();
-        articles.Setup(a => a.GetPublishedAsync(1, 1)).ReturnsAsync(([], 7));
+        articles.Setup(a => a.GetPublishedAsync(1, 1, It.IsAny<Application.PublicSite.ArticleListOrder>())).ReturnsAsync(([], 7));
         articles.Setup(a => a.GetAllAdminAsync(1, 5)).ReturnsAsync([new ArticleResponseDto { Id = "a1" }]);
         var categories = new Mock<ICategoryService>();
         categories.Setup(c => c.GetAllAsync()).ReturnsAsync([new CategoryResponseDto()]);

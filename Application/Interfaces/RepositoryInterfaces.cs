@@ -1,5 +1,6 @@
 using Application.Configuration;
 using Application.DTOs;
+using Application.PublicSite;
 using Domain.Entities;
 
 namespace Application.Interfaces;
@@ -23,10 +24,10 @@ public interface ICategoryRepository
 
 public interface IArticleRepository
 {
-    Task<List<Article>> GetPublishedAsync(int skip = 0, int take = 9);
+    Task<List<Article>> GetPublishedAsync(int skip = 0, int take = 9, ArticleListOrder order = ArticleListOrder.Newest);
     Task<List<Article>> GetAllPublishedAsync();
     Task<List<Article>> GetFeaturedAsync(int take = ArticleDisplayLimits.HeroFeaturedLimit);
-    Task<List<Article>> GetByCategoryAsync(string categoryId, int skip = 0, int take = 9);
+    Task<List<Article>> GetByCategoryAsync(string categoryId, int skip = 0, int take = 9, ArticleListOrder order = ArticleListOrder.Newest);
     Task<long> CountByCategoryAsync(string categoryId);
     Task<long> CountPublishedAsync();
     Task<Article?> GetBySlugAsync(string slug);

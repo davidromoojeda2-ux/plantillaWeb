@@ -16,11 +16,11 @@ public interface IPublicContentReader
 
     Task<List<ArticleResponseDto>> GetMostReadArticlesByCategoryAsync(string categoryId, int take, CancellationToken ct = default);
 
-    Task<(List<ArticleResponseDto> Items, long Total)> GetPublishedArticlesAsync(int page, int pageSize, CancellationToken ct = default);
+    Task<(List<ArticleResponseDto> Items, long Total)> GetPublishedArticlesAsync(int page, int pageSize, ArticleListOrder order, CancellationToken ct = default);
 
     Task<(List<ArticleResponseDto> Items, long Total)> SearchArticlesAsync(string query, int page, int pageSize, CancellationToken ct = default);
 
-    Task<(List<ArticleResponseDto> Items, long Total)> GetArticlesByCategoryAsync(string categoryId, int page, int pageSize, CancellationToken ct = default);
+    Task<(List<ArticleResponseDto> Items, long Total)> GetArticlesByCategoryAsync(string categoryId, int page, int pageSize, ArticleListOrder order, CancellationToken ct = default);
 
     /// <summary>Artículo publicado con ese slug; <c>null</c> si no existe o no está publicado.</summary>
     Task<ArticleResponseDto?> GetPublishedArticleAsync(string slug, CancellationToken ct = default);

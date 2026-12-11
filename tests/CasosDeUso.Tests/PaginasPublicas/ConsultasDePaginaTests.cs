@@ -21,6 +21,7 @@ public sealed class ConsultasDePaginaTests
             .ReturnsAsync((IEnumerable<string> ids, CancellationToken _) =>
                 ids.Select(id => new DocumentResponseDto { Id = id }).ToList());
         _reader.Setup(r => r.GetCategoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _reader.Setup(r => r.GetArticleCountsByCategoryAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
     }
 
     [Fact]
@@ -78,7 +79,7 @@ public sealed class ConsultasDePaginaTests
         var inactiva = new CategoryResponseDto { Id = "ina", Name = "Vieja", ParentId = "raiz", IsActive = false };
         _reader.Setup(r => r.GetCategoryBySlugAsync("autoconsumo", It.IsAny<CancellationToken>())).ReturnsAsync(sub);
         _reader.Setup(r => r.GetCategoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([raiz, sub, hermana, inactiva]);
-        _reader.Setup(r => r.GetArticlesByCategoryAsync("sub", 2, GetCategoryPageHandler.PageSize, It.IsAny<CancellationToken>()))
+        _reader.Setup(r => r.GetArticlesByCategoryAsync("sub", 2, GetCategoryPageHandler.PageSize, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
             .ReturnsAsync(([Articulo("a1")], 21L));
 
         var page = (await new GetCategoryPageHandler(_reader.Object).HandleAsync(new GetCategoryPageQuery("autoconsumo", 2))).Value;
@@ -96,7 +97,7 @@ public sealed class ConsultasDePaginaTests
         var hija = new CategoryResponseDto { Id = "hija", ParentId = "raiz", IsActive = true };
         _reader.Setup(r => r.GetCategoryBySlugAsync("energia", It.IsAny<CancellationToken>())).ReturnsAsync(raiz);
         _reader.Setup(r => r.GetCategoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([raiz, hija]);
-        _reader.Setup(r => r.GetArticlesByCategoryAsync("raiz", 1, GetCategoryPageHandler.PageSize, It.IsAny<CancellationToken>()))
+        _reader.Setup(r => r.GetArticlesByCategoryAsync("raiz", 1, GetCategoryPageHandler.PageSize, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<ArticleResponseDto>(), 0L));
 
         var page = (await new GetCategoryPageHandler(_reader.Object).HandleAsync(new GetCategoryPageQuery("energia"))).Value;
@@ -123,13 +124,13 @@ public sealed class ConsultasDePaginaTests
 
         Assert.Equal("paneles", page.Query);
         Assert.Single(page.Items);
-        _reader.Verify(r => r.GetPublishedArticlesAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _reader.Verify(r => r.GetPublishedArticlesAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<ArticleListOrder>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
     public async Task Sin_texto_las_publicaciones_listan_lo_publicado()
     {
-        _reader.Setup(r => r.GetPublishedArticlesAsync(2, GetPublicationsPageHandler.PageSize, It.IsAny<CancellationToken>()))
+        _reader.Setup(r => r.GetPublishedArticlesAsync(2, GetPublicationsPageHandler.PageSize, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
             .ReturnsAsync(([Articulo("a1")], 10L));
 
         var page = (await new GetPublicationsPageHandler(_reader.Object).HandleAsync(new GetPublicationsPageQuery(null, 2))).Value;
@@ -166,7 +167,7 @@ public sealed class ConsultasDePaginaTests
         var reciente = Articulo("r1"); reciente.CoverImageId = "img-r";
         _reader.Setup(r => r.GetFeaturedArticlesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([destacado]);
         _reader.Setup(r => r.GetMostReadArticlesAsync(GetHomePageHandler.MostReadCount, It.IsAny<CancellationToken>())).ReturnsAsync([leido]);
-        _reader.Setup(r => r.GetPublishedArticlesAsync(1, GetHomePageHandler.RecentCount, It.IsAny<CancellationToken>())).ReturnsAsync(([reciente], 7L));
+        _reader.Setup(r => r.GetPublishedArticlesAsync(1, GetHomePageHandler.RecentCount, ArticleListOrder.Newest, It.IsAny<CancellationToken>())).ReturnsAsync(([reciente], 7L));
         _reader.Setup(r => r.GetArticleCountsByCategoryAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<string, long> { ["cat"] = 7 });
 
         var page = (await new GetHomePageHandler(_reader.Object).HandleAsync(new GetHomePageQuery())).Value;
@@ -182,7 +183,7 @@ public sealed class ConsultasDePaginaTests
     {
         _reader.Setup(r => r.GetCategoryBySlugAsync("energia", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CategoryResponseDto { Id = "raiz", Slug = "energia", IsActive = true });
-        _reader.Setup(r => r.GetArticlesByCategoryAsync("raiz", pagina, GetCategoryPageHandler.PageSize, It.IsAny<CancellationToken>()))
+        _reader.Setup(r => r.GetArticlesByCategoryAsync("raiz", pagina, GetCategoryPageHandler.PageSize, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<ArticleResponseDto>(), 0L));
         _reader.Setup(r => r.GetMostReadArticlesByCategoryAsync("raiz", GetCategoryPageHandler.MostReadCount, It.IsAny<CancellationToken>()))
             .ReturnsAsync([Articulo("m1")]);
@@ -190,6 +191,21 @@ public sealed class ConsultasDePaginaTests
         var page = (await new GetCategoryPageHandler(_reader.Object).HandleAsync(new GetCategoryPageQuery("energia", pagina))).Value;
 
         Assert.Equal(esperados, page.MostRead.Count);
+    }
+
+    [Fact]
+    public async Task La_categoria_se_lista_en_el_orden_pedido()
+    {
+        _reader.Setup(r => r.GetCategoryBySlugAsync("energia", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CategoryResponseDto { Id = "raiz", Slug = "energia", IsActive = true });
+        _reader.Setup(r => r.GetArticlesByCategoryAsync("raiz", 1, GetCategoryPageHandler.PageSize, ArticleListOrder.MostRead, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([Articulo("m1")], 1L));
+
+        var page = (await new GetCategoryPageHandler(_reader.Object)
+            .HandleAsync(new GetCategoryPageQuery("energia", Order: ArticleListOrder.MostRead))).Value;
+
+        Assert.Equal("m1", Assert.Single(page.Articles).Id);
+        Assert.Equal(ArticleListOrder.MostRead, page.Order);
     }
 
     [Theory]
@@ -205,6 +221,65 @@ public sealed class ConsultasDePaginaTests
         var page = (await new GetPublicationsPageHandler(_reader.Object).HandleAsync(new GetPublicationsPageQuery("paneles"))).Value;
 
         Assert.Equal(sugerencias, page.Suggestions.Count);
+    }
+
+    [Fact]
+    public async Task Las_publicaciones_se_filtran_por_una_categoria_principal_con_articulos()
+    {
+        PrepararCategorias();
+        _reader.Setup(r => r.GetArticlesByCategoryAsync("bat", 1, GetPublicationsPageHandler.PageSize, ArticleListOrder.MostRead, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([Articulo("a1")], 1L));
+
+        var page = (await new GetPublicationsPageHandler(_reader.Object)
+            .HandleAsync(new GetPublicationsPageQuery(null, 1, "baterias", ArticleListOrder.MostRead))).Value;
+
+        Assert.Equal("a1", Assert.Single(page.Items).Id);
+        Assert.Equal("bat", page.Category!.Id);
+        Assert.Equal(["bat", "pla"], page.Categories.Select(c => c.Id));
+    }
+
+    [Fact]
+    public async Task Una_categoria_desconocida_no_filtra_las_publicaciones()
+    {
+        PrepararCategorias();
+        _reader.Setup(r => r.GetPublishedArticlesAsync(1, GetPublicationsPageHandler.PageSize, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([Articulo("a1")], 1L));
+
+        var page = (await new GetPublicationsPageHandler(_reader.Object).HandleAsync(new GetPublicationsPageQuery(null, 1, "inventada"))).Value;
+
+        Assert.Null(page.Category);
+        Assert.Single(page.Items);
+    }
+
+    [Fact]
+    public async Task Sin_subcategorias_la_categoria_ofrece_las_principales_y_a_si_misma()
+    {
+        PrepararCategorias();
+        _reader.Setup(r => r.GetCategoryBySlugAsync("vacia", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CategoryResponseDto { Id = "vac", Slug = "vacia", IsActive = true });
+        _reader.Setup(r => r.GetArticlesByCategoryAsync("vac", 1, GetCategoryPageHandler.PageSize, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<ArticleResponseDto>(), 0L));
+        _reader.Setup(r => r.GetMostReadArticlesByCategoryAsync("vac", It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        var page = (await new GetCategoryPageHandler(_reader.Object).HandleAsync(new GetCategoryPageQuery("vacia"))).Value;
+
+        Assert.Empty(page.Subcategories);
+        Assert.Equal(["bat", "pla", "vac"], page.MainCategories.Select(c => c.Id));
+    }
+
+    /// <summary>Dos principales con artículos, una vacía, una inactiva y una subcategoría.</summary>
+    private void PrepararCategorias()
+    {
+        _reader.Setup(r => r.GetCategoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            new CategoryResponseDto { Id = "pla", Slug = "placas", IsActive = true, Order = 2 },
+            new CategoryResponseDto { Id = "bat", Slug = "baterias", IsActive = true, Order = 1 },
+            new CategoryResponseDto { Id = "vac", Slug = "vacia", IsActive = true, Order = 3 },
+            new CategoryResponseDto { Id = "ina", Slug = "inactiva", IsActive = false },
+            new CategoryResponseDto { Id = "sub", Slug = "sub", ParentId = "pla", IsActive = true }
+        ]);
+        _reader.Setup(r => r.GetArticleCountsByCategoryAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, long> { ["pla"] = 3, ["bat"] = 1, ["ina"] = 2 });
     }
 
     private static ArticleResponseDto Articulo(string id, string? categoryId = null) => new()

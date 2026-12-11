@@ -35,6 +35,11 @@
         padding-block: 3rem;
     }
 
+    /* La cabecera fija no debe tapar el título al llegar por un ancla. */
+    .page-section {
+        scroll-margin-top: 2rem;
+    }
+
     .band--tint {
         background: var(--color-brand-50);
     }
@@ -123,6 +128,114 @@
 
     .section-head__link:hover {
         text-decoration: underline;
+    }
+
+    /* ─── Barra de filtros de los listados ──────────────────────────────────── */
+    .filter-bar {
+        border-bottom: 1px solid #e2e5ea;
+    }
+
+    .filter-bar__inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 2rem;
+        padding-block: 0.875rem;
+    }
+
+    /* El margen negativo deja deslizar las píldoras hasta el borde de la pantalla. */
+    .filter-bar__nav {
+        flex: 1 1 100%;
+        min-width: 0;
+        margin-inline: -1rem;
+        padding: 4px 1rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .filter-bar__nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .filter-bar__list {
+        display: flex;
+        gap: 0.5rem;
+        width: max-content;
+    }
+
+    .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding-inline: 1rem;
+        border: 1px solid #d5dce6;
+        border-radius: 999px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--color-brand-900);
+    }
+
+    .filter-chip:hover {
+        border-color: var(--color-brand-900);
+        background: var(--color-brand-50);
+    }
+
+    .filter-chip[aria-current] {
+        border-color: var(--color-brand-900);
+        background: var(--color-brand-900);
+        color: #fff;
+    }
+
+    .filter-chip:focus-visible {
+        outline: 3px solid var(--color-brand-500);
+        outline-offset: 1px;
+    }
+
+    .filter-bar + .page-section {
+        padding-top: 2.5rem;
+    }
+
+    @media (min-width: 1024px) {
+        .filter-bar__nav {
+            flex: 1 1 0;
+            margin-inline: 0;
+            padding: 0;
+            overflow: visible;
+        }
+
+        .filter-bar__list {
+            flex-wrap: wrap;
+            width: auto;
+        }
+    }
+
+    .sort-form {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    .sort-form__label {
+        color: #475569;
+    }
+
+    .sort-form__select,
+    .sort-form__submit {
+        min-height: 44px;
+        padding-inline: 0.75rem;
+        border: 1px solid #94a3b8;
+        border-radius: 10px;
+        background: #fff;
+        color: var(--color-brand-900);
+        cursor: pointer;
+    }
+
+    .sort-form :is(select, button):focus-visible {
+        outline: 3px solid var(--color-brand-500);
+        outline-offset: 2px;
     }
 
     .band--dark .section-head__title {
@@ -1409,6 +1522,12 @@
     .site-footer li a {
         display: inline-block;
         padding-block: 0.5rem;
+    }
+
+    .site-footer .site-footer__about {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 1.5rem;
     }
 
     .site-footer li a:hover {

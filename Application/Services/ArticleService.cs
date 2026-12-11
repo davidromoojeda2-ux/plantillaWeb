@@ -3,14 +3,15 @@ using Application.DTOs;
 using Application.DTOs.Automation;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.PublicSite;
 
 namespace Application.Services;
 
 public interface IArticleService
 {
-    Task<(List<ArticleResponseDto> Items, long Total)> GetPublishedAsync(int page = 1, int pageSize = 9);
+    Task<(List<ArticleResponseDto> Items, long Total)> GetPublishedAsync(int page = 1, int pageSize = 9, ArticleListOrder order = ArticleListOrder.Newest);
     Task<List<ArticleResponseDto>> GetAllPublishedAsync();
-    Task<(List<ArticleResponseDto> Items, long Total)> GetByCategoryAsync(string categoryId, int page = 1, int pageSize = 9);
+    Task<(List<ArticleResponseDto> Items, long Total)> GetByCategoryAsync(string categoryId, int page = 1, int pageSize = 9, ArticleListOrder order = ArticleListOrder.Newest);
     Task<(List<ArticleResponseDto> Items, long Total)> SearchAsync(string query, int page = 1, int pageSize = 9);
     Task<List<ArticleResponseDto>> GetFeaturedAsync(int take = ArticleDisplayLimits.HeroFeaturedLimit);
     Task<ArticleResponseDto?> GetBySlugAsync(string slug);
@@ -36,10 +37,10 @@ public class ArticleService(IArticleRepository repo) : IArticleService
     public Task<HashSet<string>> GetCategoriesWithPublishedArticlesAsync() =>
         _repo.GetCategoriesWithPublishedArticlesAsync();
 
-    public async Task<(List<ArticleResponseDto> Items, long Total)> GetPublishedAsync(int page = 1, int pageSize = 9)
+    public async Task<(List<ArticleResponseDto> Items, long Total)> GetPublishedAsync(int page = 1, int pageSize = 9, ArticleListOrder order = ArticleListOrder.Newest)
     {
         var skip = (page - 1) * pageSize;
-        var items = await _repo.GetPublishedAsync(skip, pageSize);
+        var items = await _repo.GetPublishedAsync(skip, pageSize, order);
         var total = await _repo.CountPublishedAsync();
         return (ArticleMapper.ToDtoList(items), total);
     }
@@ -47,10 +48,10 @@ public class ArticleService(IArticleRepository repo) : IArticleService
     public async Task<List<ArticleResponseDto>> GetAllPublishedAsync() =>
         ArticleMapper.ToDtoList(await _repo.GetAllPublishedAsync());
 
-    public async Task<(List<ArticleResponseDto> Items, long Total)> GetByCategoryAsync(string categoryId, int page = 1, int pageSize = 9)
+    public async Task<(List<ArticleResponseDto> Items, long Total)> GetByCategoryAsync(string categoryId, int page = 1, int pageSize = 9, ArticleListOrder order = ArticleListOrder.Newest)
     {
         var skip = (page - 1) * pageSize;
-        var items = await _repo.GetByCategoryAsync(categoryId, skip, pageSize);
+        var items = await _repo.GetByCategoryAsync(categoryId, skip, pageSize, order);
         var total = await _repo.CountByCategoryAsync(categoryId);
         return (ArticleMapper.ToDtoList(items), total);
     }

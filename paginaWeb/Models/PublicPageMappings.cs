@@ -27,7 +27,9 @@ public static class PublicPageMappings
             Articles: data.Articles.Select(article => Card(article, data.Images, categoryName)).ToList(),
             ParentCategory: data.ParentCategory,
             Subcategories: data.Subcategories,
-            MostRead: data.MostRead.Select(article => Card(article, data.Images, categoryName)).ToList());
+            MostRead: data.MostRead.Select(article => Card(article, data.Images, categoryName)).ToList(),
+            Order: data.Order,
+            MainCategories: data.MainCategories);
     }
 
     public static PublicacionesPageViewModel ToViewModel(this PublicationsPageData data) =>
@@ -37,7 +39,10 @@ public static class PublicPageMappings
             TotalPages: data.TotalPages,
             TotalCount: data.TotalCount,
             Items: Cards(data.Items, data.Images, data.CategoryNames),
-            Suggestions: Cards(data.Suggestions, data.Images, data.CategoryNames));
+            Suggestions: Cards(data.Suggestions, data.Images, data.CategoryNames),
+            Categories: data.Categories,
+            Category: data.Category,
+            Order: data.Order);
 
     public static AuthorPageViewModel ToViewModel(this AuthorPageData data) =>
         new(
