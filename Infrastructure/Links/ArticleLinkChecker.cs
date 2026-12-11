@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using Application.DTOs;
 using Application.Interfaces;
+using Domain.ValueObjects;
 using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Links;
@@ -151,7 +152,7 @@ public sealed class ArticleLinkChecker : IArticleLinkChecker
         else if (raw.StartsWith("~/", StringComparison.Ordinal))
             raw = raw[1..];
 
-        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri) &&
+        if (!WebUri.TryCreateAbsolute(raw, out var uri) &&
             !Uri.TryCreate(baseUri, raw, out uri))
         {
             return null;

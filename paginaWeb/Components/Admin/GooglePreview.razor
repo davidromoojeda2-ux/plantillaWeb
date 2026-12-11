@@ -1,5 +1,6 @@
 @* Cómo saldrá una página en Google: el título como lo compone _Head.cshtml, recortado como lo haría Google. *@
 @using Application.Seo
+@using Domain.ValueObjects
 @using paginaWeb.Models
 
 @{
@@ -62,7 +63,7 @@
     [Parameter] public string? FallbackDescription { get; set; }
 
     private string Address() =>
-        Uri.TryCreate(Url, UriKind.Absolute, out var uri)
+        WebUri.TryCreateAbsolute(Url, out var uri)
             ? string.Join(" › ", new[] { uri.Host }.Concat(uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries)))
             : Url ?? string.Empty;
 }

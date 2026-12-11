@@ -13,7 +13,7 @@ public sealed class InternalLinkGraph
 {
     private const string ArticlePath = "/articulos/";
 
-    private readonly Dictionary<string, Article> _bySlug = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Article> _bySlug = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _redirects = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> _linkedFrom = [];
     private readonly Uri _baseUri;
@@ -62,12 +62,21 @@ public sealed class InternalLinkGraph
         var targets = new List<Article>();
         var broken = new List<string>();
 
+        // Un enlace relativo lo resuelve el navegador desde la página donde está: /articulos/{slug}.
+        var pageSlug = string.IsNullOrEmpty(selfSlug) ? "-" : Uri.EscapeDataString(selfSlug);
+        var page = new Uri(_baseUri, ArticlePath + pageSlug);
+
         foreach (var link in links)
         {
             if (!ArticleFormValidator.IsInternalLink(link, _baseUri)) continue;
-            if (ArticleFormValidator.ExtractArticleSlug(link, _baseUri) is not { } slug) continue;
+            if (ArticleFormValidator.ExtractArticleSegments(link, _baseUri, page) is not [_, var slug, ..] segments) continue;
 
-            var target = Find(slug, out var redirected);
+            // El artículo que se está revisando puede no estar publicado (borrador) o tener el slug recién cambiado.
+            if (slug == pageSlug) continue;
+
+            // La ruta pública es exactamente /articulos/{slug}: con más segmentos da 404.
+            var redirected = false;
+            var target = segments.Length > 2 ? null : Find(slug, out redirected);
             if (target is null)
             {
                 // Una redirección a otro tipo de página no es un enlace roto.
@@ -75,7 +84,7 @@ public sealed class InternalLinkGraph
                 continue;
             }
 
-            var isSelf = target.Id == selfId || string.Equals(target.Slug, selfSlug, StringComparison.OrdinalIgnoreCase);
+            var isSelf = target.Id == selfId || string.Equals(target.Slug, selfSlug, StringComparison.Ordinal);
             if (!isSelf && !targets.Contains(target)) targets.Add(target);
         }
 

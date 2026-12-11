@@ -14,6 +14,7 @@ using Application.Services;
 using Domain.Common;
 using Domain.Entities;
 using Domain.Events;
+using Domain.ValueObjects;
 
 namespace Application.Agents;
 
@@ -167,7 +168,7 @@ internal sealed class ImportImageHandler(IRemoteImageDownloader downloader, IIma
 
     public async Task<Result<ImportedImage>> HandleAsync(ImportImageCommand command, CancellationToken ct = default)
     {
-        if (!Uri.TryCreate(command.Url?.Trim(), UriKind.Absolute, out var url))
+        if (!WebUri.TryCreateAbsolute(command.Url?.Trim(), out var url))
             return Error.Validation("La URL de la imagen no es válida.", nameof(command.Url));
 
         var alt = command.Alt?.Trim() ?? string.Empty;

@@ -19,7 +19,11 @@ public class InternalLinkGraphTests
     [InlineData("/articulos/destino/")]
     [InlineData("/articulos/destino#precio")]
     [InlineData("/articulos/destino?utm_source=boletin")]
-    [InlineData("/Articulos/Destino")]
+    [InlineData("/Articulos/destino")]
+    [InlineData("http://unautonomo.com/articulos/destino")]
+    [InlineData("http://www.unautonomo.com/articulos/destino#precio")]
+    [InlineData("destino")]
+    [InlineData("../articulos/destino")]
     [InlineData("https://UNAUTONOMO.com/articulos/destino")]
     public void Reconoce_un_enlace_al_articulo_escrito_de_cualquier_forma(string href)
     {
@@ -167,5 +171,66 @@ public class InternalLinkGraphTests
 
         Assert.Equal(["a"], links.Outgoing);
         Assert.Null(links.Incoming);
+    }
+
+    [Theory]
+    [InlineData("/articulos/Destino")]
+    [InlineData("/Articulos/Destino")]
+    [InlineData("http://unautonomo.com/articulos/borrado")]
+    [InlineData("articulos/destino")]
+    [InlineData("/articulos/destino/otra")]
+    [InlineData("categoria/solar")]
+    public void Un_enlace_que_en_publico_da_404_esta_roto(string href)
+    {
+        var links = LinksOf(Published("origen", Link(href)), [Published("destino")]);
+
+        Assert.Equal([href], links.Broken);
+        Assert.Empty(links.Outgoing);
+    }
+
+    [Fact]
+    public void Un_enlace_con_mayusculas_no_cuenta_como_enlace_entrante()
+    {
+        var destino = Published("destino");
+
+        var graph = new InternalLinkGraph([Published("origen", Link("/articulos/Destino")), destino], [], Site);
+
+        Assert.Equal(0, graph.Of(destino).Incoming);
+    }
+
+    [Theory]
+    [InlineData("/articulos/mi-guia#precio")]
+    [InlineData("https://unautonomo.com/articulos/mi-guia")]
+    [InlineData("?pagina=2")]
+    public void El_enlace_de_un_articulo_a_si_mismo_no_esta_roto_aunque_no_este_publicado(string href)
+    {
+        var graph = new InternalLinkGraph([Published("destino")], [], Site);
+        var blocks = new List<ContentBlockDto> { new ContentParagraphBlockDto { Text = Link(href) } };
+
+        var links = graph.Of(blocks, "id-mi-guia", "mi-guia");
+
+        Assert.Empty(links.Broken);
+        Assert.Empty(links.Outgoing);
+    }
+
+    [Fact]
+    public void Un_enlace_a_la_direccion_nueva_de_un_articulo_publicado_con_el_slug_cambiado_no_esta_roto()
+    {
+        var origen = Published("origen");
+        var graph = new InternalLinkGraph([origen], [], Site);
+
+        var links = graph.Of([new ContentParagraphBlockDto { Text = Link("/articulos/nuevo#precio") }], origen.Id, "nuevo");
+
+        Assert.Empty(links.Broken);
+    }
+
+    [Fact]
+    public void Un_articulo_nuevo_con_un_enlace_relativo_sin_barra_a_otro_articulo_lo_cuenta()
+    {
+        var graph = new InternalLinkGraph([Published("destino")], [], Site);
+
+        var links = graph.Of([new ContentParagraphBlockDto { Text = Link("destino") }], null, null);
+
+        Assert.Equal(["destino"], links.Outgoing);
     }
 }
