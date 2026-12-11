@@ -24,7 +24,7 @@ Los módulos reciben un contexto (límites, avisar, sincronizar, confirmar, abri
 
 ### D2. Tipos generados por una prueba
 
-`ContratoDelEditorTests` recorre `ContentBlockDto` por reflexión, genera `blocks.generated.ts` y lo compara con el del repositorio. Con `ACTUALIZAR_TIPOS_EDITOR=1` lo reescribe. No hace falta una herramienta más y el CI ya ejecuta las pruebas.
+`EditorContractTests` recorre `ContentBlockDto` por reflexión, genera `blocks.generated.ts` y lo compara con el del repositorio. Con `ACTUALIZAR_TIPOS_EDITOR=1` lo reescribe. No hace falta una herramienta más y el CI ya ejecuta las pruebas.
 
 ### D3. Pruebas de caracterización antes de portar
 
@@ -41,7 +41,7 @@ El lienzo muestra «Cargando el editor…» hasta que arranca. Si el script falt
 ## Risks / Trade-offs
 
 - **Regresión en el uso diario** → D3 y prueba en el panel con artículo y página.
-- **La imagen sin el script deja el panel sin editor** → Docker ya compila los scripts; la comprobación de la imagen incluye `/js/dist/editor/main.js`.
+- **La imagen sin el script deja el panel sin editor** → Docker ya compila los scripts y falla si no encuentra ninguno. En local, la guía del editor dice cómo generarlo.
 
 ## Migration Plan
 
