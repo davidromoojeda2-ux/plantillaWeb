@@ -140,7 +140,7 @@ internal sealed class CorrectArticleWithAiHandler(
     {
         var settings = await automation.GetSettingsAsync();
         if (string.IsNullOrWhiteSpace(settings.AiApiKey))
-            return Error.Validation("La IA no está configurada. Añade una clave en la configuración de automatización.");
+            return Error.Validation(ArticleAiSettings.AiNotConfigured);
 
         if (!ArticleLinkTools.TryReadBlocks(command.BlocksJson, out var blocks, out var blocksError))
             return Error.Validation(blocksError!);
@@ -177,6 +177,10 @@ internal sealed class CorrectArticleWithAiHandler(
                 },
                 corrector,
                 ct);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return Error.Failure(ArticleAiSettings.AiNoResponse);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -340,12 +344,15 @@ internal sealed class RewriteArticleWithAiHandler(
         if (!ArticleAccess.CanEdit(await currentActor.GetAsync(ct), article.Status, article.CreatedById, article.PublishedAt))
             return ArticleAccess.EditDenied;
 
+        var settings = await automation.GetSettingsAsync();
+        if (string.IsNullOrWhiteSpace(settings.AiApiKey))
+            return Error.Validation(ArticleAiSettings.AiNotConfigured);
+
         GeneratedArticle rewritten;
         ArticleDraftStyle draftStyle;
         ArticleGenerationPlan plan;
         try
         {
-            var settings = await automation.GetSettingsAsync();
             plan = ArticleGenerationPlanner.FromSettings(settings);
             var internalLinks = await articles.GetInternalLinkCandidatesAsync(article.Title, excludeArticleId: article.Id) ?? [];
 
@@ -376,6 +383,10 @@ internal sealed class RewriteArticleWithAiHandler(
             });
 
             draftStyle = ArticleDraftPipeline.Process(rewritten, plan);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return Error.Failure(ArticleAiSettings.AiNoResponse);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -420,6 +431,9 @@ internal sealed class RewriteArticleWithAiHandler(
 
 internal static class ArticleAiSettings
 {
+    public const string AiNotConfigured = "La IA no está configurada. Añade una clave en la configuración de automatización.";
+    public const string AiNoResponse = "La IA no respondió a tiempo. Inténtalo de nuevo en unos minutos.";
+
     /// <summary>
     /// Perfil de párrafo vigente con la plantilla y los umbrales guardados. El editor no envía la
     /// plantilla, así que se usa la configuración global.
