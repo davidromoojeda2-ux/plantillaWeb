@@ -79,6 +79,9 @@ public class ArticleRepository : IArticleRepository
         await _col.ReplaceOneAsync(a => a.Id == article.Id, article);
     }
 
+    public Task SetFeaturedAsync(string id, bool featured, CancellationToken ct = default) =>
+        _col.UpdateOneAsync(a => a.Id == id, Builders<Article>.Update.Set(a => a.Featured, featured), cancellationToken: ct);
+
     public async Task DeleteAsync(string id) => await _col.DeleteOneAsync(a => a.Id == id);
 
     public async Task IncrementViewCountAsync(string id) =>

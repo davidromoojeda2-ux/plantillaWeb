@@ -38,6 +38,9 @@ public class ArticleCommandsTests
             .Callback((Article a) => _store[a.Id] = a).Returns(Task.CompletedTask);
         _repo.Setup(r => r.UpdateAsync(It.IsAny<Article>()))
             .Callback((Article a) => _store[a.Id] = a).Returns(Task.CompletedTask);
+        _repo.Setup(r => r.SetFeaturedAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Callback((string id, bool featured, CancellationToken _) => _store[id].Featured = featured)
+            .Returns(Task.CompletedTask);
         _repo.Setup(r => r.SlugExistsAsync(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync(false);
         _repo.Setup(r => r.GetAllAsync(It.IsAny<int>(), It.IsAny<int>())).ReturnsAsync(() => _store.Values.ToList());
         _repo.Setup(r => r.GetScheduledToPublishAsync(It.IsAny<DateTime>()))
@@ -68,6 +71,7 @@ public class ArticleCommandsTests
         new(_repo.Object, Writer(), _events.Object, actor ?? FakeActor.System, _audit.Object, FakeHistory.Create(_versions), _clock);
     private UpdateArticleHandler Update(ICurrentActor? actor = null) =>
         new(_repo.Object, Writer(), _events.Object, _redirects.Object, actor ?? FakeActor.System, _audit.Object, FakeHistory.Create(_versions), _clock);
+    private ToggleFeaturedArticleHandler Toggle() => new(_repo.Object, Writer(), _events.Object, _audit.Object, _clock);
     private ApproveArticleHandler Approve() => new(_repo.Object, _events.Object, _audit.Object, FakeHistory.Create(_versions), _clock);
     private PublishScheduledArticlesHandler PublishScheduled() =>
         new(_repo.Object, _events.Object, _audit.Object, _clock, NullLogger<PublishScheduledArticlesHandler>.Instance);
@@ -139,6 +143,67 @@ public class ArticleCommandsTests
         var result = await Update(FakeActor.User(AdminRole.Autor)).HandleAsync(new UpdateArticleCommand(id, Dto()));
 
         Assert.Equal(ErrorType.Forbidden, result.Error!.Type);
+    }
+
+    private async Task<string> CreateFeaturableAsync(DateTime? updatedAt = null)
+    {
+        var id = (await Create().HandleAsync(new CreateArticleCommand(Dto("Publicado")))).Value.Id;
+        _store[id].CoverImageUrl = "/uploads/portada.webp";
+        if (updatedAt is not null) _store[id].UpdatedAt = updatedAt.Value;
+        _published.Clear();
+        _audit.Invocations.Clear();
+        return id;
+    }
+
+    [Fact]
+    public async Task Destacar_no_cambia_la_fecha_de_actualizacion_ni_reemplaza_el_documento()
+    {
+        var old = Now.AddMonths(-14);
+        var id = await CreateFeaturableAsync(old);
+        _repo.Invocations.Clear();
+
+        var result = await Toggle().HandleAsync(new ToggleFeaturedArticleCommand(id));
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.True(result.Value);
+        Assert.True(_store[id].Featured);
+        Assert.Equal(old, _store[id].UpdatedAt);
+        _repo.Verify(r => r.SetFeaturedAsync(id, true, It.IsAny<CancellationToken>()), Times.Once);
+        _repo.Verify(r => r.UpdateAsync(It.IsAny<Article>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Quitar_el_destacado_tampoco_cambia_la_fecha_de_actualizacion()
+    {
+        var old = Now.AddMonths(-14);
+        var id = await CreateFeaturableAsync(old);
+        await Toggle().HandleAsync(new ToggleFeaturedArticleCommand(id));
+
+        var result = await Toggle().HandleAsync(new ToggleFeaturedArticleCommand(id));
+
+        Assert.False(result.Value);
+        Assert.False(_store[id].Featured);
+        Assert.Equal(old, _store[id].UpdatedAt);
+    }
+
+    [Fact]
+    public async Task Destacar_publica_el_evento_y_deja_constancia()
+    {
+        var id = await CreateFeaturableAsync();
+
+        await Toggle().HandleAsync(new ToggleFeaturedArticleCommand(id));
+
+        Assert.Contains(_published, e => e is ArticleUpdated u && u.ArticleId == id);
+        _audit.Verify(a => a.RecordAsync(AuditAction.ArticleFeatured, id, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Destacar_un_articulo_que_no_existe_da_no_encontrado()
+    {
+        var result = await Toggle().HandleAsync(new ToggleFeaturedArticleCommand("no-existe"));
+
+        Assert.Equal(ErrorType.NotFound, result.Error!.Type);
+        _repo.Verify(r => r.SetFeaturedAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

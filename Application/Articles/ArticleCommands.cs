@@ -225,11 +225,10 @@ internal sealed class ToggleFeaturedArticleHandler(
                 return heroError;
         }
 
-        var now = clock.GetUtcNow().UtcDateTime;
+        // Destacar no es editar: no cambia la fecha «Actualizado el» ni el aviso de desactualizado.
+        await articles.SetFeaturedAsync(article.Id, willBeFeatured, ct);
         article.Featured = willBeFeatured;
-        article.UpdatedAt = now;
-        await articles.UpdateAsync(article);
-        article.Raise(new ArticleUpdated(article.Id, now));
+        article.Raise(new ArticleUpdated(article.Id, clock.GetUtcNow().UtcDateTime));
         await events.PublishAsync(article, ct);
         await audit.RecordAsync(
             willBeFeatured ? AuditAction.ArticleFeatured : AuditAction.ArticleUnfeatured, article.Id, article.Title, ct);

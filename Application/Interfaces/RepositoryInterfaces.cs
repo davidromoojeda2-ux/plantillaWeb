@@ -36,6 +36,13 @@ public interface IArticleRepository
     Task<long> CountSearchAsync(string text);
     Task InsertAsync(Article article);
     Task UpdateAsync(Article article);
+
+    /// <summary>
+    /// Destaca o quita el destacado cambiando solo ese campo: no reemplaza el documento (no pierde lecturas)
+    /// ni toca <c>UpdatedAt</c>, porque destacar no es editar el contenido.
+    /// </summary>
+    Task SetFeaturedAsync(string id, bool featured, CancellationToken ct = default);
+
     Task DeleteAsync(string id);
     Task IncrementViewCountAsync(string id);
     Task<bool> SlugExistsAsync(string slug, string? excludeId = null);
