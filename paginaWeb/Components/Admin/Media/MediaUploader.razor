@@ -50,23 +50,23 @@
                             {
                                 <div>
                                     <label for="@($"{_id}-{file.Id}-alt")" class="@AdminScreenBase.LabelClass">Texto alternativo</label>
-                                    <input id="@($"{_id}-{file.Id}-alt")" @bind="file.Primary" @bind:event="oninput" maxlength="250" disabled="@_busy"
+                                    <input id="@($"{_id}-{file.Id}-alt")" @bind="file.Primary" @bind:event="oninput" maxlength="250" disabled="@file.Locked"
                                            placeholder="Describe lo que se ve, sin repetir el nombre del archivo" class="@FieldClass" />
                                 </div>
                                 <div>
                                     <label for="@($"{_id}-{file.Id}-name")" class="@AdminScreenBase.LabelClass">Nombre en la biblioteca</label>
-                                    <input id="@($"{_id}-{file.Id}-name")" @bind="file.Secondary" @bind:event="oninput" maxlength="200" class="@FieldClass" />
+                                    <input id="@($"{_id}-{file.Id}-name")" @bind="file.Secondary" @bind:event="oninput" maxlength="200" disabled="@file.Locked" class="@FieldClass" />
                                 </div>
                             }
                             else
                             {
                                 <div>
                                     <label for="@($"{_id}-{file.Id}-name")" class="@AdminScreenBase.LabelClass">Nombre visible</label>
-                                    <input id="@($"{_id}-{file.Id}-name")" @bind="file.Primary" @bind:event="oninput" maxlength="200" disabled="@_busy" class="@FieldClass" />
+                                    <input id="@($"{_id}-{file.Id}-name")" @bind="file.Primary" @bind:event="oninput" maxlength="200" disabled="@file.Locked" class="@FieldClass" />
                                 </div>
                                 <div>
                                     <label for="@($"{_id}-{file.Id}-desc")" class="@AdminScreenBase.LabelClass">Descripción</label>
-                                    <input id="@($"{_id}-{file.Id}-desc")" @bind="file.Secondary" @bind:event="oninput" maxlength="1000" class="@FieldClass" />
+                                    <input id="@($"{_id}-{file.Id}-desc")" @bind="file.Secondary" @bind:event="oninput" maxlength="1000" disabled="@file.Locked" class="@FieldClass" />
                                 </div>
                             }
                         }
@@ -100,7 +100,7 @@
         @if (!IsImage && pending > 0)
         {
             <div class="mt-3">
-                <AdminCheck Label="Público" Help="Cualquiera con el enlace puede descargarlo. Privado: solo se descarga si está adjunto a un artículo publicado." @bind-Value="_public" />
+                <AdminCheck Label="Público" Help="Cualquiera con el enlace puede descargarlo. Privado: solo se descarga si está adjunto a un artículo publicado." disabled="@_busy" @bind-Value="_public" />
             </div>
         }
 
@@ -145,6 +145,9 @@
     /// <summary>Avisa al terminar la tanda, si se subió algo.</summary>
     [Parameter] public EventCallback OnFinished { get; set; }
 
+    /// <summary>Avisa de que empieza o termina una subida, para que quien contiene la zona no la cierre a medias.</summary>
+    [Parameter] public EventCallback<bool> OnBusyChanged { get; set; }
+
     [Parameter] public string? Accept { get; set; }
 
     private bool IsImage => Kind == MediaKind.Image;
@@ -167,11 +170,20 @@
 
     private async Task StartAsync()
     {
-        _busy = true;
         _notice = null;
-        var fields = _files.Where(f => !f.Done).ToDictionary(f => f.Id, Fields);
-        foreach (var file in _files.Where(f => !f.Done)) (file.Error, file.Percent) = (null, 0);
+        // La tanda es lo que hay ahora: lo que se añada mientras sube espera a su propio «Subir», con sus campos.
+        var batch = _files.Where(f => !f.Done).ToList();
+        var fields = batch.ToDictionary(f => f.Id, Fields);
+        foreach (var file in batch) (file.Error, file.Percent, file.InBatch) = (null, 0, true);
+        await SetBusyAsync(true);
         await Module.TryInvokeVoidAsync("uploaderStart", _id, fields);
+    }
+
+    private async Task SetBusyAsync(bool busy)
+    {
+        if (_busy == busy) return;
+        _busy = busy;
+        await OnBusyChanged.InvokeAsync(busy);
     }
 
     private Dictionary<string, string> Fields(Entry file) => IsImage
@@ -216,34 +228,59 @@
     [JSInvokable]
     public Task OnProgress(string id, int percent) => InvokeAsync(() =>
     {
-        if (Find(id) is { } file) (file.Uploading, file.Percent) = (true, percent);
+        // Un aviso que llega tarde no resucita un archivo que ya tiene resultado.
+        if (Find(id) is { Done: false, Error: null } file) (file.Uploading, file.Percent) = (true, percent);
         StateHasChanged();
     });
 
     [JSInvokable("OnUploaded")]
     public Task FileUploaded(string id, string mediaId) => InvokeAsync(async () =>
     {
-        if (Find(id) is { } file) (file.Uploading, file.Done, file.Error) = (false, true, null);
-        _anyUploaded = true;
-        await OnUploaded.InvokeAsync(mediaId);
+        if (Find(id) is { } file) await MarkUploadedAsync(file, mediaId);
         StateHasChanged();
     });
 
     [JSInvokable]
     public Task OnFailed(string id, string message) => InvokeAsync(() =>
     {
-        if (Find(id) is { } file) (file.Uploading, file.Error) = (false, message);
+        if (Find(id) is { } file) MarkFailed(file, message);
         StateHasChanged();
     });
 
+    /// <summary>
+    /// Fin de la tanda con el resultado de cada archivo. Si algún aviso se perdió (circuito cortado), aquí se pone al día.
+    /// El navegador lo repite hasta que se confirma, así que puede llegar más de una vez: lo ya contado no se cuenta otra vez.
+    /// </summary>
     [JSInvokable("OnFinished")]
-    public Task QueueFinished() => InvokeAsync(async () =>
+    public Task QueueFinished(UploadResult[]? results) => InvokeAsync(async () =>
     {
-        _busy = false;
+        foreach (var result in results ?? [])
+        {
+            if (Find(result.Id) is not { } file) continue;
+            if (result.MediaId is not null) await MarkUploadedAsync(file, result.MediaId);
+            else if (!file.Done) MarkFailed(file, result.Error ?? "No se pudo subir el archivo. Inténtalo de nuevo.");
+        }
+
+        await SetBusyAsync(false);
+        foreach (var file in _files) file.InBatch = false;
         if (_anyUploaded) await OnFinished.InvokeAsync();
         _anyUploaded = false;
         StateHasChanged();
     });
+
+    private async Task MarkUploadedAsync(Entry file, string mediaId)
+    {
+        if (file.Done) return;
+        (file.Uploading, file.Done, file.Error, file.InBatch) = (false, true, null, false);
+        _anyUploaded = true;
+        await OnUploaded.InvokeAsync(mediaId);
+    }
+
+    private static void MarkFailed(Entry file, string message)
+    {
+        if (file.Done) return;
+        (file.Uploading, file.Error, file.InBatch) = (false, message, false);
+    }
 
     private Entry? Find(string id) => _files.Find(f => f.Id == id);
 
@@ -254,6 +291,9 @@
     }
 
     public sealed record QueuedFile(string Id, string Name, long Size, string? Preview);
+
+    /// <summary>Lo que pasó con un archivo: su id en la biblioteca si se subió, o el motivo si no.</summary>
+    public sealed record UploadResult(string Id, string? MediaId, string? Error);
 
     private sealed class Entry(string id, string name, long size, string? preview)
     {
@@ -269,6 +309,10 @@
         public string Secondary { get; set; } = string.Empty;
 
         public bool Uploading { get; set; }
+
+        /// <summary>Va en la tanda que está subiendo: sus campos ya se enviaron y no se pueden cambiar.</summary>
+        public bool InBatch { get; set; }
+        public bool Locked => InBatch && !Done;
         public bool Done { get; set; }
         public int Percent { get; set; }
         public string? Error { get; set; }

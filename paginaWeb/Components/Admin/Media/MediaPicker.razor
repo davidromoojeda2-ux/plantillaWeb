@@ -25,7 +25,7 @@
 
         @if (_canUpload)
         {
-            <MediaUploader Kind="_kind" ArticleId="@_articleId" OnUploaded="UploadedAsync" OnFinished="AfterUploadAsync" />
+            <MediaUploader Kind="_kind" ArticleId="@_articleId" OnUploaded="UploadedAsync" OnFinished="AfterUploadAsync" OnBusyChanged="UploadingChanged" />
         }
 
         @if (Busy && _page == 0)
@@ -105,6 +105,17 @@
                              ItemLabel="@(IsImage ? "imágenes" : "documentos")" AriaLabel="Páginas del selector" OnPageChanged="GoTo" />
         }
 
+        @if (_asking)
+        {
+            <div role="alert" class="flex flex-wrap items-center justify-between gap-3 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                <p class="font-semibold">Hay archivos subiéndose. Si cierras, los que faltan no se subirán.</p>
+                <div class="flex items-center gap-3">
+                    <button type="button" @ref="_keepOpen" @onclick="KeepOpen" class="@SecondaryButtonClass">Seguir</button>
+                    <button type="button" @onclick="CloseAnywayAsync" class="text-sm font-semibold text-amber-900 hover:underline">Cerrar igualmente</button>
+                </div>
+            </div>
+        }
+
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
             <p class="text-sm text-slate-600" role="status">@SelectionText</p>
             <div class="flex items-center gap-3">
@@ -133,6 +144,11 @@
     private readonly Dictionary<string, DocumentResponseDto> _knownDocuments = [];
     private TaskCompletionSource<object?>? _pending;
     private readonly List<string> _uploaded = [];
+    private bool _uploading;
+    private bool _asking;
+    private bool _askedToAccept;
+    private bool _focusKeepOpen;
+    private ElementReference _keepOpen;
 
     private bool IsImage => _kind == MediaKind.Image;
     private int PageSize => IsImage ? ImagePageSize : DocumentPageSize;
@@ -178,6 +194,7 @@
             (_kind, _multiple, _articleId, _text, _page, _open) = (kind, multiple, articleId, null, 0, true);
             _selected = [.. (multiple ? selected : selected.Take(1))];
             _uploaded.Clear();
+            (_uploading, _asking) = (false, false);
             StateHasChanged();
             await PerformAsync(async () =>
             {
@@ -241,7 +258,8 @@
 
     private Task UploadedAsync(string mediaId)
     {
-        if (!string.IsNullOrEmpty(mediaId)) _uploaded.Add(mediaId);
+        // El aviso puede repetirse si se perdió la confirmación: cada imagen cuenta una vez.
+        if (!string.IsNullOrEmpty(mediaId) && !_uploaded.Contains(mediaId)) _uploaded.Add(mediaId);
         return Task.CompletedTask;
     }
 
@@ -269,7 +287,39 @@
         return _multiple ? Task.CompletedTask : AcceptAsync();
     }
 
-    private Task AcceptAsync()
+    private Task UploadingChanged(bool uploading)
+    {
+        _uploading = uploading;
+        if (!uploading) _asking = false;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Con una subida en curso, cerrar pide confirmación dentro de la ventana (un diálogo aparte quedaría inerte detrás del modal).</summary>
+    private bool AskBeforeClosing(bool accept)
+    {
+        if (!_uploading) return false;
+        (_asking, _askedToAccept, _focusKeepOpen) = (true, accept, true);
+        return true;
+    }
+
+    private void KeepOpen() => _asking = false;
+
+    private Task CloseAnywayAsync()
+    {
+        _asking = false;
+        return _askedToAccept ? Accept() : CancelNow();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusKeepOpen || !_asking) return;
+        _focusKeepOpen = false;
+        await _keepOpen.FocusAsync();
+    }
+
+    private Task AcceptAsync() => AskBeforeClosing(accept: true) ? Task.CompletedTask : Accept();
+
+    private Task Accept()
     {
         if (_selected.Count == 0) return Task.CompletedTask;
 
@@ -280,7 +330,9 @@
         return Task.CompletedTask;
     }
 
-    private Task CancelAsync()
+    private Task CancelAsync() => AskBeforeClosing(accept: false) ? Task.CompletedTask : CancelNow();
+
+    private Task CancelNow()
     {
         Finish(null);
         return Task.CompletedTask;
@@ -288,7 +340,7 @@
 
     private void Finish(object? result)
     {
-        _open = false;
+        (_open, _uploading, _asking) = (false, false, false);
         var pending = _pending;
         _pending = null;
         pending?.TrySetResult(result);

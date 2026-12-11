@@ -1,7 +1,10 @@
 using System.Text.Json;
 using Application.Common;
+using Application.DTOs;
 using Application.Media;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using paginaWeb.Components.Admin.Media;
 
 namespace Web.IntegrationTests.Admin;
@@ -46,5 +49,103 @@ public class MediaPickerTests
         var options = await UploaderOptionsAsync(null);
 
         Assert.False(options.GetProperty("extra").TryGetProperty("articleId", out _));
+    }
+
+    // ── Cerrar con una subida en curso ────────────────────────────────────
+
+    /// <summary>Abre el selector con un archivo en cola y lo pone a subir; devuelve lo necesario para cerrarlo.</summary>
+    private static async Task<(FormHarness<MediaPicker> Picker, MediaUploader Uploader, Task<ImageMetadataResponseDto?> Pick)> UploadingAsync()
+    {
+        var picker = await StartAsync();
+        var pick = picker.Component.PickImageAsync(null, null);
+        await picker.UntilAsync(() => picker.Js.Module.Of("mountUploader").Any(), "la subida se monta");
+        var uploader = ((DotNetObjectReference<MediaUploader>)picker.Js.Module.Of("mountUploader").Single().Args[2]!).Value;
+
+        await picker.RunAsync(() => uploader.OnQueued([new MediaUploader.QueuedFile("f1", "a.png", 10, null)]));
+        await picker.ClickTextAsync("Subir 1 archivo");
+        return (picker, uploader, pick);
+    }
+
+    [Fact]
+    public async Task Cancelar_con_una_subida_en_curso_avisa_dentro_de_la_ventana_y_no_cierra()
+    {
+        var (picker, _, pick) = await UploadingAsync();
+
+        await picker.ClickTextAsync("Cancelar");
+
+        Assert.False(pick.IsCompleted);
+        Assert.Contains("Hay archivos subiéndose. Si cierras, los que faltan no se subirán.", picker.Text("[role=alert]"));
+        Assert.True(picker.Has("dialog"));
+    }
+
+    [Fact]
+    public async Task Seguir_deja_la_ventana_abierta_y_quita_el_aviso()
+    {
+        var (picker, _, pick) = await UploadingAsync();
+        await picker.ClickTextAsync("Cancelar");
+
+        await picker.ClickTextAsync("Seguir");
+
+        Assert.False(pick.IsCompleted);
+        Assert.False(picker.Has("[role=alert]"));
+    }
+
+    [Fact]
+    public async Task Cerrar_igualmente_cierra_y_devuelve_cancelado()
+    {
+        var (picker, _, pick) = await UploadingAsync();
+        await picker.ClickTextAsync("Cancelar");
+
+        await picker.ClickTextAsync("Cerrar igualmente");
+
+        Assert.Null(await pick);
+        Assert.False(picker.Has("dialog"));
+    }
+
+    [Fact]
+    public async Task Al_terminar_la_subida_cancelar_cierra_a_la_primera()
+    {
+        var (picker, uploader, pick) = await UploadingAsync();
+        await picker.RunAsync(() => uploader.QueueFinished([new MediaUploader.UploadResult("f1", null, "Ya existe.")]));
+
+        await picker.ClickTextAsync("Cancelar");
+
+        Assert.Null(await pick);
+        Assert.False(picker.Has("dialog"));
+    }
+
+    // ── Subida con el circuito cortado ────────────────────────────────────
+
+    [Fact]
+    public async Task El_resumen_final_pone_al_dia_lo_que_no_llego_y_repetirlo_no_cuenta_dos_veces()
+    {
+        var (picker, uploader, _) = await UploadingAsync();
+        var summary = new[] { new MediaUploader.UploadResult("f1", "m1", null) };
+
+        await picker.RunAsync(() => uploader.QueueFinished(summary)); // el aviso de cada archivo se perdió
+        await picker.RunAsync(() => uploader.QueueFinished(summary)); // el navegador lo repite
+        await picker.RunAsync(() => uploader.FileUploaded("f1", "m1")); // y el aviso suelto llega tarde
+
+        var html = picker.Html();
+        Assert.Equal("Subido.", html.QuerySelector("ul[aria-label='Archivos para subir'] [role=status]")!.TextContent.Trim());
+        Assert.DoesNotContain("Subiendo", html.Body!.TextContent);
+    }
+
+    [Fact]
+    public async Task Los_archivos_que_se_añaden_mientras_se_sube_siguen_editables_y_los_de_la_tanda_no()
+    {
+        var (picker, uploader, _) = await UploadingAsync();
+
+        await picker.RunAsync(() => uploader.OnQueued([new MediaUploader.QueuedFile("f2", "b.png", 10, null)]));
+
+        var html = picker.Html();
+        Assert.True(html.QuerySelector("#" + FileField(uploader, "f1", "alt"))!.HasAttribute("disabled"));
+        Assert.False(html.QuerySelector("#" + FileField(uploader, "f2", "alt"))!.HasAttribute("disabled"));
+    }
+
+    private static string FileField(MediaUploader uploader, string file, string field)
+    {
+        var id = (string)typeof(MediaUploader).GetField("_id", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(uploader)!;
+        return $"{id}-{file}-{field}";
     }
 }
