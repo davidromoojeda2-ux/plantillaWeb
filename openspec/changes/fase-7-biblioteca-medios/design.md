@@ -21,6 +21,8 @@
   - `SearchImagesQuery` y `SearchDocumentsQuery` para el selector: basta con sesión; devuelven si están en uso y dónde.
   - `UpdateImageDetailsCommand(Id, FileName, Alt, Tags, Focal)` y `UpdateDocumentDetailsCommand(Id, DisplayName, Description, IsPublic, Tags)`: `MediaManage`.
   - `TagMediaCommand(Kind, Ids, Add, Remove)` y `DeleteMediaCommand(Kind, Ids)`: `MediaManage`. El borrado construye el índice en ese momento y devuelve, por elemento, borrado o en uso y dónde.
+  - `GetMediaUsageQuery(Kind, Id)` (`MediaManage`): dónde se usa un medio y en cuántas versiones del historial aparece, para avisar antes de confirmar el borrado. `GetMediaUsesQuery(Kind, Ids)`: los usos de varios medios con una sola lectura, para las pantallas actuales.
+  - Los caminos antiguos (`eliminar` y `eliminar-ajax` de imágenes y documentos, `renombrar` de documentos) llaman a estos mismos casos de uso. `IImageService.DeleteFilesAsync` e `IDocumentService.DeleteFileAsync` solo borran archivos; quien decide es el caso de uso.
 - Orden del borrado: comprobar el uso, retirar `ImageIds` con `$pull` sin tocar `UpdatedAt`, borrar los metadatos y, al final, los archivos. Un fallo al borrar un archivo se anota y no deja un registro roto.
 - Auditoría nueva: datos de imagen y de documento editados (incluido el cambio de visibilidad) y etiquetado masivo.
 - `CmsModule.Media`: se publica al subir, editar o borrar. La caché pública se vacía con él, porque el texto alternativo y el punto focal se ven en el sitio.
@@ -28,7 +30,7 @@
 ## Subida
 
 - Sigue siendo HTTP (`subir-ajax`), no por el circuito: conserva los límites del servidor y el token, y una caída del circuito no corta el archivo. El módulo `Scripts/medios/main.ts` sube uno a uno, informa del progreso y del error de cada archivo y avisa al componente.
-- Límite propio para imágenes: `Images:MaxSizeBytes`, 20 MB.
+- Límite propio para imágenes: `Images:MaxSizeBytes`, 20 MB, aplicado en `ImageService` para que valga desde cualquier acción.
 - El servidor ya no rellena el texto alternativo con el nombre del archivo: queda vacío y la imagen aparece en «Sin texto alternativo». El editor recibe `alt` vacío y la persona lo escribe; guardar el artículo ya lo exige.
 - Subir con un artículo abierto solo anota `ImageMetadata.ArticleId`, sin guardar el artículo.
 
