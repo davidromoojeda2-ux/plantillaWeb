@@ -203,6 +203,8 @@ public class AdminScreensTests(SiteFactory factory)
 
         Assert.NotNull(pages.QuerySelector($"a[href='/admin/secciones/editar/{contact.Id}']"));
         Assert.DoesNotContain($"Eliminar {contact.Title}", Buttons(pages));
+        var cookies = await Db.Pages.Find(p => p.Slug == FixedPages.Cookies).SingleAsync();
+        Assert.DoesNotContain($"Eliminar {cookies.Title}", Buttons(pages)); // el aviso de cookies la enlaza
         Assert.Contains(Buttons(pages), b => b.StartsWith("Eliminar "));
 
         using var scope = factory.CreateSystemScope();

@@ -41,7 +41,7 @@
                                class="p-2 text-slate-500 hover:text-brand-500 hover:bg-blue-50 rounded-xl transition"><Icon Name="external" /></a>
                             <a href="/admin/secciones/editar/@item.Id" title="Editar" aria-label="@($"Editar {item.Title}")"
                                class="p-2 text-slate-500 hover:text-brand-500 hover:bg-blue-50 rounded-xl transition"><Icon Name="edit" /></a>
-                            @if (!isFixed)
+                            @if (!FixedPages.HasFixedAddress(item.Slug))
                             {
                                 <button type="button" disabled="@Busy" @onclick="() => DeleteAsync(item)" title="Eliminar" aria-label="@($"Eliminar {item.Title}")"
                                         class="p-2 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition"><Icon Name="trash" /></button>

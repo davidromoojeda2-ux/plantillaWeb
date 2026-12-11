@@ -176,6 +176,23 @@ public class SavePageTests
         _repo.Verify(r => r.UpdateAsync(It.IsAny<InformativePage>()), Times.Never);
     }
 
+    [Theory]
+    [InlineData("politica-de-privacidad")]
+    [InlineData("politica-de-cookies")]
+    public async Task Las_paginas_de_privacidad_y_cookies_no_cambian_de_direccion_ni_se_borran_pero_el_pie_se_elige(string slug)
+    {
+        Fixed(slug);
+
+        await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(() => Service().DeleteAsync("f1"));
+        var moved = await Save().HandleAsync(new SavePageCommand("f1", Dto(d => d.Slug = "otra-direccion")));
+        Assert.Equal("Slug", moved.Error!.Field);
+
+        Fixed(slug);
+        var saved = await Save().HandleAsync(new SavePageCommand("f1", Dto(d => { d.Slug = slug; d.ShowInFooter = true; })));
+        Assert.True(saved.IsSuccess, saved.Error?.Message);
+        Assert.True(_store["f1"].ShowInFooter);
+    }
+
     [Fact]
     public async Task Una_pagina_fija_no_sale_en_el_pie_aunque_se_pida()
     {

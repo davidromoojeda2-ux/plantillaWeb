@@ -183,9 +183,9 @@ public class PageService : IPageService
         var blocks = _contentSanitizer.Sanitize(dto.Blocks);
         PageMapper.ApplyUpdate(page, dto, blocks);
 
-        if (FixedPages.IsFixed(previousSlug) && page.Slug != previousSlug)
+        if (FixedPages.HasFixedAddress(previousSlug) && page.Slug != previousSlug)
             throw new DomainValidationException(
-                "La dirección de esta página es fija: el pie del sitio la enlaza.", nameof(InformativePage.Slug));
+                "La dirección de esta página es fija: el sitio la enlaza siempre.", nameof(InformativePage.Slug));
 
         page.ValidarInvariantes();
 
@@ -208,9 +208,9 @@ public class PageService : IPageService
         var page = await _repo.GetByIdAsync(id)
             ?? throw new NotFoundException("Sección", id);
 
-        if (FixedPages.IsFixed(page.Slug))
+        if (FixedPages.HasFixedAddress(page.Slug))
             throw new DomainValidationException(
-                $"«{page.Title}» no se puede eliminar: el pie del sitio la enlaza. Puedes editar su contenido.");
+                $"«{page.Title}» no se puede eliminar: el sitio la enlaza siempre. Puedes editar su contenido.");
 
         await _repo.DeleteAsync(id);
         await _history.DeleteAsync(VersionedContent.Pagina, id);
