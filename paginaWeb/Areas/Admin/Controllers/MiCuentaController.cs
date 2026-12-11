@@ -39,6 +39,6 @@ public sealed class MiCuentaController : Controller
         var current = await HttpContext.AuthenticateAsync();
         await HttpContext.SignInAdminAsync(result.Value, current.Properties?.IsPersistent == true);
         TempData["Success"] = "Contraseña cambiada. Se han cerrado tus otras sesiones.";
-        return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        return LocalRedirect(AdminPaths.Home);
     }
 }

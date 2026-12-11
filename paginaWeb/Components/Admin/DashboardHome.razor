@@ -1,0 +1,118 @@
+@using Application.Dashboard
+@inherits AdminScreenBase
+@inject IQueryHandler<GetDashboardQuery, DashboardDto> GetDashboard
+@inject ICurrentActor CurrentActor
+@inject ICommentService CommentService
+
+<CmsChangeListener Modules="@([CmsModule.Articles, CmsModule.Categories, CmsModule.Comments])" OnChange="RefreshAsync" />
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (_data is { } data)
+    {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard Label="Artículos publicados" Value="@Number(data.PublishedArticles)" />
+            <StatCard Label="Categorías" Value="@data.Categories.ToString()" />
+            @if (data.PendingComments is { } pending)
+            {
+                <StatCard Label="Comentarios pendientes" Value="@pending.Count.ToString()" />
+            }
+            @if (_actor.Can(Permission.MediaManage))
+            {
+                <nav aria-label="Accesos rápidos" class="bg-white p-5 rounded-2xl border border-slate-200/80 flex flex-col gap-2 text-sm font-semibold text-brand-500">
+                    <a href="/admin/imagenes" class="hover:underline">Subir imágenes</a>
+                    <a href="/admin/documentos" class="hover:underline">Gestionar documentos</a>
+                </nav>
+            }
+        </div>
+
+        <div class="grid grid-cols-1 @(data.PendingComments is null ? null : "xl:grid-cols-2") gap-6 items-start">
+            <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex items-center justify-between gap-3">
+                    <h3 class="font-bold text-slate-800 text-lg">Últimos artículos</h3>
+                    <a href="/admin/articulos" class="text-sm font-semibold text-brand-500 hover:underline">Ver todos</a>
+                </div>
+                @if (data.RecentArticles.Count == 0)
+                {
+                    <p class="p-8 text-center text-sm text-slate-600">
+                        Todavía no hay artículos.@(_actor.Can(Permission.ArticlesWrite) ? " Crea el primero con «Nuevo artículo»." : null)
+                    </p>
+                }
+                <ul class="divide-y divide-slate-100">
+                    @foreach (var article in data.RecentArticles)
+                    {
+                        <li @key="article.Id" class="p-5 flex items-center justify-between gap-4">
+                            <div class="min-w-0">
+                                @if (Application.Articles.ArticleAccess.CanEdit(_actor, article.Status, article.CreatedById, article.PublishedAt))
+                                {
+                                    <a href="/admin/articulos/editar/@article.Id" class="font-semibold text-slate-800 text-sm hover:text-brand-500 hover:underline">@article.Title</a>
+                                }
+                                else
+                                {
+                                    <span class="font-semibold text-slate-800 text-sm">@article.Title</span>
+                                }
+                                <p class="text-xs text-slate-600 mt-0.5">
+                                    @Fecha(article.CreatedAt) · @Number(article.ViewCount) @(article.ViewCount == 1 ? "vista" : "vistas")@(article.Featured ? " · Destacado en la portada" : null)
+                                </p>
+                            </div>
+                            <ArticleStatusBadge Status="@article.Status" ScheduledAt="article.ScheduledAt" />
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            @if (data.PendingComments is { } comments)
+            {
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex items-center justify-between gap-3">
+                        <h3 class="font-bold text-slate-800 text-lg">Comentarios pendientes</h3>
+                        <a href="/admin/comentarios" class="text-sm font-semibold text-brand-500 hover:underline">Ir a moderación</a>
+                    </div>
+                    @if (comments.Count == 0)
+                    {
+                        <p class="p-8 text-center text-sm text-slate-600">No hay comentarios por moderar.</p>
+                    }
+                    <div class="divide-y divide-slate-100">
+                        @foreach (var comment in comments.Take(5))
+                        {
+                            <CommentCard @key="comment.Id" Comment="comment" Busy="Busy"
+                                         OnApprove="() => ApproveAsync(comment)" OnReject="() => RejectAsync(comment)" />
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        @if (_actor.Can(Permission.SettingsManage))
+        {
+            <div class="grid grid-cols-1 gap-4">
+                <WhatsAppGroupsEditor />
+                <SocialProfilesEditor />
+            </div>
+        }
+    }
+    else if (Loading)
+    {
+        <p class="text-sm text-slate-500">Cargando…</p>
+    }
+</div>
+
+@code {
+    private DashboardDto? _data;
+    private Actor _actor = Actor.Anonymous;
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        _actor = await CurrentActor.GetAsync();
+        var result = await GetDashboard.HandleAsync(new GetDashboardQuery());
+        if (result.IsSuccess) _data = result.Value;
+        return result.Error;
+    }
+
+    private Task ApproveAsync(CommentResponseDto comment) =>
+        SubmitAsync(() => CommentService.ApproveAsync(comment.Id), "Comentario aprobado: ya se ve en el sitio.");
+
+    private Task RejectAsync(CommentResponseDto comment) =>
+        SubmitAsync(() => CommentService.RejectAsync(comment.Id), "Comentario rechazado.");
+}

@@ -27,6 +27,10 @@ public static class PortalTime
         return TimeZoneInfo.ConvertTimeFromUtc(utc, Zone);
     }
 
+    /// <summary>Fecha y hora del portal para mostrar en una pantalla, o una raya si no hay.</summary>
+    public static string Display(DateTime? utc) =>
+        utc is { } date ? ToPortal(date).ToString("dd/MM/yyyy HH:mm") : "—";
+
     /// <summary>Convierte una fecha introducida en un campo <c>datetime-local</c> a UTC.</summary>
     public static DateTime ToUtc(DateTime portalValue) =>
         TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(portalValue, DateTimeKind.Unspecified), Zone);

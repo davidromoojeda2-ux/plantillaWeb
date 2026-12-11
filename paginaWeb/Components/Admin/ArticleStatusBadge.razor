@@ -1,0 +1,28 @@
+@* Estado editorial de un artículo. *@
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap @Style.Class" title="@Style.Title">
+    @if (Style.Icon is { } icon)
+    {
+        <Icon Name="@icon" Class="w-3.5 h-3.5" />
+    }
+    else
+    {
+        <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+    }
+    @Style.Label
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Status { get; set; } = string.Empty;
+    [Parameter] public DateTime? ScheduledAt { get; set; }
+
+    private (string Label, string Class, string? Icon, string? Title) Style => Status switch
+    {
+        nameof(ArticleStatus.Publicado) => ("Publicado", "bg-emerald-50 text-emerald-700 border-emerald-200", null, null),
+        nameof(ArticleStatus.Programado) => ("Programado", "bg-sky-50 text-sky-800 border-sky-200", "clock",
+            ScheduledAt is null ? "Publicación programada" : $"Se publicará el {paginaWeb.Helpers.PortalTime.Display(ScheduledAt)}"),
+        nameof(ArticleStatus.EnRevision) => ("En revisión", "bg-violet-50 text-violet-800 border-violet-200", "eye",
+            "Necesita la aprobación de una persona antes de publicarse"),
+        nameof(ArticleStatus.Borrador) => ("Borrador", "bg-slate-100 text-slate-600 border-slate-200", "edit", null),
+        _ => (Status, "bg-amber-50 text-amber-700 border-amber-200", null, null)
+    };
+}

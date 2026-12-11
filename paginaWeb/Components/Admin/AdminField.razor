@@ -1,0 +1,17 @@
+@* Etiqueta, control y ayuda de un campo del panel. *@
+<div class="@Class">
+    <label for="@For" class="@AdminScreenBase.LabelClass">@Label</label>
+    @ChildContent
+    @if (Help is not null)
+    {
+        <p class="text-xs text-slate-500 mt-1">@Help</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string For { get; set; } = string.Empty;
+    [Parameter] public string? Help { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

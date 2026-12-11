@@ -1,0 +1,14 @@
+@* Estado de una corrida de la automatización. *@
+<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border @Style.Class">@Style.Label</span>
+
+@code {
+    [Parameter, EditorRequired] public AutomationRunStatus Status { get; set; }
+
+    private (string Label, string Class) Style => Status switch
+    {
+        AutomationRunStatus.Completado => ("Completado", "bg-emerald-50 text-emerald-700 border-emerald-200"),
+        AutomationRunStatus.Fallido => ("Fallido", "bg-rose-50 text-rose-700 border-rose-200"),
+        AutomationRunStatus.Detenido => ("Detenido", "bg-slate-100 text-slate-600 border-slate-200"),
+        _ => ("En progreso", "bg-amber-50 text-amber-700 border-amber-200")
+    };
+}

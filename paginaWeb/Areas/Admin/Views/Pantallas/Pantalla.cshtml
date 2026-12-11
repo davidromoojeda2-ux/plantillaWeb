@@ -1,3 +1,16 @@
-@model Type
+@model AdminScreen
 
-<component type="Model" render-mode="Server" params='(Dictionary<string, object>)ViewData["ComponentParameters"]!' />
+@section HeaderActions {
+    @if (Model.Action is { } action && User.Can(action.Required))
+    {
+        <a href="@action.Url" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent hover:bg-accent-light text-brand-900 font-semibold text-sm shadow-sm transition-all">
+            <partial name="_SvgIcon" model="@(new SvgIcon(action.Icon, "w-4 h-4"))" />
+            @action.Label
+        </a>
+    }
+}
+
+@* data-live-screen: admin-live-fallback.js solo recarga estas páginas, nunca un formulario. *@
+<div data-live-screen>
+    <component type="Model.Component" render-mode="Server" params="Model.Parameters" />
+</div>

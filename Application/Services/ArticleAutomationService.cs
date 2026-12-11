@@ -9,8 +9,10 @@ using Application.DTOs.Automation;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Realtime;
+using Domain.Common;
 using Domain.Entities;
 using Domain.Events;
+using Domain.Exceptions;
 using Microsoft.Extensions.Logging;
 
 namespace Application.Services;
@@ -273,6 +275,7 @@ public sealed class ArticleAutomationService : IAutomationService
 
         return new AutomationStatusDto
         {
+            Enabled = settings.Enabled,
             Paused = settings.Paused,
             IsRunning = isBusy,
             AutoPublish = settings.AutoPublish,
@@ -300,8 +303,8 @@ public sealed class ArticleAutomationService : IAutomationService
     public Task<List<AutomationRun>> GetRunsAsync(int skip = 0, int take = 20, CancellationToken ct = default) =>
         _state.GetRunsAsync(skip, take);
 
-    public Task<AutomationRun?> GetRunAsync(string id, CancellationToken ct = default) =>
-        _state.GetRunAsync(id);
+    public async Task<AutomationRun?> GetRunAsync(string id, CancellationToken ct = default) =>
+        EntityId.IsValid(id) ? await _state.GetRunAsync(id) : null;
 
     public async Task<AutomationSettings> GetSettingsAsync(CancellationToken ct = default) =>
         await _state.GetSettingsAsync() ?? new AutomationSettings();
@@ -341,14 +344,14 @@ public sealed class ArticleAutomationService : IAutomationService
             if (decision.Kind == AutomationDecisionKind.Validacion)
             {
                 if (string.IsNullOrWhiteSpace(decision.DraftJson))
-                    throw new InvalidOperationException("La decisión no contiene el artículo generado.");
+                    throw new DomainValidationException("La decisión no contiene el artículo generado.");
 
                 var draft = JsonSerializer.Deserialize<GeneratedArticle>(decision.DraftJson)
-                    ?? throw new InvalidOperationException("No se pudo recuperar el artículo generado.");
+                    ?? throw new DomainValidationException("No se pudo recuperar el artículo generado.");
 
                 var info = await CreateArticleAsync(draft, settings, scheduledAt);
                 if (info is null)
-                    throw new InvalidOperationException("No se pudo guardar el artículo pendiente (el título no genera un slug válido).");
+                    throw new DomainValidationException("No se pudo guardar el artículo pendiente (el título no genera un slug válido).");
 
                 run.GeneratedArticles.Add(info);
             }
@@ -755,7 +758,7 @@ public sealed class ArticleAutomationService : IAutomationService
 
         var result = await _createArticle.HandleAsync(new CreateArticleCommand(dto, proposal));
         if (result.IsFailure)
-            throw new InvalidOperationException(result.Error!.Message);
+            throw new DomainValidationException(result.Error!.Message);
         var created = result.Value;
         return new GeneratedArticleInfo
         {

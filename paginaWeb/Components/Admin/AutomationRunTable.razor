@@ -1,0 +1,36 @@
+@* Tabla de corridas, para el panel y el historial. *@
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="bg-slate-50 border-b border-slate-100">
+            <tr class="text-left text-xs font-semibold uppercase text-slate-500 tracking-wider">
+                <th class="py-3.5 px-4">Fecha</th>
+                <th class="py-3.5 pr-4">Disparador</th>
+                <th class="py-3.5 pr-4">Estado</th>
+                <th class="py-3.5 pr-4">Temas</th>
+                <th class="py-3.5 pr-4">Artículos</th>
+                <th class="py-3.5 pr-4">Decisiones</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            @foreach (var run in Runs)
+            {
+                var date = paginaWeb.Helpers.PortalTime.Display(run.StartedAt);
+                <tr @key="run.Id" class="hover:bg-slate-50/60 transition-colors text-slate-600">
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <a href="/admin/automatizacion/detalle/@run.Id" aria-label="@($"Detalle de la corrida del {date}")"
+                           class="font-semibold text-brand-500 hover:underline">@date</a>
+                    </td>
+                    <td class="py-3.5 pr-4">@run.Trigger</td>
+                    <td class="py-3.5 pr-4"><RunStatusBadge Status="run.Status" /></td>
+                    <td class="py-3.5 pr-4">@run.DiscoveredTopicsCount</td>
+                    <td class="py-3.5 pr-4">@run.GeneratedArticles.Count</td>
+                    <td class="py-3.5 pr-4">@run.PendingDecisions.Count</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<AutomationRun> Runs { get; set; } = [];
+}

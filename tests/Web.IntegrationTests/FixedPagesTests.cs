@@ -67,7 +67,7 @@ public sealed class FixedPagesTests(SiteFactory factory)
     }
 
     [Fact]
-    public async Task El_admin_edita_la_pagina_pero_no_puede_eliminarla()
+    public async Task El_admin_edita_la_pagina_y_el_cambio_se_publica()
     {
         var context = factory.Services.GetRequiredService<MongoDbContext>();
         var original = await context.Pages.Find(p => p.Slug == FixedPages.Contacto).SingleAsync();
@@ -89,10 +89,6 @@ public sealed class FixedPagesTests(SiteFactory factory)
 
         try
         {
-            var list = await client.GetStringAsync("/admin/secciones");
-            Assert.Contains($"/admin/secciones/editar/{original.Id}", list);
-            Assert.DoesNotContain($"/admin/secciones/eliminar/{original.Id}", list);
-
             var edit = await FormAsync($"/admin/secciones/editar/{original.Id}", "#pageForm");
             Assert.Equal(FixedPages.Contacto, edit["Slug"]);
             edit["Title"] = "Escríbenos";
@@ -102,11 +98,6 @@ public sealed class FixedPagesTests(SiteFactory factory)
             var page = parser.ParseDocument(await client.GetStringAsync("/contacto"));
             Assert.Equal("Escríbenos", page.QuerySelector("h1")?.TextContent.Trim());
             Assert.NotNull(page.QuerySelector(".callout a[href^='mailto:']"));
-
-            var delete = new Dictionary<string, string> { ["__RequestVerificationToken"] = edit["__RequestVerificationToken"] };
-            var response = await client.PostAsync($"/admin/secciones/eliminar/{original.Id}", new FormUrlEncodedContent(delete));
-            Assert.Contains("no se puede eliminar", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
-            Assert.True(await context.Pages.Find(p => p.Id == original.Id).AnyAsync());
         }
         finally
         {

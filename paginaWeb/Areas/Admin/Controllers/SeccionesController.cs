@@ -5,7 +5,6 @@ using Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Helpers;
-using paginaWeb.Models;
 using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
@@ -20,31 +19,6 @@ public class SeccionesController : Controller
     public SeccionesController(IPageService pageService)
     {
         _pageService = pageService;
-    }
-
-    [HttpGet("")]
-    public async Task<IActionResult> Index(int page = 1)
-    {
-        const int pageSize = 10;
-
-        var pages = await _pageService.GetAllAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(pages.Count / (double)pageSize));
-        var currentPage = Math.Clamp(page, 1, totalPages);
-
-        var pagedPages = pages
-            .Skip((currentPage - 1) * pageSize)
-            .Take(pageSize)
-            .ToList();
-
-        ViewBag.TotalCount = pages.Count;
-        ViewBag.Pagination = new PaginationViewModel(
-            currentPage,
-            totalPages,
-            "Index",
-            "Secciones",
-            ariaLabel: "Paginación de páginas informativas");
-
-        return View(pagedPages);
     }
 
     [HttpGet("nueva")]
@@ -70,7 +44,7 @@ public class SeccionesController : Controller
 
             await _pageService.CreateAsync(model.ToDto(blocks));
             TempData["Success"] = "Página informativa creada correctamente.";
-            return RedirectToAction(nameof(Index));
+            return LocalRedirect(AdminPaths.Pages);
         }
         catch (DomainValidationException ex)
         {
@@ -112,7 +86,7 @@ public class SeccionesController : Controller
         {
             await _pageService.UpdateAsync(id, model.ToDto(blocks));
             TempData["Success"] = "Página informativa actualizada.";
-            return RedirectToAction(nameof(Index));
+            return LocalRedirect(AdminPaths.Pages);
         }
         catch (DomainValidationException ex)
         {
@@ -125,27 +99,6 @@ public class SeccionesController : Controller
             ModelState.AddModelError(ex.PropertyName ?? string.Empty, ex.Message);
             ViewBag.PageId = id;
             return View(model);
-        }
-        catch (NotFoundException)
-        {
-            return NotFound();
-        }
-    }
-
-    [HttpPost("eliminar/{id}")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(string id)
-    {
-        try
-        {
-            await _pageService.DeleteAsync(id);
-            TempData["Success"] = "Página informativa eliminada.";
-            return RedirectToAction(nameof(Index));
-        }
-        catch (DomainValidationException ex)
-        {
-            TempData["Error"] = ex.Message;
-            return RedirectToAction(nameof(Index));
         }
         catch (NotFoundException)
         {

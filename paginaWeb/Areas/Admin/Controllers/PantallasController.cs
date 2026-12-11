@@ -4,6 +4,7 @@ using Application.Security;
 using Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using paginaWeb.Areas.Admin.Models;
 using paginaWeb.Components.Admin;
 using paginaWeb.Security;
 
@@ -11,8 +12,52 @@ namespace paginaWeb.Areas.Admin.Controllers;
 
 /// <summary>Pantallas hechas enteras en Blazor (ADR-006): la vista solo pone el marco y el componente.</summary>
 [Area("Admin")]
+[Authorize]
 public sealed class PantallasController : Controller
 {
+    [HttpGet("admin")]
+    [HttpGet("admin/dashboard")]
+    public IActionResult Inicio() =>
+        Screen("Inicio", typeof(DashboardHome), action: new("Nuevo artículo", "/admin/articulos/nuevo", Permission.ArticlesWrite));
+
+    [HttpGet("admin/articulos")]
+    public IActionResult Articulos() =>
+        Screen("Artículos", typeof(ArticleList), action: new("Nuevo artículo", "/admin/articulos/nuevo", Permission.ArticlesWrite));
+
+    [HttpGet("admin/categorias")]
+    [HasPermission(Permission.CategoriesManage)]
+    public IActionResult Categorias() => Screen("Categorías y subcategorías", typeof(CategoryTree));
+
+    [HttpGet("admin/secciones")]
+    [HasPermission(Permission.PagesManage)]
+    public IActionResult Secciones() =>
+        Screen("Páginas informativas", typeof(PageList), action: new("Nueva página", "/admin/secciones/nueva", Permission.PagesManage));
+
+    [HttpGet("admin/comentarios")]
+    [HasPermission(Permission.CommentsModerate)]
+    public IActionResult Comentarios(string? estado) =>
+        Screen("Moderación de comentarios", typeof(CommentModerationList), new() { [nameof(CommentModerationList.InitialStatus)] = estado });
+
+    [HttpGet("admin/automatizacion")]
+    [HasPermission(Permission.AutomationRun)]
+    public IActionResult Automatizacion() =>
+        Screen("Automatización", typeof(AutomationHome),
+            action: new("Configuración", "/admin/automatizacion/configuracion", Permission.AutomationConfigure, "wrench"));
+
+    [HttpGet("admin/automatizacion/configuracion")]
+    [HasPermission(Permission.AutomationConfigure)]
+    public IActionResult ConfiguracionAutomatizacion() =>
+        Screen("Configuración de la automatización", typeof(AutomationSettingsForm));
+
+    [HttpGet("admin/automatizacion/historial")]
+    [HasPermission(Permission.AutomationRun)]
+    public IActionResult HistorialAutomatizacion() => Screen("Historial de la automatización", typeof(AutomationRunHistory));
+
+    [HttpGet("admin/automatizacion/detalle/{id}")]
+    [HasPermission(Permission.AutomationRun)]
+    public IActionResult DetalleAutomatizacion(string id) =>
+        Screen("Detalle de la corrida", typeof(AutomationRunDetail), new() { [nameof(AutomationRunDetail.RunId)] = id });
+
     [HttpGet("admin/usuarios")]
     [HasPermission(Permission.UsersManage)]
     public IActionResult Usuarios() => Screen("Usuarios", typeof(UserList));
@@ -38,7 +83,6 @@ public sealed class PantallasController : Controller
     public IActionResult Autores() => Screen("Autores", typeof(AuthorList));
 
     [HttpGet("admin/articulos/{id}/historial")]
-    [Authorize]
     public Task<IActionResult> HistorialArticulo(
         string id, [FromServices] IQueryHandler<GetContentHistoryQuery, ContentHistoryView> history) =>
         HistorialAsync(VersionedContent.Articulo, id, history);
@@ -57,17 +101,17 @@ public sealed class PantallasController : Controller
         if (result.IsFailure)
             return result.Error!.Type == ErrorType.NotFound ? NotFound() : Forbid();
 
-        return Screen("Historial de versiones", typeof(VersionHistory), new Dictionary<string, object>
+        return Screen("Historial de versiones", typeof(VersionHistory), new()
         {
             [nameof(VersionHistory.Kind)] = kind,
             [nameof(VersionHistory.ContentId)] = id
         });
     }
 
-    private ViewResult Screen(string title, Type component, Dictionary<string, object>? parameters = null)
+    private ViewResult Screen(
+        string title, Type component, Dictionary<string, object?>? parameters = null, ScreenAction? action = null)
     {
         ViewData["Title"] = title;
-        ViewData["ComponentParameters"] = parameters ?? [];
-        return View("Pantalla", component);
+        return View("Pantalla", new AdminScreen(component, parameters ?? [], action));
     }
 }

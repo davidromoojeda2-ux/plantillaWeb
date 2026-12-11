@@ -1,0 +1,11 @@
+@* Avisa a una pantalla de los cambios de sus módulos. No pinta nada. *@
+@inherits RealtimeComponentBase
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<CmsModule> Modules { get; set; } = [];
+    [Parameter, EditorRequired] public EventCallback<CmsChangeEvent> OnChange { get; set; }
+
+    protected override bool Accepts(CmsChangeEvent change) => Modules.Contains(change.Module);
+
+    protected override Task OnChangeAsync(CmsChangeEvent change) => OnChange.InvokeAsync(change);
+}

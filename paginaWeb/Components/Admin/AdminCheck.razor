@@ -1,0 +1,21 @@
+@* Casilla con su etiqueta y, si hace falta, una explicación. *@
+<label class="flex items-start gap-2 text-sm text-slate-700 cursor-pointer @Class">
+    <input type="checkbox" checked="@Value" @onchange="OnChangeAsync" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-500" />
+    <span>
+        <span class="font-medium">@Label</span>
+        @if (Help is not null)
+        {
+            <span class="block text-xs text-slate-500">@Help</span>
+        }
+    </span>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? Help { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+
+    private Task OnChangeAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value is true);
+}

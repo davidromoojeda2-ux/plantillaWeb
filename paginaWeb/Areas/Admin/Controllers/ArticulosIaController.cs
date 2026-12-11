@@ -129,7 +129,7 @@ public class ArticulosIaController : Controller
                 + (styleNotes.Count > 0 ? " " + string.Join(" ", styleNotes) : string.Empty);
         }
 
-        return RedirectToAction(nameof(ArticulosController.Index), "Articulos");
+        return LocalRedirect(AdminPaths.Articles);
     }
 
     private Uri BaseUri() => new($"{Request.Scheme}://{Request.Host}");
