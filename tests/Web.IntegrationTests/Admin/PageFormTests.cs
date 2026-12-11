@@ -20,7 +20,7 @@ public class PageFormTests
 {
     private const string Body = """[{"type":"paragraph","text":"Hola"}]""";
     private static readonly DateTime Opened = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime Later = Opened.AddMinutes(5);
+    private static readonly DateTime Later = Opened.AddMinutes(5).AddTicks(1234); // con más precisión que los milisegundos de MongoDB
 
     private static PageResponseDto Page(string slug = "politica-de-cookies") => new()
     {
@@ -159,7 +159,7 @@ public class PageFormTests
         var options = System.Text.Json.JsonSerializer.Serialize(setup.Module.Of("mountForm").Single().Args[3]);
         Assert.Contains("\"draftKey\":\"pagina:p1:u1\"", options);
         Assert.Contains("\"save\":true", options);
-        Assert.Contains($"\"version\":\"{Opened:O}\"", options);
+        Assert.Contains($"\"version\":\"{Opened:yyyy-MM-ddTHH:mm:ss.fff}Z\"", options);
         Assert.Contains("\"pickImage\":true", options);
         Assert.Contains("\"pickDocument\":false", options);
 
@@ -211,7 +211,7 @@ public class PageFormTests
         Assert.Equal("Hola", Assert.IsType<ContentParagraphBlockDto>(Assert.Single(sent.Values.Blocks)).Text);
         Assert.Equal("Página guardada.", setup.Form.Text("div[role=status]"));
         Assert.Empty(setup.Form.Navigation.Visits);
-        Assert.Equal(Later.ToString("O", CultureInfo.InvariantCulture), setup.Module.Of("markSaved").Single().Args[0]);
+        Assert.Equal(Opened.AddMinutes(5).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), setup.Module.Of("markSaved").Single().Args[0]); // como lo leerá de MongoDB
     }
 
     [Fact]

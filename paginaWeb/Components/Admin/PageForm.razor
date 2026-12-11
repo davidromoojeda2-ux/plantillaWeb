@@ -30,7 +30,7 @@
         }
     </header>
 
-    <ScreenMessage Text="@(Message ?? (Created ? "Página creada." : null))" IsError="IsError" />
+    <ScreenMessage Id="@MessageId" Text="@(Stale ? null : Message ?? (Created ? "Página creada." : null))" IsError="IsError" Floating="true" />
 
     @if (Loading)
     {
@@ -96,11 +96,6 @@
             </div>
             <a href="/admin/secciones" class="text-sm font-semibold text-slate-600 hover:underline">Volver a páginas</a>
         </div>
-        @if (Message is not null)
-        {
-            @* Para quien guarda desde abajo; el aviso de arriba es el que anuncia el lector de pantalla. *@
-            <p aria-hidden="true" class="text-sm font-semibold @(IsError ? "text-rose-800" : "text-emerald-800")">@Message</p>
-        }
 
         <MediaPicker @ref="_picker" />
     }
@@ -188,12 +183,13 @@
         return saved;
     }
 
-    protected override async Task FocusFirstErrorAsync()
+    protected override async Task<bool> FocusFirstErrorAsync()
     {
         if (ErrorFor("title") is not null) await _titleInput.FocusAsync();
         else if (ErrorFor("slug") is not null && _slugField is not null && !_isFixed) await _slugField.FocusAsync();
         else if (ErrorFor("subtitle") is not null) await _subtitleInput.FocusAsync();
-        else await base.FocusFirstErrorAsync();
+        else return await base.FocusFirstErrorAsync();
+        return true;
     }
 
     private async Task<BlockEditor.EditorImage?> PickImageAsync(string? _)

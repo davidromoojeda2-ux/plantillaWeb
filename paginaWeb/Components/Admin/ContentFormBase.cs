@@ -23,7 +23,11 @@ public abstract partial class ContentFormBase : AdminScreenBase
 
     private static readonly Regex BlockNumber = BlockNumberPattern();
 
+    /// <summary>Id del aviso de la pantalla: allí va el foco cuando un error no señala ningún campo.</summary>
+    protected const string MessageId = "formMessage";
+
     private bool _fieldsRestored;
+    private string? _focusNext;
 
     [Inject] private ICurrentActor CurrentActor { get; set; } = default!;
 
@@ -47,7 +51,11 @@ public abstract partial class ContentFormBase : AdminScreenBase
     /// <summary>La versión que se manda al guardar. Tras «guardar encima» va vacía, y el caso de uso no la comprueba.</summary>
     protected DateTime? ExpectedVersion => _overwrite ? null : Version;
 
-    protected string? VersionStamp => Version?.ToString("O", CultureInfo.InvariantCulture);
+    /// <summary>
+    /// La versión para la copia local, en milisegundos: es la precisión que guarda MongoDB. Con más, lo recién guardado
+    /// no coincidiría con lo que se lee al volver a abrir, y el aviso diría que otra persona guardó después.
+    /// </summary>
+    protected string? VersionStamp => Version?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
 
     /// <summary>El error del cuerpo, si lo hay.</summary>
     protected string? BodyError => ErrorFor(BodyField);
@@ -97,19 +105,42 @@ public abstract partial class ContentFormBase : AdminScreenBase
         await Editor!.RestoreDraftBodyAsync();
         ApplyDraftFields(draft.Fields);
         _fieldsRestored = true; // el editor debe mirar los campos cuando ya estén pintados
+        FocusAfterRender(FirstFieldId);
     }
 
     protected async Task DiscardDraftAsync()
     {
         Draft = null;
         await Editor!.DiscardDraftAsync();
+        FocusAfterRender(FirstFieldId);
     }
+
+    /// <summary>El primer campo de los dos formularios: recibe el foco cuando desaparece el aviso donde estaba.</summary>
+    private const string FirstFieldId = "title";
+
+    /// <summary>Lleva el foco a ese elemento cuando ya esté pintado.</summary>
+    protected void FocusAfterRender(string id) => _focusNext = id;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_fieldsRestored) return;
-        _fieldsRestored = false;
-        await Editor!.FieldsChangedAsync();
+        if (_fieldsRestored)
+        {
+            _fieldsRestored = false;
+            await Editor!.FieldsChangedAsync();
+        }
+
+        if (_focusNext is { } id)
+        {
+            _focusNext = null;
+            try
+            {
+                await Editor!.FocusFieldAsync(id);
+            }
+            catch (InvalidOperationException)
+            {
+                // El editor se desmontó mientras tanto: no hay dónde poner el foco.
+            }
+        }
     }
 
     // ── Guardar ───────────────────────────────────────────────────────────
@@ -124,12 +155,12 @@ public abstract partial class ContentFormBase : AdminScreenBase
     /// <summary>Guarda el formulario con lo que hay en pantalla. Lo implementa cada formulario con <see cref="SaveContentAsync{T}"/>.</summary>
     protected abstract Task<bool> SaveFormAsync();
 
-    /// <summary>Lleva el foco al primer campo con error. Cada formulario lo amplía con los suyos.</summary>
-    protected virtual async Task FocusFirstErrorAsync()
-    {
-        if (BodyError is null) return;
-        if (BodyErrorBlock is { } number) await Editor!.FocusBlockAsync(number - 1);
-    }
+    /// <summary>
+    /// Lleva el foco al primer campo con error. Cada formulario lo amplía con los suyos. Devuelve <c>false</c> si el error
+    /// no señala ninguno: entonces el foco va al aviso de la pantalla.
+    /// </summary>
+    protected virtual async Task<bool> FocusFirstErrorAsync() =>
+        BodyErrorBlock is { } number && await Editor!.FocusBlockAsync(number - 1);
 
     /// <summary>
     /// Lee el cuerpo del editor, lo entrega a <paramref name="save"/> y, si sale bien, da todo por guardado
@@ -165,7 +196,8 @@ public abstract partial class ContentFormBase : AdminScreenBase
         Stale = ErrorFor(SaveStaleField) is not null;
         if (BodyErrorBlock is { } number && BodyError is { } text)
             await Editor!.MarkIssuesAsync([new ArticleValidationIssue("error", "bloque", text, BodyField, [number - 1])]);
-        await FocusFirstErrorAsync();
+        if (Stale) FocusAfterRender(ConcurrentEditNotice.ElementId);
+        else if (!await FocusFirstErrorAsync()) FocusAfterRender(MessageId);
         return false;
     }
 

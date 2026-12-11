@@ -44,7 +44,7 @@
         }
     </header>
 
-    <ScreenMessage Text="@(Message ?? (Created && _article is not null ? SavedMessage(_article, "guardado") : null))" IsError="IsError" />
+    <ScreenMessage Id="@MessageId" Text="@(Stale ? null : Message ?? (Created && _article is not null ? SavedMessage(_article, "guardado") : null))" IsError="IsError" Floating="@(!_closed)" />
 
     @if (Loading)
     {

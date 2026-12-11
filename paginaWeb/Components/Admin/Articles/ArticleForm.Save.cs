@@ -105,7 +105,11 @@ public partial class ArticleForm
         if (!approved)
         {
             Stale = ErrorFor(SaveStaleField) is not null;
-            if (Stale) _blocked = approval;
+            if (Stale)
+            {
+                _blocked = approval;
+                FocusAfterRender(ConcurrentEditNotice.ElementId);
+            }
             return;
         }
 
@@ -118,6 +122,7 @@ public partial class ArticleForm
         var actor = await Actors.GetAsync();
         _closed = !ArticleAccess.CanEdit(actor, _article.Status, _article.CreatedById, _article.PublishedAt);
         _resync = !_closed;
+        if (!_closed) FocusAfterRender("saveTop"); // el panel de aprobación desaparece con el foco dentro
     }
 
     private static Error? InvalidApproval(ArticleApprovalPanel.Approval approval, DateTime? scheduled) => approval.Decision switch
@@ -142,16 +147,18 @@ public partial class ArticleForm
         _ => "Artículo aprobado. Queda como borrador revisado."
     };
 
-    protected override async Task FocusFirstErrorAsync()
+    protected override async Task<bool> FocusFirstErrorAsync()
     {
         if (ErrorFor("Title") is not null) await _titleInput.FocusAsync();
         else if (ErrorFor("Slug") is not null && _slugField is not null) await _slugField.FocusAsync();
         else if (ErrorFor("Summary") is not null) await _summaryInput.FocusAsync();
-        else if (BodyError is not null) await base.FocusFirstErrorAsync();
+        else if (BodyError is not null) return await base.FocusFirstErrorAsync();
         else if (ErrorFor("AuthorId") is not null) await _authorInput.FocusAsync();
         else if (_statusField is not null && (ErrorFor("Status") is not null || ErrorFor("ScheduledAt") is not null))
             await _statusField.FocusAsync(scheduled: ErrorFor("ScheduledAt") is not null);
         else if (ErrorFor("DocumentIds") is not null && _documentsField is not null) await _documentsField.FocusAsync();
+        else return false;
+        return true;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

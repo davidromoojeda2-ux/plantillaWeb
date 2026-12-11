@@ -221,6 +221,16 @@
   .animate-fade-up {
     animation: fade-up 0.4s ease forwards;
   }
+
+  /* Aviso flotante del panel: se ve unos segundos y deja de tapar lo que hay debajo */
+  @keyframes notice {
+    0%        { opacity: 0; transform: translateY(8px); }
+    3%, 96%   { opacity: 1; transform: none; visibility: visible; }
+    100%      { opacity: 0; visibility: hidden; }
+  }
+  .animate-notice {
+    animation: notice 8s ease forwards;
+  }
 }
 
 /* ─── Módulos de Componentes Centralizados (Tailwind Single Source) ────────── */

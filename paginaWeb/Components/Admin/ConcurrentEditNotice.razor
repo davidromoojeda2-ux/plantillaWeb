@@ -1,5 +1,5 @@
 @* Otra persona (o una tarea automática) guardó este contenido después de abrirlo. No se pisa en silencio. *@
-<section role="alert" data-concurrent-edit
+<section id="@ElementId" tabindex="-1" role="alert" data-concurrent-edit
          class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 space-y-2">
     <p class="font-semibold">@(Intro ?? "Este contenido ha cambiado desde que lo abriste, y no se ha guardado.")</p>
     <p>@(Advice ?? "Mira lo nuevo en otra pestaña y copia lo que te haga falta, o guarda encima para quedarte con tu versión.")</p>
@@ -12,6 +12,9 @@
 </section>
 
 @code {
+    /// <summary>Id del aviso, para llevar allí el foco: quien guarda desde abajo no lo vería.</summary>
+    public const string ElementId = "concurrentEdit";
+
     /// <summary>Dónde ver la versión guardada: la misma pantalla de edición.</summary>
     [Parameter, EditorRequired] public string ViewUrl { get; set; } = string.Empty;
     [Parameter] public bool Busy { get; set; }

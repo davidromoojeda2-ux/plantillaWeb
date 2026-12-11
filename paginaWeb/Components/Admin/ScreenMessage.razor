@@ -1,8 +1,8 @@
 @* Resultado de la última acción de una pantalla del panel. *@
 @if (!string.IsNullOrWhiteSpace(Text))
 {
-    <div role="@(IsError ? "alert" : "status")"
-         class="@(Sticky ? "sticky top-0 z-10 shadow-sm" : null) rounded-xl px-4 py-3 text-sm font-semibold border @(IsError ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-emerald-50 text-emerald-800 border-emerald-200")">
+    <div id="@Id" tabindex="@(Id is null ? null : "-1")" role="@(IsError ? "alert" : "status")"
+         class="@Placement rounded-xl px-4 py-3 text-sm font-semibold border @(IsError ? "bg-rose-50 text-rose-800 border-rose-200" : "bg-emerald-50 text-emerald-800 border-emerald-200")">
         @Text
     </div>
 }
@@ -13,4 +13,18 @@
 
     /// <summary>Se queda a la vista al desplazarse: en una ficha larga, el aviso no puede quedar por encima de lo que se ve.</summary>
     [Parameter] public bool Sticky { get; set; }
+
+    /// <summary>
+    /// En un formulario largo, el resultado bueno flota abajo unos segundos: se guarda con Ctrl+S desde cualquier altura.
+    /// Un error se queda arriba, en su sitio.
+    /// </summary>
+    [Parameter] public bool Floating { get; set; }
+
+    /// <summary>Con id, el código puede llevar el foco al aviso.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    private string? Placement =>
+        Floating && !IsError ? "fixed bottom-4 inset-x-4 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-md z-40 shadow-lg animate-notice"
+        : Sticky ? "sticky top-0 z-10 shadow-sm"
+        : null;
 }

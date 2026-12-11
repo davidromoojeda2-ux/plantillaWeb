@@ -35,7 +35,7 @@ public partial class ArticleFormTests
     private const string ImageA = "e00000000000000000000001";
     private const string ImageB = "e00000000000000000000002";
     private static readonly DateTime Opened = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime Later = Opened.AddMinutes(5);
+    private static readonly DateTime Later = Opened.AddMinutes(5).AddTicks(1234); // con más precisión que los milisegundos de MongoDB
     private static readonly DateTime Now = new(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
 
     private static ArticleResponseDto Article(Action<ArticleResponseDto>? change = null)
@@ -463,6 +463,7 @@ public partial class ArticleFormTests
         await setup.Form.ClickAsync("approve");
         var notice = setup.Form.Html().QuerySelector("[data-concurrent-edit]")!;
         Assert.Contains("no se ha aprobado", notice.TextContent);
+        await setup.Form.UntilAsync(() => setup.Module.Of("focusField").Any(c => c.Args[0] is "concurrentEdit"), "el foco va al aviso");
         Assert.Equal($"/admin/articulos/editar/{ArticleId}", notice.QuerySelector("a")!.GetAttribute("href"));
 
         await setup.Form.ClickTextAsync("Aprobar de todas formas");
@@ -640,7 +641,7 @@ public partial class ArticleFormTests
         Assert.Equal("Hola", Assert.IsType<ContentParagraphBlockDto>(Assert.Single(dto.Blocks)).Text);
         Assert.Equal("Artículo actualizado como borrador.", setup.Form.Text("div[role=status]"));
         Assert.Empty(setup.Form.Navigation.Visits);
-        Assert.Equal(Later.ToString("O", CultureInfo.InvariantCulture), setup.Module.Of("markSaved").First().Args[0]);
+        Assert.Equal(Opened.AddMinutes(5).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), setup.Module.Of("markSaved").First().Args[0]); // como lo leerá de MongoDB
 
         await setup.Form.ClickAsync("saveBottom");
         Assert.Equal([Opened, Later], setup.Update.Received.Select(c => c.ExpectedUpdatedAt!.Value));
@@ -694,6 +695,27 @@ public partial class ArticleFormTests
         Assert.Equal($"{control}-error", html.QuerySelector($"#{control}")!.GetAttribute("aria-describedby"));
         Assert.Contains("Blazor._internal.domWrapper.focus", setup.Form.Js.RuntimeCalls);
         Assert.Empty(setup.Module.Of("markSaved"));
+    }
+
+    [Fact]
+    public async Task Un_error_sin_campo_lleva_el_foco_al_aviso_y_un_exito_flota_a_la_vista()
+    {
+        var calls = 0;
+        var setup = await OpenAsync(Article(), update: c => ++calls == 1 ? Error.Failure("No se pudo guardar.") : Echo(c.Article));
+
+        await setup.Form.ClickAsync("saveBottom");
+
+        var alert = setup.Form.Html().QuerySelector("#formMessage")!;
+        Assert.Equal(("alert", "No se pudo guardar."), (alert.GetAttribute("role"), alert.TextContent.Trim()));
+        Assert.DoesNotContain("fixed", alert.ClassList);
+        await setup.Form.UntilAsync(() => setup.Module.Of("focusField").Any(c => c.Args[0] is "formMessage"), "el foco va al aviso");
+
+        await setup.Form.ClickAsync("saveBottom");
+
+        var status = setup.Form.Html().QuerySelector("#formMessage")!;
+        Assert.Equal("status", status.GetAttribute("role"));
+        Assert.Contains("fixed", status.ClassList); // se guarda con Ctrl+S desde cualquier altura
+        Assert.Single(setup.Module.Of("focusField")); // al guardar bien, el foco se queda donde estaba
     }
 
     [Fact]
@@ -752,6 +774,8 @@ public partial class ArticleFormTests
 
         await setup.Form.ClickAsync("saveTop");
         Assert.Contains("no se ha guardado", setup.Form.Text("[data-concurrent-edit]"));
+        Assert.Single(setup.Form.Html().QuerySelectorAll("[role=alert]"), a => a.TextContent.Contains("guardado")); // un solo aviso, no dos
+        await setup.Form.UntilAsync(() => setup.Module.Of("focusField").Any(c => c.Args[0] is "concurrentEdit"), "el foco va al aviso");
         Assert.Empty(setup.Module.Of("markSaved"));
 
         await setup.Form.ClickTextAsync("Guardar encima");
@@ -784,6 +808,7 @@ public partial class ArticleFormTests
         Assert.Equal("https://fuera.example/c.jpg", html.QuerySelector("#coverUrl")!.GetAttribute("value"));
         Assert.Equal($"{DocB},{DocC}", html.QuerySelector("[data-draft-field=documentIds]")!.GetAttribute("value"));
         Assert.Single(setup.Module.Of("restoreDraftBody"));
+        await setup.Form.UntilAsync(() => setup.Module.Of("focusField").Any(c => c.Args[0] is "title"), "el foco pasa al primer campo");
         await setup.Form.UntilAsync(() => setup.Module.Of("fieldsChanged").Any(), "el editor mira los campos ya pintados");
     }
 
