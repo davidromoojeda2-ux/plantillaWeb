@@ -22,4 +22,6 @@ Pantallas nuevas y reescritas en Blazor (Interactive Server) hasta retirar las v
 - Tipos TypeScript generados desde los bloques del dominio.
 - El editor ya está en módulos (2026-12-10, cambio `fase-7-editor-typescript`): los tipos los genera y vigila una prueba de .NET, `EditorContractTests`. Guía: `docs/operacion/editor-de-bloques.md`.
 - jQuery se retira pantalla a pantalla.
+- Quedan en MVC (2026-12-10, cambio `fase-7-pantallas-blazor`): los formularios de artículo y de página, que usan el editor; imágenes y documentos, que van con el panel de medios; y el acceso y «Mi cuenta», que emiten la cookie de sesión y no se migran.
+- Una pantalla nueva es un componente que hereda de `AdminScreenBase` y una acción en `PantallasController`; si depende de cambios ajenos, añade `CmsChangeListener`.
 - Ampliación (2026-12-10, cambio `base-typescript`): las mismas herramientas sirven a la web pública, empezando por la calculadora solar. Los scripts actuales de `wwwroot/js` no se migran.
