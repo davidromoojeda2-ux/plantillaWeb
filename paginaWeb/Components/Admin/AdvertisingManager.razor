@@ -1,0 +1,316 @@
+@using Application.Advertising
+@inherits AdminScreenBase
+@inject IQueryHandler<GetAdvertisingQuery, AdvertisingAdminView> GetAdvertising
+@inject IQueryHandler<PreviewAdvertisingQuery, AdvertisingPreview> PreviewAdvertising
+@inject ICommandHandler<SaveAdvertisingCommand, AdvertisingVersion> SaveAdvertising
+@inject ICommandHandler<SetAdsEnabledCommand, AdvertisingVersion> SetAdsEnabled
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (Loading)
+    {
+        <p class="text-sm text-slate-500">Cargando…</p>
+    }
+    else if (_view is not null && _form is not null)
+    {
+        var enabled = _view.Current.AdsEnabled;
+
+        <section class="@SectionClass" aria-labelledby="adsState">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 id="adsState" class="font-bold text-slate-800 text-lg">@(enabled ? "Publicidad encendida" : "Publicidad apagada")</h3>
+                    <p class="text-sm text-slate-600 mt-1">
+                        @(enabled
+                            ? "Apagarla quita al momento AdSense, las unidades y los scripts de publicidad. La analítica, el consentimiento y ads.txt siguen."
+                            : "El sitio no carga ningún anuncio. El resto de la configuración se conserva.")
+                    </p>
+                </div>
+                <button type="button" disabled="@Busy" @onclick="ToggleAdsAsync"
+                        class="@(enabled ? "shrink-0 px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-semibold text-sm disabled:opacity-50" : $"shrink-0 {PrimaryButtonClass}")">
+                    @(enabled ? "Apagar la publicidad" : "Encender la publicidad")
+                </button>
+            </div>
+        </section>
+
+        <fieldset disabled="@(_preview is not null || Busy)" class="space-y-6 min-w-0">
+            <legend class="sr-only">Configuración de publicidad</legend>
+
+            <section class="@SectionClass">
+                <h3 class="font-bold text-slate-800 text-lg">AdSense</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                    <div>
+                        <label for="publisher" class="@LabelClass">Editor</label>
+                        <input id="publisher" @bind="_form.PublisherId" autocomplete="off" placeholder="pub-0000000000000000" class="@FieldClass font-mono" />
+                    </div>
+                </div>
+                <label class="inline-flex items-start gap-2 text-sm mt-4">
+                    <input id="adsenseEverywhere" type="checkbox" @bind="_form.AdSenseOnAllPages" class="mt-1" />
+                    <span>Cargar AdSense en todas las páginas. Hace falta para los anuncios automáticos, que se encienden y apagan en tu cuenta de AdSense. Sin marcar, solo se carga donde hay unidades.</span>
+                </label>
+            </section>
+
+            <section class="@SectionClass">
+                <h3 class="font-bold text-slate-800 text-lg">Unidades de anuncio</h3>
+                <p class="text-sm text-slate-600 mt-2">
+                    Crea la unidad en AdSense y copia aquí su número (<code>data-ad-slot</code>). Para el cuerpo y el final del artículo, usa el formato «In-article».
+                </p>
+                <div class="space-y-4 mt-4">
+                    @foreach (var unit in _form.Units)
+                    {
+                        <div @key="unit" class="rounded-xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <label class="block"><span class="@LabelClass">Nombre</span>
+                                <input @bind="unit.Name" maxlength="60" class="@FieldClass" /></label>
+                            <label class="block"><span class="@LabelClass">Número de unidad</span>
+                                <input @bind="unit.Slot" inputmode="numeric" autocomplete="off" class="@FieldClass font-mono" /></label>
+                            <label class="block"><span class="@LabelClass">Ubicación</span>
+                                <select @bind="unit.Placement" class="@FieldClass">
+                                    @foreach (var placement in Enum.GetValues<AdPlacement>())
+                                    {
+                                        <option value="@placement">@PlacementLabel(placement)</option>
+                                    }
+                                </select></label>
+                            <label class="block"><span class="@LabelClass">Dispositivos</span>
+                                <select @bind="unit.Devices" class="@FieldClass">
+                                    <option value="@AdDevices.Todos">Todos</option>
+                                    <option value="@AdDevices.Movil">Móvil y tableta</option>
+                                    <option value="@AdDevices.Escritorio">Escritorio</option>
+                                </select></label>
+                            @if (unit.Placement == AdPlacement.CuerpoArticulo)
+                            {
+                                <label class="block"><span class="@LabelClass">Tras el párrafo</span>
+                                    <input type="number" min="1" max="50" @bind="unit.AfterParagraph" placeholder="Hacia la mitad" class="@FieldClass" /></label>
+                            }
+                            <div class="flex items-end justify-between gap-4">
+                                <label class="inline-flex items-center gap-2 text-sm py-2"><input type="checkbox" @bind="unit.Active" /> Activa</label>
+                                <button type="button" @onclick="() => _form.Units.Remove(unit)" aria-label="@($"Quitar la unidad {unit.Name}")" class="@RemoveClass">Quitar</button>
+                            </div>
+                        </div>
+                    }
+                    <button type="button" @onclick="() => _form.Units.Add(new())" class="@AddClass">Añadir unidad</button>
+                </div>
+            </section>
+
+            <section class="@SectionClass">
+                <h3 class="font-bold text-slate-800 text-lg">Medición y consentimiento</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                    <div>
+                        <label for="gtm" class="@LabelClass">Contenedor de Google Tag Manager</label>
+                        <input id="gtm" @bind="_form.GtmContainerId" autocomplete="off" placeholder="GTM-ABC1234" class="@FieldClass font-mono" />
+                    </div>
+                    <div>
+                        <label for="ga4" class="@LabelClass">Google Analytics 4 sin GTM</label>
+                        <input id="ga4" @bind="_form.AnalyticsId" autocomplete="off" placeholder="Vacío si ya está en GTM" class="@FieldClass font-mono" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="regions" class="@LabelClass">Más regiones con consentimiento previo</label>
+                        <input id="regions" @bind="_form.Regions" autocomplete="off" placeholder="BR, US-CA" aria-describedby="regionsHelp" class="@FieldClass font-mono" />
+                        <p id="regionsHelp" class="text-sm text-slate-600 mt-1">El EEE, Reino Unido y Suiza siempre lo piden. El mensaje que ve cada persona se configura en AdSense, en «Privacidad y mensajes».</p>
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_form.GtmContainerId) && !string.IsNullOrWhiteSpace(_form.AnalyticsId))
+                {
+                    <p class="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3 mt-4">Si ese GA4 ya está en el contenedor de GTM, cada visita se contará dos veces.</p>
+                }
+            </section>
+
+            <section class="@SectionClass">
+                <h3 class="font-bold text-slate-800 text-lg">ads.txt y verificaciones</h3>
+                <label for="adsTxt" class="@LabelClass mt-4">Líneas adicionales de ads.txt</label>
+                <textarea id="adsTxt" rows="3" @bind="_form.AdsTxt" spellcheck="false" placeholder="ejemplo.com, 12345, RESELLER" aria-describedby="adsTxtHelp" class="@FieldClass font-mono"></textarea>
+                <p id="adsTxtHelp" class="text-sm text-slate-600 mt-1">La línea de tu editor de AdSense se añade sola.</p>
+                <div class="space-y-3 mt-4">
+                    @foreach (var item in _form.Verifications)
+                    {
+                        <div @key="item" class="flex flex-col sm:flex-row gap-3 sm:items-end">
+                            <label class="block sm:w-72"><span class="@LabelClass">Verificación</span>
+                                <select @bind="item.Name" class="@FieldClass">
+                                    @foreach (var name in AdvertisingConfig.VerificationNames)
+                                    {
+                                        <option value="@name">@name</option>
+                                    }
+                                </select></label>
+                            <label class="block flex-1"><span class="@LabelClass">Código</span>
+                                <input @bind="item.Content" autocomplete="off" class="@FieldClass font-mono" /></label>
+                            <button type="button" @onclick="() => _form.Verifications.Remove(item)" aria-label="@($"Quitar la verificación {item.Name}")" class="@RemoveClass">Quitar</button>
+                        </div>
+                    }
+                    <button type="button" @onclick="() => _form.Verifications.Add(new())" class="@AddClass">Añadir verificación</button>
+                </div>
+            </section>
+
+            <section class="@SectionClass">
+                <h3 class="font-bold text-slate-800 text-lg">Scripts de Google</h3>
+                <p class="text-sm text-slate-600 mt-2">Solo por dirección, sin código, y de estos dominios: @string.Join(", ", AdvertisingConfig.ScriptHosts.Keys).</p>
+                <div class="space-y-4 mt-4">
+                    @foreach (var script in _form.Scripts)
+                    {
+                        <div @key="script" class="rounded-xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <label class="block"><span class="@LabelClass">Nombre</span>
+                                <input @bind="script.Name" maxlength="60" class="@FieldClass" /></label>
+                            <label class="block"><span class="@LabelClass">Dirección</span>
+                                <input @bind="script.Url" inputmode="url" autocomplete="off" placeholder="https://" class="@FieldClass font-mono" /></label>
+                            <label class="block"><span class="@LabelClass">Se carga</span>
+                                <select @bind="script.Consent" class="@FieldClass">
+                                    <option value="@ScriptConsent.Publicidad">Al aceptar la publicidad</option>
+                                    <option value="@ScriptConsent.Analitica">Al aceptar la analítica</option>
+                                    <option value="@ScriptConsent.Necesaria">Siempre (técnicamente necesario)</option>
+                                </select></label>
+                            <div class="flex flex-wrap items-end justify-between gap-x-4">
+                                <label class="inline-flex items-center gap-2 text-sm py-2"><input type="checkbox" @bind="script.Active" /> Activo</label>
+                                <label class="inline-flex items-center gap-2 text-sm py-2"><input type="checkbox" @bind="script.InHead" /> En la cabecera de la página</label>
+                                <button type="button" @onclick="() => _form.Scripts.Remove(script)" aria-label="@($"Quitar el script {script.Name}")" class="@RemoveClass">Quitar</button>
+                            </div>
+                        </div>
+                    }
+                    <button type="button" @onclick="() => _form.Scripts.Add(new())" class="@AddClass">Añadir script</button>
+                </div>
+            </section>
+
+            <section class="@SectionClass">
+                <h3 class="font-bold text-slate-800 text-lg">Política de seguridad (CSP)</h3>
+                <label for="csp" class="@LabelClass mt-4">Modo</label>
+                <select id="csp" @bind="_form.Csp" aria-describedby="cspHelp" class="@FieldClass">
+                    <option value="@CspMode.Desactivada">Desactivada</option>
+                    <option value="@CspMode.SoloInforme">Solo informe: avisa en la consola del navegador y no bloquea</option>
+                    <option value="@CspMode.Activa">Activa: bloquea los scripts no autorizados</option>
+                </select>
+                <p id="cspHelp" class="text-sm text-slate-600 mt-1">Antes de activarla, pasa unos días en «Solo informe» y revisa la consola en la portada y en un artículo.</p>
+            </section>
+        </fieldset>
+
+        @if (_preview is null)
+        {
+            <button type="button" disabled="@Busy" @onclick="ReviewAsync" class="@PrimaryButtonClass">Revisar cambios</button>
+        }
+        else
+        {
+            <section class="@SectionClass" aria-labelledby="previewTitle">
+                <h3 id="previewTitle" class="font-bold text-slate-800 text-lg">Esto es lo que va a cambiar</h3>
+                @if (_preview.Changes.Count == 0)
+                {
+                    <p class="text-sm text-slate-600 mt-3">No hay cambios respecto a la versión vigente.</p>
+                }
+                else
+                {
+                    <ul class="list-disc pl-5 text-sm text-slate-700 mt-3 space-y-1">
+                        @foreach (var change in _preview.Changes)
+                        {
+                            <li class="break-words">@change</li>
+                        }
+                    </ul>
+                    @if (_preview.Config.PublisherId != _view.Current.Config.PublisherId)
+                    {
+                        <p class="text-sm text-rose-900 bg-rose-50 border border-rose-200 rounded-lg p-3 mt-4">
+                            Los ingresos irán a otra cuenta de AdSense, y ads.txt dejará de autorizar a la actual. Comprueba el número.
+                        </p>
+                    }
+                    <p class="@LabelClass mt-4">ads.txt quedará así</p>
+                    <pre class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-3 overflow-x-auto">@_preview.AdsTxt</pre>
+                }
+                <div class="flex flex-wrap gap-3 mt-4">
+                    @if (_preview.Changes.Count > 0)
+                    {
+                        <button type="button" disabled="@Busy" @onclick="SaveAsync" class="@PrimaryButtonClass">Guardar y publicar</button>
+                    }
+                    <button type="button" disabled="@Busy" @onclick="() => _preview = null" class="@AddClass">Seguir editando</button>
+                </div>
+            </section>
+        }
+
+        @if (_view.Versions.Count > 0)
+        {
+            <section class="@SectionClass">
+                <h3 class="font-bold text-slate-800 text-lg">Versiones guardadas</h3>
+                <p class="text-sm text-slate-600 mt-2">Cargar una versión la pone en el formulario. No se publica hasta que la revises y la guardes.</p>
+                <ul class="divide-y divide-slate-100 mt-4">
+                    @for (var i = 0; i < _view.Versions.Count; i++)
+                    {
+                        var version = _view.Versions[i];
+                        var previous = i + 1 < _view.Versions.Count ? _view.Versions[i + 1] : version.Number == 1 ? AdvertisingVersion.Initial : null;
+                        <li @key="version.Number" class="py-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                            <div class="text-sm min-w-0">
+                                <p class="font-semibold text-slate-800">Versión @version.Number@(i == 0 ? " (vigente)" : "")</p>
+                                <p class="text-slate-500 text-xs">@Fecha(version.At) · @version.ActorName</p>
+                                <p class="text-slate-600 break-words">@Summary(previous, version)</p>
+                            </div>
+                            @if (i > 0)
+                            {
+                                <button type="button" disabled="@(Busy || _preview is not null)" @onclick="() => LoadVersion(version)" class="shrink-0 text-sm font-semibold text-brand-500 hover:underline disabled:opacity-50">Cargar esta versión</button>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    private const string AddClass = "px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm disabled:opacity-50";
+    private const string RemoveClass = "py-2 text-sm font-semibold text-rose-700 hover:underline";
+
+    private AdvertisingAdminView? _view;
+    private AdvertisingForm? _form;
+    private AdvertisingPreview? _preview;
+    private int _baseNumber;
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var result = await GetAdvertising.HandleAsync(new GetAdvertisingQuery());
+        if (result.IsFailure) return result.Error;
+
+        _view = result.Value;
+        if (_form is null)
+        {
+            _form = AdvertisingForm.From(_view.Current.Config);
+            _baseNumber = _view.Current.Number;
+        }
+
+        return null;
+    }
+
+    private async Task ToggleAdsAsync()
+    {
+        var enable = !_view!.Current.AdsEnabled;
+        if (!enable && !await ConfirmAsync("¿Apagar toda la publicidad del sitio? Dejará de generar ingresos hasta que la enciendas.", "Apagar", "danger"))
+            return;
+
+        await SubmitAsync(
+            () => SetAdsEnabled.HandleAsync(new SetAdsEnabledCommand(enable)),
+            enable ? "Publicidad encendida." : "Publicidad apagada.",
+            // Lo que se está editando sigue valiendo si entre medias no ha guardado nadie más.
+            version => { if (version.Number == _baseNumber + 1) _baseNumber = version.Number; });
+    }
+
+    private Task ReviewAsync() => PerformAsync(async () =>
+    {
+        var result = await PreviewAdvertising.HandleAsync(new PreviewAdvertisingQuery(_form!.ToConfig()));
+        if (result.IsSuccess) _preview = result.Value;
+        return result.Error;
+    });
+
+    private Task SaveAsync() => SubmitAsync(
+        () => SaveAdvertising.HandleAsync(new SaveAdvertisingCommand(_baseNumber, _preview!.Config)),
+        "Configuración publicada.",
+        _ => (_form, _preview) = (null, null));
+
+    private void LoadVersion(AdvertisingVersion version) => _form = AdvertisingForm.From(version.Config);
+
+    private static string Summary(AdvertisingVersion? previous, AdvertisingVersion version)
+    {
+        if (previous is null) return "Versión más antigua que se conserva.";
+        if (previous.AdsEnabled != version.AdsEnabled) return version.AdsEnabled ? "Enciende la publicidad." : "Apaga la publicidad.";
+        return string.Join(" ", AdvertisingChanges.Describe(previous.Config, version.Config));
+    }
+
+    private static string PlacementLabel(AdPlacement placement) => placement switch
+    {
+        AdPlacement.Portada => "Portada",
+        AdPlacement.Listados => "Listados, tras la sexta tarjeta",
+        AdPlacement.CuerpoArticulo => "Cuerpo del artículo",
+        AdPlacement.FinalArticulo => "Final del artículo",
+        AdPlacement.LateralArticulo => "Lateral del artículo",
+        _ => "Calculadora solar, bajo el método"
+    };
+}

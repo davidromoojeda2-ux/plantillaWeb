@@ -7,6 +7,19 @@
 (function () {
     'use strict';
 
+    // 0. Portada que no carga: se quita la figura. El error puede llegar antes que este script.
+    function initCoverFallback() {
+        document.querySelectorAll('img[data-remove-figure-on-error]').forEach(function (img) {
+            function removeFigure() {
+                var figure = img.closest('figure');
+                if (figure) figure.remove();
+            }
+
+            if (img.complete && img.naturalWidth === 0) removeFigure();
+            else img.addEventListener('error', removeFigure, { once: true });
+        });
+    }
+
     // 1. Barra de progreso de lectura
     function initReadingProgress() {
         var bar = document.getElementById('readingProgress');
@@ -258,6 +271,7 @@
     }
 
     function initAll() {
+        initCoverFallback();
         initReadingProgress();
         initTableOfContents();
         initCopyLink();

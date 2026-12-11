@@ -176,6 +176,27 @@ public static class MongoClassMaps
             SetStringRepresentation(cm.GetMemberMap(v => v.Change));
         });
 
+        RegisterSimpleEntity<AdvertisingVersion>();
+        BsonClassMap.RegisterClassMap<AdvertisingConfig>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+            SetStringRepresentation(cm.GetMemberMap(c => c.Csp));
+        });
+        BsonClassMap.RegisterClassMap<AdUnit>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+            SetStringRepresentation(cm.GetMemberMap(u => u.Placement));
+            SetStringRepresentation(cm.GetMemberMap(u => u.Devices));
+        });
+        BsonClassMap.RegisterClassMap<CustomScript>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+            SetStringRepresentation(cm.GetMemberMap(s => s.Consent));
+        });
+
         RegisterSimpleEntity<Redirect>();
         RegisterSimpleEntity<Visitor>();
         RegisterSimpleEntity<DocumentMetadata>();

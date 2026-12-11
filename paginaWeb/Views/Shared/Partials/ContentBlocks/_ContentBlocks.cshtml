@@ -1,7 +1,7 @@
 @model IReadOnlyList<ContentBlockDto>
 @{
-    // Hueco de anuncio dentro del cuerpo; solo lo fija la página de artículo.
-    var adBefore = ViewData["AdBeforeBlock"] as int?;
+    // Anuncios dentro del cuerpo, por el bloque que los sigue; solo los fija la página de artículo.
+    var bodyAds = ViewData["BodyAds"] as IReadOnlyDictionary<int, IReadOnlyList<AdUnit>>;
 }
 
 @for (var i = 0; i < Model.Count; i++)
@@ -9,9 +9,9 @@
     ViewData["ContentBlockIndex"] = i;
     var block = Model[i];
 
-    if (i == adBefore)
+    if (bodyAds is not null && bodyAds.TryGetValue(i, out var units))
     {
-        @await Component.InvokeAsync("AdSlot", new { format = AdSlotFormat.InArticle })
+        @await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.CuerpoArticulo, units })
     }
 
     if (block is ContentParagraphBlockDto paragraph)

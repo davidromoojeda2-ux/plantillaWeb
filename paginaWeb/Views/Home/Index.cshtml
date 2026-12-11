@@ -95,7 +95,7 @@
                 }
             </div>
 
-            @await Component.InvokeAsync("AdSlot", new { format = AdSlotFormat.Leaderboard })
+            @await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.Portada })
         </section>
     }
 
@@ -175,5 +175,5 @@
 }
 
 @section Scripts {
-    <script src="~/js/hero-slides.js" asp-append-version="true" defer></script>
+    <script nonce="@ViewData.Site().Ads.Nonce" src="~/js/hero-slides.js" asp-append-version="true" defer></script>
 }

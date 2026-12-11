@@ -155,6 +155,7 @@ app.UseAuthorization();
 app.UsePendingPasswordRedirect();
 app.UseRateLimiter(); // /mcp limita por clave, así que va después de autenticar; el login, por IP
 app.UseAntiforgery();
+app.UsePublicCsp(); // por fuera de la caché: cada respuesta lleva su nonce
 app.UseContentRedirects(); // antes de la caché: un 301 no se guarda como página
 app.UseOutputCache();
 app.MapStaticAssets();

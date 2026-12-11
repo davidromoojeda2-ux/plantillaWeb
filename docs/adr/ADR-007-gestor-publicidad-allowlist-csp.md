@@ -21,3 +21,10 @@ Configuración tipada (IDs validados de AdSense y GTM, unidades de anuncio, veri
 ## Consecuencias
 - Prueba de instantánea que garantiza el mismo `<head>` y `ads.txt` al migrar.
 - La lista de dominios la edita solo el administrador principal.
+
+## Actualización 2026-12-10 (fase 4)
+Al implementarla se cierran dos puertas que esta decisión dejaba abiertas:
+- **No se admite código en línea**, tampoco para el administrador principal. Nada de lo que se usa lo necesita.
+- **La lista de dominios está en el código** (`AdvertisingConfig.ScriptHosts`): ampliarla exige un cambio revisado. Una lista editable se podría abrir con una sesión robada.
+
+La CSP usa un nonce por respuesta, compatible con la caché de salida, y empieza desactivada. Ver `docs/operacion/publicidad.md`.

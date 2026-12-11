@@ -213,7 +213,7 @@
     </section>
 
     <div class="container">
-        @await Component.InvokeAsync("AdSlot", new { format = AdSlotFormat.Leaderboard })
+        @await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.Calculadora })
     </div>
 
     <section class="band band--tint calc-example" aria-labelledby="ejemplo">
@@ -279,5 +279,5 @@
 }
 
 @section Scripts {
-    <script type="module" src="~/js/dist/calculadora/main.js" asp-append-version="true"></script>
+    <script nonce="@ViewData.Site().Ads.Nonce" type="module" src="~/js/dist/calculadora/main.js" asp-append-version="true"></script>
 }

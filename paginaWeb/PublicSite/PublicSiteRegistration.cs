@@ -1,3 +1,6 @@
+using System.Globalization;
+using Microsoft.AspNetCore.OutputCaching;
+
 namespace paginaWeb.PublicSite;
 
 /// <summary>Registro del sitio público: contexto de las vistas y caché de salida. El lector público y los casos de uso los registra AddApplication().</summary>
@@ -11,12 +14,15 @@ public static class PublicSiteRegistration
 
         services.AddOutputCache(options =>
         {
+            // Cada versión de la publicidad tiene sus páginas: un cambio se ve al momento y no hay que vaciar nada.
             options.AddPolicy(PublicOutputCache.PaginaPublica, policy => policy
+                .VaryByAdvertising()
                 .Expire(PublicOutputCache.Duracion)
                 .SetVaryByQuery("q", "page")
                 .Tag(PublicOutputCache.TagPublico));
 
             options.AddPolicy(PublicOutputCache.ListadoDeArticulos, policy => policy
+                .VaryByAdvertising()
                 .Expire(PublicOutputCache.Duracion)
                 .SetVaryByQuery("q", "page")
                 .Tag(PublicOutputCache.TagPublico, PublicOutputCache.TagArticulos));
@@ -25,4 +31,8 @@ public static class PublicSiteRegistration
 
         return services;
     }
+
+    private static OutputCachePolicyBuilder VaryByAdvertising(this OutputCachePolicyBuilder policy) =>
+        policy.VaryByValue(async (context, _) =>
+            KeyValuePair.Create("publicidad", (await context.GetAdvertisingAsync()).Number.ToString(CultureInfo.InvariantCulture)));
 }

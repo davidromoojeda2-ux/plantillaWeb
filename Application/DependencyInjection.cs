@@ -1,3 +1,4 @@
+using Application.Advertising;
 using Application.Articles;
 using Application.Common;
 using Application.Interfaces;
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddGuarded<IPageService, PageService, GuardedPageService>();
         services.AddGuarded<ISiteSettingsService, SiteSettingsService, GuardedSiteSettingsService>();
         services.AddScoped<IPublicContentReader, PublicContentReader>();
+        services.AddSingleton<IAdvertisingReader, AdvertisingReader>();
 
         // Automatización
         services.AddGuarded<IAutomationService, ArticleAutomationService, GuardedAutomationService>();

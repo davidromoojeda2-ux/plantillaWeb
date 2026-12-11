@@ -10,14 +10,14 @@ según el plan validado; la fase 0 crea la red de seguridad.
 - `docs/plan-futuro-cms-api.md`: plan **aplazado** del CMS como API multi-sitio. No se implementa nada de él sin que se retome.
 - `docs/adr/`: decisiones de arquitectura (ADR-001 a ADR-009).
 - `openspec/changes/<id>/`: cambio en curso (propuesta, diseño, especificaciones, tareas). `openspec/specs/`: especificaciones vigentes.
-- `docs/operacion/`: base de datos de desarrollo, despliegue sin corte, worker, servidor MCP, usuarios del admin, autores, historial de versiones, redirecciones y monitor de disponibilidad.
+- `docs/operacion/`: base de datos de desarrollo, despliegue sin corte, worker, servidor MCP, usuarios del admin, autores, historial de versiones, redirecciones, publicidad y scripts, y monitor de disponibilidad.
 - `FLUJO_TRABAJO_DESPLIEGUE.md` y `GUIA_COMANDOS.md`: flujo de ramas, PR y despliegue.
 
 ## Estructura y nombres
 - `Domain/` (dominio), `Application/` (casos de uso y puertos), `Infrastructure/` (MongoDB, R2/S3, IA, Serper, imágenes), `paginaWeb/` (sitio público, área `Admin`, componentes Blazor, worker embebido). Renombrados en la fase 1 desde `Domine/` y `Aplication/` (decisión D1).
 - Pruebas en `tests/`: unitarias por área, `Web.IntegrationTests` (aplicación completa con MongoDB efímero e instantáneas HTML en `Instantaneas/`) y `Architecture.Tests` (reglas de dependencia con línea base).
 - Estilos con Tailwind v4 en `paginaWeb/Styles` (se compilan con `pnpm` antes de `Build`).
-- Scripts nuevos en TypeScript en `paginaWeb/Scripts/<página>/main.ts`; salen a `wwwroot/js/dist`, que no va al repositorio. `SkipTailwind=true` también los omite.
+- Scripts nuevos en TypeScript en `paginaWeb/Scripts/<página>/main.ts`; salen a `wwwroot/js/dist`, que no va al repositorio. `SkipTailwind=true` también los omite. En las vistas públicas, todo `<script>` que se ejecute lleva `nonce="@ViewData.Site().Ads.Nonce"`; sin él, la CSP activa lo bloquea.
 - Solución: `paginaWeb.slnx`.
 
 ## Agentes y skills (`.claude/agents/`, `.claude/skills/`)

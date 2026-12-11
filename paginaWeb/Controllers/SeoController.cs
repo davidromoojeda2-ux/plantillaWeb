@@ -10,6 +10,7 @@ using Application.Solar;
 using Application.Services;
 using Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using paginaWeb.PublicSite;
 using paginaWeb.Seo;
 
 namespace paginaWeb.Controllers;
@@ -43,6 +44,14 @@ public class SeoController : Controller
         _pageService = pageService;
         _imageService = imageService;
         _configuration = configuration;
+    }
+
+    /// <summary>ads.txt de la configuración de publicidad. Responde aunque MongoDB no esté disponible.</summary>
+    [AcceptVerbs("GET", "HEAD", Route = "ads.txt")]
+    public async Task<IActionResult> AdsTxt()
+    {
+        Response.Headers.CacheControl = "public, max-age=3600";
+        return Content((await HttpContext.GetAdvertisingAsync()).Config.AdsTxt, "text/plain", Encoding.UTF8);
     }
 
     [HttpGet("robots.txt")]
