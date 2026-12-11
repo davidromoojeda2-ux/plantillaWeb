@@ -28,7 +28,8 @@ public sealed record ArticleCorrectionInput(
     string? Title,
     string? Summary,
     string? BlocksJson,
-    IReadOnlyList<ArticleCorrectionObservation>? Issues);
+    IReadOnlyList<ArticleCorrectionObservation>? Issues,
+    string? ArticleId = null);
 
 /// <summary>
 /// Enlaces caídos que el usuario confirmó quitar del cuerpo. El servidor vuelve a

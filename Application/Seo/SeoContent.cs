@@ -1,0 +1,113 @@
+using Application.DTOs.ContentBlocks;
+using Application.Services;
+using Domain.ContentBlocks;
+using Domain.Entities;
+
+namespace Application.Seo;
+
+/// <summary>Enlaces internos de un artículo, ya resueltos contra los publicados y las redirecciones.</summary>
+/// <param name="Outgoing">Slugs de los artículos publicados que enlaza, sin repetir y sin él mismo.</param>
+/// <param name="Broken">Enlaces tal como están escritos que no llevan a ningún artículo publicado.</param>
+/// <param name="Incoming">Artículos publicados que lo enlazan; <c>null</c> si no se puede saber.</param>
+public sealed record InternalLinks(IReadOnlyList<string> Outgoing, IReadOnlyList<string> Broken, int? Incoming);
+
+/// <summary>
+/// Lo que se va a publicar de un artículo, venga de la entidad o del formulario. Las reglas de
+/// <see cref="SeoRules"/> solo miran esto.
+/// </summary>
+/// <param name="ImagesMissingAlt">Imágenes del cuerpo sin texto ni en el bloque ni en la biblioteca.</param>
+/// <param name="CoverMissingAlt">La portada es de la biblioteca y su imagen no tiene texto alternativo.</param>
+/// <param name="UpdatedAt"><c>null</c> en un artículo nuevo.</param>
+public sealed record SeoContent(
+    string Title,
+    string Summary,
+    bool HasCover,
+    bool CoverMissingAlt,
+    int ImageCount,
+    int ImagesMissingAlt,
+    bool HasCategory,
+    bool HasHeadings,
+    int WordCount,
+    DateTime? UpdatedAt,
+    InternalLinks Links)
+{
+    /// <param name="libraryAlts">Texto alternativo de la biblioteca por id de imagen.</param>
+    public static SeoContent From(Article article, InternalLinks links, IReadOnlyDictionary<string, string> libraryAlts)
+    {
+        var images = article.Blocks.OfType<ContentImageBlock>().ToList();
+        return new SeoContent(
+            article.Title,
+            article.Summary,
+            article.CoverImageId is not null || article.CoverImageUrl is not null,
+            CoverMissesAlt(article.CoverImageId, libraryAlts),
+            images.Count,
+            images.Count(i => MissesAlt(i.Alt.Value, i.ImageId, libraryAlts)),
+            article.CategoryId is not null,
+            article.Blocks.OfType<ContentHeadingBlock>().Any(),
+            article.SearchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length,
+            article.UpdatedAt,
+            links);
+    }
+
+    public static SeoContent From(
+        ArticleSeoDraft draft, IReadOnlyList<ContentBlockDto> blocks, DateTime? updatedAt,
+        InternalLinks links, IReadOnlyDictionary<string, string> libraryAlts)
+    {
+        var images = blocks.OfType<ContentImageBlockDto>().ToList();
+        return new SeoContent(
+            draft.Title?.Trim() ?? string.Empty,
+            draft.Summary?.Trim() ?? string.Empty,
+            !string.IsNullOrWhiteSpace(draft.CoverImageId) || !string.IsNullOrWhiteSpace(draft.CoverImageUrl),
+            CoverMissesAlt(draft.CoverImageId, libraryAlts),
+            images.Count,
+            images.Count(i => MissesAlt(i.Alt, i.ImageId, libraryAlts)),
+            !string.IsNullOrWhiteSpace(draft.CategoryId),
+            blocks.OfType<ContentHeadingBlockDto>().Any(),
+            CountWords(blocks),
+            updatedAt,
+            links);
+    }
+
+    /// <summary>
+    /// Una imagen publica el texto de la biblioteca y, si no lo tiene, el del bloque: solo falta si no hay ninguno.
+    /// </summary>
+    internal static bool MissesAlt(string? blockAlt, string? imageId, IReadOnlyDictionary<string, string> libraryAlts) =>
+        string.IsNullOrWhiteSpace(blockAlt)
+        && !(imageId is not null && libraryAlts.TryGetValue(imageId, out var alt) && !string.IsNullOrWhiteSpace(alt));
+
+    private static bool CoverMissesAlt(string? coverImageId, IReadOnlyDictionary<string, string> libraryAlts) =>
+        coverImageId is not null && libraryAlts.TryGetValue(coverImageId, out var alt) && string.IsNullOrWhiteSpace(alt);
+
+    // Cuenta lo mismo que Article.BuildSearchText, que es lo que se mide en los artículos guardados.
+    private static int CountWords(IReadOnlyList<ContentBlockDto> blocks)
+    {
+        var parts = new List<string?>();
+        foreach (var block in blocks)
+        {
+            switch (block)
+            {
+                case ContentParagraphBlockDto p: parts.Add(p.Text); break;
+                case ContentHeadingBlockDto h: parts.Add(h.Text); break;
+                case ContentOrderedListBlockDto l: parts.AddRange(l.Items); break;
+                case ContentBulletListBlockDto l: parts.AddRange(l.Items); break;
+                case ContentQuoteBlockDto q: parts.AddRange([q.Text, q.Attribution]); break;
+                case ContentCalloutBlockDto c: parts.AddRange([c.Title, c.Text]); break;
+                case ContentImageBlockDto i: parts.AddRange([i.Alt, i.Caption, i.Credit]); break;
+                case ContentDocumentBlockDto d: parts.AddRange([d.Title, d.Description]); break;
+                case ContentTableBlockDto t:
+                    parts.AddRange(t.Headers);
+                    parts.Add(t.Caption);
+                    parts.AddRange(t.Rows.SelectMany(r => r));
+                    break;
+                case ContentCodeBlockDto c: parts.Add(c.Code); break;
+                case ContentFaqBlockDto f: parts.AddRange(f.Questions.SelectMany(q => new[] { q.Question, q.Answer })); break;
+                case ContentCtaBlockDto c: parts.AddRange([c.Title, c.Text]); break;
+                case ContentVideoBlockDto v: parts.Add(v.Title); break;
+            }
+        }
+
+        return parts
+            .Select(ParagraphText.StripTags)
+            .Sum(text => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length);
+    }
+}

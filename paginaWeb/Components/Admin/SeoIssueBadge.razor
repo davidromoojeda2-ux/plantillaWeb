@@ -1,0 +1,17 @@
+@* Gravedad de un aviso de SEO: lleva texto e icono, no solo color. *@
+@using Application.Seo
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border whitespace-nowrap shrink-0 @Style.Class">
+    <Icon Name="@Style.Icon" Class="w-3.5 h-3.5" />
+    @Style.Label
+</span>
+
+@code {
+    [Parameter, EditorRequired] public SeoSeverity Severity { get; set; }
+
+    private (string Label, string Icon, string Class) Style => Severity switch
+    {
+        SeoSeverity.Error => ("Error", "x", "bg-rose-50 text-rose-800 border-rose-200"),
+        SeoSeverity.Warning => ("Aviso", "warning", "bg-amber-50 text-amber-800 border-amber-200"),
+        _ => ("Información", "dot-outline", "bg-slate-100 text-slate-700 border-slate-200")
+    };
+}

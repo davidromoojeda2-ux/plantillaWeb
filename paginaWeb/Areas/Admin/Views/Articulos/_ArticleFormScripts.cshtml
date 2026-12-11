@@ -665,6 +665,7 @@
                 title: document.getElementById('titleInput')?.value || '',
                 summary: document.getElementById('Summary')?.value || '',
                 blocksJson: document.getElementById('BlocksJsonInput')?.value || '[]',
+                articleId: document.getElementById('Id')?.value || null,
                 issues: issues.map(issue => ({
                     code: issue.code || null,
                     message: issue.message,

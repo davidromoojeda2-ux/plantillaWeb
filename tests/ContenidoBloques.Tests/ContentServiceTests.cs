@@ -194,6 +194,7 @@ public class ContentServiceTests
         public Task<List<Article>> SearchAsync(string text, int skip = 0, int take = 9) => throw new NotImplementedException();
         public Task<long> CountSearchAsync(string text) => throw new NotImplementedException();
         public Task UpdateAsync(Article article) => throw new NotImplementedException();
+        public Task SetFeaturedAsync(string id, bool featured, CancellationToken ct = default) => throw new NotImplementedException();
         public Task DeleteAsync(string id) => throw new NotImplementedException();
         public Task IncrementViewCountAsync(string id) => throw new NotImplementedException();
         public Task<List<Article>> GetRecommendedAsync(string currentArticleId, string? categoryId, int take = 3) => throw new NotImplementedException();

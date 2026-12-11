@@ -1,0 +1,99 @@
+using Application.DTOs.ContentBlocks;
+using Application.Mappers;
+using Application.Services;
+using Domain.Entities;
+
+namespace Application.Seo;
+
+/// <summary>
+/// Enlaces entre los artículos publicados, calculados en memoria sin pedir ninguna página. Un enlace a una
+/// dirección antigua con redirección cuenta como enlace al artículo nuevo.
+/// </summary>
+public sealed class InternalLinkGraph
+{
+    private const string ArticlePath = "/articulos/";
+
+    private readonly Dictionary<string, Article> _bySlug = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _redirects = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _linkedFrom = [];
+    private readonly Uri _baseUri;
+
+    /// <param name="baseUri">Dirección del sitio: sin ella, un enlace absoluto no se reconoce como propio.</param>
+    public InternalLinkGraph(IEnumerable<Article> published, IEnumerable<Redirect> redirects, Uri? baseUri = null)
+    {
+        // Las rutas relativas solo se interpretan con una base; la de reserva nunca coincide con un enlace absoluto.
+        _baseUri = baseUri ?? new Uri("https://sitio.invalid");
+        foreach (var redirect in redirects) _redirects[redirect.FromPath] = redirect.ToPath;
+
+        var articles = published.ToList();
+        foreach (var article in articles)
+        {
+            _bySlug[article.Slug] = article;
+            _linkedFrom[article.Id] = [];
+        }
+
+        foreach (var article in articles)
+        {
+            var links = ArticleFormValidator.ExtractLinks(ContentBlockMapper.ToDtoList(article.Blocks));
+            foreach (var target in Resolve(links, article.Id, article.Slug).Targets) _linkedFrom[target.Id].Add(article.Id);
+        }
+    }
+
+    /// <summary>Los enlaces de un artículo publicado.</summary>
+    public InternalLinks Of(Article article) =>
+        Of(ContentBlockMapper.ToDtoList(article.Blocks), article.Id, article.Slug);
+
+    /// <summary>
+    /// Los enlaces de un texto que aún no se ha guardado. Los que le llegan solo se saben si
+    /// <paramref name="articleId"/> es el de un artículo publicado.
+    /// </summary>
+    public InternalLinks Of(IReadOnlyList<ContentBlockDto> blocks, string? articleId, string? slug) =>
+        Analyze(ArticleFormValidator.ExtractLinks(blocks), articleId, slug);
+
+    private InternalLinks Analyze(IReadOnlyList<string> links, string? articleId, string? slug)
+    {
+        var resolved = Resolve(links, articleId, slug);
+        int? incoming = articleId is not null && _linkedFrom.TryGetValue(articleId, out var sources) ? sources.Count : null;
+        return new InternalLinks(resolved.Targets.Select(t => t.Slug).ToList(), resolved.Broken, incoming);
+    }
+
+    private (List<Article> Targets, List<string> Broken) Resolve(IReadOnlyList<string> links, string? selfId, string? selfSlug)
+    {
+        var targets = new List<Article>();
+        var broken = new List<string>();
+
+        foreach (var link in links)
+        {
+            if (!ArticleFormValidator.IsInternalLink(link, _baseUri)) continue;
+            if (ArticleFormValidator.ExtractArticleSlug(link, _baseUri) is not { } slug) continue;
+
+            var target = Find(slug, out var redirected);
+            if (target is null)
+            {
+                // Una redirección a otro tipo de página no es un enlace roto.
+                if (!redirected && !broken.Contains(link)) broken.Add(link);
+                continue;
+            }
+
+            var isSelf = target.Id == selfId || string.Equals(target.Slug, selfSlug, StringComparison.OrdinalIgnoreCase);
+            if (!isSelf && !targets.Contains(target)) targets.Add(target);
+        }
+
+        return (targets, broken);
+    }
+
+    private Article? Find(string slug, out bool redirectedElsewhere)
+    {
+        redirectedElsewhere = false;
+        if (_bySlug.TryGetValue(slug, out var article)) return article;
+        if (!_redirects.TryGetValue(ArticlePath + slug.ToLowerInvariant(), out var to)) return null;
+
+        if (ArticleFormValidator.ExtractArticleSlug(to, _baseUri) is not { } newSlug)
+        {
+            redirectedElsewhere = true;
+            return null;
+        }
+
+        return _bySlug.GetValueOrDefault(newSlug);
+    }
+}

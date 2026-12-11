@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
+using Domain.Entities;
 
 namespace Application.Services;
 
@@ -388,8 +389,7 @@ public static class ArticleFormValidator
             AddWarning(issues, "cover", "Sin imagen de portada asignada.", "coverImageUrlInput");
 
         if (!string.IsNullOrWhiteSpace(status) &&
-            !string.Equals(status, "Publicado", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(status, "Borrador", StringComparison.OrdinalIgnoreCase))
+            !Enum.GetNames<ArticleStatus>().Contains(status, StringComparer.OrdinalIgnoreCase))
         {
             AddWarning(issues, "status",
                 $"El estado «{status}» no es un estado editorial reconocido.", "Status");
@@ -669,7 +669,8 @@ public static class ArticleFormValidator
         return removed;
     }
 
-    private static string? ExtractArticleSlug(string raw, Uri? baseUri)
+    /// <summary>Slug de un enlace con la forma /articulos/{slug}, o <c>null</c>. No mira de quién es el dominio.</summary>
+    public static string? ExtractArticleSlug(string raw, Uri? baseUri)
     {
         var value = WebUtility.HtmlDecode(raw.Trim());
 

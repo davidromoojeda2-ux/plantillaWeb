@@ -80,7 +80,7 @@ public class ArticulosIaController : Controller
             .Select(issue => new ArticleCorrectionIssue(issue.Code, issue.Message, issue.Severity, issue.Url))
             .ToList();
         var result = await correct.HandleAsync(
-            new CorrectArticleWithAiCommand(request.Title, request.Summary, request.BlocksJson, issues, BaseUri()),
+            new CorrectArticleWithAiCommand(request.Title, request.Summary, request.BlocksJson, issues, BaseUri(), request.ArticleId),
             HttpContext.RequestAborted);
 
         if (result.IsFailure)

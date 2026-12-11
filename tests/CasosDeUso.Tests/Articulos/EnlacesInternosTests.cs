@@ -60,7 +60,7 @@ public class EnlacesInternosTests
             .ReturnsAsync(new AutomationSettings { AiApiKey = "clave-de-prueba" });
 
         var articles = new Mock<IArticleService>();
-        articles.Setup(a => a.GetInternalLinkCandidatesAsync(It.IsAny<string>(), It.IsAny<int>()))
+        articles.Setup(a => a.GetInternalLinkCandidatesAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string?>()))
             .ReturnsAsync([new InternalLinkCandidate { Title = "Existente", Slug = "existente" }]);
 
         var corrector = new Mock<IAiArticleCorrector>();
@@ -113,6 +113,43 @@ public class EnlacesInternosTests
         Assert.Contains("/articulos/existente", result.Value.BlocksJson);
         Assert.DoesNotContain("/articulos/inventado", result.Value.BlocksJson);
         Assert.Contains("inventado", result.Value.BlocksJson);
+    }
+
+    [Fact]
+    public async Task Corregir_con_IA_un_articulo_existente_no_ofrece_enlazarlo_a_si_mismo()
+    {
+        var automation = new Mock<IAutomationService>();
+        automation.Setup(a => a.GetSettingsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AutomationSettings { AiApiKey = "clave-de-prueba" });
+        var articles = new Mock<IArticleService>();
+        var corrector = new Mock<IAiArticleCorrector>();
+        corrector.Setup(c => c.CorrectAsync(It.IsAny<ArticleCorrectionRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("sin IA en la prueba"));
+
+        var handler = new CorrectArticleWithAiHandler(automation.Object, articles.Object, corrector.Object, _checker.Object);
+        await handler.HandleAsync(new CorrectArticleWithAiCommand("Título", "Resumen", Bloques("Texto"), [], Base, "a1"));
+
+        articles.Verify(a => a.GetInternalLinkCandidatesAsync("Título", It.IsAny<int>(), "a1"), Times.Once);
+    }
+
+    [Fact]
+    public async Task Reescribir_con_IA_no_ofrece_enlazar_el_articulo_original()
+    {
+        var automation = new Mock<IAutomationService>();
+        automation.Setup(a => a.GetSettingsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AutomationSettings { AiApiKey = "clave-de-prueba" });
+        var articles = new Mock<IArticleService>();
+        articles.Setup(a => a.GetByIdAsync("a1")).ReturnsAsync(new ArticleResponseDto { Id = "a1", Title = "Título" });
+        var rewriter = new Mock<IAiArticleRewriter>();
+        rewriter.Setup(r => r.RewriteAsync(It.IsAny<ArticleRewriteRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("sin IA en la prueba"));
+
+        var handler = new RewriteArticleWithAiHandler(
+            articles.Object, automation.Object, rewriter.Object,
+            new Mock<Application.Common.ICommandHandler<CreateArticleCommand, ArticleResponseDto>>().Object, TimeProvider.System);
+        await handler.HandleAsync(new RewriteArticleWithAiCommand("a1"));
+
+        articles.Verify(a => a.GetInternalLinkCandidatesAsync("Título", It.IsAny<int>(), "a1"), Times.Once);
     }
 
     [Fact]
