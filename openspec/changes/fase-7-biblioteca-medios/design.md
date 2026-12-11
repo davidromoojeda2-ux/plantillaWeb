@@ -20,7 +20,7 @@
   - `GetImageLibraryQuery(ImageLibraryFilter, Page)` y `GetDocumentLibraryQuery(DocumentLibraryFilter, Page)`: `MediaManage`. Filtran en memoria sobre los metadatos, que son ligeros.
   - `SearchImagesQuery` y `SearchDocumentsQuery` para el selector: basta con sesión; devuelven si están en uso y dónde.
   - `UpdateImageDetailsCommand(Id, FileName, Alt, Tags, Focal)` y `UpdateDocumentDetailsCommand(Id, DisplayName, Description, IsPublic, Tags)`: `MediaManage`.
-  - `TagMediaCommand(Kind, Ids, Add, Remove)` y `DeleteMediaCommand(Kind, Ids)`: `MediaManage`. El borrado construye el índice en ese momento y devuelve, por elemento, borrado o en uso y dónde.
+  - `TagMediaCommand(Kind, Ids, Add, Remove)` y `DeleteMediaCommand(Kind, Ids)`: `MediaManage`. El borrado construye el índice al empezar el lote, lo relee antes de borrar cada cinco elementos y devuelve, por elemento, borrado o en uso y dónde. `GetMediaInHistoryCountQuery(Kind, Ids)` (`MediaManage`) cuenta con una sola lectura del historial cuántos de los que se borrarían aparecen en versiones antiguas.
   - `GetMediaUsageQuery(Kind, Id)` (`MediaManage`): dónde se usa un medio y en cuántas versiones del historial aparece, para avisar antes de confirmar el borrado. `GetMediaUsesQuery(Kind, Ids)`: los usos de varios medios con una sola lectura, para las pantallas actuales.
   - Los caminos antiguos (`eliminar` y `eliminar-ajax` de imágenes y documentos, `renombrar` de documentos) llaman a estos mismos casos de uso. `IImageService.DeleteFilesAsync` e `IDocumentService.DeleteFileAsync` solo borran archivos; quien decide es el caso de uso.
 - Orden del borrado: comprobar el uso, retirar `ImageIds` con `$pull` sin tocar `UpdatedAt`, borrar los metadatos y, al final, los archivos. Un fallo al borrar un archivo se anota y no deja un registro roto.
@@ -30,6 +30,10 @@
 ## Subida
 
 - Sigue siendo HTTP (`subir-ajax`), no por el circuito: conserva los límites del servidor y el token, y una caída del circuito no corta el archivo. El módulo `Scripts/medios/main.ts` sube uno a uno, informa del progreso y del error de cada archivo y avisa al componente.
+- La cola no espera a .NET: los avisos de cada archivo (progreso, subido, error) se mandan sin esperar respuesta, porque con el circuito cortado la llamada no se resuelve nunca. Al terminar, el módulo manda un resumen con el resultado de cada archivo y lo repite cada pocos segundos hasta que el componente lo confirma o se desmonta. El componente concilia su lista con ese resumen y lo tolera repetido: un archivo se cuenta una sola vez. El aviso de archivos elegidos se repite igual, para que no desaparezcan si se eligieron con el circuito cortado.
+- Solo suben los archivos de la tanda que se pidió. Lo que se añade mientras sube espera a su propio «Subir», con sus campos; los campos de la tanda en curso y la casilla «Público» se bloquean.
+- Cerrar la ventana de selección con una subida en curso no cierra a la primera: avisa dentro de la ventana («Hay archivos subiéndose. Si cierras, los que faltan no se subirán.») con «Seguir» y «Cerrar igualmente».
+- Una sesión caducada (401) se explica aparte del permiso (403): «Tu sesión ha caducado. Inicia sesión en otra pestaña y vuelve a pulsar Subir: aquí no se pierde nada.»
 - Límite propio para imágenes: `Images:MaxSizeBytes`, 20 MB, aplicado en `ImageService` para que valga desde cualquier acción.
 - El servidor ya no rellena el texto alternativo con el nombre del archivo: queda vacío y la imagen aparece en «Sin texto alternativo». El editor recibe `alt` vacío y la persona lo escribe; guardar el artículo ya lo exige.
 - Subir con un artículo abierto solo anota `ImageMetadata.ArticleId`, sin guardar el artículo.

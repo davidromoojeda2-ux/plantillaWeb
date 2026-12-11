@@ -82,4 +82,36 @@ public class DominioDeMediosTests
     [InlineData("", "", "")]
     public void Si_ninguno_es_de_una_persona_gana_el_primero_que_no_este_vacio(string block, string library, string expected) =>
         Assert.Equal(expected, ImageAlt.Resolve(block, library, "a.jpg"));
+
+    // ─── Imagen renombrada: el nombre con el que se subió sigue siendo «automático» ───
+
+    private const string UploadKey = "images/2025/03/img_2034-ab12cd34-800.webp";
+
+    [Fact]
+    public void El_nombre_de_subida_sale_de_la_clave_de_las_variantes() =>
+        Assert.Equal(["placas-tejado.jpg", "img_2034"], ImageAlt.Names("placas-tejado.jpg", [UploadKey]));
+
+    [Fact]
+    public void Una_clave_que_no_tiene_la_forma_de_subida_no_da_nombre() =>
+        Assert.Equal(["a.jpg"], ImageAlt.Names("a.jpg", ["images/otra-cosa.webp", "", null]));
+
+    [Fact]
+    public void Tras_renombrar_el_nombre_antiguo_sigue_siendo_automatico()
+    {
+        var names = ImageAlt.Names("placas-tejado.jpg", [UploadKey]);
+
+        Assert.True(ImageAlt.IsAutomatic("IMG_2034", names));
+        Assert.True(ImageAlt.IsAutomatic("IMG_2034.jpg", names));
+        Assert.False(ImageAlt.IsAutomatic("Placas solares sobre un tejado de tejas", names));
+    }
+
+    [Fact]
+    public void Tras_renombrar_gana_el_texto_bueno_de_la_biblioteca_sobre_el_nombre_antiguo_del_bloque() =>
+        Assert.Equal(
+            "Placas solares sobre un tejado de tejas",
+            ImageAlt.Resolve("IMG_2034", "Placas solares sobre un tejado de tejas", ImageAlt.Names("placas-tejado.jpg", [UploadKey])));
+
+    [Fact]
+    public void El_nombre_de_subida_pierde_las_tildes_y_el_texto_se_compara_con_la_misma_limpieza() =>
+        Assert.True(ImageAlt.IsAutomatic("Cámara (1)", ImageAlt.Names("otra.jpg", ["images/2025/03/c-mara-1-ab12cd34-400.webp"])));
 }

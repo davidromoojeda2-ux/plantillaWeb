@@ -282,7 +282,11 @@ public class DocumentService : IDocumentService
             ? document.OriginalFileName
             : document.DisplayName;
 
-        if (!Path.HasExtension(name))
+        // SanitizeFileName se queda con lo que hay tras la última barra: «RD 244/2019» daría «2019».
+        name = name.Replace('/', '-').Replace('\\', '-');
+
+        // No vale Path.HasExtension: un punto en el nombre («Guía v1.2», «art. 4») pasaría por extensión.
+        if (!name.EndsWith(document.Extension, StringComparison.OrdinalIgnoreCase))
             name += document.Extension;
 
         return DocumentValidator.SanitizeFileName(name);

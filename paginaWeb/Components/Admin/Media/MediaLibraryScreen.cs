@@ -17,6 +17,7 @@ public abstract class MediaLibraryScreen<TItem> : AdminScreenBase where TItem : 
     [Inject] private ICurrentActor CurrentActor { get; set; } = default!;
     [Inject] private ICommandHandler<TagMediaCommand, int> TagMedia { get; set; } = default!;
     [Inject] private ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> DeleteMedia { get; set; } = default!;
+    [Inject] private IQueryHandler<GetMediaInHistoryCountQuery, int> HistoryCount { get; set; } = default!;
 
     protected abstract MediaKind Kind { get; }
     protected abstract string Singular { get; }
@@ -53,17 +54,24 @@ public abstract class MediaLibraryScreen<TItem> : AdminScreenBase where TItem : 
         Page = int.TryParse(Get("page"), out var page) && page > 1 ? page : 1;
     }
 
+    private int _turn;
+
     protected override async Task<Error?> LoadAsync()
     {
-        Actor = await CurrentActor.GetAsync();
+        // Cada carga lleva su turno: si mientras espera empieza otra (un aviso en vivo, un cambio de página), la vieja no pisa a la nueva.
+        var turn = ++_turn;
+        var actor = await CurrentActor.GetAsync();
         var result = await QueryAsync(Page);
+        if (turn != _turn) return null;
         if (result.IsSuccess && result.Value.Items.Count == 0 && Page > 1 && result.Value.Total > 0)
         {
             // La última página se vació (por ejemplo, al borrar): se vuelve a la última que queda.
             Page = (int)Math.Ceiling(result.Value.Total / (double)result.Value.PageSize);
             result = await QueryAsync(Page);
+            if (turn != _turn) return null;
         }
 
+        Actor = actor;
         if (result.IsFailure) return result.Error;
         Library = result.Value;
         Selected.IntersectWith(Library.Items.Select(IdOf));
@@ -129,7 +137,15 @@ public abstract class MediaLibraryScreen<TItem> : AdminScreenBase where TItem : 
     {
         var ids = Selected.ToList();
         var message = $"¿Borrar {Count(ids.Count)}? Las que se usan en algún contenido se quedan; el resto no se puede recuperar.";
-        if (!await ConfirmAsync(message, "Borrar", "danger")) return;
+        // Leer el historial tarda y puede fallar: pasa por PerformAsync para no cerrar el circuito ni admitir otra pulsación.
+        var counted = await PerformAsync(async () =>
+        {
+            var inHistory = await HistoryCount.HandleAsync(new GetMediaInHistoryCountQuery(Kind, ids));
+            if (inHistory.IsFailure) return inHistory.Error;
+            if (inHistory.Value > 0) message += " " + MediaUseText.HistoryWarning(inHistory.Value);
+            return null;
+        });
+        if (!counted || !await ConfirmAsync(message, "Borrar", "danger")) return;
 
         await SubmitAsync(() => DeleteMedia.HandleAsync(new DeleteMediaCommand(Kind, ids)), "Borrado terminado. Mira qué pasó con cada una.", report =>
         {

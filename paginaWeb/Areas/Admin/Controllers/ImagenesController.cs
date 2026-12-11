@@ -13,7 +13,7 @@ namespace paginaWeb.Areas.Admin.Controllers;
 [Area("Admin")]
 [Authorize]
 [Route("admin/imagenes")]
-public class ImagenesController(IImageService imageService) : Controller
+public class ImagenesController(IImageService imageService, ILogger<ImagenesController> logger) : Controller
 {
     /// <summary>Subida desde la biblioteca de imágenes y el selector. Devuelve JSON; el borrado, el nombre y el texto alternativo van por casos de uso.</summary>
     [HttpPost("subir-ajax")]
@@ -76,7 +76,7 @@ public class ImagenesController(IImageService imageService) : Controller
         return await imageService.ProcessAndStoreDtoAsync(file.FileName, stream, alt ?? string.Empty, articleId, fileName);
     }
 
-    private static string ResolveImageErrorMessage(Exception ex) => ex switch
+    private string ResolveImageErrorMessage(Exception ex) => ex switch
     {
         ConflictException => ex.Message,
         DomainValidationException => ex.Message,
@@ -86,6 +86,13 @@ public class ImagenesController(IImageService imageService) : Controller
             "El archivo proporcionado no es un formato de imagen soportado (JPEG, PNG, WEBP, GIF, BMP, TIFF, AVIF o HEIC).",
         InvalidImageContentException =>
             "El archivo de imagen está dañado o su contenido no es válido.",
-        _ => "Error inesperado al procesar la imagen: " + ex.Message
+        _ => Unexpected(ex)
     };
+
+    // El detalle de un fallo inesperado (MongoDB, almacén) no sale en la respuesta: va al registro.
+    private string Unexpected(Exception ex)
+    {
+        logger.LogError(ex, "Error inesperado al procesar una imagen subida.");
+        return "Error inesperado al procesar la imagen. Inténtalo de nuevo.";
+    }
 }

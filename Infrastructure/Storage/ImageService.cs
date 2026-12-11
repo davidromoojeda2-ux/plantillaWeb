@@ -5,6 +5,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using Application.Mappers;
 using Application.Services;
+using Domain.Common;
 using Domain.Entities;
 using Domain.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -91,6 +92,10 @@ public class ImageService : IImageService
         string? customName = null,
         CancellationToken ct = default)
     {
+        // Un id que no es de MongoDB haría fallar la inserción cuando las variantes ya estarían subidas.
+        if (!string.IsNullOrWhiteSpace(articleId) && !EntityId.IsValid(articleId))
+            throw new DomainValidationException("El artículo indicado no es válido.", nameof(articleId));
+
         var effectiveName = !string.IsNullOrWhiteSpace(customName)
             ? customName.Trim()
             : originalFileName.Trim();
@@ -157,45 +162,74 @@ public class ImageService : IImageService
 
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
 
-        // 4. Subida de las variantes generadas (400, 800, 1600 px)
-        foreach (var processedVariant in processed.Variants)
+        // Si algo falla a mitad (almacén o MongoDB), las variantes ya subidas se borran: sin metadatos nadie las vería.
+        var uploadedKeys = new List<string>();
+        ImageMetadata metadata;
+        try
         {
-            var extension = string.Equals(
-                processedVariant.ContentType, "image/avif", StringComparison.OrdinalIgnoreCase)
-                ? "avif"
-                : "webp";
-
-            var key = $"images/{dateFolder}/{cleanName}-{uniqueSuffix}-{processedVariant.RequestedWidth}.{extension}";
-            using var ms = new MemoryStream(processedVariant.Bytes);
-
-            await targetStorage.UploadAsync(key, ms, processedVariant.ContentType, ct);
-
-            variants.Add(new ImageVariant
+            // 4. Subida de las variantes generadas (400, 800, 1600 px)
+            foreach (var processedVariant in processed.Variants)
             {
-                Width = processedVariant.RequestedWidth,
-                Key = key,
-                SizeBytes = processedVariant.Bytes.Length,
-                PublicUrl = targetStorage.GetPublicUrl(key)
-            });
+                var extension = string.Equals(
+                    processedVariant.ContentType, "image/avif", StringComparison.OrdinalIgnoreCase)
+                    ? "avif"
+                    : "webp";
+
+                var key = $"images/{dateFolder}/{cleanName}-{uniqueSuffix}-{processedVariant.RequestedWidth}.{extension}";
+                using var ms = new MemoryStream(processedVariant.Bytes);
+
+                uploadedKeys.Add(key);
+                await targetStorage.UploadAsync(key, ms, processedVariant.ContentType, ct);
+
+                variants.Add(new ImageVariant
+                {
+                    Width = processedVariant.RequestedWidth,
+                    Key = key,
+                    SizeBytes = processedVariant.Bytes.Length,
+                    PublicUrl = targetStorage.GetPublicUrl(key)
+                });
+            }
+
+            metadata = new ImageMetadata
+            {
+                OriginalFileName = effectiveName,
+                // El texto alternativo lo escribe una persona: vacío se queda vacío y la imagen sale en «Sin texto alternativo».
+                Alt = (alt ?? string.Empty).Trim(),
+                OriginalWidth = originalWidth,
+                OriginalHeight = originalHeight,
+                Variants = variants,
+                Storage = storageType,
+                ArticleId = string.IsNullOrWhiteSpace(articleId) ? null : articleId,
+                UploadedAt = DateTime.UtcNow
+            };
+
+            await _metadataRepo.InsertAsync(metadata);
+        }
+        catch
+        {
+            await DeleteUploadedAsync(targetStorage, uploadedKeys);
+            throw;
         }
 
-        var metadata = new ImageMetadata
-        {
-            OriginalFileName = effectiveName,
-            // El texto alternativo lo escribe una persona: vacío se queda vacío y la imagen sale en «Sin texto alternativo».
-            Alt = (alt ?? string.Empty).Trim(),
-            OriginalWidth = originalWidth,
-            OriginalHeight = originalHeight,
-            Variants = variants,
-            Storage = storageType,
-            ArticleId = string.IsNullOrWhiteSpace(articleId) ? null : articleId,
-            UploadedAt = DateTime.UtcNow
-        };
-
-        await _metadataRepo.InsertAsync(metadata);
         _logger.LogInformation("Imagen '{FileName}' procesada exitosamente con {Count} variantes en storage {Storage}.", effectiveName, variants.Count, storageType);
 
         return metadata;
+    }
+
+    /// <summary>Borra lo subido de una imagen que no llegó a guardarse. Un fallo aquí no tapa el error original.</summary>
+    private async Task DeleteUploadedAsync(IImageStorage storage, IReadOnlyList<string> keys)
+    {
+        foreach (var key in keys)
+        {
+            try
+            {
+                await storage.DeleteAsync(key, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudo borrar la variante '{Key}' de una subida fallida; queda huérfana en el almacenamiento.", key);
+            }
+        }
     }
 
     public async Task<ImageMetadataResponseDto> ProcessAndStoreDtoAsync(

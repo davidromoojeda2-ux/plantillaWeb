@@ -59,6 +59,13 @@ public sealed record GetMediaUsesQuery(MediaKind Kind, IReadOnlyList<string> Ids
 [RequiresPermission(Permission.MediaManage)]
 public sealed record GetMediaUsageQuery(MediaKind Kind, string Id) : IQuery<MediaUsageDetail>;
 
+/// <summary>
+/// De varios medios que se van a borrar, cuántos aparecen en versiones antiguas del historial. No cuenta los que
+/// están en uso: esos no se borran. Se calcula con una sola lectura del historial.
+/// </summary>
+[RequiresPermission(Permission.MediaManage)]
+public sealed record GetMediaInHistoryCountQuery(MediaKind Kind, IReadOnlyList<string> Ids) : IQuery<int>;
+
 internal static class MediaLibraryRules
 {
     public const int ImagePageSize = 24;
@@ -74,6 +81,10 @@ internal static class MediaLibraryRules
 
     public static bool PassesUsage(MediaUsageFilter filter, int uses) =>
         filter == MediaUsageFilter.Any || (filter == MediaUsageFilter.Used) == (uses > 0);
+
+    /// <summary>Su texto alternativo no lo escribió nadie: está vacío o es el nombre actual o el de subida.</summary>
+    public static bool MissesAlt(ImageMetadata image) =>
+        ImageAlt.IsAutomatic(image.Alt, ImageAlt.Names(image.OriginalFileName, image.Variants.Select(v => v.Key)));
 
     public static string? NormalTag(string? tag) =>
         string.IsNullOrWhiteSpace(tag) ? null : tag.Trim().ToLowerInvariant();
@@ -104,10 +115,10 @@ internal sealed class GetImageLibraryHandler(IImageMetadataRepository images, IM
                 || i.Tags.Any(t => MediaLibraryRules.Contains(t, text)))
             .Where(i => tag is null || i.Tags.Contains(tag))
             .Where(i => string.IsNullOrWhiteSpace(filter.Storage) || MediaLibraryRules.SameStorage(i.Storage, filter.Storage))
-            .Where(i => !filter.MissingAlt || ImageAlt.IsAutomatic(i.Alt, i.OriginalFileName))
+            .Where(i => !filter.MissingAlt || MediaLibraryRules.MissesAlt(i))
             .Select(i => (Image: i, Uses: index.ForImage(i)))
             .Where(x => MediaLibraryRules.PassesUsage(filter.Usage, x.Uses.Count))
-            .Select(x => new ImageLibraryItem(ImageMapper.ToDto(x.Image), x.Uses, ImageAlt.IsAutomatic(x.Image.Alt, x.Image.OriginalFileName)))
+            .Select(x => new ImageLibraryItem(ImageMapper.ToDto(x.Image), x.Uses, MediaLibraryRules.MissesAlt(x.Image)))
             .ToList();
 
         var tags = all.SelectMany(i => i.Tags).Distinct().Order().ToList();
@@ -159,7 +170,7 @@ internal sealed class SearchImagesHandler(IImageMetadataRepository images, IMedi
                 || x.Image.Tags.Any(t => MediaLibraryRules.Contains(t, text))
                 || x.Uses.Any(u => MediaLibraryRules.Contains(u.Title, text)))
             .Take(Math.Clamp(query.Take, 1, 500))
-            .Select(x => new ImageLibraryItem(ImageMapper.ToDto(x.Image), x.Uses, ImageAlt.IsAutomatic(x.Image.Alt, x.Image.OriginalFileName)))
+            .Select(x => new ImageLibraryItem(ImageMapper.ToDto(x.Image), x.Uses, MediaLibraryRules.MissesAlt(x.Image)))
             .ToList();
     }
 }
@@ -222,7 +233,34 @@ internal sealed class GetMediaUsageHandler(IImageMetadataRepository images, IDoc
         if (target is null) return Error.NotFound("El medio no existe.");
 
         var index = await MediaLibraryRules.LoadIndexAsync(usage, ct);
+        var uses = index.For(target);
+
+        // Un medio en uso no se puede borrar: su historial no decide nada y leerlo es caro.
+        if (uses.Count > 0) return new MediaUsageDetail(uses, 0);
+
         var versions = await usage.CountVersionsAsync([target], ct);
-        return new MediaUsageDetail(index.For(target), versions.GetValueOrDefault(target.Id));
+        return new MediaUsageDetail(uses, versions.GetValueOrDefault(target.Id));
+    }
+}
+
+internal sealed class GetMediaInHistoryCountHandler(IImageMetadataRepository images, IDocumentRepository documents, IMediaUsageSource usage)
+    : IQueryHandler<GetMediaInHistoryCountQuery, int>
+{
+    public async Task<Result<int>> HandleAsync(GetMediaInHistoryCountQuery query, CancellationToken ct = default)
+    {
+        var ids = query.Ids.Where(EntityId.IsValid).Distinct().ToList();
+        if (ids.Count == 0) return 0;
+
+        var targets = query.Kind == MediaKind.Image
+            ? (await images.GetByIdsAsync(ids)).Select(MediaTarget.For).ToList()
+            : (await documents.GetByIdsAsync(ids)).Select(MediaTarget.For).ToList();
+        if (targets.Count == 0) return 0;
+
+        var index = await MediaLibraryRules.LoadIndexAsync(usage, ct);
+        var deletable = targets.Where(t => index.For(t).Count == 0).ToList();
+        if (deletable.Count == 0) return 0;
+
+        var versions = await usage.CountVersionsAsync(deletable, ct);
+        return deletable.Count(t => versions.GetValueOrDefault(t.Id) > 0);
     }
 }

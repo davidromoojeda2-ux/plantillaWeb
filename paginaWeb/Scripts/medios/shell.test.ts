@@ -30,6 +30,31 @@ describe('openDialog', () => {
     expect(dotnet.invokeMethodAsync).toHaveBeenCalledWith('RequestClose');
   });
 
+  test('cancelar el explorador de archivos de dentro no cierra la ventana', () => {
+    document.body.innerHTML = '<dialog id="d"><input id="file" type="file"></dialog>';
+    const dialog = document.getElementById('d') as HTMLDialogElement;
+    const dotnet = { invokeMethodAsync: vi.fn(async () => undefined) };
+    openDialog('d1', dialog, dotnet);
+    const event = new Event('cancel', { bubbles: true, cancelable: true });
+
+    document.getElementById('file')!.dispatchEvent(event);
+
+    expect(dotnet.invokeMethodAsync).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  test('si el navegador la cierra por su cuenta, vuelve a abrirse: solo la cierra el componente', () => {
+    // Chromium deja de atender a preventDefault() si se pulsa Escape varias veces seguidas sin otra interacción.
+    const { dialog, dotnet } = setup();
+
+    dialog.close();
+    expect(dialog.open).toBe(true);
+
+    unmount('d1');
+    expect(dialog.open).toBe(false);
+    expect(dotnet.invokeMethodAsync).not.toHaveBeenCalled();
+  });
+
   test('al desmontar, el foco vuelve a quien la abrió', () => {
     const { opener, dialog } = setup();
     (document.getElementById('inside') as HTMLElement).focus();

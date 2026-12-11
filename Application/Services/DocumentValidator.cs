@@ -116,11 +116,13 @@ public sealed class DocumentValidator
 
     public static string SanitizeDisplayName(string? displayName, string fallbackOriginalName)
     {
+        // Lo que escribe una persona conserva las barras («RD 244/2019»); solo se quitan los tramos de ruta
+        // «.» y «..». El nombre del archivo de reserva pierde la ruta y la extensión.
         var candidate = string.IsNullOrWhiteSpace(displayName)
             ? Path.GetFileNameWithoutExtension(fallbackOriginalName)
-            : displayName.Trim();
+            : string.Join('/', displayName.Replace('\\', '/').Split('/')
+                .Where(part => part.Trim() is not ("" or "." or "..")));
 
-        candidate = Path.GetFileName(candidate);
         candidate = Regex.Replace(candidate, @"[\u0000-\u001F\u007F]", " ");
         candidate = Regex.Replace(candidate, @"\s+", " ").Trim();
 

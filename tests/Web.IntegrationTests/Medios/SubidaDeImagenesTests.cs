@@ -3,12 +3,16 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using AngleSharp.Html.Parser;
 using Application.Common;
+using Application.Interfaces;
 using Application.Media;
 using Domain.Entities;
 using Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using paginaWeb.Areas.Admin.Controllers;
 using Web.IntegrationTests.Infraestructura;
 
 namespace Web.IntegrationTests.Medios;
@@ -148,6 +152,79 @@ public class SubidaDeImagenesTests(SiteFactory factory)
         {
             await CleanUpAsync();
         }
+    }
+
+    private int FilesNamed(string stem)
+    {
+        using var scope = factory.Services.CreateScope();
+        var root = scope.ServiceProvider.GetRequiredService<Infrastructure.Storage.LocalStorage>().BasePath;
+        return Directory.Exists(root) ? Directory.EnumerateFiles(root, $"*{stem}*", SearchOption.AllDirectories).Count() : 0;
+    }
+
+    [Fact]
+    public async Task Un_id_de_articulo_no_valido_se_rechaza_con_un_mensaje_claro_y_sin_dejar_archivos()
+    {
+        using var http = await AdminClient.SignInAsync(factory, AdminRole.Autor);
+        var stem = $"subida-{Guid.NewGuid():N}";
+
+        var (ajax, ajaxBody) = await PostAsync(http, "/admin/imagenes/subir-ajax", Form(Png, $"{stem}.png", ("articleId", "no-es-un-id")));
+        var (inline, inlineBody) = await PostAsync(http, "/admin/articulos/upload-inline", Form(Png, $"{stem}-b.png", ("articleId", "no-es-un-id")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, ajax);
+        Assert.Equal(HttpStatusCode.BadRequest, inline);
+        Assert.DoesNotContain("serializ", ajaxBody.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.False(string.IsNullOrWhiteSpace(inlineBody.GetProperty("error").GetString()));
+        Assert.Equal(0, FilesNamed(stem));
+    }
+
+    public class FailingInsert : System.Reflection.DispatchProxy
+    {
+        public IImageMetadataRepository Target { get; set; } = null!;
+
+        protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args) =>
+            method!.Name == nameof(IImageMetadataRepository.InsertAsync)
+                ? throw new IOException("MongoDB no responde")
+                : method.Invoke(Target, args);
+    }
+
+    [Fact]
+    public async Task Si_falla_guardar_los_metadatos_se_borran_las_variantes_ya_subidas()
+    {
+        using var scope = factory.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var repository = System.Reflection.DispatchProxy.Create<IImageMetadataRepository, FailingInsert>();
+        ((FailingInsert)(object)repository).Target = sp.GetRequiredService<IImageMetadataRepository>();
+        var service = new Infrastructure.Storage.ImageService(
+            sp.GetRequiredService<Infrastructure.Storage.S3Storage>(),
+            sp.GetRequiredService<Infrastructure.Storage.LocalStorage>(),
+            repository,
+            sp.GetRequiredService<IImageProcessor>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Infrastructure.Storage.ImageService>>());
+        var stem = $"subida-{Guid.NewGuid():N}";
+
+        await Assert.ThrowsAsync<IOException>(() => service.ProcessAndStoreAsync($"{stem}.png", new MemoryStream(Png), "Un texto"));
+
+        Assert.Equal(0, FilesNamed(stem));
+    }
+
+    public class FailingUpload : System.Reflection.DispatchProxy
+    {
+        protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args) =>
+            throw new TimeoutException("A timeout occurred after 30000ms selecting a server: mongodb://interno:27017");
+    }
+
+    [Fact]
+    public async Task Un_fallo_inesperado_al_subir_no_enseña_el_detalle_interno()
+    {
+        var controller = new ImagenesController(
+            System.Reflection.DispatchProxy.Create<IImageService, FailingUpload>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ImagenesController>.Instance);
+
+        var response = await controller.UploadAjax(new FormFile(new MemoryStream(Png), 0, Png.Length, "file", "a.png"), null, null, null);
+
+        var body = JsonSerializer.Serialize(Assert.IsType<BadRequestObjectResult>(response).Value);
+        Assert.Contains("Error inesperado al procesar la imagen", body);
+        Assert.DoesNotContain("mongodb", body);
     }
 
     [Fact]

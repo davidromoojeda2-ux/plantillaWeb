@@ -30,7 +30,20 @@ interface Entry {
   file: File;
   preview: string | null;
   done: boolean;
+  /** Lo que salió del último intento, para que .NET pueda ponerse al día si se perdió algún aviso. */
+  mediaId?: string;
+  error?: string;
 }
+
+/** Resultado de un archivo, tal como se manda a .NET al terminar la tanda. */
+export interface UploadSummary {
+  id: string;
+  mediaId: string | null;
+  error: string | null;
+}
+
+/** Cada cuánto se repite un aviso que no se puede perder mientras .NET no lo confirme (circuito cortado). */
+const RETRY_MS = 3000;
 
 const TOKEN_FIELD = 'input[name="__RequestVerificationToken"]';
 
@@ -58,7 +71,8 @@ export function readReply(reply: UploadReply): { ok: true; mediaId: string } | {
 
   const known = json.message ?? json.error;
   if (known) return { ok: false, message: known };
-  if (reply.status === 401 || reply.status === 403) return { ok: false, message: 'No tienes permiso para subir archivos.' };
+  if (reply.status === 401) return { ok: false, message: 'Tu sesión ha caducado. Inicia sesión en otra pestaña y vuelve a pulsar Subir: aquí no se pierde nada.' };
+  if (reply.status === 403) return { ok: false, message: 'No tienes permiso para subir archivos.' };
   if (reply.status === 413) return { ok: false, message: 'El archivo pesa más de lo que admite el servidor.' };
   return { ok: false, message: 'No se pudo subir el archivo. Inténtalo de nuevo.' };
 }
@@ -83,6 +97,7 @@ export class Uploader implements Mounted {
   private readonly abort = new AbortController();
   private running = false;
   private counter = 0;
+  private turn = 0;
 
   constructor(
     private readonly root: HTMLElement,
@@ -130,29 +145,66 @@ export class Uploader implements Mounted {
       }
     }
 
-    if (queued.length > 0) await this.dotnet.invokeMethodAsync('OnQueued', queued);
+    if (queued.length > 0) await this.deliver('OnQueued', () => queued.filter(file => this.entries.has(file.id)));
     if (rejected.length > 0) await this.dotnet.invokeMethodAsync('OnRejected', rejected.join(' '));
   }
 
-  /** Sube lo que falta, de uno en uno. Lo que falló se reintenta con la siguiente llamada. */
+  /**
+   * Sube los archivos pedidos (los ids de `fields`), de uno en uno. Lo que falló se reintenta con la siguiente llamada;
+   * lo añadido después de empezar espera a su propio «Subir», con sus campos.
+   * La cola no espera a .NET: con el circuito cortado sus respuestas no llegan, así que los avisos se mandan sin esperar
+   * y el resultado de todos se concilia al final.
+   */
   async start(fields: Record<string, Record<string, string>>): Promise<void> {
     if (this.running) return;
     this.running = true;
+    const turn = ++this.turn;
     try {
-      for (const [id, entry] of this.entries) {
-        if (entry.done || this.abort.signal.aborted) continue;
+      for (const id of Object.keys(fields)) {
+        const entry = this.entries.get(id);
+        if (!entry || entry.done || this.abort.signal.aborted) continue;
         await this.upload(id, entry, fields[id] ?? {});
       }
     } finally {
       this.running = false;
     }
-    if (!this.abort.signal.aborted) await this.dotnet.invokeMethodAsync('OnFinished');
+    void this.deliver('OnFinished', () => this.summary(), () => turn === this.turn);
+  }
+
+  /** Avisa a .NET sin esperar su respuesta: si el circuito está cortado, la promesa no se resuelve nunca. */
+  private notify(method: string, ...args: unknown[]): void {
+    try {
+      this.dotnet.invokeMethodAsync(method, ...args).catch(() => {});
+    } catch {
+      // Sin circuito no hay a quién avisar; el resumen final lo pondrá al día.
+    }
+  }
+
+  private summary(): UploadSummary[] {
+    return [...this.entries]
+      .filter(([, entry]) => entry.done || entry.error)
+      .map(([id, entry]) => ({ id, mediaId: entry.done ? (entry.mediaId ?? '') : null, error: entry.done ? null : (entry.error ?? null) }));
+  }
+
+  /** Avisa a .NET y lo repite hasta que lo confirme, se desmonte la zona o deje de hacer falta. .NET tolera recibirlo repetido. */
+  private async deliver(method: string, payload: () => unknown, needed: () => boolean = () => true): Promise<void> {
+    while (!this.abort.signal.aborted && needed()) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const answered = await Promise.race([
+        this.dotnet.invokeMethodAsync(method, payload()).then(() => true, () => true),
+        new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), RETRY_MS); })
+      ]);
+      clearTimeout(timer);
+      if (answered) return;
+    }
   }
 
   private async upload(id: string, entry: Entry, fields: Record<string, string>): Promise<void> {
+    delete entry.error;
     const token = document.querySelector<HTMLInputElement>(TOKEN_FIELD)?.value;
     if (!token) {
-      await this.dotnet.invokeMethodAsync('OnFailed', id, 'La sesión ha caducado. Recarga la página y vuelve a intentarlo.');
+      entry.error = 'La sesión ha caducado. Recarga la página y vuelve a intentarlo.';
+      this.notify('OnFailed', id, entry.error);
       return;
     }
 
@@ -160,25 +212,28 @@ export class Uploader implements Mounted {
     for (const [name, value] of Object.entries({ ...this.options.extra, ...fields })) form.append(name, value);
     form.append('file', entry.file, entry.file.name);
 
-    await this.dotnet.invokeMethodAsync('OnProgress', id, 0);
+    this.notify('OnProgress', id, 0);
     try {
       const reply = await this.transport({
         url: this.options.url,
         form,
         headers: { RequestVerificationToken: token, 'X-Requested-With': 'XMLHttpRequest' },
-        onProgress: percent => void this.dotnet.invokeMethodAsync('OnProgress', id, percent),
+        onProgress: percent => this.notify('OnProgress', id, percent),
         signal: this.abort.signal
       });
       const outcome = readReply(reply);
       if (outcome.ok) {
         entry.done = true;
-        await this.dotnet.invokeMethodAsync('OnUploaded', id, outcome.mediaId);
+        entry.mediaId = outcome.mediaId;
+        this.notify('OnUploaded', id, outcome.mediaId);
       } else {
-        await this.dotnet.invokeMethodAsync('OnFailed', id, outcome.message);
+        entry.error = outcome.message;
+        this.notify('OnFailed', id, outcome.message);
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      await this.dotnet.invokeMethodAsync('OnFailed', id, 'Se cortó la conexión. Comprueba tu red y vuelve a intentarlo.');
+      entry.error = 'Se cortó la conexión. Comprueba tu red y vuelve a intentarlo.';
+      this.notify('OnFailed', id, entry.error);
     }
   }
 

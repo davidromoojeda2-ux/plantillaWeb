@@ -30,6 +30,9 @@ internal sealed class GetContentHealthHandler(
 
         var withIssues = overview.Articles
             .Where(a => a.Issues.Count > 0)
+            // Los peores primero: el recorte de «take» no puede dejar fuera a los que tienen errores.
+            .OrderByDescending(a => a.Issues.Count(i => i.Severity == SeoSeverity.Error))
+            .ThenByDescending(a => a.Issues.Count)
             .Select(a => new ArticleHealth(a.Id, a.Slug, a.Title, a.Issues.Select(i => i.Message).ToList()))
             .ToList();
 

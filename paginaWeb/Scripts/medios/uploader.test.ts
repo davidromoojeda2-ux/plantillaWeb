@@ -77,11 +77,11 @@ describe('Uploader', () => {
     const { uploader, names } = setup({}, transport);
     await uploader.add([png('repetida.png'), png('otra.png')]);
 
-    await uploader.start({});
+    await uploader.start({ f1: {}, f2: {} });
     expect(names('OnFailed')[0]!.args).toEqual(['f1', 'Ya existe una imagen con ese nombre.']);
     expect(names('OnUploaded').map(c => c.args[0])).toEqual(['f2']);
 
-    await uploader.start({ f1: { customName: 'nueva.png' } });
+    await uploader.start({ f1: { customName: 'nueva.png' }, f2: {} });
     expect(names('OnUploaded').map(c => c.args[0])).toEqual(['f2', 'f1']);
   });
 
@@ -91,7 +91,7 @@ describe('Uploader', () => {
     document.querySelector('input[name="__RequestVerificationToken"]')!.remove();
     await uploader.add([png('a.png')]);
 
-    await uploader.start({});
+    await uploader.start({ f1: {} });
 
     expect(transport).not.toHaveBeenCalled();
     expect(names('OnFailed')[0]!.args[1]).toContain('sesión ha caducado');
@@ -101,7 +101,7 @@ describe('Uploader', () => {
     const { uploader, names } = setup({}, async () => { throw new Error('red'); });
     await uploader.add([png('a.png')]);
 
-    await uploader.start({});
+    await uploader.start({ f1: {} });
 
     expect(names('OnFailed')[0]!.args[1]).toContain('Se cortó la conexión');
   });
@@ -112,7 +112,7 @@ describe('Uploader', () => {
     await uploader.add([png('a.png'), png('b.png')]);
 
     uploader.remove('f1');
-    await uploader.start({});
+    await uploader.start({ f1: {}, f2: {} });
 
     expect(transport).toHaveBeenCalledTimes(1);
   });
@@ -136,7 +136,7 @@ describe('Uploader', () => {
     const { uploader, names } = setup({}, transport);
     await uploader.add([png('a.png')]);
 
-    const pending = uploader.start({});
+    const pending = uploader.start({ f1: {} });
     await vi.waitFor(() => expect(names('OnProgress')).toHaveLength(1));
     uploader.dispose();
     await pending;
@@ -144,6 +144,120 @@ describe('Uploader', () => {
     expect(aborted).toBe(true);
     expect(names('OnFinished')).toHaveLength(0);
     expect(names('OnFailed')).toHaveLength(0);
+  });
+
+  test('lo que se añade mientras se sube no sale hasta que se pida, y con sus propios campos', async () => {
+    const sent: { file: string; fields: Record<string, string> }[] = [];
+    let uploader!: Uploader;
+    const transport: Transport = async request => {
+      sent.push({
+        file: (request.form.get('file') as File).name,
+        fields: Object.fromEntries([...request.form.entries()].filter(([, v]) => typeof v === 'string') as [string, string][])
+      });
+      if (sent.length === 1) await uploader.add([png('b.png')]);
+      return ok(`id-${sent.length}`);
+    };
+    const made = setup({}, transport);
+    uploader = made.uploader;
+    await uploader.add([png('a.png')]);
+
+    await uploader.start({ f1: { alt: 'Tejado' } });
+    expect(sent.map(s => s.file)).toEqual(['a.png']);
+
+    await uploader.start({ f1: { alt: 'Tejado' }, f2: { alt: 'Inversor' } });
+    expect(sent.map(s => s.file)).toEqual(['a.png', 'b.png']);
+    expect(sent[1]!.fields).toEqual({ alt: 'Inversor' });
+  });
+
+  describe('con el circuito cortado', () => {
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('la cola termina aunque .NET no conteste y el resumen se repite hasta que lo confirme', async () => {
+      vi.useFakeTimers();
+      let finishCalls = 0;
+      const sent: unknown[] = [];
+      const dotnet = {
+        invokeMethodAsync: vi.fn((method: string, ...args: unknown[]): Promise<unknown> => {
+          if (method !== 'OnFinished') return new Promise(() => {}); // sin circuito, la respuesta no llega
+          sent.push(args[0]);
+          return ++finishCalls < 3 ? new Promise(() => {}) : Promise.resolve();
+        })
+      };
+      document.body.innerHTML = '<input name="__RequestVerificationToken" value="t"><div id="zone"></div>';
+      const uploader = new Uploader(document.getElementById('zone')!, dotnet, { url: '/x', max: 10, accept: 'image/*' }, async request => {
+        return (request.form.get('file') as File).name === 'mala.png'
+          ? { status: 400, body: '{"success":false,"message":"Ya existe."}' }
+          : ok('m1');
+      });
+      (uploader as unknown as { entries: Map<string, unknown> }).entries.set('f1', { file: png('a.png'), preview: null, done: false });
+      (uploader as unknown as { entries: Map<string, unknown> }).entries.set('f2', { file: png('mala.png'), preview: null, done: false });
+
+      await uploader.start({ f1: {}, f2: {} }); // no se queda esperando a .NET
+
+      expect(finishCalls).toBe(1);
+      expect(sent[0]).toEqual([{ id: 'f1', mediaId: 'm1', error: null }, { id: 'f2', mediaId: null, error: 'Ya existe.' }]);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(finishCalls).toBe(2);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(finishCalls).toBe(3);
+      await vi.advanceTimersByTimeAsync(30000);
+      expect(finishCalls).toBe(3);
+      uploader.dispose();
+    });
+
+    test('los archivos elegidos sin circuito aparecen al volver, salvo los que ya se quitaron', async () => {
+      vi.useFakeTimers();
+      const queued: string[][] = [];
+      const dotnet = {
+        invokeMethodAsync: vi.fn((_method: string, ...args: unknown[]): Promise<unknown> => {
+          queued.push((args[0] as { name: string }[]).map(file => file.name));
+          return queued.length < 2 ? new Promise(() => {}) : Promise.resolve();
+        })
+      };
+      document.body.innerHTML = '<div id="zone"></div>';
+      const uploader = new Uploader(document.getElementById('zone')!, dotnet, { url: '/x', max: 10, accept: 'image/*' }, async () => ok('m1'));
+
+      void uploader.add([png('a.png'), png('b.png')]);
+      uploader.remove('f1');
+      await vi.advanceTimersByTimeAsync(20000);
+
+      expect(queued).toEqual([['a.png', 'b.png'], ['b.png']]);
+      uploader.dispose();
+    });
+
+    test('al empezar otra tanda no repite el aviso de la anterior', async () => {
+      vi.useFakeTimers();
+      const dotnet = { invokeMethodAsync: vi.fn((_method: string, ..._args: unknown[]): Promise<unknown> => new Promise(() => {})) };
+      const finished = () => dotnet.invokeMethodAsync.mock.calls.filter(([method]) => method === 'OnFinished').length;
+      document.body.innerHTML = '<input name="__RequestVerificationToken" value="t"><div id="zone"></div>';
+      let sent = 0;
+      const transport: Transport = () => (++sent === 1 ? Promise.resolve(ok('m1')) : new Promise(() => {})); // la segunda sigue subiendo
+      const uploader = new Uploader(document.getElementById('zone')!, dotnet, { url: '/x', max: 10, accept: 'image/*' }, transport);
+      void uploader.add([png('a.png'), png('b.png')]);
+
+      await uploader.start({ f1: {} });
+      expect(finished()).toBe(1);
+      void uploader.start({ f2: {} });
+      await vi.advanceTimersByTimeAsync(20000);
+
+      expect(finished()).toBe(1);
+      uploader.dispose();
+    });
+
+    test('al desmontar deja de repetir el aviso', async () => {
+      vi.useFakeTimers();
+      const dotnet = { invokeMethodAsync: vi.fn((): Promise<unknown> => new Promise(() => {})) };
+      document.body.innerHTML = '<input name="__RequestVerificationToken" value="t"><div id="zone"></div>';
+      const uploader = new Uploader(document.getElementById('zone')!, dotnet, { url: '/x', max: 10, accept: 'image/*' }, async () => ok('m1'));
+      (uploader as unknown as { entries: Map<string, unknown> }).entries.set('f1', { file: png('a.png'), preview: null, done: false });
+
+      await uploader.start({ f1: {} });
+      const before = dotnet.invokeMethodAsync.mock.calls.length;
+      uploader.dispose();
+      await vi.advanceTimersByTimeAsync(20000);
+
+      expect(dotnet.invokeMethodAsync.mock.calls.length).toBe(before);
+    });
   });
 
   test('montado con su id, empieza y se desmonta por ese id', async () => {
@@ -164,6 +278,7 @@ describe('readReply', () => {
     [200, '{"success":true,"document":{"id":"d1"}}', { ok: true, mediaId: 'd1' }],
     [400, '{"success":false,"message":"Tipo no admitido."}', { ok: false, message: 'Tipo no admitido.' }],
     [400, '{"error":"Ya existe."}', { ok: false, message: 'Ya existe.' }],
+    [401, '', { ok: false, message: 'Tu sesión ha caducado. Inicia sesión en otra pestaña y vuelve a pulsar Subir: aquí no se pierde nada.' }],
     [403, '<html>', { ok: false, message: 'No tienes permiso para subir archivos.' }],
     [413, '', { ok: false, message: 'El archivo pesa más de lo que admite el servidor.' }],
     [502, '<html>', { ok: false, message: 'No se pudo subir el archivo. Inténtalo de nuevo.' }]

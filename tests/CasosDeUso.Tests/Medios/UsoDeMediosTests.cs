@@ -251,6 +251,43 @@ public class UsoDeMediosTests
         Assert.Equal(MediaPlace.Enlace, Assert.Single(index.ForDocument(DocumentId)).Place);
     }
 
+    [Theory]
+    [InlineData("documentos/descargar/" + DocumentId)]
+    [InlineData("./documentos/descargar/" + DocumentId)]
+    [InlineData("../documentos/descargar/" + DocumentId)]
+    [InlineData("../../documentos/descargar/" + DocumentId + "/guia")]
+    [InlineData("admin/documentos/descargar/" + DocumentId)]
+    public void Un_enlace_relativo_sin_barra_inicial_a_un_documento_cuenta_como_uso(string href)
+    {
+        var index = Index(articles: [Article(blocks: Paragraph($"<p><a href=\"{href}\">Descárgala</a></p>"))]);
+
+        Assert.Equal(MediaPlace.Enlace, Assert.Single(index.ForDocument(DocumentId)).Place);
+    }
+
+    [Theory]
+    [InlineData("uploads/" + Folder + "-800.webp")]
+    [InlineData("../uploads/" + Folder + "-800.webp")]
+    [InlineData("./uploads/" + Folder + "-800.webp")]
+    public void Un_enlace_relativo_sin_barra_inicial_a_una_imagen_cuenta_como_uso(string href)
+    {
+        var index = Index(articles: [Article(blocks: Paragraph($"<p><a href=\"{href}\">Mira</a></p>"))]);
+
+        Assert.Equal(MediaPlace.Enlace, Assert.Single(UsesOfImage(index)).Place);
+    }
+
+    [Theory]
+    [InlineData("mailto:a@b.es?subject=documentos/descargar/" + DocumentId)]
+    [InlineData("tel:+34900000000")]
+    [InlineData("#documentos/descargar/" + DocumentId)]
+    [InlineData("javascript:void(0)")]
+    public void Un_enlace_con_otro_esquema_o_un_ancla_no_cuenta_como_uso(string href)
+    {
+        var index = Index(articles: [Article(blocks: Paragraph($"<p><a href=\"{href}\">x</a></p>"))]);
+
+        Assert.Empty(index.ForDocument(DocumentId));
+        Assert.Empty(UsesOfImage(index));
+    }
+
     [Fact]
     public void Un_documento_enlazado_desde_una_lista_una_pregunta_una_cita_y_un_boton_cuenta()
     {
@@ -294,9 +331,41 @@ public class UsoDeMediosTests
         };
 
         Assert.Equal(
-            "el artículo «Guía» (portada), la página «Aviso» (cuerpo), el autor «Ana» (foto) y 1 usos más",
+            "el artículo «Guía» (portada), la página «Aviso» (cuerpo), el autor «Ana» (foto) y 1 uso más",
             MediaUseText.Describe(uses));
         Assert.Equal("el artículo «Otra» (adjunto, borrador)", MediaUseText.Describe(uses[3]));
+    }
+
+    [Fact]
+    public void Describe_usa_el_plural_correcto_para_los_usos_que_se_cortan()
+    {
+        var uses = Enumerable.Range(1, 5)
+            .Select(i => new MediaUse(MediaOwner.Pagina, i.ToString(), $"P{i}", null, MediaPlace.Cuerpo)).ToList();
+
+        Assert.EndsWith("y 2 usos más", MediaUseText.Describe(uses));
+    }
+
+    [Theory]
+    [InlineData("EnRevision", "En revisión")]
+    [InlineData("Borrador", "Borrador")]
+    [InlineData("Programado", "Programado")]
+    [InlineData("Publicado", "Publicado")]
+    [InlineData("Otro", "Otro")]
+    public void StatusLabel_traduce_el_estado_del_articulo(string status, string label) =>
+        Assert.Equal(label, MediaUseText.StatusLabel(status));
+
+    [Theory]
+    [InlineData(1, "De la selección, 1 aparece en versiones antiguas del historial. Si restauras esas versiones, faltará.")]
+    [InlineData(3, "De la selección, 3 aparecen en versiones antiguas del historial. Si restauras esas versiones, faltarán.")]
+    public void HistoryWarning_concuerda_en_numero(int count, string expected) =>
+        Assert.Equal(expected, MediaUseText.HistoryWarning(count));
+
+    [Fact]
+    public void Describe_escribe_en_revision_con_tilde_y_espacio()
+    {
+        var use = new MediaUse(MediaOwner.Articulo, "1", "Guía", "EnRevision", MediaPlace.Cuerpo);
+
+        Assert.Equal("el artículo «Guía» (cuerpo, en revisión)", MediaUseText.Describe(use));
     }
 
     [Fact]

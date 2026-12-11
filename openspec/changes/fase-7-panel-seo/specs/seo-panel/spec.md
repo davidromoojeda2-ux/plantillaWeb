@@ -30,6 +30,26 @@ El panel SHALL enseñar los artículos publicados con sus avisos y SHALL permiti
 - **WHEN** el artículo enlazado cambió de dirección y tiene redirección
 - **THEN** no se marca como roto
 
+#### Scenario: Enlace que en público da 404
+
+- **WHEN** un enlace propio lleva a `/articulos/` con mayúsculas en el slug, con más de un segmento tras `/articulos/` o con una ruta relativa que desde la página del artículo no llega a un artículo, y la dirección no tiene redirección
+- **THEN** se marca como roto
+
+#### Scenario: Enlace propio con http
+
+- **WHEN** un enlace a una dirección del propio dominio usa `http://` y el sitio usa `https://`
+- **THEN** cuenta como enlace interno
+
+#### Scenario: Enlace de un artículo a sí mismo
+
+- **WHEN** un borrador, o un artículo con el slug recién cambiado, enlaza a su propia dirección
+- **THEN** no se marca como roto
+
+#### Scenario: Misma lectura en cualquier sistema
+
+- **WHEN** el contenido enlaza con una ruta que empieza por «/»
+- **THEN** se reconoce como enlace del sitio igual en Windows y en Linux
+
 ### Requirement: Vista previa de Google
 
 La vista previa SHALL enseñar el título y la descripción que saldrán en la página pública.
@@ -42,7 +62,12 @@ La vista previa SHALL enseñar el título y la descripción que saldrán en la p
 #### Scenario: Sin descripción
 
 - **WHEN** no hay resumen
-- **THEN** se enseña lo que publicará el sitio y se avisa
+- **THEN** se enseña lo que publicará el sitio y se avisa: hoy una descripción vacía, y Google elige un fragmento del texto
+
+#### Scenario: Título que no cabe
+
+- **WHEN** el título con el nombre del sitio no cabe en 600 píxeles
+- **THEN** el aviso de la revisión y la vista previa lo dicen los dos, con la misma medida
 
 ### Requirement: Sugerencias de enlaces internos
 
@@ -75,6 +100,16 @@ La vista global SHALL exigir permiso para editar todos los artículos; la revisi
 ### Requirement: Un solo criterio
 
 El panel, el formulario y `content_health` SHALL dar los mismos avisos para el mismo artículo.
+
+#### Scenario: Palabras
+
+- **WHEN** se cuentan las palabras de un artículo con negritas o enlaces seguidos de puntuación
+- **THEN** el formulario y el panel dan la misma cifra
+
+#### Scenario: Recorte de content_health
+
+- **WHEN** hay más artículos con avisos que `take`
+- **THEN** salen primero los que tienen errores y luego los de más avisos
 
 #### Scenario: Herramienta MCP
 

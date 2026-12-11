@@ -171,7 +171,7 @@
         _image = image;
         _best = ImageMapper.GetBestUrl(image);
         _name = image.OriginalFileName;
-        _pendingAlt = ImageAlt.IsAutomatic(image.Alt, image.OriginalFileName);
+        _pendingAlt = ImageAlt.IsAutomatic(image.Alt, ImageAlt.Names(image.OriginalFileName, image.Variants.Select(v => v.Key)));
         _alt = _pendingAlt ? string.Empty : image.Alt;
         _tags = [.. image.Tags];
         _focal = image.Focal;

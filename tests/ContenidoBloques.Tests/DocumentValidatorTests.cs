@@ -30,6 +30,30 @@ public class DocumentValidatorTests
         Assert.Equal(64, result.Sha256.Length);
     }
 
+    [Theory]
+    [InlineData("Ayudas autoconsumo 2025/2026", "Ayudas autoconsumo 2025/2026")]
+    [InlineData("RD 244/2019", "RD 244/2019")]
+    [InlineData("Precio en €/kWh", "Precio en €/kWh")]
+    [InlineData("acaba en/", "acaba en")]
+    [InlineData("Ayudas 2025 / 2026", "Ayudas 2025 / 2026")]
+    [InlineData("../../Informe/2025", "Informe/2025")]
+    [InlineData("..\\..\\Informe", "Informe")]
+    [InlineData("", "informe")]
+    [InlineData("   ", "informe")]
+    public void SanitizeDisplayName_ConservaLaBarraDelNombreEscritoYUsaElArchivoSoloSiEstaVacio(string typed, string expected) =>
+        Assert.Equal(expected, DocumentValidator.SanitizeDisplayName(typed, "informe.pdf"));
+
+    [Fact]
+    public void Pdf_ConBarraEnElNombreVisible_GuardaLaClaveDeAlmacenamientoSinBarras()
+    {
+        var content = TextStream("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n");
+
+        var result = Validator().Validate("informe.pdf", "RD 244/2019", content);
+
+        Assert.Equal("RD 244/2019", result.DisplayName);
+        Assert.Equal("rd-244-2019", result.StorageSlug);
+    }
+
     [Fact]
     public void Pdf_WithHtmlContent_IsRejected()
     {

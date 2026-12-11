@@ -60,13 +60,32 @@ public class DocumentosControllerTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task Un_fallo_inesperado_al_subir_no_enseña_el_detalle_interno()
+    {
+        var documentService = new Mock<IDocumentService>();
+        documentService.Setup(service => service.UploadAsync(It.IsAny<DocumentUploadRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TimeoutException("A timeout occurred after 30000ms selecting a server: mongodb://interno:27017"));
+        var file = new Mock<IFormFile>();
+        file.SetupGet(f => f.Length).Returns(100);
+        file.SetupGet(f => f.FileName).Returns("informe.pdf");
+        file.Setup(f => f.OpenReadStream()).Returns(() => new MemoryStream([1]));
+
+        var result = await BuildController(documentService).UploadAjax(file.Object, null, null, false);
+
+        var body = System.Text.Json.JsonSerializer.Serialize(Assert.IsType<BadRequestObjectResult>(result).Value);
+        Assert.Contains("No se pudo procesar el documento", body);
+        Assert.DoesNotContain("mongodb", body);
+    }
+
     private static DocumentosController BuildController(Mock<IDocumentService>? documentService = null)
     {
         documentService ??= new Mock<IDocumentService>();
 
         return new DocumentosController(
             documentService.Object,
-            new Mock<IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>>().Object)
+            new Mock<IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>>().Object,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<DocumentosController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

@@ -124,6 +124,16 @@ public class CasosDeUsoDeMediosTests
     }
 
     [Fact]
+    public async Task El_nombre_con_el_que_se_subio_una_imagen_ya_renombrada_no_vale_como_texto_alternativo()
+    {
+        StoredImage(name: "placas-tejado.jpg").Variants[0].Key = "images/2025/03/img_2034-ab12cd34-400.webp";
+
+        var result = await UpdateImage(new UpdateImageDetailsCommand(ImageId, "placas-tejado.jpg", "IMG_2034", [], null));
+
+        Assert.Equal("Alt", result.Error!.Field);
+    }
+
+    [Fact]
     public async Task Editar_guarda_etiquetas_normalizadas_punto_focal_aviso_de_cambios_y_auditoria()
     {
         StoredImage();
@@ -178,6 +188,34 @@ public class CasosDeUsoDeMediosTests
         _documents.Verify(r => r.UpdateDetailsAsync(DocumentId, "Guía rápida", null, true, null, Now, It.IsAny<CancellationToken>()), Times.Once);
         _audit.Verify(a => a.RecordAsync(AuditAction.DocumentEdited, DocumentId, "Guía rápida: ahora es público", It.IsAny<CancellationToken>()), Times.Once);
         _changes.Verify(c => c.Publish(CmsModule.Media, DocumentId, CmsChangeOperation.Updated), Times.Once);
+    }
+
+    [Fact]
+    public async Task Un_nombre_visible_con_barra_se_guarda_entero()
+    {
+        StoredDocument();
+        var handler = new UpdateDocumentDetailsHandler(_documents.Object, _audit.Object, new FixedClock(Now), _changes.Object);
+
+        var result = await handler.HandleAsync(new UpdateDocumentDetailsCommand(DocumentId, "RD 244/2019", null, false));
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        _documents.Verify(r => r.UpdateDetailsAsync(DocumentId, "RD 244/2019", null, false, null, Now, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("/")]
+    [InlineData("../")]
+    public async Task Un_nombre_visible_vacio_se_rechaza_en_el_campo_del_nombre(string name)
+    {
+        StoredDocument();
+        var handler = new UpdateDocumentDetailsHandler(_documents.Object, _audit.Object, new FixedClock(Now), _changes.Object);
+
+        var result = await handler.HandleAsync(new UpdateDocumentDetailsCommand(DocumentId, name, null, false));
+
+        Assert.Equal("DisplayName", result.Error!.Field);
+        _documents.Verify(r => r.UpdateDetailsAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<bool>(), It.IsAny<IReadOnlyList<string>?>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -281,25 +319,6 @@ public class CasosDeUsoDeMediosTests
     }
 
     [Fact]
-    public async Task El_uso_se_vuelve_a_comprobar_para_cada_elemento_del_lote()
-    {
-        StoredImage(ImageId, "a.jpg");
-        var second = StoredImage(OtherId, "b.jpg");
-        var loads = 0;
-        _usage.Setup(s => s.LoadAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() =>
-        {
-            // Mientras se borra la primera, otra persona pone la segunda de portada.
-            if (++loads == 2) UsedByArticleCover(second);
-            return _data;
-        });
-
-        var result = await Delete(MediaKind.Image, ImageId, OtherId);
-
-        Assert.Equal([MediaDeleteStatus.Deleted, MediaDeleteStatus.InUse], result.Value.Select(r => r.Status));
-        Assert.Equal(2, loads);
-    }
-
-    [Fact]
     public async Task Si_falla_el_borrado_de_un_archivo_el_resultado_es_el_mismo_y_los_metadatos_ya_no_estan()
     {
         StoredImage();
@@ -361,6 +380,19 @@ public class CasosDeUsoDeMediosTests
     }
 
     [Fact]
+    public async Task Una_imagen_renombrada_con_el_texto_del_nombre_antiguo_sale_en_sin_texto_alternativo()
+    {
+        var renamed = StoredImage(ImageId, "placas-tejado.jpg", alt: "foto");
+        renamed.Variants[0].Key = "images/2025/03/foto-aa11bb22-400.webp";
+        StoredImage(OtherId, "otra.jpg", alt: "Placas sobre un tejado");
+
+        var page = (await ImageLibrary().HandleAsync(new GetImageLibraryQuery(new ImageLibraryFilter(MissingAlt: true)))).Value;
+
+        Assert.Equal(ImageId, Assert.Single(page.Items).Image.Id);
+        Assert.True(page.Items[0].MissingAlt);
+    }
+
+    [Fact]
     public async Task La_biblioteca_pagina_de_24_en_24_y_ofrece_las_etiquetas_que_existen()
     {
         foreach (var i in Enumerable.Range(1, 30)) StoredImage($"{i:x24}", $"foto{i}.jpg", tags: [i == 1 ? "primera" : "otra"]);
@@ -411,12 +443,130 @@ public class CasosDeUsoDeMediosTests
         Assert.True(deleted.Deleted);
     }
 
+    [Fact]
+    public async Task Un_medio_en_uso_no_cuenta_versiones_del_historial()
+    {
+        UsedByArticleCover(StoredImage());
+
+        var detail = (await new GetMediaUsageHandler(_images.Object, _documents.Object, _usage.Object)
+            .HandleAsync(new GetMediaUsageQuery(MediaKind.Image, ImageId))).Value;
+
+        Assert.Equal((1, 0), (detail.Uses.Count, detail.HistoricalVersions));
+        _usage.Verify(s => s.CountVersionsAsync(It.IsAny<IReadOnlyCollection<MediaTarget>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private GetMediaInHistoryCountHandler HistoryCount() => new(_images.Object, _documents.Object, _usage.Object);
+
+    [Fact]
+    public async Task Antes_de_borrar_en_lote_se_cuenta_cuantos_aparecen_en_versiones_antiguas_con_una_sola_lectura()
+    {
+        StoredImage(ImageId, "a.jpg");
+        StoredImage(OtherId, "b.jpg");
+        StoredImage("c1b2c3d4e5f6a1b2c3d4e5f6", "c.jpg");
+        IReadOnlyCollection<MediaTarget>? asked = null;
+        _usage.Setup(s => s.CountVersionsAsync(It.IsAny<IReadOnlyCollection<MediaTarget>>(), It.IsAny<CancellationToken>()))
+            .Callback((IReadOnlyCollection<MediaTarget> t, CancellationToken _) => asked = t)
+            .ReturnsAsync(new Dictionary<string, int> { [ImageId] = 3, [OtherId] = 0, ["c1b2c3d4e5f6a1b2c3d4e5f6"] = 1 });
+
+        var count = await HistoryCount().HandleAsync(new GetMediaInHistoryCountQuery(MediaKind.Image, [ImageId, OtherId, "c1b2c3d4e5f6a1b2c3d4e5f6", "no-es-un-id"]));
+
+        Assert.Equal(2, count.Value);
+        Assert.Equal(3, asked!.Count);
+        _usage.Verify(s => s.CountVersionsAsync(It.IsAny<IReadOnlyCollection<MediaTarget>>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task El_aviso_del_historial_no_cuenta_los_medios_que_estan_en_uso_porque_no_se_borran()
+    {
+        UsedByArticleCover(StoredImage(ImageId, "a.jpg"));
+        StoredImage(OtherId, "b.jpg");
+        IReadOnlyCollection<MediaTarget>? asked = null;
+        _usage.Setup(s => s.CountVersionsAsync(It.IsAny<IReadOnlyCollection<MediaTarget>>(), It.IsAny<CancellationToken>()))
+            .Callback((IReadOnlyCollection<MediaTarget> t, CancellationToken _) => asked = t)
+            .ReturnsAsync(new Dictionary<string, int> { [OtherId] = 2 });
+
+        var count = await HistoryCount().HandleAsync(new GetMediaInHistoryCountQuery(MediaKind.Image, [ImageId, OtherId]));
+
+        Assert.Equal(1, count.Value);
+        Assert.Equal(OtherId, Assert.Single(asked!).Id);
+    }
+
+    [Fact]
+    public async Task Si_todo_lo_seleccionado_esta_en_uso_no_se_lee_el_historial()
+    {
+        UsedByArticleCover(StoredImage());
+
+        var count = await HistoryCount().HandleAsync(new GetMediaInHistoryCountQuery(MediaKind.Image, [ImageId]));
+
+        Assert.Equal(0, count.Value);
+        _usage.Verify(s => s.CountVersionsAsync(It.IsAny<IReadOnlyCollection<MediaTarget>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task El_aviso_del_historial_tambien_vale_para_documentos()
+    {
+        StoredDocument();
+        _usage.Setup(s => s.CountVersionsAsync(It.IsAny<IReadOnlyCollection<MediaTarget>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, int> { [DocumentId] = 1 });
+
+        var count = await HistoryCount().HandleAsync(new GetMediaInHistoryCountQuery(MediaKind.Document, [DocumentId]));
+
+        Assert.Equal(1, count.Value);
+    }
+
+    // ─── Borrado en lote ─────────────────────────────────────────────────────
+
+    private static string Id(int i) => $"{i:x24}";
+
+    [Fact]
+    public async Task Borrar_en_lote_no_relee_el_indice_por_cada_elemento()
+    {
+        foreach (var i in Enumerable.Range(1, 12)) StoredImage(Id(i), $"f{i}.jpg");
+
+        var results = (await Delete(MediaKind.Image, [.. Enumerable.Range(1, 12).Select(Id)])).Value;
+
+        Assert.All(results, r => Assert.True(r.Deleted));
+        _usage.Verify(s => s.LoadAsync(It.IsAny<CancellationToken>()), Times.Exactly(3));
+    }
+
+    [Fact]
+    public async Task Borrar_en_lote_descarta_los_que_estan_en_uso_con_una_sola_lectura()
+    {
+        UsedByArticleCover(StoredImage(Id(1), "f1.jpg"));
+        StoredImage(Id(2), "f2.jpg");
+        StoredImage(Id(3), "f3.jpg");
+
+        var results = (await Delete(MediaKind.Image, Id(1), Id(2), Id(3))).Value;
+
+        Assert.Equal([MediaDeleteStatus.InUse, MediaDeleteStatus.Deleted, MediaDeleteStatus.Deleted], results.Select(r => r.Status));
+        _usage.Verify(s => s.LoadAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Borrar_en_lote_vuelve_a_comprobar_el_uso_cada_pocos_elementos()
+    {
+        foreach (var i in Enumerable.Range(1, 8)) StoredImage(Id(i), $"f{i}.jpg");
+        var deleted = 0;
+        _images.Setup(r => r.DeleteAsync(It.IsAny<string>())).Callback((string id) =>
+        {
+            _calls.Add("metadatos");
+            // Tras el tercero, alguien usa la sexta imagen como portada.
+            if (++deleted == 3) UsedByArticleCover(_imageStore.First(i => i.Id == Id(6)));
+        }).Returns(Task.CompletedTask);
+
+        var results = (await Delete(MediaKind.Image, [.. Enumerable.Range(1, 8).Select(Id)])).Value;
+
+        Assert.Equal(MediaDeleteStatus.InUse, results[5].Status);
+        Assert.Equal(7, results.Count(r => r.Deleted));
+    }
+
     // ─── Permisos ────────────────────────────────────────────────────────────
 
     [Theory]
     [InlineData(typeof(GetImageLibraryQuery))]
     [InlineData(typeof(GetDocumentLibraryQuery))]
     [InlineData(typeof(GetMediaUsageQuery))]
+    [InlineData(typeof(GetMediaInHistoryCountQuery))]
     [InlineData(typeof(UpdateImageDetailsCommand))]
     [InlineData(typeof(UpdateDocumentDetailsCommand))]
     [InlineData(typeof(TagMediaCommand))]

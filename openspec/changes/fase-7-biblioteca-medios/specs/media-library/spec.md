@@ -30,6 +30,11 @@ La biblioteca SHALL enseñar todos los contenidos que usan un medio, en cualquie
 - **WHEN** el texto de un artículo o de una página enlaza la descarga de un documento
 - **THEN** aparece como usado, en un enlace
 
+#### Scenario: Enlace relativo
+
+- **WHEN** el texto enlaza un documento o una imagen con una ruta sin barra inicial («documentos/descargar/…», «../uploads/…»)
+- **THEN** cuenta como uso igual que la ruta con barra; un enlace «mailto:», «tel:» o un ancla no cuenta
+
 #### Scenario: Muchos artículos
 
 - **WHEN** el artículo que usa el medio es el más antiguo de cientos
@@ -53,6 +58,19 @@ Un medio en uso SHALL NOT borrarse, desde ninguna pantalla.
 
 - **WHEN** un medio solo aparece en versiones antiguas
 - **THEN** se avisa de cuántas antes de confirmar y se puede borrar
+- **AND** la ficha de un medio que está en uso no cuenta versiones: no se puede borrar
+
+#### Scenario: Borrado masivo con historial
+
+- **WHEN** se van a borrar varios medios y algunos de los que se borrarían aparecen en versiones antiguas
+- **THEN** la confirmación dice cuántos de la selección aparecen en versiones antiguas, con una sola lectura del historial
+- **AND** si el historial no se puede leer, se dice y no se pregunta ni se borra nada
+
+#### Scenario: Borrado masivo de muchos
+
+- **WHEN** se borran muchos medios a la vez
+- **THEN** el uso se lee una vez por lote y se vuelve a leer antes de borrar cada cinco, no por cada elemento
+- **AND** un medio que alguien empezó a usar justo entre dos lecturas puede borrarse todavía: la ventana es la de unos pocos borrados
 
 #### Scenario: Fecha de los artículos
 
@@ -77,6 +95,36 @@ El texto alternativo SHALL escribirlo una persona.
 
 - **WHEN** el bloque de imagen tiene un texto alternativo escrito y la biblioteca otro
 - **THEN** la página pública usa el del bloque
+
+#### Scenario: Imagen renombrada
+
+- **WHEN** una imagen se renombra y el bloque conserva como texto el nombre con el que se subió
+- **THEN** ese texto sigue contando como automático: gana el de la biblioteca si lo escribió una persona, y si no, la imagen sale en «Sin texto alternativo»
+
+#### Scenario: Elegir una imagen antigua
+
+- **WHEN** se elige en la biblioteca una imagen cuyo texto es su nombre de archivo
+- **THEN** el bloque queda con el texto vacío y obliga a escribirlo
+
+### Requirement: Subida íntegra
+
+Una subida SHALL dejar la biblioteca y el almacenamiento en el mismo estado, salga bien o mal.
+
+#### Scenario: Artículo no válido
+
+- **WHEN** se sube una imagen con un identificador de artículo que no es válido
+- **THEN** se rechaza con un mensaje claro y no queda ningún archivo en el almacenamiento
+
+#### Scenario: Fallo a mitad de la subida
+
+- **WHEN** falla el guardado de los datos después de subir las variantes
+- **THEN** las variantes ya subidas se borran y el error no enseña detalles internos
+
+#### Scenario: Nombre visible de un documento
+
+- **WHEN** se guarda un documento con una barra en el nombre («RD 244/2019»)
+- **THEN** el nombre se conserva entero; con el nombre vacío se rechaza en ese campo
+- **AND** el archivo se descarga con un guion en lugar de la barra y siempre con su extensión, aunque el nombre lleve puntos
 
 ### Requirement: Punto focal
 

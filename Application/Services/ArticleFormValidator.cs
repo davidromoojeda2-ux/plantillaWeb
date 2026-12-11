@@ -4,6 +4,7 @@ using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Domain.Content;
 using Domain.Entities;
+using Domain.ValueObjects;
 
 namespace Application.Services;
 
@@ -614,7 +615,7 @@ public static class ArticleFormValidator
             raw = raw[1..];
         }
 
-        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri))
+        if (!WebUri.TryCreateAbsolute(raw, out var uri))
         {
             // Una ruta sin esquema es interna al sitio.
             return true;
@@ -625,7 +626,7 @@ public static class ArticleFormValidator
 
         return string.Equals(NormalizeHost(uri.Host), NormalizeHost(baseUri.Host),
                    StringComparison.OrdinalIgnoreCase)
-               && uri.Port == baseUri.Port;
+               && (uri.Port == baseUri.Port || (uri.IsDefaultPort && baseUri.IsDefaultPort));
     }
 
     /// <summary>
@@ -667,7 +668,14 @@ public static class ArticleFormValidator
     }
 
     /// <summary>Slug de un enlace con la forma /articulos/{slug}, o <c>null</c>. No mira de quién es el dominio.</summary>
-    public static string? ExtractArticleSlug(string raw, Uri? baseUri)
+    public static string? ExtractArticleSlug(string raw, Uri? baseUri) =>
+        ExtractArticleSegments(raw, baseUri, baseUri) is [_, var slug, ..] ? slug : null;
+
+    /// <summary>
+    /// Los segmentos de la ruta de un enlace que va a /articulos/…, o <c>null</c> si va a otra parte. Un enlace relativo se
+    /// resuelve como el navegador, desde <paramref name="pageUri"/> (la página donde está escrito).
+    /// </summary>
+    public static string[]? ExtractArticleSegments(string raw, Uri? baseUri, Uri? pageUri)
     {
         var value = WebUtility.HtmlDecode(raw.Trim());
 
@@ -676,8 +684,9 @@ public static class ArticleFormValidator
         else if (value.StartsWith("~/", StringComparison.Ordinal))
             value = value[1..];
 
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-            (baseUri is null || !Uri.TryCreate(baseUri, value, out uri)))
+        var origin = pageUri ?? baseUri;
+        if (!WebUri.TryCreateAbsolute(value, out var uri) &&
+            (origin is null || !Uri.TryCreate(origin, value, out uri)))
         {
             return null;
         }
@@ -687,7 +696,7 @@ public static class ArticleFormValidator
 
         return segments.Length >= 2 &&
                string.Equals(segments[0], "articulos", StringComparison.OrdinalIgnoreCase)
-            ? segments[1]
+            ? segments
             : null;
     }
 
@@ -710,7 +719,7 @@ public static class ArticleFormValidator
         else if (raw.StartsWith("~/", StringComparison.Ordinal))
             raw = raw[1..];
 
-        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri) &&
+        if (!WebUri.TryCreateAbsolute(raw, out var uri) &&
             (baseUri is null || !Uri.TryCreate(baseUri, raw, out uri)))
         {
             return raw.TrimEnd('/');
@@ -789,7 +798,7 @@ public static class ArticleFormValidator
             return false;
         }
 
-        if (Uri.TryCreate(url, UriKind.Absolute, out var absolute))
+        if (WebUri.TryCreateAbsolute(url, out var absolute))
             return absolute.Scheme is "http" or "https";
 
         // Enlaces relativos del propio sitio: /ruta, ~/ruta o ruta/sin-esquema.

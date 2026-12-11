@@ -21,13 +21,16 @@ public class DocumentosController : Controller
 {
     private readonly IDocumentService _documentService;
     private readonly IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> _search;
+    private readonly ILogger<DocumentosController> _logger;
 
     public DocumentosController(
         IDocumentService documentService,
-        IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> search)
+        IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> search,
+        ILogger<DocumentosController> logger)
     {
         _documentService = documentService;
         _search = search;
+        _logger = logger;
     }
 
     [HttpGet("listado")]
@@ -126,12 +129,19 @@ public class DocumentosController : Controller
         });
     }
 
-    private static string ResolveError(Exception ex) => ex switch
+    private string ResolveError(Exception ex) => ex switch
     {
         DomainValidationException => ex.Message,
         ConflictException => ex.Message,
         NotFoundException => ex.Message,
         InvalidOperationException => ex.Message,
-        _ => "No se pudo procesar el documento: " + ex.Message
+        _ => Unexpected(ex)
     };
+
+    // El detalle de un fallo inesperado (MongoDB, almacén) no sale en la respuesta: va al registro.
+    private string Unexpected(Exception ex)
+    {
+        _logger.LogError(ex, "Error inesperado al procesar un documento subido.");
+        return "No se pudo procesar el documento. Inténtalo de nuevo.";
+    }
 }

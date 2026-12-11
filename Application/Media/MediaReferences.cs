@@ -184,22 +184,40 @@ public static partial class MediaReferences
         }
     }
 
-    /// <summary>Ruta de una dirección del sitio o absoluta, descodificada y en minúsculas; <c>null</c> si no lo es.</summary>
+    /// <summary>
+    /// Ruta de una dirección del sitio o absoluta, descodificada y en minúsculas; <c>null</c> si no lo es.
+    /// Una ruta relativa («documentos/descargar/…», «../uploads/…») se lee desde la raíz del sitio.
+    /// </summary>
     private static string? PathOf(string? url)
     {
         var value = (url ?? string.Empty).Trim();
+        if (value.Length == 0 || value[0] == '#') return null;
         if (value.StartsWith("//", StringComparison.Ordinal)) value = "https:" + value;
 
         string path;
-        if (value.StartsWith('/'))
+        if (value[0] == '/')
+        {
+            // Se mira la barra antes de Uri.TryCreate: en Linux «/ruta» sería un archivo («file»), en Windows no.
             path = value.Split('?', '#')[0];
-        else if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+        }
+        else if (SchemeStart().IsMatch(value))
+        {
+            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return null;
             path = uri.AbsolutePath;
+        }
         else
-            return null;
+        {
+            path = value.Replace('\\', '/').Split('?', '#')[0];
+            while (path.StartsWith("./", StringComparison.Ordinal) || path.StartsWith("../", StringComparison.Ordinal))
+                path = path[(path.StartsWith("./", StringComparison.Ordinal) ? 2 : 3)..];
+            path = "/" + path.TrimStart('/');
+        }
 
         return Uri.UnescapeDataString(path).ToLowerInvariant();
     }
+
+    [GeneratedRegex("^[a-zA-Z][a-zA-Z0-9+.-]*:")]
+    private static partial Regex SchemeStart();
 
     [GeneratedRegex("""href\s*=\s*(?:"([^"]*)"|'([^']*)')""", RegexOptions.IgnoreCase)]
     private static partial Regex Href();
