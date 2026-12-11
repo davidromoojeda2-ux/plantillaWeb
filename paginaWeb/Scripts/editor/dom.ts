@@ -68,7 +68,7 @@ export function isTextField(node: EventTarget | null): boolean {
     && !['hidden', 'file', 'button', 'submit', 'checkbox', 'radio'].includes(node.type);
 }
 
-export function focusFirstField(card: HTMLElement): void {
+export function focusFirstField(card: HTMLElement, options?: FocusOptions): void {
   card.querySelector<HTMLElement>(
-    'input:not([type="hidden"]):not([type="file"]), textarea, [contenteditable="true"]')?.focus();
+    'input:not([type="hidden"]):not([type="file"]), textarea, [contenteditable="true"]')?.focus(options);
 }

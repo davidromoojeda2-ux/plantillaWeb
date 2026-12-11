@@ -1,3 +1,4 @@
+using Application.Common;
 using Application.DTOs;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -81,7 +82,7 @@ public class ImagenesController(IImageService imageService, ILogger<ImagenesCont
         ConflictException => ex.Message,
         DomainValidationException => ex.Message,
         NotFoundException => ex.Message,
-        ArgumentException => "Error en el archivo de imagen: " + ex.Message,
+        ArgumentException argument => "Error en el archivo de imagen: " + argument.PlainMessage(),
         UnsupportedImageFormatException =>
             "El archivo proporcionado no es un formato de imagen soportado (JPEG, PNG, WEBP, GIF, BMP, TIFF, AVIF o HEIC).",
         InvalidImageContentException =>

@@ -1,3 +1,4 @@
+using Application.Common;
 using Application.Configuration;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
@@ -44,7 +45,7 @@ public sealed class ContentBodySanitizer
             }
             catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException or FormatException)
             {
-                throw BlockError(index, ex.Message);
+                throw BlockError(index, ex is ArgumentException argument ? argument.PlainMessage() : ex.Message);
             }
         }
 

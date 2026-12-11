@@ -401,6 +401,23 @@ describe('imágenes', () => {
     expect(screen.saved()).toEqual([{ ...empty, alt: 'Mío' }]);
   });
 
+  test('cambiar la imagen por otra no arrastra el texto alternativo de la anterior', () => {
+    const picks = [{ id: 'i9', url: '/uploads/b.webp', alt: 'Placas' }, { id: 'i10', url: '/uploads/c.webp', alt: null }];
+    window.openMediaLibraryModalForInline = (callback) => callback(picks.shift() as never);
+    const screen = open([empty]);
+    button(screen.card(0), 'Biblioteca').click();
+    expect(screen.saved()[0]).toMatchObject({ imageId: 'i9', alt: 'Placas' });
+    button(screen.card(0), 'Biblioteca').click();
+    expect(screen.saved()[0]).toMatchObject({ imageId: 'i10', alt: '' });
+  });
+
+  test('volver a elegir la misma imagen respeta el texto alternativo escrito', () => {
+    window.openMediaLibraryModalForInline = (callback) => callback({ id: 'i9', url: '/uploads/b.webp', alt: 'De la biblioteca' } as never);
+    const screen = open([{ ...empty, imageId: 'i9', url: '/uploads/b.webp', alt: 'Mío' }]);
+    button(screen.card(0), 'Biblioteca').click();
+    expect(screen.saved()[0]).toMatchObject({ imageId: 'i9', alt: 'Mío' });
+  });
+
   test('subir envía el archivo con la ficha antifalsificación y deja vacío el texto alternativo que no llega', async () => {
     const screen = open([empty]);
     const request = vi.fn(async (_url: string, _init: RequestInit) =>

@@ -8,6 +8,7 @@ using Application.Interfaces;
 using Application.PublicSite;
 using Application.Security;
 using Application.Services;
+using Domain.Exceptions;
 using Domain.Entities;
 using Infrastructure.Security;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -53,6 +54,17 @@ public class ContentServiceTests
         var actor = new Mock<ICurrentActor>();
         actor.Setup(a => a.GetAsync(It.IsAny<CancellationToken>())).Returns(ValueTask.FromResult(Actor.System));
         return actor.Object;
+    }
+
+    [Fact]
+    public void Un_parrafo_demasiado_largo_se_explica_sin_el_nombre_del_parametro()
+    {
+        var error = Assert.Throws<DomainValidationException>(() =>
+            Sanitizer().Sanitize([new ContentParagraphBlockDto { Text = new string('a', 40_001) }]));
+
+        Assert.StartsWith("Bloque 1: ", error.Message);
+        Assert.Contains("40000 caracteres", error.Message);
+        Assert.DoesNotContain("Parameter", error.Message);
     }
 
     [Fact]

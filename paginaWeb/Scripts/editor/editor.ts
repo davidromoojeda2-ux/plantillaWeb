@@ -118,8 +118,11 @@ export class Editor implements BlockContext {
     if (!block) return false;
 
     this.select(block);
-    block.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    focusFirstField(block.el);
+    // En un bloque más alto que la pantalla, centrarlo dejaría fuera la observación: se lleva a ella.
+    const note = block.el.querySelector('.cbe-block-issue');
+    const tall = block.el.offsetHeight > window.innerHeight;
+    (tall && note ? note : block.el).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    focusFirstField(block.el, { preventScroll: true });
     block.el.style.transition = 'box-shadow 0.2s ease';
     block.el.style.boxShadow = '0 0 0 3px rgba(245, 158, 11, 0.55)';
     setTimeout(() => { block.el.style.boxShadow = ''; }, 1800);

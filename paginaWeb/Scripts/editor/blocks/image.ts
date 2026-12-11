@@ -67,10 +67,12 @@ export const image: BlockModule<ImageBlock> = {
 
     const use = (picked: PickedImage) => {
       const address = (picked.url ?? '').trim();
+      // Al cambiar una imagen por otra, el texto describía la anterior: no se arrastra. En un bloque vacío se respeta lo escrito.
+      const replaces = !!(imageId.value || url.value.trim()) && imageId.value !== (picked.id ?? '');
       imageId.value = picked.id ?? '';
       url.value = isAllowedImageUrl(address, context.config) ? address : '';
       // El texto alternativo lo escribe una persona: si la biblioteca no tiene uno, el campo queda vacío.
-      if (!alt.value.trim()) alt.value = picked.alt ?? '';
+      if (replaces || !alt.value.trim()) alt.value = picked.alt ?? '';
       width.value = String(picked.width || '');
       height.value = String(picked.height || '');
       thumbnail = picked.thumbnailUrl || address;
