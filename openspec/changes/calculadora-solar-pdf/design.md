@@ -58,8 +58,8 @@ Mismas reglas que `estimacion`: JSON de hasta 4 KB, sin antiforgery, 404 si la c
 
 | Página | Contenido |
 |---|---|
-| 1 | Título, provincia y consumo; respuestas del visitante; ahorro, amortización, inversión e instalación; cobertura, avisos y ayuda; producción y consumo por mes con sus cifras |
-| 2 | Saldo a 25 años con sus cifras; supuestos con fuente y fecha; preguntas para el instalador; aviso y atribución a PVGIS |
+| 1 | Título, provincia y consumo; respuestas del visitante; ahorro, amortización, inversión e instalación; cobertura, avisos y ayuda; producción y consumo por mes con sus cifras; preguntas para el instalador y aviso |
+| 2 | Saldo a 25 años con sus cifras; supuestos con fuente y fecha de consulta, en columnas; atribución a PVGIS |
 
 - Al comparar con y sin batería, las dos propuestas van en columnas y el informe puede ocupar tres páginas.
 - **En cada página**: fecha de emisión en horario peninsular, versión de los parámetros, dirección de la calculadora y número de página.

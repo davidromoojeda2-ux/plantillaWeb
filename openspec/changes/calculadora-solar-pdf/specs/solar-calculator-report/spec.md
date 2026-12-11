@@ -33,6 +33,11 @@ La página SHALL ofrecer la descarga de un informe en PDF cuando hay un resultad
 - **THEN** un mensaje lo explica junto al botón
 - **AND** el resultado se conserva y se puede reintentar
 
+#### Scenario: Estado a la vista
+
+- **WHEN** se prepara el informe, termina o falla
+- **THEN** el mensaje se ve junto al botón sin desplazarse
+
 ### Requirement: Cifras recalculadas en el servidor
 
 El sistema SHALL generar el informe solo a partir de las respuestas y con el mismo motor y los mismos textos que la página. No SHALL aceptar cifras de resultado.
@@ -64,7 +69,7 @@ El informe SHALL incluir las respuestas, el resultado en rango, la producción y
 #### Scenario: Una propuesta
 
 - **WHEN** el visitante pide el informe sin comparar baterías
-- **THEN** el informe ocupa dos páginas A4
+- **THEN** el informe ocupa dos páginas A4, o tres si los datos opcionales y los avisos no caben
 
 #### Scenario: Comparación en el peor caso
 

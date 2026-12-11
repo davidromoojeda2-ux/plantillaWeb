@@ -41,17 +41,17 @@ Entrega 2c de `docs/plan-calculadora-solar.md`. El visitante ve su estimación, 
 - `Application/Solar/SolarReport.cs` (consulta, handler, modelo del informe y puerto `ISolarReportRenderer`)
 - `Infrastructure/Solar/Report/**` (generador, resolutor de fuentes, `Inter-Regular.ttf`, `Inter-Bold.ttf` y `OFL.txt`)
 - `paginaWeb/Scripts/calculadora/report.ts` y su prueba
-- `tests/Solar.Tests/Informe/**` y `tests/Web.IntegrationTests/SolarReportEndpointTests.cs`
+- `tests/Solar.Tests/Informe/**`, `tests/Solar.Tests/Reloj.cs` y `tests/Web.IntegrationTests/SolarReportEndpointTests.cs`
 - `docs/adr/ADR-012-informe-solar-pdfsharp.md`
 
 **Movidos, sin cambiar su contenido**
 - `paginaWeb/Models/Calculadora/{SolarTexts,SolarEstimateResponse}.cs` → `Application/Solar/Presentation/`
 
 **Modificados**
-- `Application/DependencyInjection.cs`, `Application/Solar/SolarCalculatorOptions.cs`
+- `Application/Solar/SolarCalculatorOptions.cs`, `Application/Solar/EstimateSolarSavings.cs` (la fecha peninsular se comparte)
 - `Infrastructure/DependencyInjection.cs`, `Infrastructure/Infrastructure.csproj`
 - `paginaWeb/Controllers/CalculadoraController.cs`, `paginaWeb/PublicSite/SolarCalculatorRegistration.cs`, `paginaWeb/Models/PublicPageMappings.cs`, `paginaWeb/Models/Calculadora/CalculatorPageViewModel.cs`, `paginaWeb/appsettings.json`
 - `paginaWeb/Views/Calculadora/Index.cshtml`, `paginaWeb/Scripts/calculadora/{app,api,main}.ts` y `app.test.ts`
 - `paginaWeb/Styles/components/calculadora.css` y el CSS compilado
-- `tests/Solar.Tests/Solar.Tests.csproj`, `tests/Web.IntegrationTests/Web.IntegrationTests.csproj`, `tests/Web.IntegrationTests/SolarCalculatorTextTests.cs` y la instantánea `calculadora-solar.verified.html`
+- `tests/Solar.Tests/Solar.Tests.csproj`, `tests/Solar.Tests/CasoDeUso/EstimarAhorroTests.cs`, `tests/Web.IntegrationTests/Web.IntegrationTests.csproj`, `tests/Web.IntegrationTests/SolarCalculatorTextTests.cs` y la instantánea `calculadora-solar.verified.html`
 - `docs/adr/README.md`, `docs/operacion/calculadora-solar.md` y los dos planes

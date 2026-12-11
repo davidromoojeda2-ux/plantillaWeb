@@ -1,9 +1,9 @@
 # Plan de la calculadora solar
 
 > **Estado: propuesta, pendiente de validar por una persona.** Fecha: 10 de diciembre de 2026.
-> Entrega 1 (motor y datos) implementada e integrada en `proyecto-en-desarrollo`; nada visible. Las cifras siguen sin firmar: `docs/operacion/calculadora-solar.md`. C1 y C8 están decididas; C2–C7 siguen pendientes (sección 11).
+> Entrega 1 (motor y datos) implementada e integrada en `proyecto-en-desarrollo`; nada visible. Las cifras siguen sin firmar: `docs/operacion/calculadora-solar.md`. C1 y C8 están decididas; C2–C6 siguen pendientes (sección 11).
 > Entrega 2a (cambio `base-typescript`) implementada e integrada en `proyecto-en-desarrollo`. Entrega 2b (cambio `calculadora-solar-pagina`) implementada e integrada en `proyecto-en-desarrollo`, apagada por defecto; para encenderla faltan la firma de las cifras y los textos. Deja fuera de la primera versión la lista de qué dato pesa más en el resultado.
-> Entrega 2c (cambio `calculadora-solar-pdf`) redactada, pendiente de implementar. Corrige la biblioteca elegida en C7.
+> Entrega 2c (cambio `calculadora-solar-pdf`) implementada en su rama; C7 queda decidida (ADR-012). Falta generar el PDF en la imagen de Docker y validar su accesibilidad con una herramienta.
 
 ## 1. Qué se construye y por qué
 
@@ -201,7 +201,7 @@ explicarlas aparte. El IBI y otras ayudas municipales se enlazan, no se calculan
   menú ni sitemap. Se enciende cuando alguien firma las cifras.
 
 ### Informe en PDF
-Un documento A4 de dos páginas que el visitante descarga desde el resultado, sin registro ni correo.
+Un documento A4 de dos páginas (tres al comparar baterías) que el visitante descarga desde el resultado, sin registro ni correo.
 
 - **Contenido**: respuestas, instalación propuesta, ahorro e inversión en rango, gráfico mensual, flujo a 25 años,
   supuestos con fuente y fecha, preguntas para el instalador y el aviso de que no es un presupuesto. Lleva la
