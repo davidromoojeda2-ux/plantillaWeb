@@ -251,6 +251,43 @@ public class UsoDeMediosTests
         Assert.Equal(MediaPlace.Enlace, Assert.Single(index.ForDocument(DocumentId)).Place);
     }
 
+    [Theory]
+    [InlineData("documentos/descargar/" + DocumentId)]
+    [InlineData("./documentos/descargar/" + DocumentId)]
+    [InlineData("../documentos/descargar/" + DocumentId)]
+    [InlineData("../../documentos/descargar/" + DocumentId + "/guia")]
+    [InlineData("admin/documentos/descargar/" + DocumentId)]
+    public void Un_enlace_relativo_sin_barra_inicial_a_un_documento_cuenta_como_uso(string href)
+    {
+        var index = Index(articles: [Article(blocks: Paragraph($"<p><a href=\"{href}\">Descárgala</a></p>"))]);
+
+        Assert.Equal(MediaPlace.Enlace, Assert.Single(index.ForDocument(DocumentId)).Place);
+    }
+
+    [Theory]
+    [InlineData("uploads/" + Folder + "-800.webp")]
+    [InlineData("../uploads/" + Folder + "-800.webp")]
+    [InlineData("./uploads/" + Folder + "-800.webp")]
+    public void Un_enlace_relativo_sin_barra_inicial_a_una_imagen_cuenta_como_uso(string href)
+    {
+        var index = Index(articles: [Article(blocks: Paragraph($"<p><a href=\"{href}\">Mira</a></p>"))]);
+
+        Assert.Equal(MediaPlace.Enlace, Assert.Single(UsesOfImage(index)).Place);
+    }
+
+    [Theory]
+    [InlineData("mailto:a@b.es?subject=documentos/descargar/" + DocumentId)]
+    [InlineData("tel:+34900000000")]
+    [InlineData("#documentos/descargar/" + DocumentId)]
+    [InlineData("javascript:void(0)")]
+    public void Un_enlace_con_otro_esquema_o_un_ancla_no_cuenta_como_uso(string href)
+    {
+        var index = Index(articles: [Article(blocks: Paragraph($"<p><a href=\"{href}\">x</a></p>"))]);
+
+        Assert.Empty(index.ForDocument(DocumentId));
+        Assert.Empty(UsesOfImage(index));
+    }
+
     [Fact]
     public void Un_documento_enlazado_desde_una_lista_una_pregunta_una_cita_y_un_boton_cuenta()
     {
