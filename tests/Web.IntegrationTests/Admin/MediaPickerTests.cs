@@ -14,11 +14,11 @@ public class MediaPickerTests
 {
     private const string ArticleId = "a00000000000000000000001";
 
-    private static Task<FormHarness<MediaPicker>> StartAsync() => FormHarness<MediaPicker>.StartAsync(services =>
+    private static Task<FormHarness<MediaPicker>> StartAsync(params ImageLibraryItem[] images) => FormHarness<MediaPicker>.StartAsync(services =>
     {
         services.AddSingleton<MediaModule>();
         services.AddSingleton<IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>>>(
-            new QueryDouble<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>>(_ => Result.Success<IReadOnlyList<ImageLibraryItem>>([])));
+            new QueryDouble<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>>(_ => Result.Success<IReadOnlyList<ImageLibraryItem>>(images)));
         services.AddSingleton<IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>>(
             new QueryDouble<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>(_ => Result.Success<IReadOnlyList<DocumentLibraryItem>>([])));
     });
@@ -54,10 +54,11 @@ public class MediaPickerTests
     // ── Cerrar con una subida en curso ────────────────────────────────────
 
     /// <summary>Abre el selector con un archivo en cola y lo pone a subir; devuelve lo necesario para cerrarlo.</summary>
-    private static async Task<(FormHarness<MediaPicker> Picker, MediaUploader Uploader, Task<ImageMetadataResponseDto?> Pick)> UploadingAsync()
+    private static async Task<(FormHarness<MediaPicker> Picker, MediaUploader Uploader, Task<ImageMetadataResponseDto?> Pick)> UploadingAsync(
+        params ImageLibraryItem[] images)
     {
-        var picker = await StartAsync();
-        var pick = picker.Component.PickImageAsync(null, null);
+        var picker = await StartAsync(images);
+        var pick = picker.Component.PickImageAsync(images.FirstOrDefault()?.Image.Id, null);
         await picker.UntilAsync(() => picker.Js.Module.Of("mountUploader").Any(), "la subida se monta");
         var uploader = ((DotNetObjectReference<MediaUploader>)picker.Js.Module.Of("mountUploader").Single().Args[2]!).Value;
 
@@ -76,6 +77,7 @@ public class MediaPickerTests
         Assert.False(pick.IsCompleted);
         Assert.Contains("Hay archivos subiéndose. Si cierras, los que faltan no se subirán.", picker.Text("[role=alert]"));
         Assert.True(picker.Has("dialog"));
+        Assert.Contains(picker.Js.RuntimeCalls, call => call.EndsWith("domWrapper.focus", StringComparison.Ordinal)); // el foco va a «Seguir»
     }
 
     [Fact]
@@ -100,6 +102,19 @@ public class MediaPickerTests
 
         Assert.Null(await pick);
         Assert.False(picker.Has("dialog"));
+    }
+
+    [Fact]
+    public async Task Usar_la_imagen_con_una_subida_en_curso_avisa_y_cerrar_igualmente_la_devuelve()
+    {
+        var chosen = new ImageMetadataResponseDto { Id = "b00000000000000000000001", OriginalFileName = "tejado.png" };
+        var (picker, _, pick) = await UploadingAsync(new ImageLibraryItem(chosen, [], MissingAlt: true));
+
+        await picker.ClickTextAsync("Usar esta imagen");
+        Assert.False(pick.IsCompleted);
+        await picker.ClickTextAsync("Cerrar igualmente");
+
+        Assert.Same(chosen, await pick);
     }
 
     [Fact]
@@ -129,6 +144,35 @@ public class MediaPickerTests
         var html = picker.Html();
         Assert.Equal("Subido.", html.QuerySelector("ul[aria-label='Archivos para subir'] [role=status]")!.TextContent.Trim());
         Assert.DoesNotContain("Subiendo", html.Body!.TextContent);
+    }
+
+    [Fact]
+    public async Task El_resumen_repetido_mientras_se_atiende_el_primero_avisa_una_sola_vez()
+    {
+        var uploaded = new List<string>();
+        var finished = 0;
+        var reload = new TaskCompletionSource(); // quien contiene la subida tarda en recargar: el navegador repite el aviso
+        var harness = await FormHarness<MediaUploader>.StartAsync(
+            services => services.AddSingleton<MediaModule>(),
+            new()
+            {
+                [nameof(MediaUploader.OnUploaded)] = EventCallback.Factory.Create<string>(this, uploaded.Add),
+                [nameof(MediaUploader.OnFinished)] = EventCallback.Factory.Create(this, () => { finished++; return reload.Task; })
+            });
+        var uploader = harness.Component;
+        await harness.RunAsync(() => uploader.OnQueued([new MediaUploader.QueuedFile("f1", "a.png", 10, null)]));
+        await harness.ClickTextAsync("Subir 1 archivo");
+        MediaUploader.UploadResult[] summary = [new("f1", "m1", null)];
+
+        var first = harness.RunAsync(() => uploader.QueueFinished(summary));
+        var repeated = harness.RunAsync(() => uploader.QueueFinished(summary));
+        await harness.RunAsync(() => uploader.OnProgress("f1", 40)); // y un avance que llega tarde
+        reload.SetResult();
+        await Task.WhenAll(first, repeated);
+
+        Assert.Equal(["m1"], uploaded);
+        Assert.Equal(1, finished);
+        Assert.False(harness.Has("[role=progressbar]"));
     }
 
     [Fact]

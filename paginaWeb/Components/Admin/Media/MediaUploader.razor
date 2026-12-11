@@ -263,8 +263,10 @@
 
         await SetBusyAsync(false);
         foreach (var file in _files) file.InBatch = false;
-        if (_anyUploaded) await OnFinished.InvokeAsync();
+        // Se apunta antes de esperar: mientras se recarga puede llegar el aviso repetido o empezar otra tanda.
+        var anyUploaded = _anyUploaded;
         _anyUploaded = false;
+        if (anyUploaded) await OnFinished.InvokeAsync();
         StateHasChanged();
     });
 

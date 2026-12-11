@@ -205,6 +205,25 @@ describe('Uploader', () => {
       uploader.dispose();
     });
 
+    test('al empezar otra tanda no repite el aviso de la anterior', async () => {
+      vi.useFakeTimers();
+      const dotnet = { invokeMethodAsync: vi.fn((_method: string, ..._args: unknown[]): Promise<unknown> => new Promise(() => {})) };
+      const finished = () => dotnet.invokeMethodAsync.mock.calls.filter(([method]) => method === 'OnFinished').length;
+      document.body.innerHTML = '<input name="__RequestVerificationToken" value="t"><div id="zone"></div>';
+      let sent = 0;
+      const transport: Transport = () => (++sent === 1 ? Promise.resolve(ok('m1')) : new Promise(() => {})); // la segunda sigue subiendo
+      const uploader = new Uploader(document.getElementById('zone')!, dotnet, { url: '/x', max: 10, accept: 'image/*' }, transport);
+      void uploader.add([png('a.png'), png('b.png')]);
+
+      await uploader.start({ f1: {} });
+      expect(finished()).toBe(1);
+      void uploader.start({ f2: {} });
+      await vi.advanceTimersByTimeAsync(20000);
+
+      expect(finished()).toBe(1);
+      uploader.dispose();
+    });
+
     test('al desmontar deja de repetir el aviso', async () => {
       vi.useFakeTimers();
       const dotnet = { invokeMethodAsync: vi.fn((): Promise<unknown> => new Promise(() => {})) };
