@@ -34,9 +34,10 @@ internal sealed class FormHarness<T> : Renderer where T : IComponent
     internal FakeFormJs Js { get; private init; } = default!;
     internal RecordingNavigation Navigation { get; private init; } = default!;
     public T Component { get; private set; } = default!;
+    private Action? Before { get; init; }
 
     /// <summary>Servicios mínimos de un formulario; <paramref name="configure"/> añade los casos de uso de cada prueba.</summary>
-    public static async Task<FormHarness<T>> StartAsync(
+    public static Task<FormHarness<T>> StartAsync(
         Action<IServiceCollection> configure, Dictionary<string, object?>? parameters = null, Action<FakeModule>? prepareJs = null)
     {
         var js = new FakeFormJs();
@@ -47,10 +48,31 @@ internal sealed class FormHarness<T> : Renderer where T : IComponent
         services.AddSingleton<IFileVersionProvider, FakeVersion>();
         services.AddSingleton<IOptions<ContentSecurityOptions>>(Options.Create(new ContentSecurityOptions()));
         services.AddSingleton<ICurrentActor>(new FixedActor(Actor.User("u1", "ana", Domain.Entities.AdminRole.Editor)));
+        services.AddSingleton(TimeProvider.System);
         configure(services);
+        return StartAsync(services.BuildServiceProvider(), js, navigation, parameters, prepareJs);
+    }
+
+    /// <summary>
+    /// El formulario con los servicios reales de la aplicación (casos de uso, base de datos y sesión incluidos): solo lo que es del
+    /// navegador (JavaScript, navegación y versión de los archivos) se sustituye por dobles.
+    /// </summary>
+    /// <param name="before">Se ejecuta antes de cada evento, en el mismo flujo que lo atiende: así se fija la sesión de quien actúa.</param>
+    public static Task<FormHarness<T>> StartWithAsync(
+        IServiceProvider application, Dictionary<string, object?>? parameters = null, Action<FakeModule>? prepareJs = null, Action? before = null)
+    {
+        var js = new FakeFormJs();
+        var navigation = new RecordingNavigation();
+        return StartAsync(new BrowserServices(application, js, navigation), js, navigation, parameters, prepareJs, before);
+    }
+
+    private static async Task<FormHarness<T>> StartAsync(
+        IServiceProvider services, FakeFormJs js, RecordingNavigation navigation, Dictionary<string, object?>? parameters,
+        Action<FakeModule>? prepareJs, Action? before = null)
+    {
         prepareJs?.Invoke(js.Module);
 
-        var harness = new FormHarness<T>(services.BuildServiceProvider()) { Js = js, Navigation = navigation };
+        var harness = new FormHarness<T>(services) { Js = js, Navigation = navigation, Before = before };
         navigation.Module = js.Module;
         harness.ElementReferenceContext = new WebElementReferenceContext(js); // para FocusAsync
         harness.Component = (T)harness.InstantiateComponent(typeof(T));
@@ -60,12 +82,16 @@ internal sealed class FormHarness<T> : Renderer where T : IComponent
     }
 
     public Task RenderAsync(Dictionary<string, object?> parameters) =>
-        Dispatcher.InvokeAsync(() => RenderRootComponentAsync(_rootId, ParameterView.FromDictionary(parameters)));
+        Dispatcher.InvokeAsync(() =>
+        {
+            Before?.Invoke();
+            return RenderRootComponentAsync(_rootId, ParameterView.FromDictionary(parameters));
+        });
 
     /// <summary>Ejecuta algo en el hilo del renderizador, como hace Blazor con lo que llega del navegador.</summary>
-    public Task<TResult> RunAsync<TResult>(Func<Task<TResult>> action) => Dispatcher.InvokeAsync(action);
+    public Task<TResult> RunAsync<TResult>(Func<Task<TResult>> action) => Dispatcher.InvokeAsync(() => { Before?.Invoke(); return action(); });
 
-    public Task RunAsync(Func<Task> action) => Dispatcher.InvokeAsync(action);
+    public Task RunAsync(Func<Task> action) => Dispatcher.InvokeAsync(() => { Before?.Invoke(); return action(); });
 
     // ── Lo que ve la persona ──────────────────────────────────────────────
 
@@ -110,8 +136,15 @@ internal sealed class FormHarness<T> : Renderer where T : IComponent
     {
         if (!node.Events.TryGetValue(eventName, out var handler))
             throw new InvalidOperationException($"<{node.Tag}> no tiene {eventName}.");
-        return Dispatcher.InvokeAsync(() => DispatchEventAsync(handler, null, args));
+        return Dispatcher.InvokeAsync(() =>
+        {
+            Before?.Invoke();
+            return DispatchEventAsync(handler, null, args);
+        });
     }
+
+    /// <summary>Lanza un evento que no es ni un clic ni un cambio (por ejemplo, el error de carga de una imagen).</summary>
+    public Task RaiseAsync(string id, string eventName, EventArgs args) => Dispatch(id, eventName, args);
 
     // ── Árbol de pintado ──────────────────────────────────────────────────
 
@@ -250,6 +283,18 @@ internal sealed class FormHarness<T> : Renderer where T : IComponent
 
 internal sealed record JsCall(string Identifier, object?[] Args);
 
+/// <summary>Los servicios de la aplicación con el navegador sustituido.</summary>
+internal sealed class BrowserServices(IServiceProvider application, FakeFormJs js, RecordingNavigation navigation) : IServiceProvider
+{
+    private readonly FakeVersion _versions = new();
+
+    public object? GetService(Type serviceType) =>
+        serviceType == typeof(IJSRuntime) ? js
+        : serviceType == typeof(NavigationManager) ? navigation
+        : serviceType == typeof(IFileVersionProvider) ? _versions
+        : application.GetService(serviceType);
+}
+
 /// <summary>El JavaScript de Blazor: apunta lo que se le pide y devuelve lo que la prueba deje en <see cref="FakeModule.Results"/>.</summary>
 internal sealed class FakeFormJs : IJSRuntime
 {
@@ -276,9 +321,14 @@ internal sealed class FakeModule : IJSObjectReference
     /// <summary>Lo que devuelve cada función; <c>readBody</c> es el cuerpo como texto.</summary>
     public Dictionary<string, object?> Results { get; } = new() { ["readBody"] = "[]" };
 
+    /// <summary>El editor devuelve el cuerpo con el que se montó, como si nadie lo hubiera tocado.</summary>
+    public bool EchoBody { get; set; }
+
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
     {
         Calls.Add(new(identifier, args ?? []));
+        if (EchoBody && identifier == "mountForm" && args is [_, DotNetStreamReference body, ..])
+            Results["readBody"] = new StreamReader(body.Stream, Encoding.UTF8, leaveOpen: true).ReadToEnd();
         if (typeof(TValue) == typeof(IJSStreamReference))
             return new((TValue)(object)new FakeStream((string)Results[identifier]!));
         return new(Results.TryGetValue(identifier, out var result) ? (TValue)result! : default!);

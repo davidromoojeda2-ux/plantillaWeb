@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
+using Application.Articles;
 using Application.Common;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
@@ -17,34 +18,19 @@ using Domain.ValueObjects;
 using Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
+using paginaWeb.Components.Admin.Articles;
 using Web.IntegrationTests.Infraestructura;
 
 namespace Web.IntegrationTests.Admin;
 
 /// <summary>
-/// Reglas de guardado con la base real (los formularios de página, con el caso de uso; los de artículo, con el formulario MVC actual) (cambio <c>fase-7-formularios-blazor</c>, tarea 2):
+/// Reglas de guardado con la base real (los formularios de página y de artículo, con el componente y los servicios reales) (cambio <c>fase-7-formularios-blazor</c>, tarea 2):
 /// abrir y guardar no cambia lo público, aprobar exige decisión y una página sin subtítulo se guarda.
 /// </summary>
 [Collection(SiteCollection.Name)]
 public class SaveRulesTests(SiteFactory factory)
 {
     private MongoDbContext Db => factory.Services.GetRequiredService<MongoDbContext>();
-
-    private static async Task<List<(string Name, string Value)>> FormAsync(HttpClient http, string path, string selector)
-    {
-        using var page = new HtmlParser().ParseDocument(await http.GetStringAsync(path));
-        var form = page.QuerySelector(selector) ?? throw new InvalidOperationException($"{selector} no está en {path}");
-        var fields = new List<(string, string)>();
-        foreach (var input in form.QuerySelectorAll("input[name]").OfType<IHtmlInputElement>())
-        {
-            if (input.Name == "__RequestVerificationToken" || input.Type is "checkbox" or "radio" && !input.IsChecked) continue;
-            fields.Add((input.Name!, input.Value));
-        }
-
-        fields.AddRange(form.QuerySelectorAll("textarea[name]").OfType<IHtmlTextAreaElement>().Select(a => (a.Name!, a.Value ?? string.Empty)));
-        fields.AddRange(form.QuerySelectorAll("select[name]").OfType<IHtmlSelectElement>().Select(s => (s.Name!, s.Value ?? string.Empty)));
-        return fields;
-    }
 
     private async Task<ImageMetadata> InsertImageAsync(string name)
     {
@@ -109,14 +95,15 @@ public class SaveRulesTests(SiteFactory factory)
 
     private async Task AssertSaveKeepsPublicHtmlAsync(Article article)
     {
-        using var editor = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+        var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
         using var visitor = factory.CreatePublicClient();
         var before = await PublicImagesAsync(visitor, article.Slug);
         Assert.Contains($"/articulos/{article.Slug}", before); // la tarjeta está
 
-        var edit = $"/admin/articulos/editar/{article.Id}";
-        using var saved = await editor.PostFormAsync(edit, edit, [.. await FormAsync(editor, edit, "#articleForm")]);
-        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        // Abrir el formulario y guardar sin tocar nada: el editor devuelve el cuerpo con el que se montó.
+        var form = await factory.OpenAsync<ArticleForm>(editor, new() { ["Id"] = article.Id });
+        await form.ClickAsync("saveTop");
+        Assert.Equal("Artículo actualizado y publicado.", form.Text("div[role=status]"));
 
         Assert.Equal(before, await PublicImagesAsync(visitor, article.Slug));
     }
@@ -188,24 +175,33 @@ public class SaveRulesTests(SiteFactory factory)
         }
     }
 
+    /// <summary>Un artículo en revisión escrito por una autora, listo para que lo revise otra persona.</summary>
+    private async Task<Article> SendToReviewAsync(string slug)
+    {
+        var author = await AdminClient.AddUserAsync(factory, AdminRole.Autor);
+        var form = await factory.OpenAsync<ArticleForm>(author);
+        form.Js.Module.Results["readBody"] = """[{"type":"paragraph","text":"Texto."}]""";
+        await form.FillAndSaveAsync("Artículo pendiente de revisión", slug, "EnRevision");
+        return await Db.Articles.Find(a => a.Slug == slug).SingleAsync();
+    }
+
     [Fact]
     public async Task Aprobar_sin_decision_no_publica_el_articulo()
     {
-        var author = await AdminClient.AddUserAsync(factory, AdminRole.Autor);
-        using var http = await AdminClient.SignInAsync(factory, author);
-        var slug = $"sin-decision-{Guid.NewGuid():N}";
-        using var sent = await http.PostFormAsync("/admin/articulos/nuevo", "/admin/articulos/nuevo",
-            ("Title", "Artículo pendiente de decisión"), ("Slug", slug), ("Summary", "Resumen suficientemente largo para la prueba."),
-            ("AuthorId", TestData.AutorId), ("Status", "EnRevision"), ("CategoryId", TestData.CategoriaId),
-            ("BlocksJson", """[{"type":"paragraph","text":"Texto."}]"""));
-        Assert.Equal(HttpStatusCode.Redirect, sent.StatusCode);
-        var article = await Db.Articles.Find(a => a.Slug == slug).SingleAsync();
+        var article = await SendToReviewAsync($"sin-decision-{Guid.NewGuid():N}");
         try
         {
-            using var reviewer = await AdminClient.SignInAsync(factory, AdminRole.Revisor);
-            using var approved = await reviewer.PostFormAsync($"/admin/articulos/editar/{article.Id}", $"/admin/articulos/aprobar/{article.Id}");
+            var reviewer = await factory.OpenAsync<ArticleForm>(await AdminClient.AddUserAsync(factory, AdminRole.Revisor), new() { ["Id"] = article.Id });
+            // El panel ofrece «Aprobar como borrador» por defecto: sin elegir otra cosa, no se publica.
+            Assert.True(reviewer.Html().QuerySelector("#decisionKeep")!.HasAttribute("checked"));
+            Assert.False(reviewer.Html().QuerySelector("#decisionPublish")!.HasAttribute("checked"));
 
-            Assert.Equal(HttpStatusCode.Redirect, approved.StatusCode);
+            // Y el caso de uso se niega a aprobar sin decisión, venga la petición de donde venga.
+            using var scope = factory.CreateSystemScope();
+            var result = await scope.ServiceProvider.GetRequiredService<ICommandHandler<ApproveArticleCommand, ArticleResponseDto>>()
+                .HandleAsync(new ApproveArticleCommand(article.Id, null));
+            Assert.Equal("Decision", result.Error!.Field);
+
             var stored = await Db.Articles.Find(a => a.Id == article.Id).SingleAsync();
             Assert.Equal(ArticleStatus.EnRevision, stored.Status);
             Assert.Null(stored.PublishedAt);
@@ -219,22 +215,15 @@ public class SaveRulesTests(SiteFactory factory)
     [Fact]
     public async Task Aprobar_deja_quien_revisa_la_cuenta_de_la_sesion()
     {
-        var author = await AdminClient.AddUserAsync(factory, AdminRole.Autor);
-        using var http = await AdminClient.SignInAsync(factory, author);
-        var slug = $"revisor-sesion-{Guid.NewGuid():N}";
-        using var sent = await http.PostFormAsync("/admin/articulos/nuevo", "/admin/articulos/nuevo",
-            ("Title", "Artículo que revisa otra persona"), ("Slug", slug), ("Summary", "Resumen suficientemente largo para la prueba."),
-            ("AuthorId", TestData.AutorId), ("Status", "EnRevision"), ("CategoryId", TestData.CategoriaId),
-            ("BlocksJson", """[{"type":"paragraph","text":"Texto."}]"""));
-        var article = await Db.Articles.Find(a => a.Slug == slug).SingleAsync();
+        var article = await SendToReviewAsync($"revisor-sesion-{Guid.NewGuid():N}");
         try
         {
             var reviewerUser = await AdminClient.AddUserAsync(factory, AdminRole.Revisor);
-            using var reviewer = await AdminClient.SignInAsync(factory, reviewerUser);
-            using var approved = await reviewer.PostFormAsync($"/admin/articulos/editar/{article.Id}",
-                $"/admin/articulos/aprobar/{article.Id}", ("decision", "KeepDraft"));
+            var reviewer = await factory.OpenAsync<ArticleForm>(reviewerUser, new() { ["Id"] = article.Id });
 
-            Assert.Equal(HttpStatusCode.Redirect, approved.StatusCode);
+            await reviewer.ClickAsync("approve");
+
+            Assert.Equal("Artículo aprobado. Queda como borrador revisado.", reviewer.Text("div[role=status]"));
             Assert.Equal(reviewerUser.Username, (await Db.Articles.Find(a => a.Id == article.Id).SingleAsync()).ReviewedBy);
         }
         finally
@@ -287,19 +276,19 @@ public class SaveRulesTests(SiteFactory factory)
         Assert.False(await Db.Pages.Find(p => p.Slug == slug).AnyAsync());
     }
 
-    [Theory]
-    [InlineData("/admin/articulos/nuevo", "mi dirección")]
-    public async Task Una_direccion_con_formato_no_valido_se_rechaza_junto_al_formulario(string path, string slug)
+    [Fact]
+    public async Task Una_direccion_de_articulo_con_formato_no_valido_se_rechaza_junto_al_campo()
     {
-        using var editor = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+        const string slug = "mi dirección";
+        var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
+        var form = await factory.OpenAsync<ArticleForm>(editor);
+        form.Js.Module.Results["readBody"] = """[{"type":"paragraph","text":"Texto."}]""";
 
-        using var response = await editor.PostFormAsync(path, path,
-            ("Title", "Título de una prueba"), ("Slug", slug), ("Subtitle", ""), ("Summary", "Resumen suficientemente largo para la prueba."),
-            ("AuthorId", TestData.AutorId), ("Status", "Borrador"), ("CategoryId", TestData.CategoriaId),
-            ("BlocksJson", """[{"type":"paragraph","text":"Texto."}]"""));
+        await form.FillAndSaveAsync("Título de una prueba", slug, "Borrador");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode); // vuelve a pintar el formulario
-        Assert.Contains("minúsculas", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
+        Assert.Contains("minúsculas", form.Text("#slug-error"));
+        Assert.Equal("slug-error", form.Html().QuerySelector("#slug")!.GetAttribute("aria-describedby"));
+        Assert.Equal("true", form.Html().QuerySelector("#slug")!.GetAttribute("aria-invalid"));
         Assert.False(await Db.Articles.Find(a => a.Slug == slug).AnyAsync());
     }
 

@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using paginaWeb.Components.Admin.Articles;
 using Web.IntegrationTests.Infraestructura;
 
 namespace Web.IntegrationTests.Admin;
@@ -23,13 +24,6 @@ public class AdminAccessTests(SiteFactory factory)
     private const string Denied = "/admin/acceso-denegado";
 
     private MongoDbContext Db => factory.Services.GetRequiredService<MongoDbContext>();
-
-    private static (string, string)[] ArticleForm(string slug, string status) =>
-    [
-        ("Title", "Artículo de una prueba de permisos"), ("Slug", slug),
-        ("Summary", "Resumen suficientemente largo para la prueba."), ("AuthorId", TestData.AutorId), ("Status", status),
-        ("CategoryId", TestData.CategoriaId), ("BlocksJson", """[{"type":"paragraph","text":"Texto."}]""")
-    ];
 
     [Theory]
     [InlineData(AdminRole.Administrador, "/admin/usuarios", true)]
@@ -182,22 +176,27 @@ public class AdminAccessTests(SiteFactory factory)
         var slug = $"permisos-{Guid.NewGuid():N}";
         var author = await AdminClient.AddUserAsync(factory, AdminRole.Autor);
         using var http = await AdminClient.SignInAsync(factory, author);
+        var form = await factory.OpenAsync<ArticleForm>(author);
+        form.Js.Module.Results["readBody"] = """[{"type":"paragraph","text":"Texto."}]""";
 
-        using var published = await http.PostFormAsync("/admin/articulos/nuevo", "/admin/articulos/nuevo", ArticleForm(slug, "Publicado"));
+        // Una autora no ve opciones de publicación: el desplegable solo ofrece borrador y revisión, y publicar directo se rechaza.
+        Assert.Equal(["Borrador", "EnRevision"], form.Html().QuerySelectorAll("#status option").Select(o => o.GetAttribute("value")));
+        await form.FillAndSaveAsync("Artículo de una prueba de permisos", slug, "Publicado");
         Assert.False(await Db.Articles.Find(a => a.Slug == slug).AnyAsync());
-
-        using var sent = await http.PostFormAsync("/admin/articulos/nuevo", "/admin/articulos/nuevo", ArticleForm(slug, "EnRevision"));
-        Assert.Equal(HttpStatusCode.Redirect, sent.StatusCode);
+        await form.ChangeAsync("status", "EnRevision");
+        await form.ClickAsync("saveTop");
         var article = await Db.Articles.Find(a => a.Slug == slug).SingleAsync();
         Assert.Equal(ArticleStatus.EnRevision, article.Status);
         Assert.Equal(author.Id, article.CreatedById);
 
         try
         {
-            using var reviewer = await AdminClient.SignInAsync(factory, AdminRole.Revisor);
-            using var approved = await reviewer.PostFormAsync($"/admin/articulos/editar/{article.Id}",
-                $"/admin/articulos/aprobar/{article.Id}", ("decision", "Publish"));
-            Assert.Equal(HttpStatusCode.Redirect, approved.StatusCode);
+            var reviewerUser = await AdminClient.AddUserAsync(factory, AdminRole.Revisor);
+            var reviewer = await factory.OpenAsync<ArticleForm>(reviewerUser, new() { ["Id"] = article.Id });
+            await reviewer.ChangeAsync("decisionPublish", "on");
+            await reviewer.ClickAsync("approve");
+            Assert.Equal("Artículo aprobado y publicado.", reviewer.Text("div[role=status]"));
+            Assert.Contains("Ya no puedes editar", reviewer.Html().Body!.TextContent); // quien revisa no abre un artículo publicado
 
             var actions = await Db.AuditLog.Find(e => e.TargetId == article.Id).Project(e => e.Action).ToListAsync();
             Assert.Equal(

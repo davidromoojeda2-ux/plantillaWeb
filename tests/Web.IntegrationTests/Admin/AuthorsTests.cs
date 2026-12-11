@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using paginaWeb.Components.Admin.Articles;
 using Web.IntegrationTests.Infraestructura;
 
 namespace Web.IntegrationTests.Admin;
@@ -104,16 +105,22 @@ public class AuthorsTests(SiteFactory factory)
     [Fact]
     public async Task El_formulario_ofrece_los_autores_activos_y_exige_uno()
     {
-        using var editor = await AdminClient.SignInAsync(factory, AdminRole.Editor);
-        var html = WebUtility.HtmlDecode(await editor.GetStringAsync("/admin/articulos/nuevo"));
-        Assert.Contains($"<option value=\"{TestData.AutorId}\">Redacción de pruebas</option>", html);
+        var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
+        var form = await factory.OpenAsync<ArticleForm>(editor);
+        Assert.Equal("Redacción de pruebas", form.Html().QuerySelector($"#authorId option[value='{TestData.AutorId}']")!.TextContent);
 
-        using var response = await editor.PostFormAsync("/admin/articulos/nuevo", "/admin/articulos/nuevo",
-            ("Title", "Artículo sin autor"), ("Slug", "articulo-sin-autor"), ("Summary", "Resumen suficientemente largo para la prueba."),
-            ("Status", "Borrador"), ("CategoryId", TestData.CategoriaId), ("BlocksJson", """[{"type":"paragraph","text":"Texto."}]"""));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Elige quién firma el artículo.", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
+        form.Js.Module.Results["readBody"] = """[{"type":"paragraph","text":"Texto."}]""";
+        await form.ChangeAsync("title", "Artículo sin autor");
+        await form.ChangeAsync("summary", "Resumen suficientemente largo para la prueba.");
+        await form.ClickAsync("saveTop");
+
+        Assert.Equal("Elige quién firma el artículo.", form.Text("#authorId-error"));
+        Assert.Equal("authorId-error", form.Html().QuerySelector("#authorId")!.GetAttribute("aria-describedby"));
+        Assert.False(await ArticleExistsAsync("articulo-sin-autor"));
     }
+
+    private Task<bool> ArticleExistsAsync(string slug) =>
+        factory.Services.GetRequiredService<MongoDbContext>().Articles.Find(a => a.Slug == slug).AnyAsync();
 
     [Fact]
     public async Task La_migracion_enlaza_cada_firma_con_un_autor_y_se_puede_repetir()

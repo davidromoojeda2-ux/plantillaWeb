@@ -5,6 +5,7 @@ using Domain.Entities;
 using Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
+using paginaWeb.Components.Admin.Articles;
 using Web.IntegrationTests.Infraestructura;
 
 namespace Web.IntegrationTests.Admin;
@@ -14,13 +15,6 @@ namespace Web.IntegrationTests.Admin;
 public class RedirectsTests(SiteFactory factory)
 {
     private MongoDbContext Db => factory.Services.GetRequiredService<MongoDbContext>();
-
-    private static (string, string)[] Form(string slug) =>
-    [
-        ("Title", "Artículo que cambia de dirección"), ("Slug", slug),
-        ("Summary", "Resumen suficientemente largo para la prueba."), ("AuthorId", TestData.AutorId), ("Status", "Publicado"),
-        ("CategoryId", TestData.CategoriaId), ("BlocksJson", """[{"type":"paragraph","text":"Texto."}]""")
-    ];
 
     private async Task AddAsync(string from, string to)
     {
@@ -35,22 +29,26 @@ public class RedirectsTests(SiteFactory factory)
     {
         var id = Guid.NewGuid().ToString("N");
         string a = $"dir-a-{id}", b = $"dir-b-{id}", c = $"dir-c-{id}";
-        using var editor = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+        var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
         using var visitor = factory.CreatePublicClient(followRedirects: false);
 
-        async Task SaveAsync(string path, string slug)
-        {
-            using var saved = await editor.PostFormAsync("/admin/articulos/nuevo", path, Form(slug));
-            Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        }
-
-        await SaveAsync("/admin/articulos/nuevo", a);
+        var create = await factory.OpenAsync<ArticleForm>(editor);
+        create.Js.Module.Results["readBody"] = """[{"type":"paragraph","text":"Texto."}]""";
+        await create.FillAndSaveAsync("Artículo que cambia de dirección", a, "Publicado");
         var article = await Db.Articles.Find(x => x.Slug == a).SingleAsync();
         try
         {
-            var edit = $"/admin/articulos/editar/{article.Id}";
-            await SaveAsync(edit, b);
-            await SaveAsync(edit, c);
+            var form = await factory.OpenAsync<ArticleForm>(editor, new() { ["Id"] = article.Id });
+
+            async Task SaveAsync(string slug)
+            {
+                await form.ChangeAsync("slug", slug);
+                await form.ClickAsync("saveTop");
+                Assert.Equal("Artículo actualizado y publicado.", form.Text("div[role=status]"));
+            }
+
+            await SaveAsync(b);
+            await SaveAsync(c);
 
             using var old = await visitor.GetAsync($"/articulos/{a}?utm_source=x");
             Assert.Equal(HttpStatusCode.MovedPermanently, old.StatusCode);
@@ -62,7 +60,7 @@ public class RedirectsTests(SiteFactory factory)
             Assert.Equal(HttpStatusCode.MovedPermanently, head.StatusCode);
 
             // Volver al slug original no deja un bucle.
-            await SaveAsync(edit, a);
+            await SaveAsync(a);
             Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync($"/articulos/{a}")).StatusCode);
             Assert.Equal($"/articulos/{a}", (await visitor.GetAsync($"/articulos/{c}")).Headers.Location?.OriginalString);
         }

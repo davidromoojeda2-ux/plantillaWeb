@@ -9,6 +9,7 @@ using Infrastructure.Persistence;
 using Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
+using paginaWeb.Components.Admin.Articles;
 using Web.IntegrationTests.Infraestructura;
 
 namespace Web.IntegrationTests.Admin;
@@ -19,12 +20,8 @@ public class VersionHistoryTests(SiteFactory factory)
 {
     private MongoDbContext Db => factory.Services.GetRequiredService<MongoDbContext>();
 
-    private static (string, string)[] Form(string slug, string text, string status = "Publicado") =>
-    [
-        ("Title", "Artículo con historial"), ("Slug", slug), ("Summary", "Resumen suficientemente largo para la prueba."),
-        ("AuthorId", TestData.AutorId), ("Status", status), ("CategoryId", TestData.CategoriaId),
-        ("BlocksJson", $$"""[{"type":"paragraph","text":"{{text}}"},{"type":"bullet-list","items":["Uno","<strong>Dos</strong>"]}]""")
-    ];
+    private static string Body(string text) =>
+        $$"""[{"type":"paragraph","text":"{{text}}"},{"type":"bullet-list","items":["Uno","<strong>Dos</strong>"]}]""";
 
     private async Task<Result<T>> QueryAsync<TQuery, T>(TQuery query) where TQuery : IQuery<T>
     {
@@ -45,16 +42,22 @@ public class VersionHistoryTests(SiteFactory factory)
     public async Task Editar_comparar_y_restaurar_un_articulo_publicado()
     {
         var slug = $"historial-{Guid.NewGuid():N}";
-        using var editor = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+        var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
+        using var http = await AdminClient.SignInAsync(factory, editor);
         using var visitor = factory.CreatePublicClient();
-        using (var created = await editor.PostFormAsync("/admin/articulos/nuevo", "/admin/articulos/nuevo", Form(slug, "Texto original correcto")))
-            Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        var create = await factory.OpenAsync<ArticleForm>(editor);
+        create.Js.Module.Results["readBody"] = Body("Texto original correcto");
+        await create.FillAndSaveAsync("Artículo con historial", slug, "Publicado");
+        Assert.Equal("Artículo guardado y publicado.", create.Text("div[role=status]"));
         var id = (await Db.Articles.Find(a => a.Slug == slug).SingleAsync()).Id;
         try
         {
             var edit = $"/admin/articulos/editar/{id}";
-            using (await editor.PostFormAsync(edit, edit, Form(slug, "Texto original equivocado"))) { }
-            using (await editor.PostFormAsync(edit, edit, Form(slug, "Texto original equivocado"))) { } // sin cambios
+            var form = await factory.OpenAsync<ArticleForm>(editor, new() { ["Id"] = id });
+            form.Js.Module.Results["readBody"] = Body("Texto original equivocado");
+            await form.ClickAsync("saveTop");
+            await form.ClickAsync("saveTop"); // sin cambios
+            Assert.Equal("Artículo actualizado y publicado.", form.Text("div[role=status]"));
             Assert.Contains("equivocado", await visitor.GetStringAsync($"/articulos/{slug}"));
 
             var view = (await QueryAsync<GetContentHistoryQuery, ContentHistoryView>(new(VersionedContent.Articulo, id))).Value;
@@ -71,9 +74,9 @@ public class VersionHistoryTests(SiteFactory factory)
             Assert.Contains("Texto original correcto", html);
             Assert.Contains("<strong>Dos</strong>", html);
 
-            var page = await editor.GetAsync($"/admin/articulos/{id}/historial");
+            var page = await http.GetAsync($"/admin/articulos/{id}/historial");
             Assert.Equal(HttpStatusCode.OK, page.StatusCode);
-            Assert.Contains($"/admin/articulos/{id}/historial", await editor.GetStringAsync(edit));
+            Assert.NotNull((await factory.OpenAsync<ArticleForm>(editor, new() { ["Id"] = id })).Html().QuerySelector($"a[href='/admin/articulos/{id}/historial']"));
         }
         finally
         {
@@ -83,14 +86,24 @@ public class VersionHistoryTests(SiteFactory factory)
     }
 
     [Fact]
-    public async Task El_formulario_reenvia_las_etiquetas_para_no_borrarlas()
+    public async Task El_formulario_conserva_las_etiquetas_aunque_no_las_enseña()
     {
         var article = await Db.Articles.Find(a => a.Tags.Count > 0).FirstAsync();
-        using var editor = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+        var tags = article.Tags.ToList();
+        var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
+        var form = await factory.OpenAsync<ArticleForm>(editor, new() { ["Id"] = article.Id });
+        try
+        {
+            await form.ChangeAsync("summary", article.Summary + " Más.");
+            await form.ClickAsync("saveTop");
 
-        var html = WebUtility.HtmlDecode(await editor.GetStringAsync($"/admin/articulos/editar/{article.Id}"));
-
-        Assert.All(article.Tags, tag => Assert.Contains($"name=\"Tags\" value=\"{tag}\"", html));
+            Assert.Equal(tags, (await Db.Articles.Find(a => a.Id == article.Id).SingleAsync()).Tags);
+        }
+        finally
+        {
+            await Db.Articles.ReplaceOneAsync(a => a.Id == article.Id, article);
+            await Db.ContentVersions.DeleteManyAsync(v => v.ContentId == article.Id);
+        }
     }
 
     [Fact]
