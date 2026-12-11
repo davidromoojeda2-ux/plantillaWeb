@@ -23,6 +23,7 @@ ImageMapper.GetBestUrl(coverImage);
     ViewData["BodyDocuments"] = Model.BodyDocuments;
     ViewData["BodyAds"] = ContentBlockViewHelpers.BodyAds(Model.Article.Blocks,
         ViewData.Site().Ads.Units(AdPlacement.CuerpoArticulo), ViewData.Site().Ads.Units(AdPlacement.BloqueAnuncio));
+    var hasSolarCalculator = ViewData.Site().HasSolarCalculator;
     var author = Model.Author;
     var authorInitial = author.Name.Length > 0 ? author.Name[..1].ToUpper() : "A";
     var updatedAt = Model.Article.PublishedAt is { } published && Model.Article.UpdatedAt.Date > published.Date
@@ -138,6 +139,10 @@ ImageMapper.GetBestUrl(coverImage);
             <div id="articleBody" class="article-prose max-w-none">
                 <partial name="Partials/ContentBlocks/_ContentBlocks" model="Model.Article.Blocks" />
             </div>@await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.FinalArticulo })
+            @if (hasSolarCalculator)
+            {
+                <partial name="Partials/_CalculatorCard" />
+            }
 
             @if (Model.Article.Tags.Any())
             {
@@ -157,10 +162,20 @@ ImageMapper.GetBestUrl(coverImage);
         <aside class="article-layout__side" aria-label="Índice y publicidad">
             @* El anuncio va antes: el índice se queda fijo al bajar y nunca debe tapar un anuncio. *@
             @await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.LateralArticulo })
+            @* Con la calculadora, el índice y la tarjeta quedan fijos juntos: así uno no tapa a la otra. *@
+            @if (hasSolarCalculator)
+            {
+                @:<div class="article-side-sticky">
+            }
             <nav class="article-toc-side" aria-labelledby="tocTitle">
                 <h2 id="tocTitle" class="article-toc-side__title">En este artículo</h2>
                 <div id="tableOfContents" class="article-toc"></div>
             </nav>
+            @if (hasSolarCalculator)
+            {
+                <partial name="Partials/_CalculatorCard" />
+                @:</div>
+            }
         </aside>
     </div>
 </article>

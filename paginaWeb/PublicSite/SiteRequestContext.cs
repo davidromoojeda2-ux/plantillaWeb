@@ -1,3 +1,5 @@
+using Application.Common;
+using Application.Solar;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -6,12 +8,15 @@ using paginaWeb.Seo;
 namespace paginaWeb.PublicSite;
 
 /// <summary>
-/// Datos de la petición que necesitan las vistas públicas (URL base para enlaces absolutos y publicidad). Sustituye al <c>@inject IConfiguration</c> de las vistas.
+/// Datos de la petición que necesitan las vistas públicas (URL base para enlaces absolutos, publicidad y si la calculadora solar se ofrece). Sustituye al <c>@inject IConfiguration</c> de las vistas.
 /// </summary>
-public sealed record SiteRequestContext(string BaseUrl, PublicAdvertising Ads);
+public sealed record SiteRequestContext(string BaseUrl, PublicAdvertising Ads, bool HasSolarCalculator);
 
 /// <summary>Pone el <see cref="SiteRequestContext"/> en el <c>ViewData</c> de cada vista.</summary>
-public sealed class SiteRequestContextFilter(IConfiguration configuration, IWebHostEnvironment environment) : IAsyncResultFilter
+public sealed class SiteRequestContextFilter(
+    IConfiguration configuration,
+    IWebHostEnvironment environment,
+    IQueryHandler<GetSolarCalculatorStatusQuery, SolarCalculatorStatus> solarCalculator) : IAsyncResultFilter
 {
     public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
     {
@@ -26,7 +31,8 @@ public sealed class SiteRequestContextFilter(IConfiguration configuration, IWebH
         {
             viewData[SiteViewData.Key] = new SiteRequestContext(
                 SiteUrl.Resolve(context.HttpContext, configuration),
-                new PublicAdvertising(await context.HttpContext.GetAdvertisingAsync(), testAds: !environment.IsProduction()));
+                new PublicAdvertising(await context.HttpContext.GetAdvertisingAsync(), testAds: !environment.IsProduction()),
+                (await solarCalculator.HandleAsync(new GetSolarCalculatorStatusQuery(), context.HttpContext.RequestAborted)).Value.IsAvailable);
         }
 
         await next();

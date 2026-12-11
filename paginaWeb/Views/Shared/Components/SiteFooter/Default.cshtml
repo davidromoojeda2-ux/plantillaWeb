@@ -46,6 +46,10 @@
             <nav aria-labelledby="footer-proyecto">
                 <h2 id="footer-proyecto" class="site-footer__title">El proyecto</h2>
                 <ul role="list">
+                    @if (ViewData.Site().HasSolarCalculator)
+                    {
+                        <li><a asp-controller="Calculadora" asp-action="Index">Calculadora solar</a></li>
+                    }
                     <li><a asp-controller="Home" asp-action="QuienesSomos">Quiénes somos</a></li>
                     <li><a asp-controller="Home" asp-action="Contacto">Contacto</a></li>
                     <li><a asp-controller="Publicaciones" asp-action="Index">Publicaciones</a></li>
