@@ -3,6 +3,7 @@ using Application.DTOs;
 using Application.DTOs.Automation;
 using Application.Interfaces;
 using Application.Mappers;
+using Domain.Entities;
 
 namespace Application.Services;
 
@@ -20,7 +21,7 @@ public interface IArticleService
     Task<List<ArticleResponseDto>> GetRecommendedAsync(string currentArticleId, string? categoryId, int take = 3);
     Task<List<ArticleResponseDto>> GetMostReadAsync(int take = 5);
     Task<List<ArticleResponseDto>> GetMostReadByCategoryAsync(string categoryId, int take);
-    Task<List<InternalLinkCandidate>> GetInternalLinkCandidatesAsync(string query, int take = 5);
+    Task<List<InternalLinkCandidate>> GetInternalLinkCandidatesAsync(string query, int take = 5, string? excludeArticleId = null);
     Task<HashSet<string>> GetCategoriesWithPublishedArticlesAsync();
     Task<(ArticleResponseDto? Previous, ArticleResponseDto? Next)> GetAdjacentArticlesAsync(string currentArticleId, DateTime? publishedAt);
 }
@@ -104,16 +105,23 @@ public class ArticleService(IArticleRepository repo) : IArticleService
     /// <summary>
     /// Devuelve hasta <paramref name="take"/> artículos publicados relacionados con la consulta
     /// para ofrecer enlaces internos reales. Si la búsqueda no devuelve resultados, usa los recientes.
+    /// Con <paramref name="excludeArticleId"/> no incluye ese artículo: no puede enlazarse a sí mismo.
     /// </summary>
-    public async Task<List<InternalLinkCandidate>> GetInternalLinkCandidatesAsync(string query, int take = 5)
+    public async Task<List<InternalLinkCandidate>> GetInternalLinkCandidatesAsync(
+        string query, int take = 5, string? excludeArticleId = null)
     {
+        // Se pide uno más por si el propio artículo está entre los resultados.
+        var requested = excludeArticleId is null ? take : take + 1;
+
+        List<InternalLinkCandidate> Candidates(IEnumerable<Article> items) => items
+            .Where(a => !string.IsNullOrWhiteSpace(a.Slug) && a.Id != excludeArticleId)
+            .Take(take)
+            .Select(a => new InternalLinkCandidate { Title = a.Title, Slug = a.Slug })
+            .ToList();
+
         try
         {
-            var items = await _repo.SearchAsync(query, 0, take);
-            var candidates = items
-                .Where(a => !string.IsNullOrWhiteSpace(a.Slug))
-                .Select(a => new InternalLinkCandidate { Title = a.Title, Slug = a.Slug })
-                .ToList();
+            var candidates = Candidates(await _repo.SearchAsync(query, 0, requested));
             if (candidates.Count > 0) return candidates;
         }
         catch
@@ -121,11 +129,7 @@ public class ArticleService(IArticleRepository repo) : IArticleService
             // La búsqueda de texto puede no estar disponible; se usa el fallback.
         }
 
-        var recent = await _repo.GetPublishedAsync(0, take);
-        return recent
-            .Where(a => !string.IsNullOrWhiteSpace(a.Slug))
-            .Select(a => new InternalLinkCandidate { Title = a.Title, Slug = a.Slug })
-            .ToList();
+        return Candidates(await _repo.GetPublishedAsync(0, requested));
     }
 
     public async Task<(ArticleResponseDto? Previous, ArticleResponseDto? Next)> GetAdjacentArticlesAsync(string currentArticleId, DateTime? publishedAt)

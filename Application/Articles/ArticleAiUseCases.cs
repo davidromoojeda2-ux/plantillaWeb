@@ -115,7 +115,8 @@ public sealed record CorrectArticleWithAiCommand(
     string? Summary,
     string? BlocksJson,
     IReadOnlyList<ArticleCorrectionIssue> Issues,
-    Uri BaseUri) : ICommand<ArticleCorrectionProposal>;
+    Uri BaseUri,
+    string? ArticleId = null) : ICommand<ArticleCorrectionProposal>;
 
 public sealed record ProposedLinkAction(string Type, string Url, string? Replacement, string? Reason, bool Verified, string Validation);
 
@@ -145,7 +146,7 @@ internal sealed class CorrectArticleWithAiHandler(
             return Error.Validation(blocksError!);
 
         var plan = ArticleGenerationPlanner.FromSettings(settings);
-        var internalLinks = await articles.GetInternalLinkCandidatesAsync(command.Title ?? string.Empty) ?? [];
+        var internalLinks = await articles.GetInternalLinkCandidatesAsync(command.Title ?? string.Empty, excludeArticleId: command.ArticleId) ?? [];
         var baseUri = command.BaseUri;
 
         var issues = command.Issues
@@ -343,7 +344,7 @@ internal sealed class RewriteArticleWithAiHandler(
         {
             var settings = await automation.GetSettingsAsync();
             plan = ArticleGenerationPlanner.FromSettings(settings);
-            var internalLinks = await articles.GetInternalLinkCandidatesAsync(article.Title) ?? [];
+            var internalLinks = await articles.GetInternalLinkCandidatesAsync(article.Title, excludeArticleId: article.Id) ?? [];
 
             rewritten = await rewriter.RewriteAsync(new ArticleRewriteRequest
             {
