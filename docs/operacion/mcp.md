@@ -25,6 +25,9 @@ Usa una clave distinta por persona y equipo: así puedes revocar una sin cortar 
 
 Ninguna herramienta publica, programa, aprueba ni borra. `comments_list` no devuelve datos de quien comenta.
 
+`content_health` da los mismos avisos que `/admin/seo`, incluidos los enlaces internos rotos y los artículos que nadie enlaza
+(`panel-seo.md`).
+
 ## Configuración
 
 | Clave | Defecto | Efecto |
