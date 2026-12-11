@@ -11,7 +11,7 @@ Ningún aviso impide guardar ni publicar.
 | Aviso | Cuándo sale | Gravedad |
 |---|---|---|
 | Título corto / largo | Menos de 20 o más de 65 caracteres | Aviso |
-| Título con el nombre del sitio | Con « - unautonomo» pasa de 65: Google puede cortar el final | Información |
+| Título con el nombre del sitio | Con « - unautonomo» no cabe en unos 600 píxeles, igual que en la vista previa | Información |
 | Sin resumen | Está vacío | Error |
 | Resumen fuera de medida | Menos de 70 o más de 160 caracteres | Aviso |
 | Sin imágenes | Ni portada ni imágenes en el cuerpo | Aviso |

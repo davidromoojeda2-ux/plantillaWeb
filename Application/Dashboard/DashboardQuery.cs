@@ -7,7 +7,7 @@ namespace Application.Dashboard;
 
 /// <summary>
 /// Resumen de la pantalla de inicio. <c>PendingComments</c> es <c>null</c> si el rol no modera comentarios. La salud del
-/// contenido va aparte (<see cref="GetSeoOverviewQuery"/>): recalcularla con cada comentario sería un gasto sin motivo.
+/// contenido va aparte (<see cref="Seo.GetSeoOverviewQuery"/>): recalcularla con cada comentario sería un gasto sin motivo.
 /// </summary>
 public sealed record DashboardDto(
     long PublishedArticles,
