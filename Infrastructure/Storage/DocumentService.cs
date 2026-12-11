@@ -282,6 +282,9 @@ public class DocumentService : IDocumentService
             ? document.OriginalFileName
             : document.DisplayName;
 
+        // SanitizeFileName se queda con lo que hay tras la última barra: «RD 244/2019» daría «2019».
+        name = name.Replace('/', '-').Replace('\\', '-');
+
         if (!Path.HasExtension(name))
             name += document.Extension;
 

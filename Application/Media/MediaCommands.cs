@@ -98,6 +98,10 @@ internal sealed class UpdateDocumentDetailsHandler(
         if (!EntityId.IsValid(command.Id) || await documents.GetByIdAsync(command.Id) is not { } document)
             return Error.NotFound("El documento no existe.");
 
+        // Se comprueba antes de sanear: SanitizeDisplayName sustituye un nombre vacío por el del archivo.
+        if (string.IsNullOrWhiteSpace(command.DisplayName))
+            return Error.Validation("El nombre visible es obligatorio.", nameof(command.DisplayName));
+
         var name = DocumentValidator.SanitizeDisplayName(command.DisplayName, document.OriginalFileName);
         if (string.IsNullOrWhiteSpace(name))
             return Error.Validation("El nombre visible es obligatorio.", nameof(command.DisplayName));

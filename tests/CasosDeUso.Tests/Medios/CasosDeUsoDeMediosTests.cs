@@ -181,6 +181,32 @@ public class CasosDeUsoDeMediosTests
     }
 
     [Fact]
+    public async Task Un_nombre_visible_con_barra_se_guarda_entero()
+    {
+        StoredDocument();
+        var handler = new UpdateDocumentDetailsHandler(_documents.Object, _audit.Object, new FixedClock(Now), _changes.Object);
+
+        var result = await handler.HandleAsync(new UpdateDocumentDetailsCommand(DocumentId, "RD 244/2019", null, false));
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        _documents.Verify(r => r.UpdateDetailsAsync(DocumentId, "RD 244/2019", null, false, null, Now, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Un_nombre_visible_vacio_se_rechaza_en_el_campo_del_nombre(string name)
+    {
+        StoredDocument();
+        var handler = new UpdateDocumentDetailsHandler(_documents.Object, _audit.Object, new FixedClock(Now), _changes.Object);
+
+        var result = await handler.HandleAsync(new UpdateDocumentDetailsCommand(DocumentId, name, null, false));
+
+        Assert.Equal("DisplayName", result.Error!.Field);
+        _documents.Verify(r => r.UpdateDetailsAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<bool>(), It.IsAny<IReadOnlyList<string>?>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Una_descripcion_de_mas_de_1000_caracteres_se_rechaza()
     {
         StoredDocument();

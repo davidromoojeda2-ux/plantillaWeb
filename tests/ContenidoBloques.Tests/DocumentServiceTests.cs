@@ -256,6 +256,36 @@ public class DocumentServiceTests
         storage.Verify(s => s.OpenReadAsync(document.Key, 10, 20, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData("Ayudas autoconsumo 2025/2026", "Ayudas autoconsumo 2025-2026.pdf")]
+    [InlineData("RD 244/2019", "RD 244-2019.pdf")]
+    [InlineData("Precio en €/kWh", "Precio en €-kWh.pdf")]
+    public async Task OpenDownload_ConservaLoQueHayTrasUnaBarraDelNombreVisible(string displayName, string expected)
+    {
+        var document = new DocumentMetadata
+        {
+            DisplayName = displayName,
+            OriginalFileName = "informe.pdf",
+            Extension = ".pdf",
+            ContentType = "application/pdf",
+            Key = "documents/2026/11/informe.pdf",
+            Storage = "local",
+            SizeBytes = 100,
+            Sha256 = "hash",
+            IsPublic = true
+        };
+
+        var storage = LocalStorage();
+        storage.Setup(s => s.OpenReadAsync(document.Key, It.IsAny<long?>(), It.IsAny<long?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MemoryStream([1]));
+        var repo = Repository();
+        repo.Setup(r => r.GetByIdAsync(document.Id)).ReturnsAsync(document);
+
+        var result = await BuildService(storage, repo, Articles()).OpenDownloadAsync(document.Id, requirePublic: true);
+
+        Assert.Equal(expected, result!.FileName);
+    }
+
     private DocumentService BuildService(
         Mock<IDocumentStorage> storage,
         Mock<IDocumentRepository> repo,
