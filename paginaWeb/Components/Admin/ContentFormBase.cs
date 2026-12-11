@@ -152,13 +152,13 @@ public abstract partial class ContentFormBase : AdminScreenBase
         {
             Version = updatedAt(saved!);
             Dirty = false;
-            await Editor.MarkSavedAsync(VersionStamp);
+            await Editor!.MarkSavedAsync(VersionStamp);
             return true;
         }
 
         Stale = ErrorFor(SaveStaleField) is not null;
         if (BodyErrorBlock is { } number && BodyError is { } text)
-            await Editor.MarkIssuesAsync([new ArticleValidationIssue("error", "bloque", text, BodyField, [number - 1])]);
+            await Editor!.MarkIssuesAsync([new ArticleValidationIssue("error", "bloque", text, BodyField, [number - 1])]);
         await FocusFirstErrorAsync();
         return false;
     }
