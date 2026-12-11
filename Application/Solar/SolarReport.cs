@@ -21,6 +21,7 @@ public interface ISolarReportRenderer
 public sealed record SolarReportContent(
     SolarEstimateResponse Estimate,
     IReadOnlyList<SolarReportAnswer> Answers,
+    IReadOnlyList<SolarReportAssumption> Assumptions,
     IReadOnlyList<string> InstallerQuestions,
     string IssuedOn,
     string ParametersVersion,
@@ -29,6 +30,9 @@ public sealed record SolarReportContent(
     string? Review);
 
 public sealed record SolarReportAnswer(string Label, string Value);
+
+/// <param name="CheckedOn">Fecha corta, en su propia columna; nula si el dato es del visitante.</param>
+public sealed record SolarReportAssumption(string Label, string Value, string Source, string? SourceUrl, string? CheckedOn);
 
 public sealed class GenerateSolarReportHandler(
     SolarCalculatorAvailability availability,
@@ -57,9 +61,13 @@ public sealed class GenerateSolarReportHandler(
 
         var estimate = result.Value;
         var today = SolarCalendar.Today(clock);
+        var page = SolarEstimateResponse.From(estimate, query.Answers);
         var content = new SolarReportContent(
-            SolarEstimateResponse.From(estimate, query.Answers),
+            page,
             AnswersOf(query.Answers, estimate.Location),
+            estimate.Assumptions.Zip(page.Assumptions, (a, shown) => new SolarReportAssumption(
+                shown.Label, shown.Value, a.ProvidedByVisitor ? shown.Source : a.SourceName ?? string.Empty, a.SourceUrl,
+                a.CheckedOn is { } checkedOn ? SolarTexts.ShortDate(checkedOn) : null)).ToList(),
             InstallerQuestions,
             SolarTexts.Date(today),
             estimate.ParametersVersion,
@@ -75,7 +83,7 @@ public sealed class GenerateSolarReportHandler(
         var list = new List<SolarReportAnswer>();
 
         Add("Tipo de inmueble", SolarTexts.Name(answers.Property));
-        Add("Factura de luz al mes", answers.MonthlyBill is { } bill ? SolarTexts.Number((double)bill, "€") : null);
+        Add("Factura de luz al mes", answers.MonthlyBill is { } bill ? SolarTexts.Amount(bill) : null);
         Add("Consumo al año", answers.AnnualKwh is { } kwh ? SolarTexts.Number(kwh, "kWh") : null);
         Add("Cuándo gastas más", SolarTexts.Name(answers.Pattern));
         Add("Provincia", location.Province);
@@ -88,7 +96,7 @@ public sealed class GenerateSolarReportHandler(
         Add("Superficie libre", answers.RoofAreaM2 is { } area ? SolarTexts.Number(area, "m²") : null);
         Add("Sombras", answers.ShadePercent > 0 ? SolarTexts.Number(answers.ShadePercent, "%") : null);
         Add("Número de placas", answers.Panels is { } panels ? SolarTexts.Number(panels, "placas") : null);
-        Add("Presupuesto recibido", answers.Quote is { } quote ? SolarTexts.Number((double)quote, "€") : null);
+        Add("Presupuesto recibido", answers.Quote is { } quote ? SolarTexts.Amount(quote) : null);
         Add("Requisitos de las ayudas", answers.MeetsAidRequirements ? "Los cumples" : null);
         return list;
 

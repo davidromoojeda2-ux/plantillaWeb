@@ -18,9 +18,15 @@ public static class SolarTexts
 
     public static string Euros(decimal amount) => $"{amount.ToString("N0", Spanish)}{Nbsp}€";
 
+    /// <summary>Importe que ha escrito el visitante: con céntimos solo si los tiene.</summary>
+    public static string Amount(decimal amount) =>
+        amount == decimal.Truncate(amount) ? Euros(amount) : $"{amount.ToString("N2", Spanish)}{Nbsp}€";
+
     public static string Number(double value, string unit) => $"{value.ToString("#,##0.##", Spanish)}{Nbsp}{unit}";
 
     public static string Date(DateOnly date) => date.ToString("d 'de' MMMM 'de' yyyy", Spanish);
+
+    public static string ShortDate(DateOnly date) => date.ToString("dd/MM/yyyy", Spanish);
 
     public static string MonthName(int month) => Spanish.TextInfo.ToTitleCase(Spanish.DateTimeFormat.GetMonthName(month));
 

@@ -37,7 +37,7 @@ public class ContenidoDelInformeTests
         var contenido = await Contenido(Corriente with { Battery = BatteryChoice.With, Panels = 5, Quote = 7_250.5m, RoofAreaM2 = 20, ShadePercent = 10 });
 
         Assert.Equal(
-            ["Casa", "80 €", "Repartido", "A Coruña", "Inclinado", "Sur", "Con batería", "20 m²", "10 %", "5 placas", "7.250,5 €"],
+            ["Casa", "80 €", "Repartido", "A Coruña", "Inclinado", "Sur", "Con batería", "20 m²", "10 %", "5 placas", "7.250,50 €"],
             contenido.Answers.Select(a => a.Value.Replace(' ', ' ')));
         Assert.Contains("Dato tuyo", contenido.Estimate.Proposals[0].InvestmentNote);
     }
@@ -74,6 +74,21 @@ public class ContenidoDelInformeTests
         Assert.Equal("Cifras revisadas por Persona de prueba el 1 de diciembre de 2026.", firmado.Review);
         Assert.True(sinFirmar.IsPreview);
         Assert.Null(sinFirmar.Review);
+    }
+
+    [Fact]
+    public async Task Los_supuestos_llevan_su_fuente_y_su_fecha_salvo_los_del_visitante()
+    {
+        var contenido = await Contenido(Corriente with { EnergyPrice = 0.15m });
+
+        Assert.Equal(contenido.Estimate.Assumptions.Select(a => (a.Label, a.Value)), contenido.Assumptions.Select(a => (a.Label, a.Value)));
+        var precio = contenido.Assumptions.Single(a => a.Label == "Precio de la energía");
+        Assert.Equal(("Dato tuyo", (string?)null), (precio.Source, precio.CheckedOn));
+        Assert.All(contenido.Assumptions.Where(a => a != precio), a =>
+        {
+            Assert.NotEmpty(a.Source);
+            Assert.Matches(@"^\d{2}/\d{2}/\d{4}$", a.CheckedOn);
+        });
     }
 
     [Fact]
