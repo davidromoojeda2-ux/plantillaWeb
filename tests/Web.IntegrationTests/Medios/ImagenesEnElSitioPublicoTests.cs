@@ -30,13 +30,14 @@ public sealed partial class ImagenesEnElSitioPublicoTests(SiteFactory factory) :
     private ImageMetadata _libraryWins = null!;
     private ImageMetadata _bothAutomatic = null!;
     private ImageMetadata _bothWritten = null!;
+    private ImageMetadata _renamed = null!;
 
     [GeneratedRegex("<img[^>]*>")]
     private static partial Regex ImgTag();
 
-    private ImageMetadata Image(string fileName, string alt, FocalPoint? focal = null)
+    private ImageMetadata Image(string fileName, string alt, FocalPoint? focal = null, string? uploadedAs = null)
     {
-        var folder = $"images/2025/03/sp-{_tag}-{_images.Count}";
+        var folder = uploadedAs is null ? $"images/2025/03/sp-{_tag}-{_images.Count}" : $"images/2025/03/{uploadedAs}-{_tag}";
         var image = new ImageMetadata
         {
             OriginalFileName = fileName,
@@ -90,6 +91,7 @@ public sealed partial class ImagenesEnElSitioPublicoTests(SiteFactory factory) :
         _libraryWins = Image("cubierta.jpg", "Paneles en una cubierta");
         _bothAutomatic = Image("IMG_2031.jpg", "IMG 2031");
         _bothWritten = Image("otra.jpg", "Alt escrito en la biblioteca");
+        _renamed = Image("placas-tejado.jpg", "Placas sobre un tejado de tejas", uploadedAs: "img_2034");
 
         // Primero en la portada: lleva la imagen con punto focal como portada, destacado y el más reciente.
         Published("destacado", 0, _withFocal, featured: true);
@@ -102,7 +104,8 @@ public sealed partial class ImagenesEnElSitioPublicoTests(SiteFactory factory) :
             Block(_blockWins, "Placas en el tejado"),
             Block(_libraryWins, ""),
             Block(_bothAutomatic, "img_2031.jpg"),
-            Block(_bothWritten, "Alt escrito en el bloque")
+            Block(_bothWritten, "Alt escrito en el bloque"),
+            Block(_renamed, "IMG_2034")
         ]);
 
         using var scope = factory.CreateSystemScope();
@@ -210,6 +213,7 @@ public sealed partial class ImagenesEnElSitioPublicoTests(SiteFactory factory) :
     [InlineData(nameof(_libraryWins), "Paneles en una cubierta")]
     [InlineData(nameof(_bothAutomatic), "img_2031.jpg")]
     [InlineData(nameof(_bothWritten), "Alt escrito en el bloque")]
+    [InlineData(nameof(_renamed), "Placas sobre un tejado de tejas")]
     public async Task El_texto_alternativo_del_cuerpo_sale_del_bloque_si_lo_escribio_una_persona(string field, string expected)
     {
         var image = (ImageMetadata)GetType()

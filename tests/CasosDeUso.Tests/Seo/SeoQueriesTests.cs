@@ -262,10 +262,13 @@ public class SeoQueriesTests
             });
         var draft = OnScreen() with
         {
+            CoverImageId = "img1",
             Blocks = [new ContentImageBlockDto { ImageId = "img1", Url = "/uploads/a.webp", Alt = "IMG_2034" }]
         };
 
-        Assert.Contains((await Review(Admin, null, draft)).Value.Issues, i => i.Code == SeoRules.ImageAlt);
+        var issues = (await Review(Admin, null, draft)).Value.Issues;
+        Assert.Contains(issues, i => i.Code == SeoRules.ImageAlt);
+        Assert.Contains(issues, i => i.Code == SeoRules.CoverAlt);
     }
 
     [Fact]

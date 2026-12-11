@@ -124,6 +124,16 @@ public class CasosDeUsoDeMediosTests
     }
 
     [Fact]
+    public async Task El_nombre_con_el_que_se_subio_una_imagen_ya_renombrada_no_vale_como_texto_alternativo()
+    {
+        StoredImage(name: "placas-tejado.jpg").Variants[0].Key = "images/2025/03/img_2034-ab12cd34-400.webp";
+
+        var result = await UpdateImage(new UpdateImageDetailsCommand(ImageId, "placas-tejado.jpg", "IMG_2034", [], null));
+
+        Assert.Equal("Alt", result.Error!.Field);
+    }
+
+    [Fact]
     public async Task Editar_guarda_etiquetas_normalizadas_punto_focal_aviso_de_cambios_y_auditoria()
     {
         StoredImage();

@@ -7,9 +7,12 @@ using Application.Interfaces;
 using Application.Media;
 using Domain.Entities;
 using Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using paginaWeb.Areas.Admin.Controllers;
 using Web.IntegrationTests.Infraestructura;
 
 namespace Web.IntegrationTests.Medios;
@@ -202,6 +205,26 @@ public class SubidaDeImagenesTests(SiteFactory factory)
         await Assert.ThrowsAsync<IOException>(() => service.ProcessAndStoreAsync($"{stem}.png", new MemoryStream(Png), "Un texto"));
 
         Assert.Equal(0, FilesNamed(stem));
+    }
+
+    public class FailingUpload : System.Reflection.DispatchProxy
+    {
+        protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args) =>
+            throw new TimeoutException("A timeout occurred after 30000ms selecting a server: mongodb://interno:27017");
+    }
+
+    [Fact]
+    public async Task Un_fallo_inesperado_al_subir_no_enseña_el_detalle_interno()
+    {
+        var controller = new ImagenesController(
+            System.Reflection.DispatchProxy.Create<IImageService, FailingUpload>(), null!, null!, null!,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ImagenesController>.Instance);
+
+        var response = await controller.UploadAjax(new FormFile(new MemoryStream(Png), 0, Png.Length, "file", "a.png"), null, null, null);
+
+        var body = JsonSerializer.Serialize(Assert.IsType<BadRequestObjectResult>(response).Value);
+        Assert.Contains("Error inesperado al procesar la imagen", body);
+        Assert.DoesNotContain("mongodb", body);
     }
 
     [Fact]

@@ -445,6 +445,7 @@ public class AdminScreensTests(SiteFactory factory)
         var used = SeedImage($"en-uso-{Guid.NewGuid():N}.jpg", "Paneles en una cubierta plana");
         var free = SeedImage($"libre-{Guid.NewGuid():N}.jpg", "Un cargador de coche eléctrico");
         var article = ArticleUsing("Cubiertas planas", used);
+        article.EnviarARevision(DateTime.UtcNow);
         await Db.Images.InsertManyAsync([used, free]);
         await Db.Articles.InsertOneAsync(article);
         try
@@ -456,6 +457,7 @@ public class AdminScreensTests(SiteFactory factory)
                 [nameof(ImageDetails.Item)] = Item(used, new MediaUse(MediaOwner.Articulo, article.Id, article.Title, "Publicado", MediaPlace.Portada))
             });
             Assert.NotNull(inUse.QuerySelector($"a[href='/admin/articulos/editar/{article.Id}']"));
+            Assert.Contains("En revisión", inUse.Body!.TextContent);
             Assert.DoesNotContain("Borrar imagen", Buttons(inUse));
             Assert.Contains("No se puede borrar mientras se use", inUse.Body!.TextContent);
 
@@ -476,9 +478,17 @@ public class AdminScreensTests(SiteFactory factory)
         var automatic = SeedImage($"foto-{Guid.NewGuid():N}.jpg", "");
         automatic.Alt = Path.GetFileNameWithoutExtension(automatic.OriginalFileName);
         var written = SeedImage($"escrito-{Guid.NewGuid():N}.jpg", "Un inversor híbrido colgado en el garaje");
-        await Db.Images.InsertManyAsync([automatic, written]);
+        var renamed = SeedImage($"placas-{Guid.NewGuid():N}.jpg", "IMG_2034");
+        renamed.Variants[0].Key = "images/2025/03/img_2034-ab12cd34-400.webp"; // se subió como IMG_2034.jpg
+        await Db.Images.InsertManyAsync([automatic, written, renamed]);
         try
         {
+            using var old = await RenderAsync<ImageDetails>(AdminRole.Editor, new()
+            {
+                [nameof(ImageDetails.Item)] = new ImageLibraryItem(ImageMapper.ToDto(renamed), [], true)
+            });
+            Assert.NotNull(old.QuerySelector("#imageAltPending"));
+
             using var pending = await RenderAsync<ImageDetails>(AdminRole.Editor, new()
             {
                 [nameof(ImageDetails.Item)] = new ImageLibraryItem(ImageMapper.ToDto(automatic), [], true)
@@ -496,7 +506,7 @@ public class AdminScreensTests(SiteFactory factory)
         }
         finally
         {
-            await Db.Images.DeleteManyAsync(i => i.Id == automatic.Id || i.Id == written.Id);
+            await Db.Images.DeleteManyAsync(i => i.Id == automatic.Id || i.Id == written.Id || i.Id == renamed.Id);
         }
     }
 
