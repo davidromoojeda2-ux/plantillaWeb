@@ -1,0 +1,189 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Application.Common;
+using Application.DTOs;
+using Application.DTOs.ContentBlocks;
+using Application.Security;
+using Application.Serialization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace paginaWeb.Components.Admin;
+
+/// <summary>
+/// Lo que comparten los formularios de contenido (página y artículo): el editor de bloques, la copia local,
+/// el aviso de cambios sin guardar y el guardado sin salir, con su aviso de edición simultánea y los errores del cuerpo.
+/// Cada formulario pinta sus campos y arma su comando.
+/// </summary>
+public abstract partial class ContentFormBase : AdminScreenBase
+{
+    /// <summary>Campo con el que los casos de uso señalan un error del cuerpo (<c>Bloque N: …</c>).</summary>
+    protected const string BodyField = "Blocks";
+
+    private static readonly Regex BlockNumber = BlockNumberPattern();
+
+    private bool _fieldsRestored;
+
+    [Inject] private ICurrentActor CurrentActor { get; set; } = default!;
+
+    /// <summary>El editor de bloques del formulario: <c>&lt;BlockEditor @ref="Editor" …/&gt;</c>.</summary>
+    protected BlockEditor? Editor { get; set; }
+
+    /// <summary>Hay algo sin guardar, en cualquier campo o en el cuerpo.</summary>
+    protected bool Dirty { get; private set; }
+
+    /// <summary>La copia local que se ofrece recuperar, mientras no se decida qué hacer con ella.</summary>
+    protected BlockEditor.LocalDraft? Draft { get; private set; }
+
+    /// <summary>El último guardado se rechazó porque otra persona guardó antes.</summary>
+    protected bool Stale { get; private set; }
+
+    /// <summary>Marca de versión del contenido abierto (<c>UpdatedAt</c>); <c>null</c> en uno nuevo.</summary>
+    protected DateTime? Version { get; set; }
+
+    private bool _overwrite;
+
+    /// <summary>La versión que se manda al guardar. Tras «guardar encima» va vacía, y el caso de uso no la comprueba.</summary>
+    protected DateTime? ExpectedVersion => _overwrite ? null : Version;
+
+    protected string? VersionStamp => Version?.ToString("O", CultureInfo.InvariantCulture);
+
+    /// <summary>El error del cuerpo, si lo hay.</summary>
+    protected string? BodyError => ErrorFor(BodyField);
+
+    /// <summary>Número del bloque (desde 1) al que apunta el error del cuerpo, si lo dice.</summary>
+    protected int? BodyErrorBlock =>
+        BodyError is { } text && BlockNumber.Match(text) is { Success: true } match ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : null;
+
+    /// <summary>Clave de la copia local: una por contenido y persona.</summary>
+    protected async Task<string> DraftKeyAsync(string kind, string? id)
+    {
+        var actor = await CurrentActor.GetAsync();
+        return BlockEditor.DraftKeyFor(kind, id, actor.Id ?? actor.Name);
+    }
+
+    /// <summary>Los campos que se pintan por nombre de <c>data-draft-field</c>: se llama al recuperar la copia local.</summary>
+    protected abstract void ApplyDraftFields(IReadOnlyDictionary<string, string> fields);
+
+    // ── Editor ────────────────────────────────────────────────────────────
+
+    protected void SetDirty(bool dirty) => Dirty = dirty;
+
+    /// <summary>El editor ya está montado: busca la copia local de una sesión anterior.</summary>
+    protected async Task EditorMountedAsync()
+    {
+        try
+        {
+            Draft = await Editor!.FindDraftAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // Sin copia local el formulario funciona igual.
+            Draft = null;
+        }
+    }
+
+    protected async Task RecoverDraftAsync()
+    {
+        if (Draft is not { } draft) return;
+        Draft = null;
+        await Editor!.RestoreDraftBodyAsync();
+        ApplyDraftFields(draft.Fields);
+        _fieldsRestored = true; // el editor debe mirar los campos cuando ya estén pintados
+    }
+
+    protected async Task DiscardDraftAsync()
+    {
+        Draft = null;
+        await Editor!.DiscardDraftAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_fieldsRestored) return;
+        _fieldsRestored = false;
+        await Editor!.FieldsChangedAsync();
+    }
+
+    // ── Guardar ───────────────────────────────────────────────────────────
+
+    /// <summary>Guarda encima de lo que otra persona guardó: no comprueba la versión.</summary>
+    protected Task<bool> OverwriteAsync()
+    {
+        _overwrite = true;
+        return SaveFormAsync();
+    }
+
+    /// <summary>Guarda el formulario con lo que hay en pantalla. Lo implementa cada formulario con <see cref="SaveContentAsync{T}"/>.</summary>
+    protected abstract Task<bool> SaveFormAsync();
+
+    /// <summary>Lleva el foco al primer campo con error. Cada formulario lo amplía con los suyos.</summary>
+    protected virtual async Task FocusFirstErrorAsync()
+    {
+        if (BodyError is null) return;
+        if (BodyErrorBlock is { } number) await Editor!.FocusBlockAsync(number - 1);
+    }
+
+    /// <summary>
+    /// Lee el cuerpo del editor, lo entrega a <paramref name="save"/> y, si sale bien, da todo por guardado
+    /// (copia local y aviso de salida) con la versión nueva. Si falla, el formulario se queda como está: el error sale
+    /// junto a su campo, los del cuerpo marcan el bloque, y si otra persona guardó antes se ofrece qué hacer.
+    /// </summary>
+    protected async Task<bool> SaveContentAsync<T>(
+        Func<List<ContentBlockDto>, Task<Result<T>>> save, string success, Func<T, DateTime> updatedAt, Action<T>? onSaved = null)
+    {
+        T? saved = default;
+        Stale = false;
+
+        var ok = await SaveAsync<T>(async () =>
+        {
+            var blocks = await ReadBlocksAsync();
+            if (blocks.IsFailure) return blocks.Error!;
+            return await save(blocks.Value);
+        }, success, value =>
+        {
+            saved = value;
+            onSaved?.Invoke(value);
+        });
+        _overwrite = false;
+
+        if (ok)
+        {
+            Version = updatedAt(saved!);
+            Dirty = false;
+            await Editor.MarkSavedAsync(VersionStamp);
+            return true;
+        }
+
+        Stale = ErrorFor(SaveStaleField) is not null;
+        if (BodyErrorBlock is { } number && BodyError is { } text)
+            await Editor.MarkIssuesAsync([new ArticleValidationIssue("error", "bloque", text, BodyField, [number - 1])]);
+        await FocusFirstErrorAsync();
+        return false;
+    }
+
+    /// <summary>Campo con el que <c>SavePageCommand</c> y <c>UpdateArticleCommand</c> avisan de una edición simultánea.</summary>
+    protected const string SaveStaleField = "UpdatedAt";
+
+    private async Task<Result<List<ContentBlockDto>>> ReadBlocksAsync()
+    {
+        try
+        {
+            await Editor!.ClearIssueMarksAsync();
+            var json = await Editor.ReadAsync();
+            return ContentBlockJson.Deserialize(json, Editor.MaxJsonBytes);
+        }
+        catch (JsonException ex)
+        {
+            return Error.Validation($"El cuerpo no se puede leer: {ex.Message}", BodyField);
+        }
+        catch (InvalidOperationException)
+        {
+            return Error.Failure("El editor todavía no ha cargado. Espera un momento y vuelve a guardar.");
+        }
+    }
+
+    [GeneratedRegex(@"^Bloque (\d+):")]
+    private static partial Regex BlockNumberPattern();
+}
