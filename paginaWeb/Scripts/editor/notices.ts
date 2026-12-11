@@ -44,6 +44,13 @@ export class Notices {
     this.hideSnackbarIn(6500);
   }
 
+  dispose(): void {
+    clearTimeout(this.statusTimer);
+    clearTimeout(this.snackbarTimer);
+    this.snackbar?.root.remove();
+    this.snackbar = null;
+  }
+
   private createSnackbar() {
     const root = element('div', 'cbe-snackbar');
     root.setAttribute('role', 'status');

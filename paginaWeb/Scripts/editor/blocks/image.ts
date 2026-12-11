@@ -83,10 +83,13 @@ export const image: BlockModule<ImageBlock> = {
       refresh();
       context.sync();
     });
-    alt.addEventListener('input', refresh);
+    alt.addEventListener('input', () => {
+      refresh();
+      context.sync();
+    });
 
     const library = actionButton('cbe-btn cbe-btn-small cbe-btn-primary', `${ICONS.image}<span>Biblioteca</span>`,
-      () => pickImage(context.config.articleId, use));
+      () => pickImage(context.config.articleId, use, context.signal));
     const upload = actionButton('cbe-btn cbe-btn-small', `${ICONS.upload}<span>Subir</span>`, () => file.click());
     const clear = actionButton('cbe-btn cbe-btn-small cbe-btn-muted', 'Limpiar', () => {
       for (const input of [url, imageId, width, height]) input.value = '';

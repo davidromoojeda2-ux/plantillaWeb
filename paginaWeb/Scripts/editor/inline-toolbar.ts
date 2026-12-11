@@ -18,7 +18,8 @@ export class InlineToolbar {
   constructor(
     private readonly root: HTMLElement,
     private readonly sync: () => void,
-    private readonly notify: (message: string) => void
+    private readonly notify: (message: string) => void,
+    signal: AbortSignal
   ) {
     this.element.hidden = true;
     this.element.setAttribute('role', 'toolbar');
@@ -49,14 +50,20 @@ export class InlineToolbar {
       if (!(event.target as Element).closest('button')) this.hide();
     });
 
-    document.addEventListener('selectionchange', () => this.onSelectionChange());
+    document.addEventListener('selectionchange', () => this.onSelectionChange(), { signal });
     // Al pulsar fuera desaparece ya: encima del texto impide hacer clic en lo de al lado.
     document.addEventListener('pointerdown', (event) => {
       if (!this.element.hidden && !this.element.contains(event.target as Node)) this.hide();
-    }, true);
+    }, { capture: true, signal });
     document.addEventListener('scroll', () => {
       if (!this.element.hidden) this.scheduleHide();
-    }, { passive: true, capture: true });
+    }, { passive: true, capture: true, signal });
+  }
+
+  dispose(): void {
+    clearTimeout(this.hideTimer);
+    clearTimeout(this.selectionTimer);
+    this.element.remove();
   }
 
   activate(field: HTMLElement): void {

@@ -2,7 +2,7 @@ import type { Block } from './blocks.generated.ts';
 import type { BlockContext, BlockType, Raw } from './blocks/definition.ts';
 import { isKnownBlock, labelOf, moduleOf } from './blocks/index.ts';
 import { captureCaret } from './caret.ts';
-import { readConfig, type EditorConfig } from './config.ts';
+import type { EditorConfig } from './config.ts';
 import { element, escapeHtml, focusFirstField, iconButton, isTextField, truncate } from './dom.ts';
 import { BlockDrag } from './drag.ts';
 import { History } from './history.ts';
@@ -25,12 +25,20 @@ export interface EditorBlock {
   refresh?: (() => void) | undefined;
 }
 
+/** Avisos del editor a quien lo monta. */
+export interface EditorHooks {
+  /** El cuerpo ha cambiado (en cada edición). */
+  onChange?: (() => void) | undefined;
+  /** Pasa de «sin cambios» a «con cambios», o al revés. No se llama en cada tecla. */
+  onDirtyChange?: ((dirty: boolean) => void) | undefined;
+}
+
 /**
  * Editor del cuerpo de artículos y páginas. Mantiene el orden de los bloques y vuelca su JSON
- * en el campo del formulario; el servidor lo valida y lo sanea. Cada tipo de bloque está en `blocks/`.
+ * en el campo del formulario, si lo hay; el servidor lo valida y lo sanea. Cada tipo de bloque está en `blocks/`.
+ * `dispose()` retira todo lo que el editor deja fuera de su raíz.
  */
 export class Editor implements BlockContext {
-  readonly config: EditorConfig;
   readonly documents = new Map<string, PickedDocument>();
   readonly format: InlineToolbar;
   readonly history: History;
@@ -38,19 +46,30 @@ export class Editor implements BlockContext {
   blocks: EditorBlock[] = [];
   selected: EditorBlock | null = null;
 
+  private readonly lifetime = new AbortController();
   private readonly notices = new Notices();
   private readonly toolbar: Toolbar;
   private readonly drag = new BlockDrag(this);
-  /** Hay cambios sin enviar. */
+  /** Último JSON volcado y el que se dio por guardado. */
+  private current = '';
+  private baseline = '';
   private dirty = false;
+  private ready = false;
+  private disposed = false;
 
+  /**
+   * `initial` es el JSON de los bloques. Con `input` (vistas MVC) el editor lo mantiene al día,
+   * avisa al salir con cambios y da por guardado el cuerpo al enviar el formulario.
+   */
   constructor(
     private readonly root: HTMLElement,
     private readonly canvas: HTMLElement,
-    private readonly input: HTMLTextAreaElement
+    readonly config: EditorConfig,
+    initial: string,
+    private readonly input?: HTMLTextAreaElement,
+    private readonly hooks: EditorHooks = {}
   ) {
-    this.config = readConfig(root);
-    this.format = new InlineToolbar(root, () => this.sync(), (message) => this.notify(message));
+    this.format = new InlineToolbar(root, () => this.sync(), (message) => this.notify(message), this.signal);
     this.history = new History(() => this.snapshot(), (json) => this.restore(json), () => this.toolbar.update());
     this.toolbar = new Toolbar(this);
     canvas.before(this.toolbar.element, this.notices.status);
@@ -58,14 +77,46 @@ export class Editor implements BlockContext {
     // Recibe el foco al quitar un bloque, para que los atajos sigan funcionando.
     canvas.tabIndex = -1;
 
-    this.load(this.parseSaved());
+    this.load(this.parseSaved(initial));
+    this.baseline = this.current;
     this.dirty = false;
+    this.ready = true;
     this.toolbar.align();
     this.listen();
     if (this.config.articleBlocks) void this.loadDocuments();
   }
 
-  // ── Lo que usa el formulario de artículo ──────────────────────────────
+  get signal(): AbortSignal {
+    return this.lifetime.signal;
+  }
+
+  // ── Lo que usan los formularios ───────────────────────────────────────
+
+  /** El JSON de los bloques tal como están ahora. */
+  toJson(): string {
+    return JSON.stringify(this.blocks.map((block) => block.read()));
+  }
+
+  /** Hay cambios desde la última vez que se dio el cuerpo por guardado. */
+  isDirty(): boolean {
+    return this.toJson() !== this.baseline;
+  }
+
+  markSaved(): void {
+    this.baseline = this.current = this.toJson();
+    if (this.input) this.input.value = this.current;
+    this.setDirty(false);
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.lifetime.abort();
+    this.popover.close();
+    this.format.dispose();
+    this.notices.dispose();
+    if (window.contentBlocksEditor === this) delete window.contentBlocksEditor;
+  }
 
   /** Lleva a un bloque, por ejemplo desde una observación. Devuelve `false` si no existe. */
   focusBlock(index: number): boolean {
@@ -91,19 +142,30 @@ export class Editor implements BlockContext {
   }
 
   /** Sustituye el cuerpo por el de la corrección con IA. Se puede deshacer. */
-  replaceBlocks(blocks: unknown): void {
+  replaceBlocks(blocks: unknown, message = 'Cuerpo reemplazado por la corrección.'): void {
     if (!Array.isArray(blocks)) return;
     this.checkpoint();
     this.clearSelection();
     this.load(blocks);
-    this.offerUndo('Cuerpo reemplazado por la corrección.');
+    this.offerUndo(message);
   }
 
   // ── Lo que usan los bloques ───────────────────────────────────────────
 
   sync(): void {
-    this.input.value = JSON.stringify(this.blocks.map((block) => block.read()));
-    this.dirty = true;
+    if (this.disposed) return;
+    const json = this.toJson();
+    const changed = json !== this.current;
+    this.current = json;
+    if (this.input) this.input.value = json;
+    this.setDirty(json !== this.baseline);
+    if (changed && this.ready) this.hooks.onChange?.();
+  }
+
+  private setDirty(dirty: boolean): void {
+    if (dirty === this.dirty) return;
+    this.dirty = dirty;
+    if (this.ready) this.hooks.onDirtyChange?.(dirty);
   }
 
   checkpoint(): void {
@@ -307,8 +369,8 @@ export class Editor implements BlockContext {
 
   // ── Carga e historial ─────────────────────────────────────────────────
 
-  private parseSaved(): unknown[] {
-    const saved = this.input.value.trim();
+  private parseSaved(initial: string): unknown[] {
+    const saved = initial.trim();
     if (!saved) return [];
     try {
       const parsed: unknown = JSON.parse(saved);
@@ -331,7 +393,7 @@ export class Editor implements BlockContext {
 
   private snapshot(): string {
     this.sync();
-    return this.input.value;
+    return this.current;
   }
 
   private restore(json: string): void {
@@ -345,29 +407,32 @@ export class Editor implements BlockContext {
   }
 
   private async loadDocuments(): Promise<void> {
-    for (const item of await loadDocuments(this.config.articleId)) this.documents.set(item.id, item);
+    const items = await loadDocuments(this.config.articleId);
+    if (this.disposed) return;
+    for (const item of items) this.documents.set(item.id, item);
     for (const block of this.blocks) block.refresh?.();
   }
 
   // ── Eventos de la página ──────────────────────────────────────────────
 
   private listen(): void {
-    window.addEventListener('resize', () => this.toolbar.align());
-    window.addEventListener('beforeunload', (event) => {
-      if (this.dirty) event.preventDefault();
-    });
-    this.input.form?.addEventListener('submit', () => {
-      this.sync();
-      this.dirty = false;
-    });
+    const { signal } = this;
+    window.addEventListener('resize', () => this.toolbar.align(), { signal });
+    if (this.input) {
+      // Con formulario propio. Las pantallas de Blazor avisan por su cuenta.
+      window.addEventListener('beforeunload', (event) => {
+        if (this.isDirty()) event.preventDefault();
+      }, { signal });
+      this.input.form?.addEventListener('submit', () => this.markSaved(), { signal });
+    }
 
-    document.addEventListener('keydown', (event) => this.onShortcut(event));
+    document.addEventListener('keydown', (event) => this.onShortcut(event), { signal });
     document.addEventListener('pointerdown', (event) => {
       const target = event.target as Node;
       if (this.root.contains(target) || this.popover.contains(target)) return;
       this.clearSelection();
       this.popover.close();
-    });
+    }, { signal });
     this.canvas.addEventListener('pointerdown', (event) => {
       if (event.target === this.canvas) this.clearSelection();
     });

@@ -12,6 +12,8 @@ export type Raw = Readonly<Record<string, unknown>>;
 /** Lo que un bloque puede pedir al editor. */
 export interface BlockContext {
   readonly config: EditorConfig;
+  /** Se cancela al desmontar el editor: lo que cuelgue de la página debe soltarse con ella. */
+  readonly signal: AbortSignal;
   readonly format: InlineToolbar;
   /** Documentos conocidos por id; se carga al abrir el editor. */
   readonly documents: Map<string, PickedDocument>;
