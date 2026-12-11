@@ -426,11 +426,6 @@
     const libraryUploadCard = document.getElementById('libraryUploadCard');
     let libraryUploading = false;
 
-    function autoAltFromFileName(fileName) {
-        const baseName = fileName.substring(0, fileName.lastIndexOf('.')) || fileName;
-        return baseName.replace(/[-_]+/g, ' ');
-    }
-
     function libraryToken() {
         const input = libraryUploadCard?.querySelector('input[name="__RequestVerificationToken"]');
         return input ? input.value : '';
@@ -471,7 +466,6 @@
             const formData = new FormData();
             formData.append('file', file);
             formData.append('customName', file.name);
-            formData.append('alt', autoAltFromFileName(file.name));
 
             try {
                 const response = await fetch('/admin/imagenes/subir-ajax', {

@@ -401,7 +401,7 @@ describe('imágenes', () => {
     expect(screen.saved()).toEqual([{ ...empty, alt: 'Mío' }]);
   });
 
-  test('subir envía el archivo con la ficha antifalsificación', async () => {
+  test('subir envía el archivo con la ficha antifalsificación y deja vacío el texto alternativo que no llega', async () => {
     const screen = open([empty]);
     const request = vi.fn(async (_url: string, _init: RequestInit) =>
       new Response(JSON.stringify({ id: 'i2', url: '/uploads/n.webp', alt: '', width: 1, height: 2 })));
@@ -411,7 +411,8 @@ describe('imágenes', () => {
     expect(url).toBe('/admin/subir');
     expect(init.headers).toEqual({ RequestVerificationToken: 'ficha' });
     expect((init.body as FormData).get('articleId')).toBe('a1');
-    expect(screen.saved()[0]).toMatchObject({ imageId: 'i2', url: '/uploads/n.webp', alt: 'n.webp' });
+    expect(screen.saved()[0]).toMatchObject({ imageId: 'i2', url: '/uploads/n.webp', alt: '' });
+    expect((field(screen.card(0), 'alt') as HTMLInputElement).value).toBe('');
     expect(button(screen.card(0), 'Subir').disabled).toBe(false);
   });
 

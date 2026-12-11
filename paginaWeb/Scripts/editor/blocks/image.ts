@@ -69,7 +69,8 @@ export const image: BlockModule<ImageBlock> = {
       const address = (picked.url ?? '').trim();
       imageId.value = picked.id ?? '';
       url.value = isAllowedImageUrl(address, context.config) ? address : '';
-      if (!alt.value.trim()) alt.value = picked.alt || picked.fileName || '';
+      // El texto alternativo lo escribe una persona: si la biblioteca no tiene uno, el campo queda vacío.
+      if (!alt.value.trim()) alt.value = picked.alt ?? '';
       width.value = String(picked.width || '');
       height.value = String(picked.height || '');
       thumbnail = picked.thumbnailUrl || address;
@@ -150,7 +151,7 @@ async function uploadImage(
       body: form
     });
     const data = await response.json().catch(() => null) as (PickedImage & { error?: string }) | null;
-    if (response.ok && data?.id) use({ ...data, fileName: file.name });
+    if (response.ok && data?.id) use(data);
     else if (data?.error) context.notify(data.error);
     else if (!response.ok) context.notify('No se pudo subir la imagen.');
   } catch (error) {

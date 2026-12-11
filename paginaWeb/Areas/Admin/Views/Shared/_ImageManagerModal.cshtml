@@ -528,16 +528,10 @@
                 : 'Subiendo…';
         }
 
-        function autoAltFromFileName(fileName) {
-            var baseName = fileName.substring(0, fileName.lastIndexOf('.')) || fileName;
-            return baseName.replace(/[-_]+/g, ' ');
-        }
-
         function uploadSingle(file) {
             var formData = new FormData();
             formData.append('file', file);
             formData.append('customName', file.name);
-            formData.append('alt', autoAltFromFileName(file.name));
             if (currentArticleId) formData.append('articleId', currentArticleId);
 
             return fetch('/admin/imagenes/subir-ajax', {
