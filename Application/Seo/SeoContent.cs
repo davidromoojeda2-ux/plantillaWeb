@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.RegularExpressions;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Services;
@@ -110,8 +112,21 @@ public sealed record SeoContent(
             }
         }
 
-        return parts
-            .Select(ParagraphText.StripTags)
-            .Sum(text => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length);
+        return parts.Sum(WordsIn);
     }
+
+    // Lo mismo que GanssHtmlSanitizer.ToPlainText, que es lo que acaba en Article.SearchText: solo las etiquetas de
+    // bloque y los saltos de línea separan palabras; una negrita o un enlace seguidos de una coma no.
+    private static int WordsIn(string? html)
+    {
+        if (string.IsNullOrEmpty(html)) return 0;
+
+        var text = WebUtility.HtmlDecode(InlineTag.Replace(BlockTag.Replace(html, " "), string.Empty));
+        return text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+    }
+
+    private static readonly Regex BlockTag = new(
+        @"<\s*/?\s*(br|p|div|li|h[1-6]|blockquote|tr|td|th|table|ul|ol|pre)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex InlineTag = new(@"</?[a-zA-Z][^>]*>", RegexOptions.Compiled);
 }
