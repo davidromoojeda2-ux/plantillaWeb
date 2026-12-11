@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ArticleWriter>();
         services.AddScoped<Application.Seo.SeoAnalysis>();
+        services.AddScoped<ArticleFormOptionsProvider>();
         services.AddScoped<Application.History.ContentHistory>();
         services.AddScoped<Application.History.VersionedContentAccess>();
         services.AddScoped<Application.Authors.EditorialSignature>();

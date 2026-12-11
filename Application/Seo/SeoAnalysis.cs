@@ -1,3 +1,4 @@
+using Application.DTOs;
 using Application.Interfaces;
 using Domain.ContentBlocks;
 using Domain.Entities;
@@ -16,7 +17,7 @@ public sealed record SeoHealthSummary(
 /// <summary>Todos los artículos publicados con sus avisos, del más reciente al más antiguo.</summary>
 public sealed record SeoOverview(IReadOnlyList<SeoArticleRow> Articles, SeoHealthSummary Summary);
 
-/// <summary>Carga una vez los artículos publicados, las redirecciones y los textos alternativos de la biblioteca.</summary>
+/// <summary>Carga una vez los artículos publicados, las redirecciones y las imágenes que usan.</summary>
 internal sealed class SeoAnalysis(
     IArticleRepository articles, IRedirectRepository redirects, IImageService images, TimeProvider clock)
 {
@@ -33,18 +34,18 @@ internal sealed class SeoAnalysis(
             .Where(id => !string.IsNullOrWhiteSpace(id))
             .Distinct()
             .ToList();
-        var alts = (await images.GetVariantsDictAsync(ids)).ToDictionary(i => i.Key, i => i.Value.Alt);
+        var library = await images.GetVariantsDictAsync(ids);
 
-        return new SeoCorpus(published, graph, alts, clock.GetUtcNow().UtcDateTime);
+        return new SeoCorpus(published, graph, library, clock.GetUtcNow().UtcDateTime);
     }
 }
 
 internal sealed class SeoCorpus(
-    IReadOnlyList<Article> published, InternalLinkGraph graph, IReadOnlyDictionary<string, string> alts, DateTime now)
+    IReadOnlyList<Article> published, InternalLinkGraph graph, IReadOnlyDictionary<string, ImageMetadataResponseDto> library, DateTime now)
 {
     public IReadOnlyList<Article> Published => published;
     public InternalLinkGraph Graph => graph;
-    public IReadOnlyDictionary<string, string> Alts => alts;
+    public IReadOnlyDictionary<string, ImageMetadataResponseDto> Library => library;
     public DateTime Now => now;
 
     public SeoOverview Overview()
@@ -53,7 +54,7 @@ internal sealed class SeoCorpus(
             .Select(article =>
             {
                 var links = graph.Of(article);
-                var issues = SeoRules.Check(SeoContent.From(article, links, alts), now);
+                var issues = SeoRules.Check(SeoContent.From(article, links, library), now);
                 return new SeoArticleRow(article.Id, article.Slug, article.Title, article.UpdatedAt,
                     links.Outgoing.Count, links.Incoming ?? 0, issues);
             })

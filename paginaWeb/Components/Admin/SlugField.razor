@@ -1,0 +1,44 @@
+@using Application.Services
+@* Dirección pública. Sigue al título mientras siga siendo la que saldría del título anterior: si se escribe a mano, deja de seguirlo. *@
+<AdminField Label="@Label" For="@Id" Help="@Help" Error="@Error">
+    <div class="flex items-center gap-2">
+        @if (Prefix is not null)
+        {
+            <span class="shrink-0 text-sm text-slate-500 font-mono" aria-hidden="true">@Prefix</span>
+        }
+        <input id="@Id" type="text" value="@Value" @oninput="OnInputAsync" readonly="@ReadOnly" autocomplete="off"
+               spellcheck="false" aria-invalid="@(Error is null ? null : "true")"
+               aria-describedby="@(Error is null ? null : AdminField.ErrorId(Id))"
+               class="@($"{AdminScreenBase.FieldClass} font-mono {(ReadOnly ? "bg-slate-50 text-slate-600" : "")}")" />
+    </div>
+</AdminField>
+
+@code {
+    private string? _lastTitle;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Value { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    /// <summary>La dirección puede seguir al título. El formulario lo permite si el contenido no se ha publicado.</summary>
+    [Parameter] public bool FollowTitle { get; set; }
+    /// <summary>Texto fijo delante de la dirección, como <c>/info/</c>.</summary>
+    [Parameter] public string? Prefix { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string Id { get; set; } = "slug";
+    [Parameter] public string Label { get; set; } = "Dirección";
+    [Parameter] public string? Help { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var follows = FollowTitle && !ReadOnly
+            && (string.IsNullOrEmpty(Value) || Value == SlugGenerator.Slugify(_lastTitle));
+        _lastTitle = Title;
+        if (!follows) return;
+
+        var slug = SlugGenerator.Slugify(Title);
+        if (slug != Value) await ValueChanged.InvokeAsync(slug);
+    }
+
+    private Task OnInputAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+}

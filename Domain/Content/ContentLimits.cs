@@ -15,4 +15,14 @@ public static class ContentLimits
     public const int MaxTableRows = 50;
     public const int MaxTableColumns = 10;
     public const int MaxUrlLength = 2_048;
+
+    // Longitudes de los campos de texto de artículos y páginas, en caracteres.
+    public const int ArticleTitleMin = 5;
+    public const int ArticleTitleMax = 250;
+    public const int ArticleSummaryMin = 20;
+    public const int ArticleSummaryMax = 500;
+    public const int PageTitleMin = 3;
+    public const int PageTitleMax = 200;
+    public const int PageSubtitleMax = 300;
+    public const int SlugMax = 200;
 }

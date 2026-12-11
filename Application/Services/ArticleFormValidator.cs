@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
+using Domain.Content;
 using Domain.Entities;
 
 namespace Application.Services;
@@ -13,10 +14,6 @@ namespace Application.Services;
 /// </summary>
 public static class ArticleFormValidator
 {
-    private static readonly Regex SlugRegex = new(
-        "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-        RegexOptions.Compiled);
-
     private static readonly Regex HrefRegex = new(
         "<a\\b[^>]*\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -43,8 +40,8 @@ public static class ArticleFormValidator
         var issues = new List<ArticleValidationIssue>();
         var styleFindings = Array.Empty<ParagraphFinding>();
 
-        ValidateRequiredText(title, 5, 250, "El título", "titleInput", issues);
-        ValidateRequiredText(summary, 20, 500, "El resumen", "Summary", issues);
+        ValidateRequiredText(title, ContentLimits.ArticleTitleMin, ContentLimits.ArticleTitleMax, "El título", "titleInput", issues);
+        ValidateRequiredText(summary, ContentLimits.ArticleSummaryMin, ContentLimits.ArticleSummaryMax, "El resumen", "Summary", issues);
         ValidateRequiredText(author, 1, 100, "El autor", "AuthorId", issues);
         ValidateSlug(slug, issues);
         ValidateTaxonomy(categoryId, coverImageUrl, status, issues);
@@ -366,11 +363,11 @@ public static class ArticleFormValidator
         {
             AddError(issues, "slug", "El slug es obligatorio.", "slugInput");
         }
-        else if (slugValue.Length > 200)
+        else if (slugValue.Length > ContentLimits.SlugMax)
         {
-            AddError(issues, "slug", "El slug no puede superar los 200 caracteres.", "slugInput");
+            AddError(issues, "slug", $"El slug no puede superar los {ContentLimits.SlugMax} caracteres.", "slugInput");
         }
-        else if (!SlugRegex.IsMatch(slugValue))
+        else if (!SlugGenerator.IsValid(slugValue))
         {
             AddError(issues, "slug",
                 "El slug solo admite minúsculas, números y guiones simples (sin espacios, mayúsculas ni acentos).",

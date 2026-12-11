@@ -2,6 +2,8 @@
 @inherits AdminScreenBase
 @inject IPageService PageService
 
+<CmsChangeListener Modules="@([CmsModule.Pages])" OnChange="RefreshAsync" />
+
 <div class="space-y-6">
     <ScreenMessage Text="@Message" IsError="IsError" />
 

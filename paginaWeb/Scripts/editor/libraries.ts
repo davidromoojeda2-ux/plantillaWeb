@@ -22,9 +22,9 @@ export interface PickedDocument {
 }
 
 /** Usa el gestor de imágenes de la página si está; si no, una biblioteca sencilla. */
-export function pickImage(articleId: string, onPick: (image: PickedImage) => void): void {
+export function pickImage(articleId: string, onPick: (image: PickedImage) => void, signal: AbortSignal): void {
   if (window.openMediaLibraryModalForInline) window.openMediaLibraryModalForInline(onPick);
-  else void openBasicLibrary(articleId, onPick);
+  else void openBasicLibrary(articleId, onPick, signal);
 }
 
 export async function loadDocuments(articleId: string): Promise<PickedDocument[]> {
@@ -40,7 +40,9 @@ export async function loadDocuments(articleId: string): Promise<PickedDocument[]
   }
 }
 
-async function openBasicLibrary(articleId: string, onPick: (image: PickedImage) => void): Promise<void> {
+async function openBasicLibrary(
+  articleId: string, onPick: (image: PickedImage) => void, signal: AbortSignal
+): Promise<void> {
   const previousFocus = document.activeElement;
   const overlay = element('div', 'cbe-media-overlay', `
     <div class="cbe-media-dialog" role="dialog" aria-modal="true" aria-labelledby="cbeMediaTitle">
@@ -68,11 +70,12 @@ async function openBasicLibrary(articleId: string, onPick: (image: PickedImage) 
   let images: PickedImage[] = [];
   let selected: PickedImage | null = null;
 
-  const close = () => {
+  const close = (restoreFocus = true) => {
     overlay.remove();
     document.body.classList.remove('cbe-modal-open');
-    if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    if (restoreFocus && previousFocus instanceof HTMLElement) previousFocus.focus();
   };
+  signal.addEventListener('abort', () => close(false), { once: true });
 
   const card = (image: PickedImage) => {
     const name = image.fileName || 'Imagen';
@@ -101,7 +104,7 @@ async function openBasicLibrary(articleId: string, onPick: (image: PickedImage) 
     else grid.innerHTML = '<p class="cbe-media-empty">No hay imágenes disponibles.</p>';
   };
 
-  overlay.querySelectorAll('[data-media-close]').forEach((button) => button.addEventListener('click', close));
+  overlay.querySelectorAll('[data-media-close]').forEach((button) => button.addEventListener('click', () => close()));
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) close();
   });

@@ -146,7 +146,8 @@ public class EnlacesInternosTests
 
         var handler = new RewriteArticleWithAiHandler(
             articles.Object, automation.Object, rewriter.Object,
-            new Mock<Application.Common.ICommandHandler<CreateArticleCommand, ArticleResponseDto>>().Object, TimeProvider.System);
+            new Mock<Application.Common.ICommandHandler<CreateArticleCommand, ArticleResponseDto>>().Object,
+            FakeActor.System, TimeProvider.System);
         await handler.HandleAsync(new RewriteArticleWithAiCommand("a1"));
 
         articles.Verify(a => a.GetInternalLinkCandidatesAsync("Título", It.IsAny<int>(), "a1"), Times.Once);

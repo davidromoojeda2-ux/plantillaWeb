@@ -10,7 +10,16 @@
     }
 }
 
-@* data-live-screen: admin-live-fallback.js solo recarga estas páginas, nunca un formulario. *@
-<div data-live-screen>
-    <component type="Model.Component" render-mode="Server" params="Model.Parameters" />
-</div>
+@* data-live-screen: admin-live-fallback.js solo recarga estas páginas, nunca un formulario (Live = false). *@
+@if (Model.Live)
+{
+    <div data-live-screen>
+        <component type="Model.Component" render-mode="Server" params="Model.Parameters" />
+    </div>
+}
+else
+{
+    <div>
+        <component type="Model.Component" render-mode="Server" params="Model.Parameters" />
+    </div>
+}

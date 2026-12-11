@@ -7,7 +7,8 @@ public enum CmsModule
     Articles,
     Categories,
     Comments,
-    Media
+    Media,
+    Pages
 }
 
 /// <summary>Operación que originó un cambio visible en el panel.</summary>

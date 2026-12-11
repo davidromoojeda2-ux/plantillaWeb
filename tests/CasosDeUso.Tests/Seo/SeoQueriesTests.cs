@@ -209,6 +209,25 @@ public class SeoQueriesTests
         Assert.DoesNotContain(review.Issues, i => i.Code is SeoRules.Stale or SeoRules.NotLinked);
     }
 
+    [Theory]
+    [InlineData("", "IMG_2031.webp")]
+    [InlineData("IMG 2031", "IMG_2031")]
+    [InlineData("img-2031.jpg", "")]
+    public async Task El_nombre_del_archivo_no_cuenta_como_texto_alternativo(string blockAlt, string libraryAlt)
+    {
+        _images.Setup(i => i.GetVariantsDictAsync(It.IsAny<IEnumerable<string>>()))
+            .ReturnsAsync(new Dictionary<string, ImageMetadataResponseDto>
+            {
+                ["img1"] = new() { Id = "img1", Alt = libraryAlt, OriginalFileName = "IMG_2031.jpg" }
+            });
+        var draft = OnScreen() with
+        {
+            Blocks = [new ContentImageBlockDto { ImageId = "img1", Url = "/uploads/a.webp", Alt = blockAlt }]
+        };
+
+        Assert.Contains((await Review(Admin, null, draft)).Value.Issues, i => i.Code == SeoRules.ImageAlt);
+    }
+
     [Fact]
     public async Task Usa_el_texto_alternativo_de_la_biblioteca_de_las_imagenes_del_borrador()
     {

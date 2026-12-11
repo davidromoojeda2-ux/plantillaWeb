@@ -1,4 +1,5 @@
 using Application.Common;
+using Application.Content;
 using Application.DTOs;
 using Application.History;
 using Application.Interfaces;
@@ -20,9 +21,18 @@ public sealed record AiProposal(DateTime? ProposedPublishAt, bool PublishOnAppro
 [RequiresPermission(Permission.ArticlesWrite)]
 public sealed record CreateArticleCommand(ArticleDto Article, AiProposal? GeneratedByAi = null) : ICommand<ArticleResponseDto>;
 
+/// <summary>
+/// Reemplaza el contenido del artículo. Con <paramref name="ExpectedUpdatedAt"/> (la marca de versión con la que se
+/// abrió) falla con <c>Conflict</c> en el campo <see cref="StaleField"/> si el artículo cambió desde entonces; sin ella
+/// guarda encima, como el worker, MCP y el historial.
+/// </summary>
 [NoPermissionRequired("Depende de quién creó el artículo y de su estado: lo comprueba el handler con ArticleAccess.")]
-public sealed record UpdateArticleCommand(string Id, ArticleDto Article, VersionToRestore? Restore = null)
-    : ICommand<ArticleResponseDto>;
+public sealed record UpdateArticleCommand(
+    string Id, ArticleDto Article, VersionToRestore? Restore = null, DateTime? ExpectedUpdatedAt = null)
+    : ICommand<ArticleResponseDto>
+{
+    public const string StaleField = "UpdatedAt";
+}
 
 /// <summary>Versión de la que sale el contenido. Con <paramref name="NeedsReview"/> el artículo vuelve a revisión.</summary>
 public sealed record VersionToRestore(int Number, bool NeedsReview);
@@ -41,10 +51,16 @@ public enum ApprovalDecision
     KeepDraft
 }
 
-/// <summary>Aprobación humana de un artículo generado con IA, con la publicación que decida la persona.</summary>
+/// <summary>
+/// Aprobación humana de un artículo generado con IA, con la publicación que decida la persona. Quien revisa es quien
+/// ejecuta el comando; sin <paramref name="Decision"/> no se aprueba ni se publica.
+/// </summary>
 [RequiresPermission(Permission.ArticlesApprove)]
-public sealed record ApproveArticleCommand(string Id, string Reviewer, ApprovalDecision Decision, DateTime? ScheduledAt = null)
-    : ICommand<ArticleResponseDto>;
+public sealed record ApproveArticleCommand(string Id, ApprovalDecision? Decision, DateTime? ScheduledAt = null)
+    : ICommand<ArticleResponseDto>
+{
+    public const string DecisionField = "Decision";
+}
 
 /// <summary>Publica los artículos programados cuya fecha ya llegó. Devuelve cuántos se publicaron.</summary>
 [RequiresPermission(Permission.ArticlesPublish)]
@@ -82,6 +98,9 @@ internal sealed class CreateArticleHandler(
         {
             return denied;
         }
+
+        if (command.GeneratedByAi is null && FieldRules.Article(dto, null) is { } invalid)
+            return invalid;
 
         if (!actor.Can(Permission.ArticlesPublish))
             dto.Featured = false;
@@ -142,8 +161,13 @@ internal sealed class UpdateArticleHandler(
         var before = ContentState.Of(existing);
         if (!ArticleAccess.CanEdit(actor, existing))
             return ArticleAccess.EditDenied;
+        if (command.ExpectedUpdatedAt is { } expected && !Versioning.SameInstant(expected, existing.UpdatedAt))
+            return Error.Conflict(Versioning.StaleMessage("artículo"), UpdateArticleCommand.StaleField);
         if (ArticleAccess.CheckTransition(actor, previousStatus, ArticleMapper.ParseStatus(dto.Status)) is { } denied)
             return denied;
+        // Al restaurar una versión el contenido es el que ya se guardó: no se le exigen los límites de hoy.
+        if (command.Restore is null && FieldRules.Article(dto, existing) is { } invalid)
+            return invalid;
         if (!actor.Can(Permission.ArticlesPublish))
             dto.Featured = existing.Featured;
 
@@ -238,6 +262,7 @@ internal sealed class ToggleFeaturedArticleHandler(
 
 internal sealed class ApproveArticleHandler(
     IArticleRepository articles,
+    ICurrentActor currentActor,
     IDomainEventPublisher events,
     IAuditTrail audit,
     ContentHistory history,
@@ -249,8 +274,11 @@ internal sealed class ApproveArticleHandler(
         if (article is null)
             return Error.NotFound("El artículo no existe.");
 
+        if (command.Decision is not { } decision || !Enum.IsDefined(decision))
+            return Error.Validation("Elige qué hacer con el artículo: publicarlo, programarlo o dejarlo como borrador.", ApproveArticleCommand.DecisionField);
+
         var now = clock.GetUtcNow().UtcDateTime;
-        if (command.Decision == ApprovalDecision.Schedule)
+        if (decision == ApprovalDecision.Schedule)
         {
             // Se comprueba antes de aprobar para que un error deje el artículo en revisión.
             if (command.ScheduledAt is null)
@@ -259,8 +287,8 @@ internal sealed class ApproveArticleHandler(
                 return Error.Validation("La fecha de publicación programada debe ser futura.", nameof(Article.ScheduledAt));
         }
 
-        article.Aprobar(command.Reviewer, now);
-        switch (command.Decision)
+        article.Aprobar((await currentActor.GetAsync(ct)).Name, now);
+        switch (decision)
         {
             case ApprovalDecision.Publish:
                 article.Publicar(now);

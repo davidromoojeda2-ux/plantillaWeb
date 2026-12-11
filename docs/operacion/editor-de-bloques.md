@@ -27,6 +27,18 @@ La imagen de Docker lo compila siempre, y la compilación falla si no encuentra 
 | `history.ts`, `drag.ts`, `notices.ts`, `issues.ts` | Deshacer, arrastrar, avisos y marcas de validación |
 | `richtext.ts`, `caret.ts` | Limpieza del texto con formato y posición del cursor |
 | `libraries.ts` | Biblioteca de imágenes y catálogo de documentos |
+| `mount.ts` | `mount(host, json, config, hooks)`: monta el editor dentro de un contenedor vacío y devuelve un `EditorHandle` (`json`, `markSaved`, `isDirty`, `replaceBlocks`, `markIssues`, `clearIssueMarks`, `focusBlock`, `dispose`) |
+| `../formulario/main.ts` | Lo que importa `BlockEditor.razor`: monta el editor, avisa a .NET de «hay cambios», guarda la copia local (`copia-local.ts`) y avisa al salir |
+
+## Montarlo desde Blazor
+
+`BlockEditor.razor` (`Components/Admin`) pinta un contenedor vacío que no se vuelve a pintar e importa `js/dist/formulario/main.js` con la versión del archivo en la dirección. Detalles que conviene saber:
+
+- `dispose()` cancela un `AbortController` con todos los oyentes de `window` y `document`, y quita lo que cuelga de `body` (aviso flotante, menús, biblioteca básica). Un oyente global nuevo debe usar `{ signal }`; la prueba `mount.test.ts` falla si no lo hace.
+- El cuerpo viaja como flujo (`DotNetStreamReference` hacia el navegador, `IJSStreamReference` de vuelta), con el máximo de `ContentSecurity:MaxJsonBytes`. Un mensaje normal del circuito se corta a los 32 KB.
+- El aviso de «hay cambios» llega a .NET solo al pasar de un estado al otro, no en cada tecla. Cuenta también los controles con `data-draft-field` del formulario.
+- La copia local está en `localStorage` (`borrador:{clave}`), se guarda un segundo después de dejar de escribir, caduca a los 7 días y se borra al guardar. Lee los campos del documento, no de .NET, así que recoge lo escrito aunque el circuito esté caído.
+- Las vistas MVC siguen usando `start()` y el campo `BlocksJsonInput`; no cambian.
 
 ## Bloques con reglas propias
 

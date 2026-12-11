@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Application.DTOs.ContentBlocks;
+using Domain.Content;
 
 namespace Application.DTOs;
 
@@ -7,7 +8,7 @@ namespace Application.DTOs;
 public class PageDto
 {
     [Required(ErrorMessage = "El titulo es obligatorio.")]
-    [StringLength(200, MinimumLength = 3)]
+    [StringLength(ContentLimits.PageTitleMax, MinimumLength = ContentLimits.PageTitleMin)]
     public string Title { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El slug es obligatorio.")]
@@ -17,7 +18,7 @@ public class PageDto
     public List<ContentBlockDto> Blocks { get; set; } = [];
 
     /// <summary>Texto breve que aparece bajo el título en la cabecera de la página pública.</summary>
-    [StringLength(300)]
+    [StringLength(ContentLimits.PageSubtitleMax)]
     public string Subtitle { get; set; } = string.Empty;
 
     public int Order { get; set; } = 0;

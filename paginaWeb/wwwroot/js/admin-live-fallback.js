@@ -23,7 +23,8 @@
             || previous.articles !== current.articles
             || previous.categories !== current.categories
             || previous.comments !== current.comments
-            || previous.media !== current.media;
+            || previous.media !== current.media
+            || previous.pages !== current.pages;
     }
 
     async function checkVersions() {

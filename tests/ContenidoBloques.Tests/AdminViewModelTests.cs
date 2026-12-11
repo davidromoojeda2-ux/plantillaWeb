@@ -101,7 +101,10 @@ public class AdminViewModelTests
         Assert.Equal(article.Title, model.Title);
         Assert.Equal(article.Slug, model.Slug);
         Assert.Equal(article.Summary, model.Summary);
-        Assert.Equal("https://cdn.example.com/cover.webp", model.CoverImageUrl);
+        // La imagen heredada solo se enseña: no pasa a ser la URL de portada que se guarda.
+        Assert.Null(model.CoverImageUrl);
+        Assert.Null(dto.CoverImageUrl);
+        Assert.Equal("https://cdn.example.com/cover.webp", model.CoverPreviewUrl);
         Assert.Equal(article.ImageIds, model.ImageIds);
         Assert.Equal(article.DocumentIds, model.DocumentIds);
         Assert.Equal(article.DocumentIds, dto.DocumentIds);

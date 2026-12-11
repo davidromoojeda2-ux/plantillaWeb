@@ -1,5 +1,7 @@
+using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Services;
+using Domain.Content;
 using Domain.ContentBlocks;
 using Domain.Entities;
 
@@ -15,8 +17,8 @@ public sealed record InternalLinks(IReadOnlyList<string> Outgoing, IReadOnlyList
 /// Lo que se va a publicar de un artículo, venga de la entidad o del formulario. Las reglas de
 /// <see cref="SeoRules"/> solo miran esto.
 /// </summary>
-/// <param name="ImagesMissingAlt">Imágenes del cuerpo sin texto ni en el bloque ni en la biblioteca.</param>
-/// <param name="CoverMissingAlt">La portada es de la biblioteca y su imagen no tiene texto alternativo.</param>
+/// <param name="ImagesMissingAlt">Imágenes del cuerpo cuyo texto publicado no lo escribió una persona.</param>
+/// <param name="CoverMissingAlt">La portada es de la biblioteca y nadie ha escrito su texto alternativo.</param>
 /// <param name="UpdatedAt"><c>null</c> en un artículo nuevo.</param>
 public sealed record SeoContent(
     string Title,
@@ -31,17 +33,17 @@ public sealed record SeoContent(
     DateTime? UpdatedAt,
     InternalLinks Links)
 {
-    /// <param name="libraryAlts">Texto alternativo de la biblioteca por id de imagen.</param>
-    public static SeoContent From(Article article, InternalLinks links, IReadOnlyDictionary<string, string> libraryAlts)
+    /// <param name="library">Imágenes de la biblioteca por id.</param>
+    public static SeoContent From(Article article, InternalLinks links, IReadOnlyDictionary<string, ImageMetadataResponseDto> library)
     {
         var images = article.Blocks.OfType<ContentImageBlock>().ToList();
         return new SeoContent(
             article.Title,
             article.Summary,
             article.CoverImageId is not null || article.CoverImageUrl is not null,
-            CoverMissesAlt(article.CoverImageId, libraryAlts),
+            CoverMissesAlt(article.CoverImageId, library),
             images.Count,
-            images.Count(i => MissesAlt(i.Alt.Value, i.ImageId, libraryAlts)),
+            images.Count(i => MissesAlt(i.Alt.Value, i.ImageId, library)),
             article.CategoryId is not null,
             article.Blocks.OfType<ContentHeadingBlock>().Any(),
             article.SearchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length,
@@ -51,16 +53,16 @@ public sealed record SeoContent(
 
     public static SeoContent From(
         ArticleSeoDraft draft, IReadOnlyList<ContentBlockDto> blocks, DateTime? updatedAt,
-        InternalLinks links, IReadOnlyDictionary<string, string> libraryAlts)
+        InternalLinks links, IReadOnlyDictionary<string, ImageMetadataResponseDto> library)
     {
         var images = blocks.OfType<ContentImageBlockDto>().ToList();
         return new SeoContent(
             draft.Title?.Trim() ?? string.Empty,
             draft.Summary?.Trim() ?? string.Empty,
             !string.IsNullOrWhiteSpace(draft.CoverImageId) || !string.IsNullOrWhiteSpace(draft.CoverImageUrl),
-            CoverMissesAlt(draft.CoverImageId, libraryAlts),
+            CoverMissesAlt(draft.CoverImageId, library),
             images.Count,
-            images.Count(i => MissesAlt(i.Alt, i.ImageId, libraryAlts)),
+            images.Count(i => MissesAlt(i.Alt, i.ImageId, library)),
             !string.IsNullOrWhiteSpace(draft.CategoryId),
             blocks.OfType<ContentHeadingBlockDto>().Any(),
             CountWords(blocks),
@@ -68,15 +70,17 @@ public sealed record SeoContent(
             links);
     }
 
-    /// <summary>
-    /// Una imagen publica el texto de la biblioteca y, si no lo tiene, el del bloque: solo falta si no hay ninguno.
-    /// </summary>
-    internal static bool MissesAlt(string? blockAlt, string? imageId, IReadOnlyDictionary<string, string> libraryAlts) =>
-        string.IsNullOrWhiteSpace(blockAlt)
-        && !(imageId is not null && libraryAlts.TryGetValue(imageId, out var alt) && !string.IsNullOrWhiteSpace(alt));
+    /// <summary>Mide el texto que se publica, con la misma regla que la página: <see cref="ImageAlt"/>.</summary>
+    internal static bool MissesAlt(
+        string? blockAlt, string? imageId, IReadOnlyDictionary<string, ImageMetadataResponseDto> library)
+    {
+        var image = imageId is null ? null : library.GetValueOrDefault(imageId);
+        return ImageAlt.IsAutomatic(ImageAlt.Resolve(blockAlt, image?.Alt, image?.OriginalFileName), image?.OriginalFileName);
+    }
 
-    private static bool CoverMissesAlt(string? coverImageId, IReadOnlyDictionary<string, string> libraryAlts) =>
-        coverImageId is not null && libraryAlts.TryGetValue(coverImageId, out var alt) && string.IsNullOrWhiteSpace(alt);
+    private static bool CoverMissesAlt(string? coverImageId, IReadOnlyDictionary<string, ImageMetadataResponseDto> library) =>
+        coverImageId is not null && library.TryGetValue(coverImageId, out var image)
+        && ImageAlt.IsAutomatic(image.Alt, image.OriginalFileName);
 
     // Cuenta lo mismo que Article.BuildSearchText, que es lo que se mide en los artículos guardados.
     private static int CountWords(IReadOnlyList<ContentBlockDto> blocks)

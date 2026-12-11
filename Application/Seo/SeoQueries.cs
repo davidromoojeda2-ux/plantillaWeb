@@ -81,7 +81,7 @@ internal sealed class ReviewArticleSeoHandler(
         var slug = draft.Slug?.Trim();
         var links = corpus.Graph.Of(blocks, article?.Id, slug);
         var updatedAt = article?.Status == ArticleStatus.Publicado ? article.UpdatedAt : (DateTime?)null;
-        var content = SeoContent.From(draft, blocks, updatedAt, links, corpus.Alts);
+        var content = SeoContent.From(draft, blocks, updatedAt, links, corpus.Library);
         var target = new LinkSuggestionTarget(content.Title, tags, draft.CategoryId, article?.Id, slug);
 
         return new ArticleSeoReview(
