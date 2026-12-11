@@ -30,6 +30,11 @@ La biblioteca SHALL enseñar todos los contenidos que usan un medio, en cualquie
 - **WHEN** el texto de un artículo o de una página enlaza la descarga de un documento
 - **THEN** aparece como usado, en un enlace
 
+#### Scenario: Enlace relativo
+
+- **WHEN** el texto enlaza un documento o una imagen con una ruta sin barra inicial («documentos/descargar/…», «../uploads/…»)
+- **THEN** cuenta como uso igual que la ruta con barra; un enlace «mailto:», «tel:» o un ancla no cuenta
+
 #### Scenario: Muchos artículos
 
 - **WHEN** el artículo que usa el medio es el más antiguo de cientos
@@ -53,6 +58,18 @@ Un medio en uso SHALL NOT borrarse, desde ninguna pantalla.
 
 - **WHEN** un medio solo aparece en versiones antiguas
 - **THEN** se avisa de cuántas antes de confirmar y se puede borrar
+- **AND** la ficha de un medio que está en uso no cuenta versiones: no se puede borrar
+
+#### Scenario: Borrado masivo con historial
+
+- **WHEN** se van a borrar varios medios y algunos de los que se borrarían aparecen en versiones antiguas
+- **THEN** la confirmación dice cuántos de la selección aparecen en versiones antiguas, con una sola lectura del historial
+
+#### Scenario: Borrado masivo de muchos
+
+- **WHEN** se borran muchos medios a la vez
+- **THEN** el uso se lee una vez por lote y se vuelve a leer antes de borrar cada cinco, no por cada elemento
+- **AND** un medio que alguien empezó a usar justo entre dos lecturas puede borrarse todavía: la ventana es la de unos pocos borrados
 
 #### Scenario: Fecha de los artículos
 

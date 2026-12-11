@@ -10,6 +10,8 @@ namespace Infrastructure.Media;
 /// </summary>
 public sealed class MediaUsageSource(MongoDbContext context) : IMediaUsageSource
 {
+    private const int VersionBatchSize = 50;
+
     public async Task<MediaUsageData> LoadAsync(CancellationToken ct = default)
     {
         var articles = await context.Articles.Find(_ => true)
@@ -39,23 +41,28 @@ public sealed class MediaUsageSource(MongoDbContext context) : IMediaUsageSource
         var counts = targets.ToDictionary(t => t.Id, _ => 0);
         if (targets.Count == 0) return counts;
 
-        var versions = await context.ContentVersions.Find(_ => true)
+        // Se recorre el cursor por lotes y solo se acumulan contadores: el historial entero no cabe en memoria.
+        var options = new FindOptions { BatchSize = VersionBatchSize };
+        using var cursor = await context.ContentVersions.Find(_ => true, options)
             .Project(v => new
             {
                 v.Snapshot.CoverImageId, v.Snapshot.CoverImageUrl, v.Snapshot.ImageIds, v.Snapshot.DocumentIds, v.Snapshot.Blocks
             })
-            .ToListAsync(ct);
+            .ToCursorAsync(ct);
 
-        foreach (var version in versions)
+        while (await cursor.MoveNextAsync(ct))
         {
-            var references = MediaReferences.FromCover(version.CoverImageId, version.CoverImageUrl)
-                .Concat(MediaReferences.FromBlocks(version.Blocks))
-                .Concat((version.ImageIds ?? []).Select(id => new MediaReference(MediaKind.Image, MediaPlace.Portada, id.ToLowerInvariant())))
-                .Concat((version.DocumentIds ?? []).Select(id => new MediaReference(MediaKind.Document, MediaPlace.Adjunto, id.ToLowerInvariant())))
-                .ToList();
+            foreach (var version in cursor.Current)
+            {
+                var references = MediaReferences.FromCover(version.CoverImageId, version.CoverImageUrl)
+                    .Concat(MediaReferences.FromBlocks(version.Blocks))
+                    .Concat((version.ImageIds ?? []).Select(id => new MediaReference(MediaKind.Image, MediaPlace.Portada, id.ToLowerInvariant())))
+                    .Concat((version.DocumentIds ?? []).Select(id => new MediaReference(MediaKind.Document, MediaPlace.Adjunto, id.ToLowerInvariant())))
+                    .ToList();
 
-            foreach (var target in targets.Where(t => references.Any(t.Matches)))
-                counts[target.Id]++;
+                foreach (var target in targets.Where(t => references.Any(t.Matches)))
+                    counts[target.Id]++;
+            }
         }
 
         return counts;

@@ -22,6 +22,11 @@ public static class MediaUseText
             : $"{string.Join(", ", parts[..^1])} y {parts[^1]}";
     }
 
+    /// <summary>Aviso del borrado en lote: cuántos de los medios elegidos aparecen en versiones antiguas del historial.</summary>
+    public static string HistoryWarning(int count) => count == 1
+        ? "De la selección, 1 aparece en versiones antiguas del historial. Si restauras esas versiones, faltará."
+        : $"De la selección, {count} aparecen en versiones antiguas del historial. Si restauras esas versiones, faltarán.";
+
     /// <summary>Estado de un artículo como se lee en el panel: «En revisión», no «EnRevision».</summary>
     public static string StatusLabel(string? status) => status switch
     {

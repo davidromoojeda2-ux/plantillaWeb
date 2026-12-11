@@ -42,8 +42,8 @@ public sealed record MediaDeleteResult(string Id, string Name, MediaDeleteStatus
 }
 
 /// <summary>
-/// Borra medios que nadie usa. Comprueba el uso en ese momento y por elemento; los que están en uso o no existen
-/// se devuelven con su motivo y el resto se borra.
+/// Borra medios que nadie usa. Comprueba el uso con el índice del lote, que se relee cada pocos borrados; los que
+/// están en uso o no existen se devuelven con su motivo y el resto se borra.
 /// </summary>
 [RequiresPermission(Permission.MediaManage)]
 public sealed record DeleteMediaCommand(MediaKind Kind, IReadOnlyList<string> Ids) : ICommand<IReadOnlyList<MediaDeleteResult>>;
@@ -187,9 +187,10 @@ internal sealed class DeleteMediaHandler(
     public async Task<Result<IReadOnlyList<MediaDeleteResult>>> HandleAsync(DeleteMediaCommand command, CancellationToken ct = default)
     {
         var results = new List<MediaDeleteResult>();
+        var view = new UsageView(usage, ct);
         foreach (var id in command.Ids.Distinct())
         {
-            results.Add(command.Kind == MediaKind.Image ? await DeleteImageAsync(id, ct) : await DeleteDocumentAsync(id, ct));
+            results.Add(command.Kind == MediaKind.Image ? await DeleteImageAsync(id, view, ct) : await DeleteDocumentAsync(id, view, ct));
         }
 
         if (results.Any(r => r.Deleted))
@@ -198,37 +199,64 @@ internal sealed class DeleteMediaHandler(
         return results;
     }
 
-    private async Task<MediaDeleteResult> DeleteImageAsync(string id, CancellationToken ct)
+    private async Task<MediaDeleteResult> DeleteImageAsync(string id, UsageView view, CancellationToken ct)
     {
         if (!EntityId.IsValid(id) || await images.GetByIdAsync(id) is not { } image)
             return new MediaDeleteResult(id, id, MediaDeleteStatus.NotFound, []);
 
-        // El uso se calcula ahora, para este elemento: otra persona pudo usarlo hace un momento.
-        var uses = (await MediaLibraryRules.LoadIndexAsync(usage, ct)).ForImage(image);
+        var uses = (await view.CurrentAsync()).ForImage(image);
         if (uses.Count > 0)
             return new MediaDeleteResult(image.Id, image.OriginalFileName, MediaDeleteStatus.InUse, uses);
 
         await articles.RemoveImageReferenceAsync(image.Id, ct);
         await images.DeleteAsync(image.Id);
+        view.Deleted();
         await TryDeleteFilesAsync(image.Id, () => imageFiles.DeleteFilesAsync(image, ct));
         await audit.RecordAsync(AuditAction.ImageDeleted, image.Id, image.OriginalFileName, ct);
         return new MediaDeleteResult(image.Id, image.OriginalFileName, MediaDeleteStatus.Deleted, []);
     }
 
-    private async Task<MediaDeleteResult> DeleteDocumentAsync(string id, CancellationToken ct)
+    private async Task<MediaDeleteResult> DeleteDocumentAsync(string id, UsageView view, CancellationToken ct)
     {
         if (!EntityId.IsValid(id) || await documents.GetByIdAsync(id) is not { } document)
             return new MediaDeleteResult(id, id, MediaDeleteStatus.NotFound, []);
 
-        var uses = (await MediaLibraryRules.LoadIndexAsync(usage, ct)).ForDocument(document.Id);
+        var uses = (await view.CurrentAsync()).ForDocument(document.Id);
         if (uses.Count > 0)
             return new MediaDeleteResult(document.Id, document.DisplayName, MediaDeleteStatus.InUse, uses);
 
         await articles.RemoveDocumentReferenceAsync(document.Id, ct);
         await documents.DeleteAsync(document.Id);
+        view.Deleted();
         await TryDeleteFilesAsync(document.Id, () => documentFiles.DeleteFileAsync(document, ct));
         await audit.RecordAsync(AuditAction.DocumentDeleted, document.Id, document.DisplayName, ct);
         return new MediaDeleteResult(document.Id, document.DisplayName, MediaDeleteStatus.Deleted, []);
+    }
+
+    /// <summary>
+    /// Índice de uso de un lote. Leer todos los contenidos por cada elemento es carísimo, así que se lee una vez
+    /// y se vuelve a leer antes de borrar cada <see cref="RecheckEvery"/> elementos. Entre dos lecturas queda una
+    /// ventana de carrera: si alguien enlaza un medio justo en esos segundos, puede borrarse todavía. Antes la ventana
+    /// era la de un solo elemento; ahora es la de unos pocos borrados.
+    /// </summary>
+    private sealed class UsageView(IMediaUsageSource source, CancellationToken ct)
+    {
+        private const int RecheckEvery = 5;
+        private MediaUsageIndex? _index;
+        private int _deletedSinceLoad;
+
+        public async Task<MediaUsageIndex> CurrentAsync()
+        {
+            if (_index is null || _deletedSinceLoad >= RecheckEvery)
+            {
+                _index = await MediaLibraryRules.LoadIndexAsync(source, ct);
+                _deletedSinceLoad = 0;
+            }
+
+            return _index;
+        }
+
+        public void Deleted() => _deletedSinceLoad++;
     }
 
     /// <summary>Los metadatos ya no existen: un archivo que no se borra queda en el log, no rompe el resultado.</summary>

@@ -354,6 +354,12 @@ public class UsoDeMediosTests
     public void StatusLabel_traduce_el_estado_del_articulo(string status, string label) =>
         Assert.Equal(label, MediaUseText.StatusLabel(status));
 
+    [Theory]
+    [InlineData(1, "De la selección, 1 aparece en versiones antiguas del historial. Si restauras esas versiones, faltará.")]
+    [InlineData(3, "De la selección, 3 aparecen en versiones antiguas del historial. Si restauras esas versiones, faltarán.")]
+    public void HistoryWarning_concuerda_en_numero(int count, string expected) =>
+        Assert.Equal(expected, MediaUseText.HistoryWarning(count));
+
     [Fact]
     public void Describe_escribe_en_revision_con_tilde_y_espacio()
     {

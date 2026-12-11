@@ -59,6 +59,13 @@ public sealed record GetMediaUsesQuery(MediaKind Kind, IReadOnlyList<string> Ids
 [RequiresPermission(Permission.MediaManage)]
 public sealed record GetMediaUsageQuery(MediaKind Kind, string Id) : IQuery<MediaUsageDetail>;
 
+/// <summary>
+/// De varios medios que se van a borrar, cuántos aparecen en versiones antiguas del historial. No cuenta los que
+/// están en uso: esos no se borran. Se calcula con una sola lectura del historial.
+/// </summary>
+[RequiresPermission(Permission.MediaManage)]
+public sealed record GetMediaInHistoryCountQuery(MediaKind Kind, IReadOnlyList<string> Ids) : IQuery<int>;
+
 internal static class MediaLibraryRules
 {
     public const int ImagePageSize = 24;
@@ -222,7 +229,34 @@ internal sealed class GetMediaUsageHandler(IImageMetadataRepository images, IDoc
         if (target is null) return Error.NotFound("El medio no existe.");
 
         var index = await MediaLibraryRules.LoadIndexAsync(usage, ct);
+        var uses = index.For(target);
+
+        // Un medio en uso no se puede borrar: su historial no decide nada y leerlo es caro.
+        if (uses.Count > 0) return new MediaUsageDetail(uses, 0);
+
         var versions = await usage.CountVersionsAsync([target], ct);
-        return new MediaUsageDetail(index.For(target), versions.GetValueOrDefault(target.Id));
+        return new MediaUsageDetail(uses, versions.GetValueOrDefault(target.Id));
+    }
+}
+
+internal sealed class GetMediaInHistoryCountHandler(IImageMetadataRepository images, IDocumentRepository documents, IMediaUsageSource usage)
+    : IQueryHandler<GetMediaInHistoryCountQuery, int>
+{
+    public async Task<Result<int>> HandleAsync(GetMediaInHistoryCountQuery query, CancellationToken ct = default)
+    {
+        var ids = query.Ids.Where(EntityId.IsValid).Distinct().ToList();
+        if (ids.Count == 0) return 0;
+
+        var targets = query.Kind == MediaKind.Image
+            ? (await images.GetByIdsAsync(ids)).Select(MediaTarget.For).ToList()
+            : (await documents.GetByIdsAsync(ids)).Select(MediaTarget.For).ToList();
+        if (targets.Count == 0) return 0;
+
+        var index = await MediaLibraryRules.LoadIndexAsync(usage, ct);
+        var deletable = targets.Where(t => index.For(t).Count == 0).ToList();
+        if (deletable.Count == 0) return 0;
+
+        var versions = await usage.CountVersionsAsync(deletable, ct);
+        return deletable.Count(t => versions.GetValueOrDefault(t.Id) > 0);
     }
 }
