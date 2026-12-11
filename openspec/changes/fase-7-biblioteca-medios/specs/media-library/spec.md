@@ -64,6 +64,7 @@ Un medio en uso SHALL NOT borrarse, desde ninguna pantalla.
 
 - **WHEN** se van a borrar varios medios y algunos de los que se borrarían aparecen en versiones antiguas
 - **THEN** la confirmación dice cuántos de la selección aparecen en versiones antiguas, con una sola lectura del historial
+- **AND** si el historial no se puede leer, se dice y no se pregunta ni se borra nada
 
 #### Scenario: Borrado masivo de muchos
 
@@ -123,6 +124,7 @@ Una subida SHALL dejar la biblioteca y el almacenamiento en el mismo estado, sal
 
 - **WHEN** se guarda un documento con una barra en el nombre («RD 244/2019»)
 - **THEN** el nombre se conserva entero; con el nombre vacío se rechaza en ese campo
+- **AND** el archivo se descarga con un guion en lugar de la barra y siempre con su extensión, aunque el nombre lleve puntos
 
 ### Requirement: Punto focal
 
