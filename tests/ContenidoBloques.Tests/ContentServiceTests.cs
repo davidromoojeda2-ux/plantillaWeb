@@ -207,6 +207,8 @@ public class ContentServiceTests
         public Task<(List<Article> Items, long Total)> GetPublishedByAuthorAsync(string authorId, int skip, int take, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<Dictionary<string, long>> CountByAuthorAsync(CancellationToken ct = default, ArticleStatus? status = null) => throw new NotImplementedException();
         public Task RenameAuthorAsync(string authorId, string name, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task RemoveImageReferenceAsync(string imageId, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task RemoveDocumentReferenceAsync(string documentId, CancellationToken ct = default) => throw new NotImplementedException();
     }
 
     private sealed class FakeCategoryRepository : ICategoryRepository

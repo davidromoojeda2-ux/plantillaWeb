@@ -55,6 +55,26 @@ public class ArticleRepository : IArticleRepository
     public async Task<List<Article>> GetAllAsync(int skip = 0, int take = 50) =>
         await _col.Find(_ => true).SortByDescending(a => a.UpdatedAt).Skip(skip).Limit(take).ToListAsync();
 
+    public async Task RemoveImageReferenceAsync(string imageId, CancellationToken ct = default)
+    {
+        if (!ObjectId.TryParse(imageId, out _)) return;
+
+        await _col.UpdateManyAsync(
+            Builders<Article>.Filter.AnyEq(a => a.ImageIds, imageId),
+            Builders<Article>.Update.Pull(a => a.ImageIds, imageId),
+            cancellationToken: ct);
+    }
+
+    public async Task RemoveDocumentReferenceAsync(string documentId, CancellationToken ct = default)
+    {
+        if (!ObjectId.TryParse(documentId, out _)) return;
+
+        await _col.UpdateManyAsync(
+            Builders<Article>.Filter.AnyEq(a => a.DocumentIds, documentId),
+            Builders<Article>.Update.Pull(a => a.DocumentIds, documentId),
+            cancellationToken: ct);
+    }
+
     public async Task<List<Article>> SearchAsync(string text, int skip = 0, int take = 9)
     {
         var filter = Builders<Article>.Filter.Text(text) &

@@ -171,7 +171,7 @@ public class DocumentService : IDocumentService
         if (normalizedDescription?.Length > 1000)
             throw new DomainValidationException("La descripción no puede superar los 1000 caracteres.", nameof(description));
 
-        await _repository.UpdateMetadataAsync(id, normalizedName, normalizedDescription, isPublic);
+        await _repository.UpdateDetailsAsync(id, normalizedName, normalizedDescription, isPublic, null, DateTime.UtcNow, ct);
 
         document.DisplayName = normalizedName;
         document.Description = normalizedDescription;

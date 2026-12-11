@@ -70,7 +70,12 @@ public static class MongoDbIndexer
                 Builders<Domain.Entities.Article>.IndexKeys
                     .Ascending(a => a.DocumentIds)
                     .Ascending(a => a.Status),
-                new CreateIndexOptions { Name = "ix_articles_documents_status" })
+                new CreateIndexOptions { Name = "ix_articles_documents_status" }),
+
+            // Quitar una imagen borrada de ImageIds sin recorrer todos los artículos.
+            new CreateIndexModel<Domain.Entities.Article>(
+                Builders<Domain.Entities.Article>.IndexKeys.Ascending(a => a.ImageIds),
+                new CreateIndexOptions { Name = "ix_articles_image_ids" })
         ]);
 
         // ─── outbox (ADR-003) ──────────────────────────────────────────────────
@@ -171,7 +176,12 @@ public static class MongoDbIndexer
         [
             new CreateIndexModel<Domain.Entities.ImageMetadata>(
                 Builders<Domain.Entities.ImageMetadata>.IndexKeys.Ascending(i => i.ArticleId),
-                new CreateIndexOptions { Name = "ix_images_article_id" })
+                new CreateIndexOptions { Name = "ix_images_article_id" }),
+
+            // Orden de todos los listados de la biblioteca.
+            new CreateIndexModel<Domain.Entities.ImageMetadata>(
+                Builders<Domain.Entities.ImageMetadata>.IndexKeys.Descending(i => i.UploadedAt),
+                new CreateIndexOptions { Name = "ix_images_uploaded" })
         ]);
 
         // ─── documents ────────────────────────────────────────────────────────

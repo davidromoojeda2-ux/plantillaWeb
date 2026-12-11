@@ -1,6 +1,7 @@
 using Application.Configuration;
 using Application.DTOs;
 using Domain.Entities;
+using Domain.ValueObjects;
 
 namespace Application.Interfaces;
 
@@ -32,6 +33,13 @@ public interface IArticleRepository
     Task<Article?> GetBySlugAsync(string slug);
     Task<Article?> GetByIdAsync(string id);
     Task<List<Article>> GetAllAsync(int skip = 0, int take = 50);
+
+    /// <summary>Quita la imagen de <c>ImageIds</c> de todos los artículos, sin cambiar su fecha de actualización.</summary>
+    Task RemoveImageReferenceAsync(string imageId, CancellationToken ct = default);
+
+    /// <summary>Quita el documento de <c>DocumentIds</c> de todos los artículos, sin cambiar su fecha de actualización.</summary>
+    Task RemoveDocumentReferenceAsync(string documentId, CancellationToken ct = default);
+
     Task<List<Article>> SearchAsync(string text, int skip = 0, int take = 9);
     Task<long> CountSearchAsync(string text);
     Task InsertAsync(Article article);
@@ -136,6 +144,9 @@ public interface IInformativePageRepository
 public interface IImageMetadataRepository
 {
     Task<List<ImageMetadata>> GetAllAsync(int skip = 0, int take = 50);
+
+    /// <summary>Todas las imágenes, de la más reciente a la más antigua. Son metadatos ligeros, sin binarios.</summary>
+    Task<List<ImageMetadata>> ListAsync(CancellationToken ct = default);
     Task<List<ImageMetadata>> GetByIdsAsync(IEnumerable<string> ids);
     Task<List<ImageMetadata>> GetByArticleIdAsync(string articleId);
     Task<ImageMetadata?> GetByIdAsync(string id);
@@ -146,6 +157,11 @@ public interface IImageMetadataRepository
     Task InsertAsync(ImageMetadata image);
     Task UpdateAltAsync(string id, string alt);
     Task UpdateFileNameAsync(string id, string fileName);
+
+    /// <summary>Guarda nombre, texto alternativo, etiquetas y punto focal sin tocar nada más. Sin punto, lo quita.</summary>
+    Task UpdateDetailsAsync(string id, string fileName, string alt, IReadOnlyList<string> tags, FocalPoint? focal, DateTime now, CancellationToken ct = default);
+
+    Task UpdateTagsAsync(string id, IReadOnlyList<string> tags, DateTime now, CancellationToken ct = default);
     Task DeleteAsync(string id);
 }
 
@@ -155,6 +171,9 @@ public interface IImageMetadataRepository
 public interface IDocumentRepository
 {
     Task<List<DocumentMetadata>> GetAllAsync(int skip = 0, int take = 50);
+
+    /// <summary>Todos los documentos, del más reciente al más antiguo. Son metadatos ligeros, sin binarios.</summary>
+    Task<List<DocumentMetadata>> ListAsync(CancellationToken ct = default);
     Task<List<DocumentMetadata>> GetByIdsAsync(IEnumerable<string> ids);
     Task<DocumentMetadata?> GetByIdAsync(string id);
     Task<long> CountAsync(
@@ -172,7 +191,11 @@ public interface IDocumentRepository
         string? articleFilter = null,
         CancellationToken ct = default);
     Task InsertAsync(DocumentMetadata document);
-    Task UpdateMetadataAsync(string id, string displayName, string? description, bool isPublic);
+
+    /// <summary>Guarda nombre visible, descripción y visibilidad; las etiquetas solo si se indican.</summary>
+    Task UpdateDetailsAsync(string id, string displayName, string? description, bool isPublic, IReadOnlyList<string>? tags, DateTime now, CancellationToken ct = default);
+
+    Task UpdateTagsAsync(string id, IReadOnlyList<string> tags, DateTime now, CancellationToken ct = default);
     Task IncrementDownloadCountAsync(string id);
     Task DeleteAsync(string id);
 }

@@ -176,7 +176,7 @@ public class DocumentServiceTests
         Assert.Equal("Nuevo nombre", result.DisplayName);
         Assert.Equal("Descripción", result.Description);
         Assert.True(result.IsPublic);
-        repo.Verify(r => r.UpdateMetadataAsync(document.Id, "Nuevo nombre", "Descripción", true), Times.Once);
+        repo.Verify(r => r.UpdateDetailsAsync(document.Id, "Nuevo nombre", "Descripción", true, null, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -306,8 +306,9 @@ public class DocumentServiceTests
     {
         var repo = new Mock<IDocumentRepository>();
         repo.Setup(r => r.InsertAsync(It.IsAny<DocumentMetadata>())).Returns(Task.CompletedTask);
-        repo.Setup(r => r.UpdateMetadataAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<bool>()))
+        repo.Setup(r => r.UpdateDetailsAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<bool>(),
+                It.IsAny<IReadOnlyList<string>?>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         repo.Setup(r => r.IncrementDownloadCountAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
         repo.Setup(r => r.DeleteAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
