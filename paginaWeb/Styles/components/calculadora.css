@@ -379,8 +379,7 @@
         color: var(--color-brand-900);
     }
 
-    .calc-location__status:empty,
-    .calc-copied:empty {
+    .calc-location__status:empty {
         display: none;
     }
 
@@ -439,9 +438,14 @@
     }
 
     .calc-copied {
-        padding: 0 1.25rem 1rem;
+        flex-basis: 100%;
         font-size: 0.9375rem;
         font-weight: 600;
+    }
+
+    /* Vacío no ocupa una fila, pero sigue presente para que el lector de pantalla anuncie el cambio. */
+    .calc-copied:empty {
+        position: absolute;
     }
 
     /* ─── Tu recorrido ──────────────────────────────────────────────────────── */
@@ -833,10 +837,6 @@
         .calc-actions .calc-button--primary {
             flex: none;
             margin-left: auto;
-        }
-
-        .calc-copied {
-            padding-inline: 2.75rem;
         }
 
         .calc-trail {

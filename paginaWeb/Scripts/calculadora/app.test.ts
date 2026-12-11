@@ -251,6 +251,7 @@ describe('informe en PDF', () => {
     button().click();
     button().click();
     expect(status()).toBe('Preparando el PDF…');
+    expect($('[data-copied]').parentElement).toBe(button().parentElement); // en la misma barra fija: siempre a la vista
     expect(button().getAttribute('aria-disabled')).toBe('true');
     answer(pdf());
     await settle();
