@@ -1,0 +1,57 @@
+@* «Reescribir con IA»: crea otro artículo en revisión a partir de la versión guardada. El actual no cambia. *@
+@inherits AdminScreenBase
+@using Application.Articles
+@inject ICommandHandler<RewriteArticleWithAiCommand, ArticleRewriteResult> RewriteArticle
+
+<section aria-labelledby="rewriteTitle" class="space-y-3">
+    <h3 id="rewriteTitle" class="font-bold text-slate-800 text-base">Reescribir con IA</h3>
+    <p class="text-xs text-slate-600">
+        La IA escribe otra versión a partir de lo que está guardado y la deja como un artículo nuevo, en revisión. Este no cambia.
+        @if (Dirty)
+        {
+            <span id="rewriteDirty" class="font-semibold text-amber-800">Tienes cambios sin guardar y no se tendrán en cuenta. Guarda antes si quieres que cuenten.</span>
+        }
+    </p>
+    <button type="button" id="rewrite" class="@SecondaryButtonClass" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="RewriteClickedAsync">Reescribir con IA</button>
+    @if (Busy)
+    {
+        <p role="status" class="flex items-center gap-2 text-sm text-slate-700">
+            <span class="inline-block w-4 h-4 shrink-0 rounded-full border-2 border-brand-500 border-t-transparent animate-spin motion-reduce:animate-none" aria-hidden="true"></span>
+            La IA está escribiendo el artículo. Puede tardar un minuto.
+        </p>
+    }
+    <div id="rewriteMessage"><ScreenMessage Text="@Message" IsError="IsError" /></div>
+    @if (_created is { } created)
+    {
+        <p id="rewriteResult">
+            <a href="/admin/articulos/editar/@created.Article.Id" class="text-sm font-semibold text-brand-500 hover:underline">Abrir el artículo nuevo</a>
+        </p>
+        @foreach (var note in created.StyleNotes)
+        {
+            <p class="text-xs text-slate-600">@note</p>
+        }
+    }
+</section>
+
+@code {
+    private ArticleRewriteResult? _created;
+
+    /// <summary>Id del artículo guardado que se reescribe.</summary>
+    [Parameter, EditorRequired] public string ArticleId { get; set; } = string.Empty;
+
+    /// <summary>Hay cambios sin guardar en el formulario: la IA no los verá.</summary>
+    [Parameter] public bool Dirty { get; set; }
+
+    protected override Task<Error?> LoadAsync() => Task.FromResult<Error?>(null);
+
+    private async Task RewriteClickedAsync()
+    {
+        var ask = "La IA escribirá otra versión del artículo y la dejará como un artículo nuevo en revisión. El actual no cambia."
+            + (Dirty ? " Usará la versión guardada, sin tus cambios pendientes." : null) + " ¿Continuar?";
+        if (!await ConfirmAsync(ask, "Reescribir", "warning")) return;
+
+        _created = null;
+        await SaveAsync(() => RewriteArticle.HandleAsync(new RewriteArticleWithAiCommand(ArticleId)),
+            "Artículo reescrito y enviado a revisión. Revísalo y apruébalo antes de publicar.", result => _created = result);
+    }
+}

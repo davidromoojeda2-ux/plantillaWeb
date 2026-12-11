@@ -175,6 +175,33 @@ public class SaveRulesTests(SiteFactory factory)
         }
     }
 
+    [Fact]
+    public async Task Validar_corregir_y_revisar_el_SEO_con_los_servicios_reales_leen_la_pantalla_y_no_guardan_nada()
+    {
+        var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
+        var form = await factory.OpenAsync<ArticleForm>(editor);
+        form.Js.Module.Results["readBody"] = """[{"type":"heading","level":1,"text":"Un título dentro del cuerpo"},{"type":"paragraph","text":"Texto."}]""";
+        const string title = "Baterías de litio para tu casa";
+        await form.ChangeAsync("title", title);
+        await form.ChangeAsync("slug", "Con Espacios");
+
+        await form.ClickAsync("validate");
+        var result = form.Text("[data-validation-result]");
+        Assert.Contains("solo admite minúsculas", result);
+        Assert.Contains("No uses encabezados de nivel 1", result);
+        Assert.Contains("Ir al bloque 1", result);
+
+        // Sin clave de IA, corregir lo dice y no toca nada.
+        form.Js.Confirm = true;
+        await form.ClickAsync("correctAi");
+        Assert.Contains("La IA no está configurada", form.Text("#validationMessage"));
+        Assert.Empty(form.Js.Module.Of("replaceBody"));
+
+        await form.ClickTextAsync("Revisar");
+        Assert.True(form.Has("[data-seo-review]"));
+        Assert.Equal(0, await Db.Articles.CountDocumentsAsync(a => a.Title == title));
+    }
+
     /// <summary>Un artículo en revisión escrito por una autora, listo para que lo revise otra persona.</summary>
     private async Task<Article> SendToReviewAsync(string slug)
     {

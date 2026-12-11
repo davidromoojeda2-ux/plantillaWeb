@@ -87,7 +87,7 @@
                 <div class="lg:col-span-2 space-y-6">
                     <div class="@($"{SectionClass} space-y-5")">
                         <AdminField For="title" Label="Título" Error="@ErrorFor("Title")" Help="Entre 5 y 250 caracteres.">
-                            <textarea @ref="_titleInput" id="title" rows="1" value="@_title" @onchange="TitleChanged" data-draft-field="title"
+                            <textarea @ref="_titleInput" id="title" rows="1" value="@_title" @onchange="TitleChanged" @oninput="e => _typedTitle = e.Value?.ToString()" data-draft-field="title"
                                       placeholder="Escribe el titular" aria-invalid="@InvalidFor("Title")" aria-describedby="@DescribedByFor("title")"
                                       class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-2xl font-serif font-bold text-slate-900 leading-tight resize-none overflow-hidden field-sizing-content"></textarea>
                         </AdminField>
@@ -97,11 +97,11 @@
 
                         <AdminField For="summary" Label="Resumen" Error="@ErrorFor("Summary")"
                                     Help="Sale en las tarjetas y en los resultados de búsqueda.">
-                            <textarea @ref="_summaryInput" id="summary" rows="3" value="@_summary" @onchange="e => _summary = e.Value?.ToString() ?? string.Empty"
+                            <textarea @ref="_summaryInput" id="summary" rows="3" value="@_summary" @onchange="SummaryChanged" @oninput="e => _typedSummary = e.Value?.ToString()"
                                       data-draft-field="summary" placeholder="Dos o tres frases que presenten el artículo"
                                       aria-invalid="@InvalidFor("Summary")" aria-describedby="@DescribedByFor("summary")" class="@($"{FieldClass} leading-relaxed")"></textarea>
                             <p id="summaryCount" class="text-xs mt-1 @(SummaryInRange ? "text-slate-500" : "text-amber-800")">
-                                @_summary.Length de @ContentLimits.ArticleSummaryMax caracteres (mínimo @ContentLimits.ArticleSummaryMin).
+                                @PreviewSummary.Length de @ContentLimits.ArticleSummaryMax caracteres (mínimo @ContentLimits.ArticleSummaryMin).
                             </p>
                         </AdminField>
                     </div>
@@ -110,7 +110,7 @@
                         <h3 id="bodyTitle" class="@LabelClass">Cuerpo del artículo</h3>
                         <p class="text-xs text-slate-500 mb-2">Pulsa «/» en un párrafo vacío o usa «Añadir bloque».</p>
                         <BlockEditor @ref="Editor" ContentId="@Id" ArticleBlocks="true" BlocksJson="@_blocksJson" DraftKey="@_draftKey" VersionStamp="@VersionStamp"
-                                     OnMounted="EditorMountedAsync" OnDirtyChanged="SetDirty" OnSaveRequested="SaveClickedAsync"
+                                     OnMounted="MountedAsync" OnEdited="EditedAsync" OnDirtyChanged="SetDirty" OnSaveRequested="SaveClickedAsync"
                                      RequestImage="PickInlineImageAsync" RequestDocument="PickInlineDocumentAsync" />
                         @if (BodyError is { } bodyError)
                         {
@@ -125,7 +125,7 @@
                     </div>
                 </div>
 
-                @* Barra lateral: cada sección es un componente; las que siguen (revisión SEO y validación) se añaden aquí. *@
+                @* Barra lateral: cada sección es un componente. Los paneles de revisión leen el editor, así que esperan a que esté montado. *@
                 <aside aria-label="Datos del artículo" class="space-y-6">
                     <section aria-labelledby="publishTitle" class="@($"{SectionClass} space-y-4")">
                         <h3 id="publishTitle" class="font-bold text-slate-800 text-sm pb-3 border-b border-slate-100">Publicación</h3>
@@ -160,6 +160,24 @@
 
                     <ArticleCoverField Value="_cover" ValueChanged="CoverChanged" ArticleId="@Id" InheritedUrl="@_inheritedCover"
                                        CanManageMedia="_options.Permissions.CanManageMedia" Pick="PickCoverAsync" />
+
+                    @if (_ready)
+                    {
+                        <div class="@SectionClass">
+                            <ArticleSeoPanel ArticleId="@Id" GetDraft="SeoDraftAsync" OnGoToIssue="GoToIssueAsync"
+                                             Title="@PreviewTitle" Summary="@PreviewSummary" Slug="@_slug" />
+                        </div>
+                        <div class="@SectionClass">
+                            <ArticleValidationPanel @ref="_validation" ArticleId="@Id" Read="ReadSnapshotAsync" Editor="() => Editor" ApplyTexts="ApplyTextsAsync"
+                                                    CanCorrect="_options.Permissions.CanWrite" />
+                        </div>
+                        @if (Id is not null && _options.Permissions.CanWrite)
+                        {
+                            <div class="@SectionClass">
+                                <ArticleRewritePanel ArticleId="@Id" Dirty="Dirty" />
+                            </div>
+                        }
+                    }
                 </aside>
             </div>
         </form>

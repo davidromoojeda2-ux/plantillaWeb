@@ -57,7 +57,7 @@ public partial class ArticleForm
 
     private string SaveLabel => Id is null ? "Guardar artículo" : "Guardar cambios";
 
-    private bool SummaryInRange => _summary.Trim().Length is >= ContentLimits.ArticleSummaryMin and <= ContentLimits.ArticleSummaryMax;
+    private bool SummaryInRange => PreviewSummary.Trim().Length is >= ContentLimits.ArticleSummaryMin and <= ContentLimits.ArticleSummaryMax;
 
     private string SlugHelp => _publishedAt is null
         ? "Sale del título mientras no la cambies. Puedes escribir otra."
@@ -122,6 +122,7 @@ public partial class ArticleForm
 
     protected override void ApplyDraftFields(IReadOnlyDictionary<string, string> fields)
     {
+        (_typedTitle, _typedSummary) = (null, null);
         if (fields.TryGetValue("title", out var title)) _title = OneLine(title);
         if (fields.TryGetValue("slug", out var slug)) _slug = slug;
         if (fields.TryGetValue("summary", out var summary)) _summary = summary;
@@ -140,7 +141,11 @@ public partial class ArticleForm
         ? [nameof(ArticleStatus.Publicado), nameof(ArticleStatus.Programado), nameof(ArticleStatus.Borrador)]
         : [nameof(ArticleStatus.Borrador), nameof(ArticleStatus.EnRevision)];
 
-    private void TitleChanged(ChangeEventArgs e) => _title = OneLine(e.Value?.ToString());
+    private void TitleChanged(ChangeEventArgs e)
+    {
+        _title = OneLine(e.Value?.ToString());
+        _typedTitle = null;
+    }
 
     // El título es una sola línea aunque se pegue un texto con saltos.
     private static string OneLine(string? text) => (text ?? string.Empty).ReplaceLineEndings(" ").Trim();

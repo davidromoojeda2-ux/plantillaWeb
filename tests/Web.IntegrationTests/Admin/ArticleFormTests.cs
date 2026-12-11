@@ -25,7 +25,7 @@ namespace Web.IntegrationTests.Admin;
 /// Formulario de artículo en Blazor (cambio <c>fase-7-formularios-blazor</c>, tarea 5), con eventos reales, el editor y los casos
 /// de uso simulados. Las reglas de guardado se prueban en los casos de uso y, con la base real, en <c>SaveRulesTests</c>.
 /// </summary>
-public class ArticleFormTests
+public partial class ArticleFormTests
 {
     private const string Body = """[{"type":"paragraph","text":"Hola"}]""";
     private const string ArticleId = "a00000000000000000000010";
@@ -91,7 +91,7 @@ public class ArticleFormTests
         ArticleResponseDto? article = null, AdminRole role = AdminRole.Editor, ArticleReview? review = null,
         Func<UpdateArticleCommand, Result<ArticleResponseDto>>? update = null, Func<ApproveArticleCommand, Result<ArticleResponseDto>>? approve = null,
         bool created = false, BlockEditor.LocalDraft? draft = null, IReadOnlyList<DocumentResponseDto>? documents = null, string? inherited = null,
-        IReadOnlyList<MediaUse>? uses = null, string creatorId = "u1", string? missingId = null)
+        IReadOnlyList<MediaUse>? uses = null, string creatorId = "u1", string? missingId = null, Action<IServiceCollection>? tools = null)
     {
         var categories = new List<CategoryResponseDto>
         {
@@ -117,6 +117,8 @@ public class ArticleFormTests
 
         var form = await FormHarness<ArticleForm>.StartAsync(services =>
         {
+            AddReviewTools(services);
+            tools?.Invoke(services);
             services.AddSingleton<ICurrentActor>(new FixedActor(Actor.User("u1", "ana", role)));
             services.AddSingleton<TimeProvider>(new FixedTime(Now));
             services.AddSingleton<ICmsChangeStream>(changes);

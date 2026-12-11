@@ -118,3 +118,22 @@ Las páginas fijas SHALL conservar su dirección.
 
 - **WHEN** se guarda una página sin subtítulo
 - **THEN** se guarda
+
+### Requirement: Revisión con IA
+
+La validación, la corrección y la reescritura con IA SHALL ayudar sin guardar ni publicar nada por su cuenta.
+
+#### Scenario: Corregir con IA
+
+- **WHEN** se corrige un artículo con IA
+- **THEN** el título, el resumen y el cuerpo corregidos quedan en pantalla sin guardar, el cuerpo se puede deshacer y los cambios de enlaces se confirman aparte
+
+#### Scenario: Validar mientras se escribe
+
+- **WHEN** se sigue escribiendo mientras se valida o después de validar
+- **THEN** el resultado avisa de que es de una versión anterior y no marca bloques que ya pueden haber cambiado
+
+#### Scenario: Reescribir con IA
+
+- **WHEN** se reescribe un artículo con cambios sin guardar
+- **THEN** se avisa de que la IA usa la versión guardada y de que el resultado es otro artículo en revisión

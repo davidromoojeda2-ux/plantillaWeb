@@ -303,10 +303,24 @@ internal sealed class FakeFormJs : IJSRuntime
     /// <summary>Llamadas que no van al módulo del formulario (foco de un campo, por ejemplo).</summary>
     public List<string> RuntimeCalls { get; } = [];
 
+    /// <summary>Lo que se pregunta a la persona con las ventanas del panel (<c>appConfirm</c>): lo que dice cada una y lo que se contesta.</summary>
+    public List<string> Asked { get; } = [];
+
+    /// <summary>La respuesta a <c>appConfirm</c>; por defecto, que no.</summary>
+    public bool Confirm { get; set; }
+
+    /// <summary>Si se indica, decide la respuesta según lo que se pregunta.</summary>
+    public Func<string, bool>? ConfirmWhen { get; set; }
+
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
     {
         if (identifier == "import") return new((TValue)(object)Module);
         RuntimeCalls.Add(identifier);
+        if (identifier == "appConfirm")
+        {
+            Asked.Add((string)args![0]!);
+            return new((TValue)(object)(ConfirmWhen?.Invoke((string)args[0]!) ?? Confirm));
+        }
         return new(default(TValue)!);
     }
 
