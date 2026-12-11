@@ -25,7 +25,7 @@
 
         @if (_canUpload)
         {
-            <MediaUploader Kind="_kind" ArticleId="_articleId" OnUploaded="UploadedAsync" OnFinished="AfterUploadAsync" />
+            <MediaUploader Kind="_kind" ArticleId="@_articleId" OnUploaded="UploadedAsync" OnFinished="AfterUploadAsync" />
         }
 
         @if (Busy && _page == 0)
