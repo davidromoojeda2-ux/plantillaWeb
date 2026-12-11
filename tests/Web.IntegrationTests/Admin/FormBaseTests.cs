@@ -7,6 +7,7 @@ using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -233,6 +234,37 @@ public class FormBaseTests
             followTitle: true, readOnly: false, first: ("Paneles", "paneles"), second: ("Paneles", ""));
 
         Assert.Equal(["paneles"], slugs);
+    }
+
+    [Fact]
+    public async Task Vaciar_la_direccion_que_sigue_al_titulo_la_vuelve_a_escribir_en_el_campo()
+    {
+        await using var services = Services();
+        using var renderer = new TestRenderer(services);
+        var (id, form) = renderer.Start<SlugForm>();
+        await renderer.RenderAsync(id, []);
+
+        await renderer.ChangeInputAsync(id, "");
+
+        // El navegador enseña el campo vacío: si no se le manda el valor otra vez, la persona no ve la dirección que se va a guardar.
+        Assert.Equal("paneles", form.Slug);
+        Assert.Equal("paneles", renderer.InputValues[^1]);
+    }
+
+    /// <summary>Un formulario con el título ya escrito y la dirección que le sigue.</summary>
+    private sealed class SlugForm : ComponentBase
+    {
+        public string Slug { get; private set; } = "paneles";
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<SlugField>(0);
+            builder.AddComponentParameter(1, nameof(SlugField.Title), "Paneles");
+            builder.AddComponentParameter(2, nameof(SlugField.Value), Slug);
+            builder.AddComponentParameter(3, nameof(SlugField.ValueChanged), EventCallback.Factory.Create<string>(this, value => Slug = value));
+            builder.AddComponentParameter(4, nameof(SlugField.FollowTitle), true);
+            builder.CloseComponent();
+        }
     }
 
     /// <summary>Pinta el campo con un título y una dirección, lo vuelve a pintar con otros, y devuelve lo que pidió escribir.</summary>
@@ -537,9 +569,37 @@ public class FormBaseTests
 
         protected override void HandleException(Exception exception) => ExceptionDispatchInfo.Capture(exception).Throw();
 
+        /// <summary>Lo que se ha mandado escribir en el campo tras el primer pintado.</summary>
+        public List<string?> InputValues { get; } = [];
+
+        /// <summary>Cambia el único campo, contando lo que enseña el navegador en ese momento, como hace Blazor.</summary>
+        public Task ChangeInputAsync(int rootId, string value)
+        {
+            var (component, handler) = FindChange(rootId) ?? throw new InvalidOperationException("No hay ningún campo con onchange.");
+            return Dispatcher.InvokeAsync(() => DispatchEventAsync(
+                handler, new EventFieldInfo { ComponentId = component, FieldValue = value }, new ChangeEventArgs { Value = value }));
+        }
+
+        private (int Component, ulong Handler)? FindChange(int componentId)
+        {
+            var frames = GetCurrentRenderTreeFrames(componentId);
+            foreach (var frame in frames.Array.Take(frames.Count))
+            {
+                if (frame is { FrameType: RenderTreeFrameType.Attribute, AttributeName: "onchange", AttributeEventHandlerId: not 0 })
+                    return (componentId, frame.AttributeEventHandlerId);
+                if (frame.FrameType == RenderTreeFrameType.Component && FindChange(frame.ComponentId) is { } found) return found;
+            }
+
+            return null;
+        }
+
         protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
         {
             Updated.Add(renderBatch.UpdatedComponents.Count);
+            foreach (var diff in renderBatch.UpdatedComponents.Array.Take(renderBatch.UpdatedComponents.Count))
+                foreach (var edit in diff.Edits.Where(e => e.Type == RenderTreeEditType.SetAttribute))
+                    if (renderBatch.ReferenceFrames.Array[edit.ReferenceFrameIndex] is { AttributeName: "value" } frame)
+                        InputValues.Add(frame.AttributeValue as string);
             return Task.CompletedTask;
         }
     }

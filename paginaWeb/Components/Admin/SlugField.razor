@@ -6,7 +6,7 @@
         {
             <span class="shrink-0 text-sm text-slate-500 font-mono" aria-hidden="true">@Prefix</span>
         }
-        <input @ref="_input" id="@Id" type="text" value="@Value" @onchange="OnChangeAsync" readonly="@ReadOnly" autocomplete="off"
+        <input @ref="_input" id="@Id" type="text" @bind:get="Value" @bind:set="SetAsync" readonly="@ReadOnly" autocomplete="off"
                spellcheck="false" aria-invalid="@(Error is null ? null : "true")"
                aria-describedby="@(Error is null ? null : AdminField.ErrorId(Id))"
                class="@($"{AdminScreenBase.FieldClass} font-mono {(ReadOnly ? "bg-slate-50 text-slate-600" : "")}")" @attributes="Attributes" />
@@ -47,5 +47,6 @@
     public ValueTask FocusAsync() => _input.FocusAsync();
 
     // Al salir del campo, no en cada tecla: con el circuito lento, cada pulsación pesaría.
-    private Task OnChangeAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+    // Con @bind, Blazor sabe qué enseña el navegador: si se vacía y vuelve la misma dirección, la escribe otra vez en el campo.
+    private Task SetAsync(string? value) => ValueChanged.InvokeAsync(value ?? string.Empty);
 }
