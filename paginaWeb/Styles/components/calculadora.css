@@ -766,6 +766,22 @@
         font-weight: 800;
     }
 
+    /* Aclaración del rango: bloque propio, separado de los pasos. */
+    .calc-scope {
+        display: grid;
+        gap: 0.75rem 3rem;
+        margin-top: 2.5rem;
+        padding: 1.25rem 1.5rem;
+        border-left: 4px solid var(--color-accent);
+        border-radius: 0 12px 12px 0;
+        background: var(--color-brand-50);
+    }
+
+    .calc-scope .calc-note {
+        margin-top: 0;
+        color: var(--color-brand-900);
+    }
+
     .calc-method h3 {
         padding-top: 0.5rem;
         font-size: 1.0625rem;
@@ -840,6 +856,7 @@
         }
 
         .calc-trail {
+            align-self: stretch;
             padding: 2rem;
             border-radius: 0 35px 24px 0;
         }
@@ -862,10 +879,32 @@
 
         .calc-method {
             grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 2rem;
         }
 
         .calc-method > li {
-            padding: 3.25rem 0 0;
+            padding: 4rem 0 0;
+        }
+
+        .calc-method > li::before {
+            width: 48px;
+            height: 48px;
+            font-size: 1.125rem;
+        }
+
+        /* Línea que une cada paso con el siguiente. */
+        .calc-method > li:not(:last-child)::after {
+            content: "";
+            position: absolute;
+            top: 23px;
+            left: 60px;
+            right: -1.25rem;
+            height: 2px;
+            background: repeating-linear-gradient(90deg, var(--color-brand-100) 0 8px, transparent 8px 14px);
+        }
+
+        .calc-scope {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .calc-example .calc-figures {
