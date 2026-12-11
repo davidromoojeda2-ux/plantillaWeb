@@ -29,7 +29,7 @@ Rama: `feature/calculadora-solar-pdf`, desde `proyecto-en-desarrollo`. Cada tare
 
 ## 5. Verificación
 
-- [x] 5.1 Revisar el PDF a la vista, en pantalla, a 390 px y en escala de grises: normal, comparación y peor caso.
+- [x] 5.1 Revisar el PDF a la vista, en pantalla y en escala de grises: normal, con presupuesto, comparación y peor caso. En un móvil real lo prueba una persona (abajo).
 - [ ] 5.2 Validar la accesibilidad con veraPDF o PAC y anotar el resultado. Las pruebas ya comprueban etiquetas, idioma, encabezados y textos alternativos.
 - [ ] 5.3 Descargar desde el navegador (hecho) y generar el informe en la imagen de Docker (pendiente: solo se ha probado allí la biblioteca, con un documento parecido).
 - [x] 5.4 Medir tiempo (menos de 100 ms en el servidor), tamaño (menos de 300 KB) y JavaScript de la página (sigue por debajo de 20 KB).
