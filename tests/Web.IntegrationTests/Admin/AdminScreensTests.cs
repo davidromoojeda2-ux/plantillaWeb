@@ -228,7 +228,7 @@ public class AdminScreensTests(SiteFactory factory)
         http.Request.Scheme = "https";
         http.Request.Host = new HostString("localhost");
         var view = scope.ServiceProvider.GetRequiredService<IRazorViewEngine>()
-            .GetView(null, "~/Areas/Admin/Views/Pantallas/Pantalla.cshtml", isMainPage: false).View;
+            .GetView(null, "~/Areas/Admin/Views/Pantallas/Pantalla.cshtml", isMainPage: false).View!;
         var model = new AdminScreen(typeof(ScreenMessage), [], null, live);
         var viewData = new ViewDataDictionary<AdminScreen>(new EmptyModelMetadataProvider(), new ModelStateDictionary()) { Model = model };
         await using var output = new StringWriter();
