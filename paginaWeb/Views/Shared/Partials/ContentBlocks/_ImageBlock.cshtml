@@ -17,7 +17,7 @@
         return;
     }
 
-    var alt = ImageAlt.Resolve(Model.Alt, metadata?.Alt, metadata?.OriginalFileName);
+    var alt = ImageAlt.Resolve(Model.Alt, metadata?.Alt, ImageAlt.Names(metadata?.OriginalFileName, metadata?.Variants.Select(v => v.Key)));
     var objectPosition = ImageMapper.GetObjectPosition(metadata, url);
     var width = metadata?.OriginalWidth > 0 ? metadata.OriginalWidth : Model.Width;
     var height = metadata?.OriginalHeight > 0 ? metadata.OriginalHeight : Model.Height;

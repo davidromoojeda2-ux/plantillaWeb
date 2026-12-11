@@ -75,12 +75,16 @@ public sealed record SeoContent(
         string? blockAlt, string? imageId, IReadOnlyDictionary<string, ImageMetadataResponseDto> library)
     {
         var image = imageId is null ? null : library.GetValueOrDefault(imageId);
-        return ImageAlt.IsAutomatic(ImageAlt.Resolve(blockAlt, image?.Alt, image?.OriginalFileName), image?.OriginalFileName);
+        var names = NamesOf(image);
+        return ImageAlt.IsAutomatic(ImageAlt.Resolve(blockAlt, image?.Alt, names), names);
     }
 
     private static bool CoverMissesAlt(string? coverImageId, IReadOnlyDictionary<string, ImageMetadataResponseDto> library) =>
         coverImageId is not null && library.TryGetValue(coverImageId, out var image)
-        && ImageAlt.IsAutomatic(image.Alt, image.OriginalFileName);
+        && ImageAlt.IsAutomatic(image.Alt, NamesOf(image));
+
+    private static IReadOnlyList<string> NamesOf(ImageMetadataResponseDto? image) =>
+        image is null ? [] : ImageAlt.Names(image.OriginalFileName, image.Variants.Select(v => v.Key));
 
     // Cuenta lo mismo que Article.BuildSearchText, que es lo que se mide en los artículos guardados.
     private static int CountWords(IReadOnlyList<ContentBlockDto> blocks)

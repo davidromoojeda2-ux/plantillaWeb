@@ -229,6 +229,46 @@ public class SeoQueriesTests
     }
 
     [Fact]
+    public async Task Una_imagen_renombrada_con_el_nombre_antiguo_en_el_bloque_usa_el_texto_bueno_de_la_biblioteca()
+    {
+        _images.Setup(i => i.GetVariantsDictAsync(It.IsAny<IEnumerable<string>>()))
+            .ReturnsAsync(new Dictionary<string, ImageMetadataResponseDto>
+            {
+                ["img1"] = new()
+                {
+                    Id = "img1", Alt = "Placas solares sobre un tejado", OriginalFileName = "placas-tejado.jpg",
+                    Variants = [new ImageVariantDto { Width = 800, Key = "images/2025/03/img_2034-ab12cd34-800.webp" }]
+                }
+            });
+        var draft = OnScreen() with
+        {
+            Blocks = [new ContentImageBlockDto { ImageId = "img1", Url = "/uploads/a.webp", Alt = "IMG_2034" }]
+        };
+
+        Assert.DoesNotContain((await Review(Admin, null, draft)).Value.Issues, i => i.Code == SeoRules.ImageAlt);
+    }
+
+    [Fact]
+    public async Task Una_imagen_renombrada_cuyo_texto_sigue_siendo_el_nombre_de_subida_sigue_avisando()
+    {
+        _images.Setup(i => i.GetVariantsDictAsync(It.IsAny<IEnumerable<string>>()))
+            .ReturnsAsync(new Dictionary<string, ImageMetadataResponseDto>
+            {
+                ["img1"] = new()
+                {
+                    Id = "img1", Alt = "IMG_2034", OriginalFileName = "placas-tejado.jpg",
+                    Variants = [new ImageVariantDto { Width = 800, Key = "images/2025/03/img_2034-ab12cd34-800.webp" }]
+                }
+            });
+        var draft = OnScreen() with
+        {
+            Blocks = [new ContentImageBlockDto { ImageId = "img1", Url = "/uploads/a.webp", Alt = "IMG_2034" }]
+        };
+
+        Assert.Contains((await Review(Admin, null, draft)).Value.Issues, i => i.Code == SeoRules.ImageAlt);
+    }
+
+    [Fact]
     public async Task Usa_el_texto_alternativo_de_la_biblioteca_de_las_imagenes_del_borrador()
     {
         _images.Setup(i => i.GetVariantsDictAsync(It.Is<IEnumerable<string>>(ids => ids.Contains("img1"))))

@@ -368,6 +368,19 @@ public class CasosDeUsoDeMediosTests
     }
 
     [Fact]
+    public async Task Una_imagen_renombrada_con_el_texto_del_nombre_antiguo_sale_en_sin_texto_alternativo()
+    {
+        var renamed = StoredImage(ImageId, "placas-tejado.jpg", alt: "foto");
+        renamed.Variants[0].Key = "images/2025/03/foto-aa11bb22-400.webp";
+        StoredImage(OtherId, "otra.jpg", alt: "Placas sobre un tejado");
+
+        var page = (await ImageLibrary().HandleAsync(new GetImageLibraryQuery(new ImageLibraryFilter(MissingAlt: true)))).Value;
+
+        Assert.Equal(ImageId, Assert.Single(page.Items).Image.Id);
+        Assert.True(page.Items[0].MissingAlt);
+    }
+
+    [Fact]
     public async Task La_biblioteca_pagina_de_24_en_24_y_ofrece_las_etiquetas_que_existen()
     {
         foreach (var i in Enumerable.Range(1, 30)) StoredImage($"{i:x24}", $"foto{i}.jpg", tags: [i == 1 ? "primera" : "otra"]);

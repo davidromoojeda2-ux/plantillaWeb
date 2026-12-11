@@ -82,6 +82,10 @@ internal static class MediaLibraryRules
     public static bool PassesUsage(MediaUsageFilter filter, int uses) =>
         filter == MediaUsageFilter.Any || (filter == MediaUsageFilter.Used) == (uses > 0);
 
+    /// <summary>Su texto alternativo no lo escribió nadie: está vacío o es el nombre actual o el de subida.</summary>
+    public static bool MissesAlt(ImageMetadata image) =>
+        ImageAlt.IsAutomatic(image.Alt, ImageAlt.Names(image.OriginalFileName, image.Variants.Select(v => v.Key)));
+
     public static string? NormalTag(string? tag) =>
         string.IsNullOrWhiteSpace(tag) ? null : tag.Trim().ToLowerInvariant();
 
@@ -111,10 +115,10 @@ internal sealed class GetImageLibraryHandler(IImageMetadataRepository images, IM
                 || i.Tags.Any(t => MediaLibraryRules.Contains(t, text)))
             .Where(i => tag is null || i.Tags.Contains(tag))
             .Where(i => string.IsNullOrWhiteSpace(filter.Storage) || MediaLibraryRules.SameStorage(i.Storage, filter.Storage))
-            .Where(i => !filter.MissingAlt || ImageAlt.IsAutomatic(i.Alt, i.OriginalFileName))
+            .Where(i => !filter.MissingAlt || MediaLibraryRules.MissesAlt(i))
             .Select(i => (Image: i, Uses: index.ForImage(i)))
             .Where(x => MediaLibraryRules.PassesUsage(filter.Usage, x.Uses.Count))
-            .Select(x => new ImageLibraryItem(ImageMapper.ToDto(x.Image), x.Uses, ImageAlt.IsAutomatic(x.Image.Alt, x.Image.OriginalFileName)))
+            .Select(x => new ImageLibraryItem(ImageMapper.ToDto(x.Image), x.Uses, MediaLibraryRules.MissesAlt(x.Image)))
             .ToList();
 
         var tags = all.SelectMany(i => i.Tags).Distinct().Order().ToList();
@@ -166,7 +170,7 @@ internal sealed class SearchImagesHandler(IImageMetadataRepository images, IMedi
                 || x.Image.Tags.Any(t => MediaLibraryRules.Contains(t, text))
                 || x.Uses.Any(u => MediaLibraryRules.Contains(u.Title, text)))
             .Take(Math.Clamp(query.Take, 1, 500))
-            .Select(x => new ImageLibraryItem(ImageMapper.ToDto(x.Image), x.Uses, ImageAlt.IsAutomatic(x.Image.Alt, x.Image.OriginalFileName)))
+            .Select(x => new ImageLibraryItem(ImageMapper.ToDto(x.Image), x.Uses, MediaLibraryRules.MissesAlt(x.Image)))
             .ToList();
     }
 }

@@ -68,7 +68,7 @@ internal sealed class UpdateImageDetailsHandler(
             fileName += Path.GetExtension(image.OriginalFileName);
 
         var alt = (command.Alt ?? string.Empty).Trim();
-        if (ImageAlt.IsAutomatic(alt, fileName) || ImageAlt.IsAutomatic(alt, image.OriginalFileName))
+        if (ImageAlt.IsAutomatic(alt, ImageAlt.Names(fileName, image.Variants.Select(v => v.Key)).Append(image.OriginalFileName)))
             return Error.Validation("Describe la imagen con tus palabras: el texto alternativo no puede estar vacío ni ser el nombre del archivo.", nameof(command.Alt));
         if (alt.Length > ImageAlt.MaxLength)
             return Error.Validation($"El texto alternativo admite hasta {ImageAlt.MaxLength} caracteres.", nameof(command.Alt));
