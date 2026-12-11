@@ -41,6 +41,7 @@ public class MediaLibraryScreenTests
         var starting = FormHarness<HeldLibrary>.StartAsync(services =>
         {
             services.AddSingleton<MediaModule>();
+            services.AddSingleton<IQueryHandler<GetMediaInHistoryCountQuery, int>>(new QueryDouble<GetMediaInHistoryCountQuery, int>(_ => 0));
             services.AddSingleton<ICommandHandler<TagMediaCommand, int>>(new CommandDouble<TagMediaCommand, int>(_ => 0));
             services.AddSingleton<ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>>(
                 new CommandDouble<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>>(_ => Result.Success<IReadOnlyList<MediaDeleteResult>>([])));
