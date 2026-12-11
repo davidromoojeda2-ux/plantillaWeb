@@ -100,8 +100,11 @@ public class HomeController(
     /// <summary>
     /// Página de error usada por <c>UseExceptionHandler("/Home/Error")</c>.
     /// Sin esta acción el manejador respondía 404 y ocultaba la excepción original.
+    /// El manejador repite la petición con su método original: sin restricción de método, un POST que falla
+    /// también acaba en 500 y no en 405. Sin antiforgery: es la respuesta a un fallo, no una acción.
     /// </summary>
-    [HttpGet]
+    [AcceptVerbs("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")]
+    [IgnoreAntiforgeryToken]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
