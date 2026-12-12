@@ -116,7 +116,7 @@ public sealed class SolarCalculatorTests(SiteFactory factory)
 
         Assert.Equal(4, pagina.QuerySelectorAll(".calc-method > li").Length);
         Assert.Contains("0,20", pagina.QuerySelector(".calc-assumptions")!.TextContent);
-        Assert.Contains("De 6,5 a 13,5", pagina.QuerySelector(".calc-example")!.TextContent);
+        Assert.Contains("De 7,5 a 16", pagina.QuerySelector(".calc-example")!.TextContent);
         Assert.Contains("no un presupuesto", pagina.QuerySelector(".calc-example")!.TextContent);
         Assert.Contains("PVGIS", pagina.QuerySelector(".calc-assumptions")!.TextContent);
         Assert.NotNull(pagina.QuerySelector("noscript"));

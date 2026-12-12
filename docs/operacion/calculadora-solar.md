@@ -62,30 +62,26 @@ Si cambias un valor más adelante, la firma anterior deja de servir: repite los 
 
 ## Valores
 
-Todos los importes llevan IVA.
+Contrastados el 12 de diciembre de 2026, **sin firmar**. Todos los importes llevan IVA. La columna «Fuente» del JSON lleva un resumen corto, porque se imprime en el PDF; el detalle está aquí.
 
-| Parámetro | Qué es | Valor | Fuente actual | Qué confirmar |
+| Parámetro | Valor | Antes | Fuente y cálculo | Qué falta confirmar |
 |---|---|---|---|---|
-| `precioEnergia` | Precio de la energía | 0,2 €/kWh | Supuesto de la maqueta, sin contrastar | Precio medio actual con peajes, impuesto eléctrico e IVA. Comparar con facturas recientes y con el PVPC publicado por Red Eléctrica. |
-| `precioExcedentes` | Pago por excedentes | 0,06 €/kWh | Supuesto de la maqueta, sin contrastar | Precio de compensación actual de varias comercializadoras y del PVPC. |
-| `potenciaContratada` | Potencia contratada | 4 kW | Supuesto editorial para una vivienda | Potencia habitual de una vivienda. |
-| `costeFijoPorKw` | Parte fija de la factura por kW contratado | 60 €/kW al año | Ajuste a la maqueta: 25 % de una factura de 80 € con 4 kW, sin contrastar | Término de potencia de la 2.0TD, alquiler del contador e impuestos. |
-| `costeFijoInstalacion` | Instalación, parte fija | 1.000 € | Ajuste propio a precios comerciales de 1.000 a 1.500 €/kWp, sin contrastar | Reparto entre parte fija y coste por kWp con presupuestos reales. |
-| `costeInstalacionPorKwp` | Instalación, por potencia | 1.050 €/kWp | Ajuste propio a precios comerciales de 1.000 a 1.500 €/kWp, sin contrastar | Informes originales de APPA y UNEF y presupuestos reales. |
-| `costeBateria` | Batería instalada | 4.000 € | Supuesto de la maqueta, sin contrastar | Presupuestos reales; no se ha encontrado una fuente oficial. |
-| `capacidadBateria` | Capacidad útil de la batería | 5 kWh | Supuesto de la maqueta | Capacidad **útil**, no nominal, de un modelo habitual. |
-| `potenciaBateria` | Potencia de la batería | 2,5 kW | Supuesto editorial | Ficha técnica de un modelo habitual. |
-| `rendimientoBateria` | Rendimiento de la batería, ida y vuelta | 90 % | Supuesto editorial | Ficha técnica, incluido el inversor. |
-| `potenciaPlaca` | Potencia de cada placa | 450 W | Supuesto de la maqueta | Potencia habitual de las placas que se venden hoy. |
-| `superficiePlaca` | Superficie por placa, con separación | 2,5 m² | Supuesto editorial | Medidas de la placa más la separación y los pasillos. |
-| `potenciaMaxima` | Potencia máxima que calcula la herramienta | 15 kWp | Límite de la calculadora | Es un límite nuestro: con más potencia cambian tarifa y trámites. |
-| `placasMaximasPiso` | Placas máximas de un piso en una instalación compartida | 4 placas | Supuesto de la maqueta | Parte razonable de una cubierta comunitaria. |
-| `mantenimiento` | Mantenimiento | 50 € al año | Supuesto editorial, sin contrastar | Precio de una revisión y periodicidad. |
-| `degradacion` | Pérdida de producción de las placas | 0,5 % al año | Supuesto editorial, sin contrastar | Garantía de producción de los fabricantes. |
-| `anoCambioInversor` | Cambio del inversor | Año 13 | Supuesto editorial, sin contrastar | Vida útil y garantía habituales. |
-| `costeCambioInversor` | Coste de cambiar el inversor | 250 €/kWp | Supuesto editorial, sin contrastar | Precio con mano de obra. |
-| `anoCambioBateria` | Cambio de la batería | Año 13 | Supuesto editorial, sin contrastar | Garantía en años y ciclos. |
-| `costeCambioBateria` | Coste de cambiar la batería | 3.000 € | Supuesto editorial, sin contrastar | Precio previsto; es una suposición sobre el futuro. |
+| `precioEnergia` | 0,20 €/kWh | 0,20 | PVPC medio de enero a noviembre de 2026: 0,154 €/kWh sin impuestos ([Preciluz](https://preciluz.com/2026/), [pvpc.es](https://pvpc.es/historico)). Con impuesto eléctrico (5,11 %) e IVA (21 %): 0,196. Los meses van de 0,117 (febrero) a 0,210 (noviembre) | Contrastar con ESIOS de Red Eléctrica; el mercado libre a precio fijo puede ser algo más barato |
+| `precioExcedentes` | 0,06 €/kWh | 0,06 | Mercado libre, octubre de 2026: Naturgy 0,06, Nordy 0,05 e Imagina 0,04 €/kWh sin impuestos ([Alianza Energética](https://alianzaenergetica.com/blog/compensacion-excedentes/)); con impuestos, de 0,05 a 0,08. El PVPC paga el precio horario, muy bajo en horas de sol | Cifras de un blog comercial; comprobar las tarifas solares de dos o tres comercializadoras |
+| `potenciaContratada` | 4 kW | 4 | Supuesto editorial: potencia habitual de 3,45 a 4,6 kW | — |
+| `costeFijoPorKw` | **43 €/kW al año** | 60 | Peajes 2.0TD 2026: 23,32 (P1) + 0,44 (P2) €/kW año ([Resolución CNMC, BOE-A-2025-26348](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26348)). Cargos, segmento 1 = 2.0TD según el RD 148/2021: 4,38 + 0,28 ([Orden TED/1524/2025](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26705)). Margen del PVPC: 3,11. Suma: 31,5; con impuestos, 40,1. Contador: unos 0,8 € al mes con IVA (≈ 2,9 €/kW con 4 kW) | El alquiler del contador no está confirmado; en mercado libre el término de potencia suele ser algo mayor |
+| `costeFijoInstalacion` + `costeInstalacionPorKwp` | 1.000 € + 1.050 €/kWp | igual | Guías de 2026: de 1.000 a 1.500 €/kWp llave en mano y de 5.000 a 7.500 € para 5 kWp ([miautoconsumo](https://miautoconsumo.com/blog/precio-instalacion-placas-solares/), [solarplus](https://solarplus.es/precios-de-placas-solares)). La fórmula da 4.150 € para 3 kWp y 6.250 € para 5 kWp | No hay informe público de UNEF ni del IDAE con precios: contrastar con dos o tres presupuestos reales |
+| `costeBateria` | **3.750 €** | 4.000 | 5 kWh instalados, gama media: de 3.000 a 4.500 € ([Aholuz](https://aholuz.com/baterias-para-autoconsumo-solar-merecen-la-pena)); valor medio del rango | Presupuestos reales |
+| `capacidadBateria`, `potenciaBateria`, `rendimientoBateria` | 5 kWh, 2,5 kW, 90 % | igual | Batería LFP doméstica habitual; potencia de 2,5 a 5 kW; rendimiento de 90 a 95 % con inversor | Ficha técnica de un modelo concreto |
+| `potenciaPlaca`, `superficiePlaca` | 450 W, 2,5 m² | igual | Placas residenciales de 2026: de 435 a 500 W; una de 450 W mide unos 1,9 m² ([Selectra](https://selectra.es/energia/renovacion-energetica/placas-solares/medidas)) | — |
+| `potenciaMaxima`, `placasMaximasPiso` | 15 kWp, 4 placas | igual | Límites de la calculadora | — |
+| `mantenimiento` | **100 € al año** | 50 | Contratos para hogares de 3 a 6 kWp: de 100 a 250 € al año ([Cronoshare](https://www.cronoshare.com/cuanto-cuesta/mantenimiento-placas-solares)); se toma el mínimo | — |
+| `degradacion` | 0,5 % al año | igual | Garantías de fabricantes: de 0,25 a 0,7 %; 0,5 es el valor más citado ([SolarReviews](https://www.solarreviews.com/es/blog/guia-sobre-garantias-paneles-solares)) | — |
+| `anoCambioInversor` | **año 12** | 13 | Unos 10 años según la [OCU](https://www.ocu.org/vivienda-y-energia/paneles-fotovoltaicos/informe/durabilidad-paneles-fotovoltaicos), de 10 a 15 según fabricantes | — |
+| `costeCambioInversor` | 250 €/kWp | igual | Inversor medio de 800 € según la OCU, más instalación | — |
+| `anoCambioBateria`, `costeCambioBateria` | año 13, 3.000 € | igual | Supuestos: garantías de 10 años o 6.000 ciclos; precio futuro algo menor que el actual | Son suposiciones sobre el futuro |
+
+**Efecto en el ejemplo de la página** (casa en Madrid, 80 € al mes, sin batería): antes salían 4 placas, 2.890 €, 390 € al año y 8,5 años. Ahora salen 5 placas, 3.363 €, 460 € al año y 9,5 años (rango de 7,5 a 16). El cambio viene sobre todo de la parte fija de la factura: con 43 €/kW, la misma factura equivale a más kWh. La curva oficial apenas mueve el caso central.
 
 ## Escenarios
 
@@ -107,21 +103,27 @@ Los factores de inversión también dan la **referencia del presupuesto**: con u
 
 ## Curvas de consumo
 
-`dia`, `repartido` y `noche` son supuestos editoriales: no se ha localizado el perfil 2.0TD oficial ni su licencia. Los pesos son relativos y no tienen que sumar 100.
+- **Meses y «Repartido»**: perfil inicial P2.0TD de 2026 de Red Eléctrica, aprobado en la [Resolución de 22-12-2025 (BOE-A-2025-27012)](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-27012), anexo III, «de aplicación a la categoría de consumidores con peaje de transporte y distribución 2.0TD». Las 8.760 horas se reducen a la media de cada hora local (la hora 1 es de 0:00 a 1:00; los días del cambio de hora se ajustan) y al consumo diario de cada mes relativo a la media anual. Comprobado el 12-12-2026.
+- **«De día» y «Por la noche»**: supuestos editoriales. Red Eléctrica no publica esas variantes.
+- El perfil oficial suma millones de hogares y es más plano que el de una casa concreta: reparte el consumo de forma más uniforme y puede exagerar algo el autoconsumo de quien elige «Repartido».
+
+Los pesos son relativos y no tienen que sumar 100. Para el perfil de un año nuevo, se recalculan con la resolución de ese año.
 
 ## Ayudas
 
 | Identificador | Ayuda | Importe | Vigencia |
 |---|---|---|---|
-| `irpf-autoconsumo-vivienda` | Deducción del IRPF por autoconsumo (10 %) | 10 % de hasta 5.000 € | 2026-03-22 a 2026-12-31 |
-| `irpf-autoconsumo-edificio` | Deducción del IRPF por autoconsumo en edificios residenciales (20 %) | 20 % de hasta 5.000 € | 2026-03-22 a 2026-12-31 |
+| `irpf-autoconsumo-vivienda` | Deducción del IRPF por autoconsumo (10 %) | 10 % de hasta 5.000 € al año | 2026-01-01 a 2026-12-31 |
+| `irpf-autoconsumo-edificio` | Deducción del IRPF por autoconsumo en edificios residenciales (20 %) | 20 % de hasta 5.000 € al año | 2026-01-01 a 2026-12-31 |
 
-Salen del [Real Decreto-ley 7/2026](https://www.boe.es/eli/es/rdl/2026/03/20/7/con), **leído solo en resumen**. Hay que confirmar en el texto vigente:
+Comprobadas el 12-12-2026 en el texto consolidado del [Real Decreto-ley 7/2026](https://www.boe.es/eli/es/rdl/2026/03/20/7/con), artículo 36.tres, que crea la disposición adicional sexagésima segunda de la Ley del IRPF (versión del 21-11-2026):
 
-- las fechas de inicio y fin, y si se ha prorrogado; la fecha de inicio es una estimación;
-- el porcentaje, la base máxima y si se aplica por vivienda o por edificio;
-- si un piso con autoconsumo compartido entra en la deducción de edificios;
-- si incluye las baterías.
+- Cantidades pagadas del 1 de enero al 31 de diciembre de 2026, con la instalación acabada como tarde en 2026. Efectos desde el 1 de enero de 2026.
+- 10 % en inmuebles propios; 20 % en viviendas de edificios de uso predominante residencial. Las dos no se suman en la misma instalación.
+- Base máxima de 5.000 € al año. Puede incluir baterías. Excluye las instalaciones afectas a una actividad económica, así que no vale para «Negocio». Exige el certificado de instalación eléctrica (CIE).
+- **Sin prórroga** (comprobado el 12-12-2026 en la [Ley del IRPF consolidada](https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764), última actualización del 25-11-2026). Desde marzo, la disposición solo ha cambiado en el apartado 6, que fija el orden en que se restan las deducciones: primero el Real Decreto-ley 26/2026, derogado por el Congreso, y después el 29/2026. Las fechas siguen en 2026. La deducción del 60 % que llega a 2027 es la de rehabilitación energética de edificios, no esta.
+
+Faltando menos de tres semanas, casi nadie que empiece ahora acabará la instalación en 2026. Si se aprueba una prórroga, hay que añadirla al JSON con sus nuevas fechas.
 
 Desde el 1 de enero de 2027 la calculadora deja de mostrarlas sola: la casilla «Cumplo los requisitos de las ayudas» solo aparece para los tipos de inmueble con alguna ayuda vigente ese día. Si la página está en caché y alguien la marca sin ayuda aplicable, el resultado lo dice.
 

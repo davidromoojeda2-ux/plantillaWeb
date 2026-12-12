@@ -36,10 +36,13 @@ test('la ayuda va aparte y con su vigencia', () => {
 });
 
 test('explica el retraso de la amortización y el precio a partir del cual compensa la batería', () => {
-  const [first, second] = [...render().querySelectorAll('.calc-proposal')];
+  // El retraso depende de las cifras del ejemplo; se fija aquí para no atar la prueba a ellas.
+  const paybackDelay = 'El cambio de inversor del año 12 te vuelve a dejar en negativo.';
+  const [first, second] = [...render({ ...ESTIMATE, proposals: [without!, { ...withBattery!, paybackDelay }] })
+    .querySelectorAll('.calc-proposal')];
 
   expect(first!.querySelector('.calc-delay')).toBeNull();
-  expect(second!.querySelector('.calc-delay')!.textContent).toBe(withBattery!.paybackDelay);
+  expect(second!.querySelector('.calc-delay')!.textContent).toBe(paybackDelay);
   expect(first!.querySelector('.calc-break-even')).toBeNull();
   expect(second!.querySelector('.calc-break-even')!.textContent).toBe(withBattery!.batteryBreakEven);
 });
@@ -69,7 +72,7 @@ test('los supuestos dicen cuáles son del visitante, y el aviso y PVGIS van junt
   const root = render();
   expect(root.querySelector('.calc-table--assumptions')!.textContent).toContain('Dato tuyo');
   expect(root.textContent).toContain(ESTIMATE.disclaimer);
-  expect(root.querySelector('a')!.textContent).toContain('PVGIS');
+  expect(root.querySelector('.calc-note a')!.textContent).toContain('PVGIS');
 });
 
 test('un texto del servidor nunca se interpreta como HTML', () => {

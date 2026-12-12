@@ -63,14 +63,15 @@ public sealed class SolarCalculatorEndpointTests(SiteFactory factory)
         Assert.False(respuesta.Headers.Contains("Set-Cookie"));
 
         var propuesta = (await respuesta.Content.ReadFromJsonAsync<JsonObject>())!["proposals"]!.AsArray().Single()!;
-        Assert.Equal("2.890 €", Texto(propuesta["investment"]));
-        Assert.Equal("4 placas", Texto(propuesta["panels"]));
-        Assert.Equal("Caso central: 390 € al año", Texto(propuesta["savingNote"]));
-        Assert.Equal("De 6,5 a 13,5 años", Texto(propuesta["payback"]));
-        Assert.Equal("Caso central: 8,5 años", Texto(propuesta["paybackNote"]));
+        Assert.Equal("3.363 €", Texto(propuesta["investment"]));
+        Assert.Equal("5 placas", Texto(propuesta["panels"]));
+        Assert.Equal("Caso central: 460 € al año", Texto(propuesta["savingNote"]));
+        Assert.Equal("De 7,5 a 16 años", Texto(propuesta["payback"]));
+        Assert.Equal("Caso central: 9,5 años", Texto(propuesta["paybackNote"]));
         Assert.Equal(12, propuesta["months"]!.AsArray().Count);
         Assert.Equal(26, propuesta["years"]!.AsArray().Count);
-        Assert.Contains("el cambio de inversor del año 13", Texto(propuesta["paybackDelay"]));
+        // Con las cifras de 2026 este caso se recupera antes del cambio de inversor; el texto lo prueba SolarCalculatorTextTests.
+        Assert.Null(propuesta["paybackDelay"]);
         Assert.StartsWith("Lo que más pesa es ", Texto(propuesta["sensitivity"]!["headline"]));
         Assert.Equal(4, propuesta["sensitivity"]!["rows"]!.AsArray().Count);
         Assert.Null(propuesta["quote"]);
