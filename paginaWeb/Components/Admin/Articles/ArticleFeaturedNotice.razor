@@ -1,0 +1,38 @@
+@* Aviso de que el artículo está marcado como destacado de la portada. Se quita desde la lista de artículos. *@
+<section aria-label="Destacado en la portada" data-featured
+         class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-bold text-sm text-slate-900">Destacado en la portada</h3>
+            @if (Active)
+            {
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <Icon Name="dot" Class="w-2 h-2" /> Activo en portada
+                </span>
+            }
+            else
+            {
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                    <Icon Name="dot-outline" Class="w-2 h-2" /> En espera: hay que publicarlo
+                </span>
+            }
+        </div>
+        <p class="text-xs text-slate-600">Sale en el carrusel de la portada mientras esté publicado. La marca se quita desde la lista de artículos.</p>
+        @if (Error is not null)
+        {
+            <p role="alert" class="text-xs font-semibold text-rose-700">@Error</p>
+        }
+    </div>
+    <a href="/" target="_blank" rel="noopener"
+       class="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300">
+        Ver portada <Icon Name="external" Class="w-3.5 h-3.5" /><span class="sr-only">(se abre en otra pestaña)</span>
+    </a>
+</section>
+
+@code {
+    /// <summary>El artículo está publicado: la marca ya se ve en la portada.</summary>
+    [Parameter] public bool Active { get; set; }
+
+    /// <summary>Error de guardado sobre la marca (el artículo ya no cumple las reglas del carrusel).</summary>
+    [Parameter] public string? Error { get; set; }
+}

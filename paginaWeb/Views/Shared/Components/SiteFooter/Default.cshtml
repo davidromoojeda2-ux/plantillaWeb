@@ -1,0 +1,71 @@
+@model (List<CategoryResponseDto> Sections, List<PageResponseDto> Pages, List<SocialProfileDto> SocialProfiles, bool HasCommunity)
+@using Domain.Entities
+
+<footer class="site-footer" id="acerca-de">
+    <div class="container site-footer__inner">
+        <div class="site-footer__grid">
+            <div class="site-footer__brand">
+                <a class="site-footer__logo" asp-controller="Home" asp-action="Index">
+                    <img src="~/img/logos/logo-dark.svg" alt="" width="48" height="48" loading="lazy" decoding="async" />
+                    @SiteBrand.Name
+                </a>
+                <p>Noticias y guías de energía solar, baterías y autoconsumo.</p>
+                @if (Model.HasCommunity)
+                {
+                    <button type="button" class="site-footer__cta" data-open-whatsapp-groups aria-haspopup="dialog"
+                            aria-controls="whatsAppGroupsPublicModal">Únete a la comunidad</button>
+                }
+                @if (Model.SocialProfiles.Count > 0)
+                {
+                    <div class="social-links">
+                        @foreach (var profile in Model.SocialProfiles)
+                        {
+                            <a href="@profile.Url" class="social-link"
+                               aria-label="@SocialNetworks.ProfileLabel(profile.Platform)"
+                               target="_blank" rel="noopener noreferrer">
+                                <partial name="_SocialIcon" model="profile.Platform" />
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+
+            @if (Model.Sections.Count > 0)
+            {
+                <nav aria-labelledby="footer-secciones">
+                    <h2 id="footer-secciones" class="site-footer__title">Secciones</h2>
+                    <ul role="list">
+                        @foreach (var item in Model.Sections)
+                        {
+                            <li><a asp-controller="Category" asp-action="Categoria" asp-route-slug="@item.Slug">@item.Name</a></li>
+                        }
+                    </ul>
+                </nav>
+            }
+
+            <nav aria-labelledby="footer-contacto">
+                <h2 id="footer-contacto" class="site-footer__title">Contacto</h2>
+                <ul role="list">
+                    <li><a asp-controller="Home" asp-action="QuienesSomos">Quiénes somos</a></li>
+                    <li><a asp-controller="Home" asp-action="Contacto">Contacto</a></li>
+                </ul>
+            </nav>
+
+            <nav aria-labelledby="footer-legal">
+                <h2 id="footer-legal" class="site-footer__title">Legal</h2>
+                <ul role="list">
+                    @foreach (var pageItem in Model.Pages)
+                    {
+                        <li><a asp-controller="Home" asp-action="Info" asp-route-slug="@pageItem.Slug">@pageItem.Title</a></li>
+                    }
+                    <li><a class="site-footer__cookies" href="/info/politica-de-cookies#preferencias" data-site-preferences>Configurar cookies</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        <div class="site-footer__bottom">
+            <p>© @DateTime.UtcNow.Year @SiteBrand.Name. Todos los derechos reservados.</p>
+            <p>Contenido divulgativo: consulta a un profesional antes de invertir en una instalación.</p>
+        </div>
+    </div>
+</footer>

@@ -1,0 +1,44 @@
+@* Redes de la barra «Compartir» de los artículos publicados. Es un ajuste de todo el sitio. *@
+@inherits AdminScreenBase
+@inject ISiteSettingsService Settings
+
+<details class="@SectionClass">
+    <summary class="cursor-pointer font-bold text-slate-800">Redes para compartir <span class="font-normal text-sm text-slate-600">(en la barra «Compartir»: @_enabled.Count)</span></summary>
+    <form id="shareNetworksForm" @onsubmit="SaveAsync" class="mt-4 space-y-3">
+        <ScreenMessage Text="@Message" IsError="IsError" />
+        <p class="text-sm text-slate-600">Elige las redes que aparecen en la barra «Compartir» de todos los artículos.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            @foreach (var network in SocialNetworks.Share)
+            {
+                <AdminCheck id="@($"share-{network.Key}")" Label="@network.Label" Value="_enabled.Contains(network.Key)"
+                            ValueChanged="on => Toggle(network.Key, on)"
+                            Class="p-3 rounded-xl border border-slate-200 bg-slate-50/60" />
+            }
+        </div>
+        <button type="submit" disabled="@(Busy || !_loaded)" class="@PrimaryButtonClass">Guardar redes para compartir</button>
+    </form>
+</details>
+
+@code {
+    private readonly HashSet<string> _enabled = new(StringComparer.OrdinalIgnoreCase);
+
+    // Sin haber leído las que hay, guardar las borraría.
+    private bool _loaded;
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var saved = (await Settings.GetAsync()).EnabledShareNetworks;
+        _enabled.Clear();
+        _enabled.UnionWith(saved);
+        _loaded = true;
+        return null;
+    }
+
+    private void Toggle(string key, bool on)
+    {
+        if (on) _enabled.Add(key);
+        else _enabled.Remove(key);
+    }
+
+    private Task SaveAsync() => SubmitAsync(() => Settings.SaveShareNetworksAsync(_enabled), "Redes para compartir guardadas.");
+}

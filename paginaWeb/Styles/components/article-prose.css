@@ -4,8 +4,8 @@
 
    Línea visual: moderna y minimalista.
    - Mucho aire, pocas cajas: los bloques se separan por ritmo vertical, no por bordes.
-   - Azul marino (#00296B / #003F88 / #00509D) para jerarquía y acciones.
-   - Amarillo (#FDC500) sólo como acento puntual (marcadores, citas, separadores).
+   - Azul marino (brand-900 / brand-700 / brand-500) para jerarquía y acciones.
+   - Amarillo (accent) sólo como acento puntual (marcadores, citas, separadores).
    ========================================================================== */
 
 @layer components {
@@ -159,7 +159,7 @@
   .prose a {
     color: var(--color-brand-500);
     text-decoration: underline;
-    text-decoration-color: rgb(0 80 157 / 0.35);
+    text-decoration-color: color-mix(in srgb, var(--color-brand-500) 35%, transparent);
     text-underline-offset: 3px;
     text-decoration-thickness: 1.5px;
     transition: color 0.15s ease, text-decoration-color 0.15s ease;
@@ -173,7 +173,7 @@
 
   .article-prose mark,
   .prose mark {
-    background: linear-gradient(transparent 60%, rgb(253 197 0 / 0.45) 60%);
+    background: linear-gradient(transparent 60%, color-mix(in srgb, var(--color-accent) 45%, transparent) 60%);
     color: inherit;
     padding: 0 0.1em;
     border-radius: 2px;
@@ -290,7 +290,7 @@
     height: 0.5rem;
     border-radius: 9999px;
     background: var(--color-brand-900);
-    box-shadow: 0 0 0 3px rgb(253 197 0 / 0.55);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 55%, transparent);
   }
 
   /* Nivel 2 */
@@ -329,7 +329,7 @@
   .article-prose li > strong:first-child,
   .article-prose li > b:first-child,
   .article-prose li > .list-item-lead {
-    color: var(--color-brand-700, #003f88);
+    color: var(--color-brand-700);
     font-weight: 800;
   }
 
@@ -386,9 +386,9 @@
     border-radius: 0.875rem;
     border: 1px solid #d9e2ef;
     background: #ffffff;
-    box-shadow: 0 1px 2px rgb(0 41 107 / 0.04), 0 8px 24px -12px rgb(0 41 107 / 0.12);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-brand-900) 4%, transparent), 0 8px 24px -12px color-mix(in srgb, var(--color-brand-900) 12%, transparent);
     scrollbar-width: thin;
-    scrollbar-color: rgb(0 41 107 / 0.25) transparent;
+    scrollbar-color: color-mix(in srgb, var(--color-brand-900) 25%, transparent) transparent;
   }
 
   .article-prose table,
@@ -534,7 +534,7 @@
       min-width: 7rem;
       white-space: normal;
       overflow-wrap: anywhere;
-      box-shadow: 6px 0 8px -6px rgb(0 41 107 / 0.18);
+      box-shadow: 6px 0 8px -6px color-mix(in srgb, var(--color-brand-900) 18%, transparent);
     }
   }
 
@@ -921,6 +921,153 @@
     background: var(--color-accent);
     box-shadow: 0 0 0 6px #ffffff;
     transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  .article-prose blockquote cite a {
+    color: inherit;
+  }
+
+  /* ── Preguntas frecuentes ─────────────────────────────────────────────── */
+  .article-faq {
+    margin: 2rem 0;
+    border-top: 1px solid var(--prose-line, #e5e9f0);
+  }
+
+  .article-faq details {
+    border-bottom: 1px solid var(--prose-line, #e5e9f0);
+  }
+
+  .article-faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.125rem 0;
+    font-family: var(--font-heading);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--color-brand-900);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .article-faq summary::-webkit-details-marker { display: none; }
+
+  .article-faq summary::after {
+    content: "";
+    flex-shrink: 0;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    margin-right: 0.25rem;
+    border-right: 2px solid var(--color-brand-500);
+    border-bottom: 2px solid var(--color-brand-500);
+    transform: translateY(-25%) rotate(45deg);
+    transition: transform 0.15s ease;
+  }
+
+  .article-faq details[open] summary::after { transform: translateY(25%) rotate(225deg); }
+  .article-faq summary:hover { color: var(--color-brand-500); }
+
+  /* ── Llamada a la acción ──────────────────────────────────────────────── */
+  .article-cta {
+    margin: 2.5rem 0;
+    padding: 1.75rem;
+    border-radius: 1rem;
+    background: var(--color-brand-50);
+    text-align: center;
+  }
+
+  .article-prose .article-cta p {
+    margin: 0 0 1.25rem;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .article-prose .article-cta .article-cta__title {
+    margin-bottom: 0.375rem;
+    font-family: var(--font-heading);
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--color-brand-900);
+  }
+
+  .article-prose .article-cta__button {
+    display: inline-block;
+    padding: 0.75rem 1.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-brand-900);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .article-prose .article-cta__button:hover { background: var(--color-accent-light); }
+
+  /* ── Vídeo de YouTube ─────────────────────────────────────────────────── */
+  .article-video {
+    display: grid;
+    margin: 2.5rem 0;
+    aspect-ratio: 16 / 9; /* crece si el título no cabe: con overflow hidden se cortaría */
+    overflow: clip;
+    border-radius: 1rem;
+    background: var(--color-brand-900);
+  }
+
+  .article-video iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .article-prose .article-video a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    padding: 1.25rem;
+    color: #ffffff;
+    font-family: var(--font-body);
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .article-video a:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: -6px;
+    border-radius: 1rem;
+  }
+
+  .article-video__play {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: var(--color-brand-900);
+    transition: transform 0.15s ease;
+  }
+
+  .article-video a:hover .article-video__play { transform: scale(1.06); }
+  .article-video__play svg { width: 2rem; height: 2rem; }
+
+  .article-video__title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .article-video__note {
+    font-size: 0.8125rem;
+    color: var(--color-brand-100);
   }
 
   /* ── Ajustes para pantallas pequeñas ─────────────────────────────────── */

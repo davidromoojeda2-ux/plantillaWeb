@@ -1,7 +1,7 @@
-using Domine.ContentBlocks;
-using Domine.Entities;
-using Domine.Exceptions;
-using Domine.ValueObjects;
+using Domain.ContentBlocks;
+using Domain.Entities;
+using Domain.Exceptions;
+using Domain.ValueObjects;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 
@@ -98,7 +98,7 @@ public class DomainContentTests
     {
         var article = new Article { Title = "Título", Slug = "titulo" };
 
-        Assert.Throws<DomainValidationException>(() => article.Publicar());
+        Assert.Throws<DomainValidationException>(() => article.Publicar(DateTime.UtcNow));
 
         article.Blocks = [new ContentParagraphBlock
         {
@@ -107,7 +107,7 @@ public class DomainContentTests
                 string.Join(' ', Enumerable.Repeat("palabra", 400)))
         }];
 
-        article.Publicar();
+        article.Publicar(DateTime.UtcNow);
 
         Assert.Equal(2, article.ReadingTimeMinutes);
         Assert.NotNull(article.PublishedAt);

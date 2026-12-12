@@ -1,0 +1,20 @@
+@model AdSlotViewModel[]
+@foreach (var slot in Model)
+{
+    <aside class="ad-slot ad-slot--@(slot.Format)@(slot.DeviceClass)" aria-label="Publicidad">
+        <span class="ad-slot__label" aria-hidden="true">Publicidad</span>
+        @if (slot.Unit is null)
+        {
+            <div class="ad-slot__box ad-slot__box--sample">Hueco reservado · @slot.Placement</div>
+        }
+        else
+        {
+            var fluid = slot.Format == "in-article";
+            <div class="ad-slot__box">
+                <ins class="ad-slot__unit" data-ad-client="@slot.Client" data-ad-slot="@slot.Unit.Slot"
+                     data-ad-layout="@(fluid ? "in-article" : null)" data-ad-format="@(fluid ? "fluid" : null)"
+                     data-adtest="@(slot.TestAds ? "on" : null)"></ins>
+            </div>
+        }
+    </aside>
+}

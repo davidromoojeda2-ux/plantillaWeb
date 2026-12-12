@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Menú móvil abierto · unautonomo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#FFFFFF}
+</style>
+</helmet>
+<!-- Estado del navbar con el menú abierto y Categorías desplegado, sobre la portada oscurecida -->
+<div style="position: relative; height: 860px; overflow: hidden; background: #FFFFFF">
+<dc-import name="SiteHeaderMovil" active="Inicio" open="true" hint-size="100%,68px"></dc-import>
+<div aria-hidden="true" style="position: absolute; inset: 68px 0 0; background: linear-gradient(165deg, #000E24 0%, #001933 48%, #003566 100%)"></div>
+<div aria-hidden="true" style="position: absolute; inset: 68px 0 0; background: rgba(0,14,36,0.55)"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Portada · unautonomo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Merriweather:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#000E24;background:#FFFFFF}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.sec{padding:80px 0}
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:36px}
+.sh h2{margin:0;font-size:22px;line-height:1.2;font-weight:800;letter-spacing:0.02em;text-transform:uppercase;color:#003566}
+.sh h2::before{content:"";display:block;width:32px;height:4px;margin-bottom:14px;background:#FFC300}
+.sh p{margin:8px 0 0;font-size:16px;line-height:1.5;color:#546578}
+.on-dark .sh h2,.on-dark .sh p{color:#FFFFFF}
+.on-dark .sh p{opacity:0.8}
+.meta{font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#64748B}
+.badge{display:inline-flex;align-items:center;align-self:flex-start;height:24px;padding:0 10px;border-radius:999px;background:#E5F3FF;color:#004F99;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase}
+.ph{background:#CCE6FF;color:#475569;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.more{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#003566}
+.hr{height:1px;margin:44px 0;background:#E2E5EA}
+.side{display:flex;gap:20px;align-items:flex-start}
+.side .th{flex:none;width:132px;aspect-ratio:4/3;border-radius:10px}
+.side h3{margin:0;font-size:18px;line-height:1.35;font-weight:700;color:#000E24}
+.side .meta{margin-top:10px}
+.card{display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #E2E5EA;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,14,36,0.05)}
+.card .cb{display:flex;flex-direction:column;gap:12px;padding:24px;flex:1}
+.card h3{margin:0;font-size:19px;line-height:1.3;font-weight:700;color:#000E24}
+.card p{margin:0;font-size:15px;line-height:1.55;color:#546578}
+.card .ca{margin-top:auto;padding-top:8px;display:flex;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:10px;font:700 14px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.btn-n{background:#003566;color:#FFFFFF}
+.btn-y{background:#FFC300;color:#003566}
+.rk{display:flex;gap:18px;align-items:baseline;padding:16px 0;border-top:1px solid rgba(0,53,102,0.16)}
+.rk:first-child{border-top:0;padding-top:0}
+.rk b{flex:none;width:30px;font-size:22px;font-weight:800;color:#003566;opacity:0.45;font-variant-numeric:tabular-nums}
+.rk h3{margin:0;font-size:16px;line-height:1.4;font-weight:700;color:#003566}
+.rk .meta{margin-top:6px;color:#3D4A5C}
+.opt{flex:1;display:flex;align-items:center;justify-content:center;height:42px;border-radius:10px;border:1px solid #D5DCE6;font-size:14px;font-weight:700;color:#003566}
+.opt.on{background:#003566;border-color:#003566;color:#FFFFFF}
+.topic{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px;border:1px solid #E2E5EA;border-radius:16px;background:#FFFFFF}
+.topic b{display:block;font-size:16px;font-weight:700;color:#003566}
+.topic span{display:block;margin-top:4px;font-size:13px;color:#64748B}
+.topic i{font-style:normal;color:#004F99}
+</style>
+</helmet>
+<div style="background: #FFFFFF">
+<dc-import name="SiteHeader" active="Inicio" hint-size="100%,68px"></dc-import>
+
+<!-- 1 · Hero actual (se mantiene): portada destacada de fondo, logo, título, subtítulo y buscador -->
+<section aria-labelledby="hero-title" style="position: relative; isolation: isolate; overflow: hidden; padding: 80px 0 160px; background: linear-gradient(165deg, #000E24 0%, #001933 48%, #003566 100%); color: #FFFFFF; text-align: center">
+<div data-picture-slot="" style="position: absolute; inset: 0; z-index: -3; background: #004F99; color: rgba(255,255,255,0.55); font-size: 13px; font-weight: 700; display: flex; align-items: flex-start; justify-content: flex-end; padding: 18px 22px; box-sizing: border-box">Fondo · portadas destacadas en rotación</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(180deg, rgba(0,53,102,0.74) 0%, rgba(0,53,102,0.6) 50%, rgba(0,25,51,0.86) 100%)"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(40% 50% at 85% 10%, rgba(255,195,0,0.22), transparent 70%), radial-gradient(35% 45% at 8% 30%, rgba(0,105,204,0.4), transparent 70%)"></div>
+<div class="wrap" style="position: relative; z-index: 1; max-width: 880px">
+<img src="assets/logo-dark.svg" alt="" width="136" height="136" style="display: block; width: 136px; height: 136px; margin: 0 auto 22px">
+<h1 id="hero-title" style="margin: 0; font-size: 96px; line-height: 1; font-weight: 900; letter-spacing: -0.03em; text-transform: uppercase">Unautonomo</h1>
+<p style="margin: 20px auto 0; max-width: 600px; font-size: 20px; line-height: 1.6; color: rgba(255,255,255,0.86)">Información completa para producir, almacenar y aprovechar tu propia energía y alcanzar la <strong style="color: #FFD500">autonomía energética.</strong></p>
+<form role="search" style="display: flex; align-items: center; gap: 8px; max-width: 640px; margin: 32px auto 0; padding: 5px; background: #FFFFFF; border-radius: 999px; box-shadow: 0 18px 40px rgba(0,14,36,0.35)">
+<label style="flex: 1; display: flex"><span style="position: absolute; left: -9999px">Buscar en unautonomo</span><input type="search" placeholder="¿Qué necesitas saber?" style="flex: 1; min-width: 0; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; font: 16px Inter, sans-serif; color: #000E24; outline: none"></label>
+<button type="submit" style="height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: #FFC300; color: #003566; font: 800 15px Inter, sans-serif; cursor: pointer">Buscar</button>
+</form>
+</div>
+<svg aria-hidden="true" viewBox="0 0 1440 120" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: -1px; z-index: 0; display: block; width: 100%; height: 100px"><path d="M0 120 V84 Q720 -36 1440 84 V120 Z" fill="#FFFFFF"></path></svg>
+</section>
+
+<!-- 2 · Lo último: destacado grande + lista de 4 (estilo Headline) -->
+<section aria-labelledby="ultimo" class="sec" style="padding-top: 48px">
+<div class="wrap">
+<div class="sh"><h2 id="ultimo">Lo último</h2></div>
+<article style="display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center">
+<a href="Articulo.dc.html" data-picture-slot="" class="ph" style="aspect-ratio: 16 / 10; border-radius: 16px">Portada del artículo</a>
+<div>
+<span class="badge">Placas solares</span>
+<h3 style="margin: 16px 0 0; font-size: 36px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; color: #003566"><a href="Articulo.dc.html">Aprende a elegir la mejor tarifa solar con batería virtual</a></h3>
+<p style="margin: 18px 0 0; font-family: Merriweather, Georgia, serif; font-size: 17px; line-height: 1.75; color: #334155">Qué mirar en cada tarifa, cómo se compensan los excedentes y qué cuotas conviene evitar antes de firmar.</p>
+<div class="meta" style="margin-top: 20px">Grupo de Redactores · 20 Nov 2026</div>
+</div>
+</article>
+<div class="hr"></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 36px 48px">
+<article class="side"><a href="Articulo.dc.html" data-picture-slot="" class="th ph">Foto</a><div><h3><a href="Articulo.dc.html">¿Cuánta energía produce una placa de 450 W al día?</a></h3><div class="meta">Placas solares · 09 Nov 2026</div></div></article>
+<article class="side"><a href="Articulo.dc.html" data-picture-slot="" class="th ph">Foto</a><div><h3><a href="Articulo.dc.html">Placas solares en Madrid: ayudas, bonificaciones y trámites</a></h3><div class="meta">Guías por comunidad · 06 Nov 2026</div></div></article>
+<article class="side"><a href="Articulo.dc.html" data-picture-slot="" class="th ph">Foto</a><div><h3><a href="Articulo.dc.html">Qué pasa con las placas solares si vendes la casa: todo lo que necesitas saber</a></h3><div class="meta">Instalación y mantenimiento · 06 Nov 2026</div></div></article>
+<article class="side"><a href="Articulo.dc.html" data-picture-slot="" class="th ph">Foto</a><div><h3><a href="Articulo.dc.html">Modelo de acta para aprobar una instalación solar en la comunidad</a></h3><div class="meta">Comunidades de vecinos · 06 Nov 2026</div></div></article>
+</div>
+<div class="hr" style="margin-bottom: 20px"></div>
+<div style="text-align: right"><a class="more" href="Categoria.dc.html">Ver todas las publicaciones <span aria-hidden="true">→</span></a></div>
+
+<aside aria-label="Publicidad" style="margin-top: 56px">
+<div class="meta" style="text-align: center; font-size: 10px; letter-spacing: 0.14em; margin-bottom: 6px">Publicidad</div>
+<div style="height: 90px; max-width: 970px; margin: 0 auto; border: 1px dashed #CBD5E1; border-radius: 8px; background: #F8FAFC; color: #64748B; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">Espacio AdSense · 970 × 90</div>
+</aside>
+</div>
+</section>
+
+<!-- 3 · Banda gris: panel amarillo (más leídos) + panel blanco (calculadora), como en la portada actual -->
+
+
+<!-- 4 · Guías esenciales: banda azul con tres cards -->
+<section aria-label="Más leídos y calculadora" class="sec" style="background: #E5F3FF">
+<div class="wrap" style="display: grid; grid-template-columns: 7fr 5fr; gap: 32px; align-items: stretch">
+<div style="padding: 36px 40px; background: #FFC300; border-top: 4px solid #003566; border-radius: 35px 0 0 0; box-shadow: 0px 18px 40px 0px #000e2424">
+<div class="sh" style="margin-bottom: 24px"><h2 id="leidos" style="color: #003566">Más leídos</h2></div>
+<ol aria-labelledby="leidos" style="margin: 0; padding: 0; list-style: none">
+<li class="rk"><b>01</b><div><h3><a href="Articulo.dc.html">Modelo de acta para aprobar una instalación solar en la comunidad: qué debe incluir</a></h3><div class="meta">06 Nov 2026 · 83 lecturas</div></div></li>
+<li class="rk"><b>02</b><div><h3><a href="Articulo.dc.html">¿Cuál es la forma correcta para dimensionar baterías en instalaciones renovables?</a></h3><div class="meta">05 Nov 2026 · 79 lecturas</div></div></li>
+<li class="rk"><b>03</b><div><h3><a href="Articulo.dc.html">¿Cuánta energía produce una placa de 450 W al día?</a></h3><div class="meta">09 Nov 2026 · 61 lecturas</div></div></li>
+<li class="rk"><b>04</b><div><h3><a href="Articulo.dc.html">Qué pasa con las placas solares si vendes la casa: todo lo que necesitas saber</a></h3><div class="meta">06 Nov 2026 · 56 lecturas</div></div></li>
+</ol>
+</div>
+
+<section aria-labelledby="calc" style="display: flex; flex-direction: column; padding: 36px 40px; background: #FFFFFF; border-top: 4px solid #003566; border-radius: 0 35px 0 0; box-shadow: 0px 18px 40px 0px #000e2424">
+<div class="sh" style="margin-bottom: 12px"><h2 id="calc">¿Te compensa una batería?</h2></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #546578">Calcula en cuatro pasos cuánto ahorrarías y en cuántos años la amortizas.</p>
+<ul style="margin: 24px 0 0; padding: 20px 0 0; border-top: 1px solid #E2E5EA; list-style: none; display: grid; gap: 12px; font-size: 15px; font-weight: 600; color: #003566">
+<li style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #FFC300; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">✓</span>Capacidad de batería recomendada</li>
+<li style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #FFC300; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">✓</span>Ahorro estimado al año</li>
+<li style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #FFC300; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">✓</span>Años hasta amortizarla</li>
+</ul>
+<div style="margin-top: auto; padding-top: 28px"><a class="btn btn-n" href="Calculadora.dc.html" style="width: 100%">Abrir la calculadora <span aria-hidden="true">→</span></a></div>
+</section></div>
+</section><section aria-labelledby="guias" class="sec on-dark" style="background: #001933; border-top: 5px solid #FFC300">
+<div class="wrap">
+<div class="sh"><div><h2 id="guias">Guías esenciales</h2><p>Empieza por aquí si es tu primera instalación.</p></div></div>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px">
+<article class="card" style="border: 0"><div class="cb"><span style="font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; color: #004F99">01</span><span class="badge">Placas solares</span><h3>¿Cuánta energía produce una placa de 450 W al día?</h3><div class="ca"><a class="btn btn-y" href="Articulo.dc.html">Leer guía <span aria-hidden="true">→</span></a></div></div></article>
+<article class="card" style="border: 0"><div class="cb"><span style="font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; color: #004F99">02</span><span class="badge">Baterías solares</span><h3>¿Merece la pena instalar baterías solares en casa?</h3><div class="ca"><a class="btn btn-y" href="Articulo.dc.html">Leer guía <span aria-hidden="true">→</span></a></div></div></article>
+<article class="card" style="border: 0"><div class="cb"><span style="font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; color: #004F99">03</span><span class="badge">Ayudas y subvenciones</span><h3>Deducción en el IRPF por placas solares: requisitos y cómo aplicarla</h3><div class="ca"><a class="btn btn-y" href="Articulo.dc.html">Leer guía <span aria-hidden="true">→</span></a></div></div></article>
+</div>
+</div>
+</section>
+
+<!-- 5 · Explora por temas: tarjetas con borde, sin imagen -->
+<section aria-labelledby="temas" class="sec">
+<div class="wrap">
+<div class="sh"><div><h2 id="temas">Explora por temas</h2><p>70 artículos en 7 categorías.</p></div></div>
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px">
+<a class="topic" href="Categoria.dc.html"><div><b>Placas solares</b><span>[N] artículos</span></div><i aria-hidden="true">→</i></a>
+<a class="topic" href="Categoria.dc.html"><div><b>Baterías solares</b><span>[N] artículos</span></div><i aria-hidden="true">→</i></a>
+<a class="topic" href="Categoria.dc.html"><div><b>Ayudas y subvenciones</b><span>[N] artículos</span></div><i aria-hidden="true">→</i></a>
+<a class="topic" href="Categoria.dc.html"><div><b>Ahorro y rentabilidad</b><span>[N] artículos</span></div><i aria-hidden="true">→</i></a>
+<a class="topic" href="Categoria.dc.html"><div><b>Comunidades de vecinos</b><span>[N] artículos</span></div><i aria-hidden="true">→</i></a>
+<a class="topic" href="Categoria.dc.html"><div><b>Instalación y mantenimiento</b><span>[N] artículos</span></div><i aria-hidden="true">→</i></a>
+<a class="topic" href="Categoria.dc.html"><div><b>Guías por comunidad autónoma</b><span>[N] artículos</span></div><i aria-hidden="true">→</i></a>
+<a class="topic" href="Categoria.dc.html" style="background: #003566; border-color: #003566"><div><b style="color: #FFFFFF">Todas las publicaciones</b><span style="color: rgba(255,255,255,0.75)">70 artículos</span></div><i aria-hidden="true" style="color: #FFC300">→</i></a>
+</div>
+</div>
+</section>
+
+<dc-import name="SiteFooter" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

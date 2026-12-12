@@ -1,0 +1,292 @@
+@using System.Globalization
+@using paginaWeb.Controllers
+@using Application.Solar.Presentation
+@using paginaWeb.Models.Calculadora
+@model CalculatorPageViewModel
+@{
+    const string title = "Calculadora solar: cuánto ahorrarías con placas";
+    const string description = "Calcula en un minuto cuántas placas te convienen, cuánto cuestan y en cuántos años se pagan. En rango, con los supuestos y las fuentes a la vista.";
+    ViewData["Title"] = title;
+    ViewData["MetaDescription"] = description;
+    ViewData["CanonicalUrl"] = CalculadoraController.Path;
+    if (Model.Status.IsPreview)
+    {
+        ViewData["Robots"] = "noindex, nofollow";
+    }
+
+    string[] steps = ["Inmueble", "Consumo", "Tejado", "Batería", "Resultado"];
+    var proposal = Model.Example.Proposals[0];
+    var withoutBattery = Model.Answers.Battery == Domain.Solar.BatteryChoice.Without;
+    var aidShown = Model.PropertiesWithAid.Contains(Model.Answers.Property);
+
+    static string Value(Enum option) => System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(option.ToString());
+    static string Coordinate(double value) => value.ToString(CultureInfo.InvariantCulture);
+}
+
+<div class="public-page calc">
+    @if (Model.Status.IsPreview)
+    {
+        <p class="calc-preview"><strong>Cifras sin revisar.</strong> Vista previa de desarrollo: no uses estos resultados.</p>
+    }
+
+    <header class="calc-hero">
+        <div class="container">
+            <nav class="page-hero__breadcrumb" aria-label="Migas de pan">
+                <a asp-controller="Home" asp-action="Index">Inicio</a>
+                <span aria-hidden="true">/</span>
+                <span class="page-hero__breadcrumb-current" aria-current="page">Calculadora solar</span>
+            </nav>
+            <h1 class="calc-hero__title">¿Cuánto ahorrarías con placas solares?</h1>
+            <p class="calc-hero__lead">Cuatro preguntas y un minuto, con los supuestos a la vista. No guardamos tus respuestas.</p>
+            <ol class="calc-steps calc-interactive" aria-label="Pasos de la calculadora">
+                @for (var i = 0; i < steps.Length; i++)
+                {
+                    <li class="calc-steps__item" data-step-item="@(i + 1)">
+                        <button type="button" class="calc-steps__button" data-go="@(i + 1)" aria-current="@(i == 0 ? "step" : null)" disabled="@(i > 0)">
+                            <span class="calc-steps__mark" aria-hidden="true">@(i + 1)</span>
+                            <span class="calc-steps__name">@steps[i]</span>
+                        </button>
+                    </li>
+                }
+            </ol>
+        </div>
+    </header>
+
+    <noscript>
+        <p class="container calc-noscript">La calculadora necesita JavaScript, y tu navegador lo tiene desactivado. Más abajo tienes el método, los supuestos y un ejemplo ya calculado.</p>
+    </noscript>
+
+    <section class="container calc-tool calc-interactive" aria-label="Calculadora">
+        @* method="dialog": si el script aún no ha cargado, enviar el formulario no navega ni pone las respuestas en la URL. *@
+        <form class="calc-form" id="calculadora" method="dialog" novalidate autocomplete="off" data-endpoint="@Url.Action("Estimacion", "Calculadora")" data-report-endpoint="@Url.Action("Informe", "Calculadora")">
+            <div class="calc-panel" data-panel="1">
+                <p class="calc-badge">Paso 1 de 4</p>
+                <h2 class="calc-panel__title" tabindex="-1">¿Dónde quieres instalar las placas?</h2>
+                <partial name="_Options" model="@(new CalculatorOptions("property", "Tipo de inmueble", Value(Model.Answers.Property),
+                [
+                    new("house", "Casa", "Unifamiliar o adosado con tejado propio.", "El caso más habitual", "M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"),
+                    new("flat", "Piso", "Tu parte de una instalación de la comunidad.", "Autoconsumo colectivo", "M5 21V4h10v17M15 9h4v12M8 8h1M11 8h1M8 12h1M11 12h1M8 16h1M11 16h1M3 21h18"),
+                    new("business", "Negocio", "Local, nave u oficina de autónomo.", "Consumo sobre todo de día", "M4 10h16l-1.5-5h-13zM5 10v10h14V10M9 20v-5h6v5")
+                ], "Cambia el espacio disponible y cómo se reparte la energía."))" />
+            </div>
+
+            <div class="calc-panel" data-panel="2" hidden>
+                <p class="calc-badge">Paso 2 de 4</p>
+                <h2 class="calc-panel__title" tabindex="-1">¿Cuánta luz gastas?</h2>
+                <fieldset class="calc-options calc-options--compact">
+                    <legend class="calc-label">¿Qué dato tienes a mano?</legend>
+                    <div class="calc-options__list">
+                        <label class="calc-option"><input class="calc-option__input" type="radio" name="usage" value="bill" checked /><span class="calc-option__title">Lo que pago al mes</span></label>
+                        <label class="calc-option"><input class="calc-option__input" type="radio" name="usage" value="kwh" /><span class="calc-option__title">Los kWh al año</span></label>
+                    </div>
+                </fieldset>
+                <div class="calc-field" data-field="monthlyBill">
+                    <label class="calc-label" for="calc-monthlyBill">Factura de luz al mes</label>
+                    <div class="calc-input calc-input--large">
+                        <input id="calc-monthlyBill" name="monthlyBill" type="text" inputmode="decimal" autocomplete="off" value="@Model.Answers.MonthlyBill"
+                               aria-describedby="hint-monthlyBill error-monthlyBill" />
+                        <span class="calc-input__unit">€ al mes</span>
+                    </div>
+                    <input class="calc-range" id="calc-bill-range" type="range" min="30" max="300" step="5" value="@Model.Answers.MonthlyBill" aria-label="Factura de luz al mes, en euros" />
+                    <p class="calc-hint" id="hint-monthlyBill">La media de tus últimas facturas, con IVA.</p>
+                    <p class="calc-error" id="error-monthlyBill" hidden></p>
+                </div>
+                <div class="calc-field" data-field="annualKwh" hidden>
+                    <label class="calc-label" for="calc-annualKwh">Consumo al año</label>
+                    <div class="calc-input calc-input--large">
+                        <input id="calc-annualKwh" name="annualKwh" type="text" inputmode="decimal" autocomplete="off"
+                               aria-describedby="hint-annualKwh error-annualKwh" />
+                        <span class="calc-input__unit">kWh al año</span>
+                    </div>
+                    <p class="calc-hint" id="hint-annualKwh">Lo encontrarás en la factura o en la web de tu distribuidora. Una casa suele gastar unos 3.500.</p>
+                    <p class="calc-error" id="error-annualKwh" hidden></p>
+                </div>
+                <partial name="_Options" model="@(new CalculatorOptions("pattern", "¿Cuándo gastas más electricidad?", Value(Model.Answers.Pattern),
+                [
+                    new("daytime", "De día"),
+                    new("spread", "Repartido"),
+                    new("night", "Por la noche")
+                ], "Lo que gastas mientras hay sol es lo que más ahorra.", Compact: true))" />
+            </div>
+
+            <div class="calc-panel" data-panel="3" hidden>
+                <p class="calc-badge">Paso 3 de 4</p>
+                <h2 class="calc-panel__title" tabindex="-1">¿Dónde está y cómo es el tejado?</h2>
+                <div class="calc-field" data-field="locationId">
+                    <label class="calc-label" for="calc-locationId">Provincia</label>
+                    <div class="calc-location">
+                        <select class="calc-select" id="calc-locationId" name="locationId" autocomplete="off" aria-describedby="hint-locationId error-locationId">
+                            <option value="">Elige tu provincia</option>
+                            @foreach (var location in Model.Locations)
+                            {
+                                <option value="@location.Id" data-latitude="@Coordinate(location.Latitude)" data-longitude="@Coordinate(location.Longitude)">@location.Province</option>
+                            }
+                        </select>
+                        <button type="button" class="calc-button calc-button--ghost" data-locate hidden>Usar mi ubicación</button>
+                    </div>
+                    <p class="calc-hint" id="hint-locationId">Usamos el sol de la capital. Si usas tu ubicación, la provincia se elige aquí, en tu navegador: no la enviamos a nadie.</p>
+                    <p class="calc-location__status" data-location-status role="status"></p>
+                    <p class="calc-error" id="error-locationId" hidden></p>
+                </div>
+                <partial name="_Options" model="@(new CalculatorOptions("pitch", "Inclinación del tejado", Value(Model.Answers.Pitch),
+                [
+                    new("normal", "Inclinado"),
+                    new("steep", "Muy inclinado"),
+                    new("flat", "Plano o azotea")
+                ], Compact: true))" />
+                <partial name="_Options" model="@(new CalculatorOptions("orientation", "¿Hacia dónde mira?", Value(Model.Answers.Orientation!),
+                [
+                    new("south", "Sur"),
+                    new("southEast", "Sureste"),
+                    new("southWest", "Suroeste"),
+                    new("east", "Este"),
+                    new("west", "Oeste")
+                ], "¿Solo tienes cara norte? Produce bastante menos y aquí no la calculamos: pide un estudio a un instalador.", Compact: true))" />
+            </div>
+
+            <div class="calc-panel" data-panel="4" hidden>
+                <p class="calc-badge">Paso 4 de 4</p>
+                <h2 class="calc-panel__title" tabindex="-1">¿Quieres añadir una batería?</h2>
+                <partial name="_Options" model="@(new CalculatorOptions("battery", "Batería", Value(Model.Answers.Battery),
+                [
+                    new("without", "Sin batería", "Más barata. Lo que sobra se descuenta de tu factura.", null, "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"),
+                    new("with", "Con batería", "Guardas parte de lo que sobra para la noche.", null, "M7 6h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM10 3h4M12.5 9.5l-2.5 4h4l-2.5 4"),
+                    new("compare", "Comparar las dos", "Te enseñamos ambas cuentas, una al lado de la otra.", "Si tienes dudas", "M12 4v16M4 8h5M4 12h5M4 16h5M15 8h5M15 12h5M15 16h5")
+                ], "La batería virtual no guarda energía: convierte lo que sobra en saldo. Aquí no la calculamos."))" />
+            </div>
+
+            <div class="calc-panel" data-panel="5" hidden>
+                <p class="calc-badge">Resultado</p>
+                <h2 class="calc-panel__title" tabindex="-1">Tu estimación</h2>
+                <p class="sr-only" data-summary aria-live="polite"></p>
+                <div class="calc-failure" data-failure role="alert" hidden>
+                    <p data-failure-text></p>
+                    <button type="button" class="calc-button calc-button--ghost" data-retry>Reintentar</button>
+                </div>
+                <div class="calc-result" data-result></div>
+
+                <details class="calc-details" data-refine>
+                    <summary>Afinar el cálculo</summary>
+                    <p class="calc-hint">Todo es opcional. Lo que dejes vacío usa nuestros supuestos.</p>
+                    <div class="calc-refine">
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("energyPrice", "Precio de la energía", "€/kWh", "Está en tu factura, con IVA. De 0,05 a 0,60."))" />
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("surplusPrice", "Pago por excedentes", "€/kWh", "Lo que te pagan por lo que sobra. De 0 a 0,30."))" />
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("contractedKw", "Potencia contratada", "kW", "De 1 a 15."))" />
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("roofAreaM2", "Superficie libre del tejado", "m²", "Solo la parte donde caben placas."))" />
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("shadePercent", "Sombras", "%", "Producción que pierdes por sombras. De 0 a 50."))" />
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("panels", "Número de placas", "placas", "Si ya sabes cuántas quieres."))" />
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("quote", "Presupuesto recibido", "€", "Total con IVA. Indica también el número de placas."))" />
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("batteryCost", "Precio de la batería", "€", "Instalada, con IVA. De 500 a 20.000.", withoutBattery))" />
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("batteryCapacityKwh", "Capacidad útil de la batería", "kWh", "La que puedes usar, no la nominal. De 1 a 30. Indica también su precio.", withoutBattery))" />
+                        <div class="calc-field calc-field--check" data-field="meetsAidRequirements" data-aid-properties="@string.Join(' ', Model.PropertiesWithAid.Select(p => Value(p)))" hidden="@(!aidShown)">
+                            <label class="calc-check"><input type="checkbox" name="meetsAidRequirements" aria-describedby="hint-meetsAidRequirements" disabled="@(!aidShown)" /> Cumplo los requisitos de las ayudas</label>
+                            <p class="calc-hint" id="hint-meetsAidRequirements">Las enseñamos aparte: no cambian el rango principal.</p>
+                            <p class="calc-error" id="error-meetsAidRequirements" hidden></p>
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <div class="calc-actions">
+                <p class="calc-copied" data-copied role="status"></p>
+                <button type="button" class="calc-button calc-button--ghost" data-back hidden>Atrás</button>
+                <button type="submit" class="calc-button calc-button--primary" data-next>Siguiente</button>
+                <button type="button" class="calc-button calc-button--ghost" data-copy hidden>Copiar resumen</button>
+                <button type="button" class="calc-button calc-button--primary" data-report hidden>Descargar PDF</button>
+            </div>
+        </form>
+
+        <details class="calc-trail" data-trail open>
+            <summary class="calc-trail__title">Tu recorrido</summary>
+            <dl class="calc-trail__list">
+                @for (var i = 0; i < 4; i++)
+                {
+                    <div data-trail-item="@(i + 1)"><dt>@steps[i]</dt><dd>Sin responder</dd></div>
+                }
+            </dl>
+        </details>
+    </section>
+
+    <section class="page-section container" aria-labelledby="metodo">
+        <partial name="Partials/_SectionHeader" model="@(new SectionHeaderViewModel("metodo", "Cómo lo calculamos", "Hora a hora, con días tipo de cada mes. Es una estimación: el estudio de un instalador manda."))" />
+        <ol class="calc-method">
+            <li><h3>Consumo</h3><p>Pasamos tu factura a kWh, sin la parte fija, y la repartimos por meses y horas según cuándo gastas.</p></li>
+            <li><h3>Producción</h3><p>Tomamos el sol de tu provincia, con la inclinación y la orientación de tu tejado, de los datos públicos de PVGIS.</p></li>
+            <li><h3>Ahorro</h3><p>Lo que gastas al momento ahorra el precio entero. Lo que sobra se compensa a un precio menor, con el tope de cada mes.</p></li>
+            <li><h3>Amortización</h3><p>Seguimos 25 años de cuentas: mantenimiento, desgaste de las placas y cambio de inversor y batería, antes de ayudas.</p></li>
+        </ol>
+        <div class="calc-scope">
+            <p class="calc-note">Damos un rango porque nadie conoce el precio de la luz de los próximos años: el caso prudente produce menos, cuesta más y ahorra menos; el favorable, al revés.</p>
+            <p class="calc-note">Mantenemos el precio de la luz constante y no calculamos impuestos, financiación ni reparto entre vecinos.</p>
+        </div>
+    </section>
+
+    <div class="container">
+        @await Component.InvokeAsync("AdSlot", new { placement = AdPlacement.Calculadora })
+    </div>
+
+    <section class="band band--tint calc-example" aria-labelledby="ejemplo">
+        <div class="container">
+            <partial name="Partials/_SectionHeader" model="@(new SectionHeaderViewModel("ejemplo", "Un ejemplo ya calculado", $"Casa en Madrid, tejado al sur, {SolarTexts.Euros(Model.Answers.MonthlyBill!.Value)} de luz al mes y sin batería."))" />
+            <partial name="_Proposal" model="proposal" />
+            <p class="calc-note">@Model.Example.Disclaimer</p>
+        </div>
+    </section>
+
+    <section class="page-section container calc-assumptions" aria-labelledby="supuestos">
+        <partial name="Partials/_SectionHeader" model="@(new SectionHeaderViewModel("supuestos", "Supuestos y fuentes", "Los números de los que sale el cálculo. Puedes cambiar los principales en «Afinar el cálculo»."))" />
+        @if (Model.Status.ReviewedBy is { } reviewedBy && Model.Status.ReviewedOn is { } reviewedOn)
+        {
+            <p class="calc-review">Cifras revisadas por <strong>@reviewedBy</strong> el <time datetime="@reviewedOn.ToString("yyyy-MM-dd")">@SolarTexts.Date(reviewedOn)</time>.</p>
+        }
+        <div class="calc-table" role="region" aria-labelledby="supuestos" tabindex="0">
+            <table>
+                <thead><tr><th scope="col">Supuesto</th><th scope="col">Valor</th><th scope="col">Fuente</th></tr></thead>
+                <tbody>
+                    @foreach (var assumption in Model.Example.Assumptions)
+                    {
+                        <tr>
+                            <th scope="row">@assumption.Label</th>
+                            <td>@assumption.Value</td>
+                            <td>
+                                @if (assumption.SourceUrl is not null)
+                                {
+                                    <a href="@assumption.SourceUrl" target="_blank" rel="noopener noreferrer">@assumption.Source</a>
+                                }
+                                else
+                                {
+                                    @assumption.Source
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="calc-note"><a href="@Model.Example.AttributionUrl" target="_blank" rel="noopener noreferrer">@Model.Example.Attribution</a></p>
+    </section>
+
+    @if (Model.RelatedArticles.Count > 0)
+    {
+        <section class="page-section container calc-related" aria-labelledby="relacionados">
+            <partial name="Partials/_SectionHeader" model="@(new SectionHeaderViewModel("relacionados", "Antes de pedir presupuesto", "Para llegar al instalador con las ideas claras."))" />
+            <partial name="Partials/_PostGrid" model="new PostGridViewModel(Model.RelatedArticles, PrioritizeFirst: false)" />
+        </section>
+    }
+</div>
+
+@section StructuredData {
+    @{
+        var baseUrl = ViewData.Site().BaseUrl;
+        var pageJsonLd = StructuredDataBuilder.BuildWebPage(
+            title, description, CalculadoraController.Path, Model.Status.ReviewedOn?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), baseUrl);
+        var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(
+            [new("Inicio", "/"), new("Calculadora solar", CalculadoraController.Path)], baseUrl);
+    }
+    <json-ld graph="pageJsonLd" />
+    <json-ld graph="breadcrumbJsonLd" />
+}
+
+@section Scripts {
+    <script nonce="@ViewData.Site().Ads.Nonce" type="module" src="~/js/dist/calculadora/main.js" asp-append-version="true"></script>
+}

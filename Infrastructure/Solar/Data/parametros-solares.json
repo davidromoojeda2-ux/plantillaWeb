@@ -1,0 +1,228 @@
+{
+  "version": "2026-12-12",
+  "revisadoPor": "Equipo de redacción de unautonomo",
+  "fechaRevision": "2026-12-12",
+  "valores": {
+    "precioEnergia": {
+      "etiqueta": "Precio de la energía",
+      "valor": 0.2,
+      "unidad": "€/kWh",
+      "ivaIncluido": true,
+      "fuente": "PVPC medio de 2026, con impuestos",
+      "url": "https://preciluz.com/2026/",
+      "consultado": "2026-12-12"
+    },
+    "precioExcedentes": {
+      "etiqueta": "Pago por excedentes",
+      "valor": 0.06,
+      "unidad": "€/kWh",
+      "ivaIncluido": true,
+      "fuente": "Comercializadoras, octubre de 2026",
+      "url": "https://alianzaenergetica.com/blog/compensacion-excedentes/",
+      "consultado": "2026-12-12"
+    },
+    "potenciaContratada": {
+      "etiqueta": "Potencia contratada",
+      "valor": 4,
+      "unidad": "kW",
+      "fuente": "Supuesto editorial",
+      "url": null,
+      "consultado": "2026-12-12"
+    },
+    "costeFijoPorKw": {
+      "etiqueta": "Parte fija de la factura por kW contratado",
+      "valor": 43,
+      "unidad": "€/kW al año",
+      "ivaIncluido": true,
+      "fuente": "Peajes y cargos 2.0TD de 2026, con impuestos",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26348",
+      "consultado": "2026-12-12"
+    },
+    "costeFijoInstalacion": {
+      "etiqueta": "Instalación, parte fija",
+      "valor": 1000,
+      "unidad": "€",
+      "ivaIncluido": true,
+      "fuente": "Precios de 2026: 1.000 a 1.500 €/kWp",
+      "url": "https://miautoconsumo.com/blog/precio-instalacion-placas-solares/",
+      "consultado": "2026-12-12"
+    },
+    "costeInstalacionPorKwp": {
+      "etiqueta": "Instalación, por potencia",
+      "valor": 1050,
+      "unidad": "€/kWp",
+      "ivaIncluido": true,
+      "fuente": "Precios de 2026: 1.000 a 1.500 €/kWp",
+      "url": "https://miautoconsumo.com/blog/precio-instalacion-placas-solares/",
+      "consultado": "2026-12-12"
+    },
+    "costeBateria": {
+      "etiqueta": "Batería instalada",
+      "valor": 3750,
+      "unidad": "€",
+      "ivaIncluido": true,
+      "fuente": "Precio medio de 2026 (3.000 a 4.500 €)",
+      "url": "https://aholuz.com/baterias-para-autoconsumo-solar-merecen-la-pena",
+      "consultado": "2026-12-12"
+    },
+    "capacidadBateria": {
+      "etiqueta": "Capacidad útil de la batería",
+      "valor": 5,
+      "unidad": "kWh",
+      "fuente": "Batería doméstica habitual",
+      "url": null,
+      "consultado": "2026-12-12"
+    },
+    "potenciaBateria": {
+      "etiqueta": "Potencia de la batería",
+      "valor": 2.5,
+      "unidad": "kW",
+      "fuente": "Supuesto editorial",
+      "url": null,
+      "consultado": "2026-12-12"
+    },
+    "rendimientoBateria": {
+      "etiqueta": "Rendimiento de la batería, ida y vuelta",
+      "valor": 90,
+      "unidad": "%",
+      "fuente": "Supuesto editorial",
+      "url": null,
+      "consultado": "2026-12-12"
+    },
+    "potenciaPlaca": {
+      "etiqueta": "Potencia de cada placa",
+      "valor": 450,
+      "unidad": "W",
+      "fuente": "Placas de 2026: 435 a 500 W",
+      "url": "https://selectra.es/energia/renovacion-energetica/placas-solares/mejor",
+      "consultado": "2026-12-12"
+    },
+    "superficiePlaca": {
+      "etiqueta": "Superficie por placa, con separación",
+      "valor": 2.5,
+      "unidad": "m²",
+      "fuente": "Placa de 1,9 m² más separación",
+      "url": "https://selectra.es/energia/renovacion-energetica/placas-solares/medidas",
+      "consultado": "2026-12-12"
+    },
+    "potenciaMaxima": {
+      "etiqueta": "Potencia máxima que calcula la herramienta",
+      "valor": 15,
+      "unidad": "kWp",
+      "fuente": "Límite de la calculadora",
+      "url": null,
+      "consultado": "2026-12-10"
+    },
+    "placasMaximasPiso": {
+      "etiqueta": "Placas máximas de un piso en una instalación compartida",
+      "valor": 4,
+      "unidad": "placas",
+      "fuente": "Supuesto de la maqueta",
+      "url": null,
+      "consultado": "2026-12-10"
+    },
+    "mantenimiento": {
+      "etiqueta": "Mantenimiento",
+      "valor": 100,
+      "unidad": "€ al año",
+      "ivaIncluido": true,
+      "fuente": "Contratos de 100 a 250 € al año",
+      "url": "https://www.cronoshare.com/cuanto-cuesta/mantenimiento-placas-solares",
+      "consultado": "2026-12-12"
+    },
+    "degradacion": {
+      "etiqueta": "Pérdida de producción de las placas",
+      "valor": 0.5,
+      "unidad": "% al año",
+      "fuente": "Garantías de los fabricantes",
+      "url": "https://www.solarreviews.com/es/blog/guia-sobre-garantias-paneles-solares",
+      "consultado": "2026-12-12"
+    },
+    "anoCambioInversor": {
+      "etiqueta": "Cambio del inversor",
+      "valor": 12,
+      "unidad": "año",
+      "fuente": "Vida útil de 10 a 15 años (OCU)",
+      "url": "https://www.ocu.org/vivienda-y-energia/paneles-fotovoltaicos/informe/durabilidad-paneles-fotovoltaicos",
+      "consultado": "2026-12-12"
+    },
+    "costeCambioInversor": {
+      "etiqueta": "Coste de cambiar el inversor",
+      "valor": 250,
+      "unidad": "€/kWp",
+      "ivaIncluido": true,
+      "fuente": "Inversor medio de 800 € (OCU)",
+      "url": "https://www.ocu.org/vivienda-y-energia/paneles-fotovoltaicos/informe/durabilidad-paneles-fotovoltaicos",
+      "consultado": "2026-12-12"
+    },
+    "anoCambioBateria": {
+      "etiqueta": "Cambio de la batería",
+      "valor": 13,
+      "unidad": "año",
+      "fuente": "Supuesto editorial",
+      "url": null,
+      "consultado": "2026-12-12"
+    },
+    "costeCambioBateria": {
+      "etiqueta": "Coste de cambiar la batería",
+      "valor": 3000,
+      "unidad": "€",
+      "ivaIncluido": true,
+      "fuente": "Supuesto editorial",
+      "url": null,
+      "consultado": "2026-12-12"
+    }
+  },
+  "escenarios": {
+    "fuente": "Supuesto editorial, sin contrastar",
+    "prudente": {
+      "produccion": 0.92,
+      "precio": 0.9,
+      "coste": 1.15
+    },
+    "favorable": {
+      "produccion": 1.05,
+      "precio": 1.1,
+      "coste": 0.9
+    }
+  },
+  "curvas": {
+    "fuente": "Meses y «repartido»: perfil inicial P2.0TD de 2026 de Red Eléctrica (BOE-A-2025-27012, anexo III), promedio por hora local y consumo diario de cada mes. «Día» y «noche»: supuesto editorial",
+    "meses": [1.198, 1.128, 1.023, 0.868, 0.834, 0.933, 1.101, 1.094, 0.882, 0.847, 0.948, 1.145],
+    "dia": {
+      "horas": [1.8, 1.6, 1.5, 1.5, 1.5, 1.7, 2.5, 3.8, 5.0, 6.0, 6.5, 6.8, 7.0, 7.2, 7.0, 6.4, 5.8, 5.2, 4.8, 4.6, 4.4, 4.0, 3.0, 2.2]
+    },
+    "repartido": {
+      "horas": [4.21, 3.58, 3.14, 2.86, 2.71, 2.68, 2.8, 3.12, 3.45, 3.85, 4.18, 4.37, 4.55, 4.82, 4.98, 4.83, 4.63, 4.53, 4.63, 4.86, 5.25, 5.6, 5.46, 4.9]
+    },
+    "noche": {
+      "horas": [2.5, 2.0, 1.8, 1.7, 1.7, 2.0, 3.5, 4.5, 3.0, 2.0, 1.8, 1.8, 2.0, 2.5, 2.5, 2.2, 2.2, 3.0, 6.0, 9.0, 12.0, 13.0, 10.0, 5.0]
+    }
+  },
+  "ayudas": [
+    {
+      "id": "irpf-autoconsumo-vivienda",
+      "nombre": "Deducción del IRPF por autoconsumo (10 %)",
+      "porcentaje": 10,
+      "baseMaxima": 5000,
+      "desde": "2026-01-01",
+      "hasta": "2026-12-31",
+      "inmuebles": ["casa"],
+      "fuente": "Real Decreto-ley 7/2026, artículo 36",
+      "url": "https://www.boe.es/eli/es/rdl/2026/03/20/7/con",
+      "consultado": "2026-12-12"
+    },
+    {
+      "id": "irpf-autoconsumo-edificio",
+      "nombre": "Deducción del IRPF por autoconsumo en edificios residenciales (20 %)",
+      "porcentaje": 20,
+      "baseMaxima": 5000,
+      "desde": "2026-01-01",
+      "hasta": "2026-12-31",
+      "inmuebles": ["piso"],
+      "fuente": "Real Decreto-ley 7/2026, artículo 36",
+      "url": "https://www.boe.es/eli/es/rdl/2026/03/20/7/con",
+      "consultado": "2026-12-12"
+    }
+  ]
+}

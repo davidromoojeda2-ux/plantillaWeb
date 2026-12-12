@@ -1,0 +1,22 @@
+@* Etiquetar a la vez lo que hay seleccionado: qué etiquetas añadir y cuáles quitar. *@
+<AdminDialog Title="@($"Etiquetar {Count}")" Description="Los cambios se aplican a todo lo seleccionado de una vez." OnClose="OnClose">
+    <TagEditor Label="Añadir etiquetas" @bind-Values="_add" Suggestions="Suggestions" />
+    <TagEditor Label="Quitar etiquetas" @bind-Values="_remove" Suggestions="Suggestions" />
+    <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" @onclick="OnClose" class="text-sm font-semibold text-slate-600 hover:underline">Cancelar</button>
+        <button type="button" disabled="@(_add.Count == 0 && _remove.Count == 0)" @onclick="() => OnApply.InvokeAsync((_add, _remove))"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-50">
+            Aplicar
+        </button>
+    </div>
+</AdminDialog>
+
+@code {
+    private List<string> _add = [];
+    private List<string> _remove = [];
+
+    [Parameter, EditorRequired] public string Count { get; set; } = string.Empty;
+    [Parameter] public IReadOnlyList<string> Suggestions { get; set; } = [];
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<(List<string> Add, List<string> Remove)> OnApply { get; set; }
+}

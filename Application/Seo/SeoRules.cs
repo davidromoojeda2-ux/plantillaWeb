@@ -1,0 +1,107 @@
+namespace Application.Seo;
+
+/// <summary>
+/// Las comprobaciones de SEO de un artículo. Las usan el panel, el formulario y la herramienta MCP
+/// <c>content_health</c>, así que dan los mismos avisos para el mismo artículo. No toca la base de datos.
+/// </summary>
+public static class SeoRules
+{
+    public const int MinTitle = 20;
+    public const int MaxTitle = 65;
+    public const int MinSummary = 70;
+    public const int MaxSummary = 160;
+    public const int MinWords = 300;
+    public const int StaleMonths = 12;
+
+    /// <summary>Lo que <c>_Head.cshtml</c> añade al título de cada página.</summary>
+    public const string TitleSuffix = " - unautonomo";
+
+    public const string TitleShort = "title-short";
+    public const string TitleLong = "title-long";
+    public const string TitleSuffixCut = "title-suffix";
+    public const string SummaryMissing = "summary-missing";
+    public const string SummaryLength = "summary-length";
+    public const string NoImages = "images-missing";
+    public const string ImageAlt = "image-alt";
+    public const string CoverAlt = "cover-alt";
+    public const string NoCategory = "category-missing";
+    public const string NoHeadings = "headings-missing";
+    public const string ShortText = "text-short";
+    public const string Stale = "stale";
+    public const string BrokenLink = "link-broken";
+    public const string NoInternalLinks = "links-none";
+    public const string NotLinked = "not-linked";
+
+    /// <summary>Los tipos de aviso, en el orden en que salen.</summary>
+    public static IReadOnlyList<SeoIssueType> Types { get; } =
+    [
+        new(TitleShort, "Título corto"),
+        new(TitleLong, "Título largo"),
+        new(TitleSuffixCut, "Título con el nombre del sitio"),
+        new(SummaryMissing, "Sin resumen"),
+        new(SummaryLength, "Resumen fuera de medida"),
+        new(NoImages, "Sin imágenes"),
+        new(ImageAlt, "Imágenes sin texto alternativo"),
+        new(CoverAlt, "Portada sin texto alternativo"),
+        new(NoCategory, "Sin categoría"),
+        new(NoHeadings, "Sin subtítulos"),
+        new(ShortText, "Texto corto"),
+        new(Stale, "Desactualizado"),
+        new(BrokenLink, "Enlace interno roto"),
+        new(NoInternalLinks, "Sin enlaces internos"),
+        new(NotLinked, "Nadie lo enlaza")
+    ];
+
+    private const string Title = "titleInput";
+    private const string Summary = "Summary";
+    private const string Cover = "coverImageUrlInput";
+    private const string Body = "contentBlocksEditor";
+
+    public static IReadOnlyList<SeoIssue> Check(SeoContent content, DateTime now)
+    {
+        var issues = new List<SeoIssue>();
+        var titleLength = content.Title.Length;
+
+        if (titleLength is > 0 and < MinTitle)
+            issues.Add(new(TitleShort, SeoSeverity.Warning,
+                $"Título de {titleLength} caracteres: muy corto (recomendado desde {MinTitle}).", Title));
+        if (titleLength > MaxTitle)
+            issues.Add(new(TitleLong, SeoSeverity.Warning,
+                $"Título de {titleLength} caracteres: Google puede cortarlo (máximo recomendado {MaxTitle}).", Title));
+        else if (SearchSnippet.Title(content.Title + TitleSuffix).Truncated)
+            // La misma medida que la vista previa: el ancho en píxeles, no el número de caracteres.
+            issues.Add(new(TitleSuffixCut, SeoSeverity.Info,
+                $"Con «{TitleSuffix}» el título no cabe entero en Google: puede cortar el final.", Title));
+
+        var summaryLength = content.Summary.Length;
+        if (summaryLength is < MinSummary or > MaxSummary)
+            issues.Add(new(summaryLength == 0 ? SummaryMissing : SummaryLength,
+                summaryLength == 0 ? SeoSeverity.Error : SeoSeverity.Warning,
+                $"Resumen de {summaryLength} caracteres (recomendado entre {MinSummary} y {MaxSummary}).", Summary));
+
+        if (!content.HasCover && content.ImageCount == 0)
+            issues.Add(new(NoImages, SeoSeverity.Warning, "Sin imágenes.", Cover));
+        if (content.ImagesMissingAlt > 0)
+            issues.Add(new(ImageAlt, SeoSeverity.Warning, "Tiene imágenes sin texto alternativo.", Body));
+        if (content.CoverMissingAlt)
+            issues.Add(new(CoverAlt, SeoSeverity.Warning, "La portada no tiene texto alternativo.", Cover));
+        if (!content.HasCategory)
+            issues.Add(new(NoCategory, SeoSeverity.Warning, "Sin categoría.", "categorySelect"));
+        if (!content.HasHeadings)
+            issues.Add(new(NoHeadings, SeoSeverity.Warning, "Sin subtítulos.", Body));
+        if (content.WordCount < MinWords)
+            issues.Add(new(ShortText, SeoSeverity.Warning, $"Texto corto: {content.WordCount} palabras.", Body));
+        if (content.UpdatedAt < now.AddMonths(-StaleMonths))
+            issues.Add(new(Stale, SeoSeverity.Warning, $"Sin actualizar desde hace más de {StaleMonths} meses."));
+
+        foreach (var link in content.Links.Broken)
+            issues.Add(new(BrokenLink, SeoSeverity.Error,
+                $"Enlace interno roto: «{link}» no lleva a ningún artículo publicado ni tiene redirección.", Body));
+        if (content.Links.Outgoing.Count == 0 && content.Links.Broken.Count == 0)
+            issues.Add(new(NoInternalLinks, SeoSeverity.Warning, "Sin enlaces internos: enlaza algún artículo relacionado.", Body));
+        if (content.Links.Incoming == 0)
+            issues.Add(new(NotLinked, SeoSeverity.Info, "Ningún artículo publicado lo enlaza."));
+
+        return issues;
+    }
+}

@@ -1,4 +1,4 @@
-using Aplication.Realtime;
+using Application.Realtime;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -29,6 +29,8 @@ public sealed class RealtimeController : Controller
             articles = versions[CmsModule.Articles],
             categories = versions[CmsModule.Categories],
             comments = versions[CmsModule.Comments],
+            media = versions[CmsModule.Media],
+            pages = versions[CmsModule.Pages],
             timestamp = DateTime.UtcNow
         });
     }

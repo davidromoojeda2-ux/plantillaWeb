@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using Aplication.Configuration;
-using Aplication.Interfaces;
-using Domine.Entities;
+using Application.Configuration;
+using Application.Interfaces;
+using Domain.Entities;
 using Infrastructure.Persistence;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -30,6 +30,9 @@ public class DocumentRepository : IDocumentRepository
             .Skip(skip)
             .Limit(take)
             .ToListAsync();
+
+    public async Task<List<DocumentMetadata>> ListAsync(CancellationToken ct = default) =>
+        await _col.Find(_ => true).SortByDescending(d => d.UploadedAt).ToListAsync(ct);
 
     public async Task<List<DocumentMetadata>> GetByIdsAsync(IEnumerable<string> ids)
     {
@@ -81,12 +84,26 @@ public class DocumentRepository : IDocumentRepository
     public async Task InsertAsync(DocumentMetadata document) =>
         await _col.InsertOneAsync(document);
 
-    public async Task UpdateMetadataAsync(string id, string displayName, string? description, bool isPublic) =>
+    public async Task UpdateDetailsAsync(
+        string id, string displayName, string? description, bool isPublic, IReadOnlyList<string>? tags, DateTime now, CancellationToken ct = default)
+    {
+        var update = Builders<DocumentMetadata>.Update;
+        var changes = new List<UpdateDefinition<DocumentMetadata>>
+        {
+            update.Set(d => d.DisplayName, displayName),
+            update.Set(d => d.Description, description),
+            update.Set(d => d.IsPublic, isPublic),
+            update.Set(d => d.UpdatedAt, now)
+        };
+        if (tags is not null) changes.Add(update.Set(d => d.Tags, tags.ToList()));
+
+        await _col.UpdateOneAsync(d => d.Id == id, update.Combine(changes), cancellationToken: ct);
+    }
+
+    public async Task UpdateTagsAsync(string id, IReadOnlyList<string> tags, DateTime now, CancellationToken ct = default) =>
         await _col.UpdateOneAsync(d => d.Id == id,
-            Builders<DocumentMetadata>.Update
-                .Set(d => d.DisplayName, displayName)
-                .Set(d => d.Description, description)
-                .Set(d => d.IsPublic, isPublic));
+            Builders<DocumentMetadata>.Update.Set(d => d.Tags, tags.ToList()).Set(d => d.UpdatedAt, now),
+            cancellationToken: ct);
 
     public async Task IncrementDownloadCountAsync(string id) =>
         await _col.UpdateOneAsync(d => d.Id == id,

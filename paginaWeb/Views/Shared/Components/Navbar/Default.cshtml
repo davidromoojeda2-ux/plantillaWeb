@@ -17,58 +17,77 @@
                 <li><a class="site-nav__link" id="nav-inicio" asp-controller="Home" asp-action="Index">Inicio</a></li>
                 <li><a class="site-nav__link" id="nav-publicaciones" asp-controller="Publicaciones"
                            asp-action="Index">Publicaciones</a></li>
-                    @if (Model.Menu.Count > 0)
-                    {
-                        <li class="site-nav__dropdown site-nav__dropdown--mega" data-dropdown>
-                            <button type="button" class="site-nav__link site-nav__dropdown-btn" id="nav-categorias-btn"
-                                    aria-expanded="false" aria-controls="nav-categorias">
-                                <span>Categorías</span>
-                                <svg class="site-nav__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                                     stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                                </svg>
-                            </button>
+                @if (Model.HasSolarCalculator)
+                {
+                    <li><a class="site-nav__link" id="nav-calculadora" asp-controller="Calculadora" asp-action="Index">Calculadora</a></li>
+                }
+                @if (Model.MenuSections.Count > 0)
+                {
+                    <li class="site-nav__dropdown" data-dropdown>
+                        <button type="button" class="site-nav__link site-nav__dropdown-btn" id="nav-categorias-btn"
+                                aria-expanded="false" aria-controls="nav-categorias">
+                            <span>Categorías</span>
+                            <svg class="site-nav__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
 
-                            <!-- Mega Menú Horizontal -->
-                            <div class="dropdown mega-menu" id="nav-categorias" role="region" aria-label="Explorar Categorías">
-                                <div class="mega-menu__container">
-                                    <!-- Grid de Columnas Horizontales -->
-                                    <div class="mega-menu__grid">
-                                        @foreach (var cat in Model.Menu)
-                                        {
-                                            <div class="mega-menu__column">
-                                                <a class="mega-menu__header" asp-controller="Category" asp-action="Categoria"
-                                                   asp-route-slug="@cat.Slug">
-                                                    <span>@cat.Name</span>
-                                                    <svg class="mega-menu__arrow" width="12" height="12" viewBox="0 0 24 24"
-                                                         fill="none" stroke="currentColor" stroke-width="2.5">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                                                    </svg>
-                                                </a>
-                                                @if (cat.Children.Any())
+                        <!-- Categorías según lo que el lector quiere hacer -->
+                        <div class="category-menu" id="nav-categorias">
+                            <div class="category-menu__panel">
+                                <div class="category-menu__groups">
+                                    @for (var i = 0; i < Model.MenuSections.Count; i++)
+                                    {
+                                        var menuGroup = Model.MenuSections[i];
+                                        var titleId = menuGroup.Title is null ? null : $"nav-grupo-{i + 1}";
+                                        <div class="category-menu__group">
+                                            @if (menuGroup.Title is not null)
+                                            {
+                                                <p class="category-menu__title" id="@titleId">@menuGroup.Title</p>
+                                            }
+                                            <ul class="category-menu__list" role="list" aria-labelledby="@titleId"
+                                                aria-label="@(titleId is null ? "Categorías" : null)">
+                                                @foreach (var cat in menuGroup.Categories)
                                                 {
-                                                    <ul class="mega-menu__sublist" role="list">
-                                                        @foreach (var sub in cat.Children)
+                                                    var textId = string.IsNullOrEmpty(cat.Text) ? null : $"nav-texto-{cat.Slug}";
+                                                    <li class="category-menu__item">
+                                                        <partial name="_SvgIcon" model="@(new SvgIcon(CategoryTheme.Resolve(cat.Name, cat.Slug).Icon, "category-menu__icon"))" />
+                                                        <a class="category-menu__link" asp-controller="Category" asp-action="Categoria"
+                                                           asp-route-slug="@cat.Slug" aria-describedby="@textId">@cat.Name</a>
+                                                        @if (textId is not null)
                                                         {
-                                                            <li>
-                                                                <a class="mega-menu__sublink" asp-controller="Category"
-                                                                   asp-action="Categoria" asp-route-slug="@sub.Slug">
-                                                                    <span class="mega-menu__bullet" aria-hidden="true"></span>
-                                                                    <span>@sub.Name</span>
-                                                                </a>
-                                                            </li>
+                                                            <p class="category-menu__text" id="@textId">@cat.Text</p>
                                                         }
-                                                    </ul>
+                                                        @if (cat.Children.Count > 0)
+                                                        {
+                                                            <ul class="category-menu__sublist" role="list" aria-label="Dentro de @cat.Name">
+                                                                @foreach (var sub in cat.Children)
+                                                                {
+                                                                    <li><a class="category-menu__sublink" asp-controller="Category" asp-action="Categoria"
+                                                                           asp-route-slug="@sub.Slug">@sub.Name</a></li>
+                                                                }
+                                                            </ul>
+                                                        }
+                                                    </li>
                                                 }
-                                            </div>
-                                        }
-                                    </div>
+                                            </ul>
+                                        </div>
+                                    }
                                 </div>
+                                @if (Model.HasSolarCalculator)
+                                {
+                                    <p class="category-menu__calculator">
+                                        <span>¿Cuánto ahorrarías con placas? Cuatro preguntas y un minuto.</span>
+                                        <a asp-controller="Calculadora" asp-action="Index">Abrir la calculadora</a>
+                                    </p>
+                                }
                             </div>
-                        </li>
-                    }
-                </ul>
-            </nav>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </nav>
 
             <!-- ─── Acciones a la Derecha ──────────────────────────────────────────── -->
             <div class="site-nav__actions">

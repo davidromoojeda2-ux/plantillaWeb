@@ -1,0 +1,74 @@
+@* Estado del artículo según quién lo edita y en qué estado está. Con permiso de publicar: publicado, programado o borrador.
+   Sin él: borrador o enviar a revisión. En revisión, el estado no se cambia aquí: lo decide quien aprueba. *@
+@using Domain.Entities
+
+<section aria-labelledby="statusTitle" class="space-y-3">
+    <h3 id="statusTitle" class="sr-only">Estado</h3>
+    @if (InReview)
+    {
+        <div>
+            <span class="@AdminScreenBase.LabelClass">Estado</span>
+            <p id="statusReview" class="w-full text-sm rounded-xl border border-violet-200 bg-violet-50 text-violet-900 px-3 py-2">
+                @(CanApprove ? "En revisión · apruébalo arriba para publicarlo o programarlo" : "En revisión · lo publicará quien lo apruebe")
+            </p>
+        </div>
+    }
+    else
+    {
+        <AdminField For="status" Label="Estado" Error="@StatusError" Help="@(CanPublish ? null : "Cuando lo envíes, otra persona lo revisará y lo publicará.")">
+            <select @ref="_statusInput" id="status" value="@Value" @onchange="ChangedAsync" data-draft-field="status"
+                    aria-invalid="@(StatusError is null ? null : "true")" aria-describedby="@(StatusError is null ? null : AdminField.ErrorId("status"))"
+                    class="@($"{AdminScreenBase.FieldClass} bg-white")">
+                @if (CanPublish)
+                {
+                    <option value="@nameof(ArticleStatus.Publicado)">Publicado</option>
+                    <option value="@nameof(ArticleStatus.Programado)">Programado</option>
+                    <option value="@nameof(ArticleStatus.Borrador)">Borrador</option>
+                }
+                else
+                {
+                    <option value="@nameof(ArticleStatus.Borrador)">Guardar como borrador</option>
+                    <option value="@nameof(ArticleStatus.EnRevision)">Enviar a revisión</option>
+                }
+            </select>
+        </AdminField>
+
+        @if (CanPublish && Value == nameof(ArticleStatus.Programado))
+        {
+            <AdminField For="scheduledAt" Label="Fecha y hora de publicación" Error="@ScheduledError" Help="Hora del portal. Se publicará sola en esa fecha.">
+                <input @ref="_scheduledInput" id="scheduledAt" type="datetime-local" value="@ScheduledAt" @onchange="ScheduledChangedAsync" data-draft-field="scheduledAt"
+                       aria-invalid="@(ScheduledError is null ? null : "true")" aria-describedby="@(ScheduledError is null ? null : AdminField.ErrorId("scheduledAt"))"
+                       class="@AdminScreenBase.FieldClass" />
+            </AdminField>
+        }
+    }
+</section>
+
+@code {
+    private ElementReference _statusInput;
+    private ElementReference _scheduledInput;
+
+    /// <summary>El artículo ya guardado está en revisión.</summary>
+    [Parameter] public bool InReview { get; set; }
+    [Parameter] public bool CanPublish { get; set; }
+    [Parameter] public bool CanApprove { get; set; }
+
+    /// <summary>Estado elegido: <c>Publicado</c>, <c>Programado</c>, <c>Borrador</c> o <c>EnRevision</c>.</summary>
+    [Parameter, EditorRequired] public string Value { get; set; } = nameof(ArticleStatus.Borrador);
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>Fecha de publicación en el formato de un campo <c>datetime-local</c> y en la hora del portal.</summary>
+    [Parameter] public string ScheduledAt { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ScheduledAtChanged { get; set; }
+
+    [Parameter] public string? StatusError { get; set; }
+    [Parameter] public string? ScheduledError { get; set; }
+
+    /// <summary>Lleva el foco a la fecha o al estado, por ejemplo cuando guardar los rechaza. En revisión no hay nada que enfocar.</summary>
+    public ValueTask FocusAsync(bool scheduled) =>
+        InReview ? ValueTask.CompletedTask : scheduled && CanPublish && Value == nameof(ArticleStatus.Programado) ? _scheduledInput.FocusAsync() : _statusInput.FocusAsync();
+
+    private Task ChangedAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString() ?? nameof(ArticleStatus.Borrador));
+
+    private Task ScheduledChangedAsync(ChangeEventArgs e) => ScheduledAtChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
+}

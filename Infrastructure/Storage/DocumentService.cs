@@ -1,11 +1,11 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.Exceptions;
-using Aplication.Interfaces;
-using Aplication.Mappers;
-using Aplication.Services;
-using Domine.Entities;
-using Domine.Exceptions;
+using Application.Configuration;
+using Application.DTOs;
+using Application.Exceptions;
+using Application.Interfaces;
+using Application.Mappers;
+using Application.Services;
+using Domain.Entities;
+using Domain.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -153,83 +153,34 @@ public class DocumentService : IDocumentService
         return DocumentMapper.ToDtoList(documents);
     }
 
-    public async Task<DocumentResponseDto> UpdateMetadataAsync(
-        string id,
-        string displayName,
-        string? description,
-        bool isPublic,
-        CancellationToken ct = default)
+    public async Task DeleteFileAsync(DocumentMetadata document, CancellationToken ct = default)
     {
-        var document = await _repository.GetByIdAsync(id)
-            ?? throw new NotFoundException($"No se encontró el documento con ID '{id}'.");
-
-        var normalizedName = DocumentValidator.SanitizeDisplayName(displayName, document.OriginalFileName);
-        if (string.IsNullOrWhiteSpace(normalizedName))
-            throw new DomainValidationException("El nombre visible es obligatorio.", nameof(displayName));
-
-        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
-        if (normalizedDescription?.Length > 1000)
-            throw new DomainValidationException("La descripción no puede superar los 1000 caracteres.", nameof(description));
-
-        await _repository.UpdateMetadataAsync(id, normalizedName, normalizedDescription, isPublic);
-
-        document.DisplayName = normalizedName;
-        document.Description = normalizedDescription;
-        document.IsPublic = isPublic;
-
-        return DocumentMapper.ToDto(document);
-    }
-
-    public async Task DeleteAsync(string id, CancellationToken ct = default)
-    {
-        var document = await _repository.GetByIdAsync(id)
-            ?? throw new NotFoundException($"No se encontró el documento con ID '{id}'.");
-
         var storage = ResolveStorage(document.Storage);
-        if (storage is not null)
-        {
-            try
-            {
-                await storage.DeleteAsync(document.Key, ct);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "No se pudo eliminar el objeto {Key} de {Storage}: {Message}",
-                    document.Key, document.Storage, ex.Message);
-            }
-
-            foreach (var other in _storages.Where(s => !ReferenceEquals(s, storage)))
-            {
-                try
-                {
-                    await other.DeleteAsync(document.Key, ct);
-                }
-                catch
-                {
-                    // El objeto solo vive en uno de los proveedores; ignorar ausencias.
-                }
-            }
-        }
+        if (storage is null) return;
 
         try
         {
-            var articles = await _articleRepository.GetAllAsync(0, 5000);
-            foreach (var article in articles)
-            {
-                if (article.DocumentIds is not null && article.DocumentIds.Remove(id))
-                {
-                    await _articleRepository.UpdateAsync(article);
-                }
-            }
+            await storage.DeleteAsync(document.Key, ct);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "No se pudo desvincular el documento {DocumentId} de los artículos: {Message}",
-                document.Id, ex.Message);
+            _logger.LogWarning(ex, "No se pudo eliminar el objeto {Key} de {Storage}: {Message}",
+                document.Key, document.Storage, ex.Message);
         }
 
-        await _repository.DeleteAsync(id);
-        _logger.LogInformation("Documento {DocumentId} ({FileName}) eliminado correctamente.",
+        foreach (var other in _storages.Where(s => !ReferenceEquals(s, storage)))
+        {
+            try
+            {
+                await other.DeleteAsync(document.Key, ct);
+            }
+            catch
+            {
+                // El objeto solo vive en uno de los proveedores; ignorar ausencias.
+            }
+        }
+
+        _logger.LogInformation("Archivo del documento {DocumentId} ({FileName}) eliminado del almacenamiento.",
             document.Id, document.OriginalFileName);
     }
 
@@ -331,7 +282,11 @@ public class DocumentService : IDocumentService
             ? document.OriginalFileName
             : document.DisplayName;
 
-        if (!Path.HasExtension(name))
+        // SanitizeFileName se queda con lo que hay tras la última barra: «RD 244/2019» daría «2019».
+        name = name.Replace('/', '-').Replace('\\', '-');
+
+        // No vale Path.HasExtension: un punto en el nombre («Guía v1.2», «art. 4») pasaría por extensión.
+        if (!name.EndsWith(document.Extension, StringComparison.OrdinalIgnoreCase))
             name += document.Extension;
 
         return DocumentValidator.SanitizeFileName(name);

@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Domine.ContentBlocks;
-using Domine.Entities;
-using Domine.ValueObjects;
+using Domain.ContentBlocks;
+using Domain.Entities;
+using Domain.ValueObjects;
 using MongoDB.Driver;
 
 namespace Infrastructure.Persistence;
@@ -214,7 +214,8 @@ public static class InstitutionalPagesSeed
                     ["Responder consultas", "Nombre, correo, mensaje", "Consentimiento o interés legítimo", "1 año desde la última interacción"],
                     ["Enviar boletín informativo", "Correo y preferencias", "Consentimiento", "Hasta la baja o 2 años sin aperturas"],
                     ["Gestionar comentarios", "Nombre, correo, contenido", "Consentimiento", "Mientras esté publicado o se solicite su retirada"],
-                    ["Analítica web agregada", "Datos técnicos y de navegación", "Consentimiento", "Según la Política de Cookies"],
+                    ["Analítica web agregada (Google Analytics)", "Datos técnicos y de navegación", "Consentimiento", "Según la Política de Cookies"],
+                    ["Mostrar publicidad (Google AdSense)", "Identificadores de cookies, IP, datos de navegación", "Consentimiento (anuncios personalizados) o interés legítimo (anuncios no personalizados)", "Según la política de Google y la Política de Cookies"],
                     ["Cumplir obligaciones legales", "Datos necesarios", "Obligación legal", "Plazos legales aplicables"]
                 ],
                 "Resumen de los tratamientos de datos personales del portal."),
@@ -224,14 +225,22 @@ public static class InstitutionalPagesSeed
             Bullets(
                 "Proveedor de alojamiento y mantenimiento del sitio web.",
                 "Proveedor de correo electrónico y envío de boletines.",
-                "Proveedor de analítica y medición de audiencia.",
+                "Google Ireland Limited, como proveedor de analítica (Google Analytics) y de publicidad (Google AdSense).",
                 "Asesores legales, fiscales o técnicos cuando sea necesario.",
                 "Administraciones públicas y juzgados cuando exista obligación legal."),
 
-            Heading("5. Transferencias internacionales"),
-            Paragraph("Con carácter general, los datos se tratan dentro del Espacio Económico Europeo. Si algún proveedor implica una transferencia internacional, se aplicarán decisiones de adecuación de la Comisión Europea o garantías apropiadas, como las cláusulas contractuales tipo, junto con medidas complementarias si fueran necesarias."),
+            Heading("5. Publicidad de Google AdSense"),
+            Paragraph("Este sitio se financia con publicidad servida por Google AdSense. Google y sus socios, como proveedores externos, utilizan cookies para mostrar anuncios basados en las visitas anteriores del usuario a este y a otros sitios web. Las cookies publicitarias permiten a Google y a sus socios mostrar anuncios basados en dichas visitas."),
+            Paragraph("En el Espacio Económico Europeo, Reino Unido y Suiza, Google solo muestra anuncios personalizados si das tu consentimiento en el mensaje de privacidad que aparece al entrar en el sitio (plataforma de gestión del consentimiento certificada por IAB TCF). Si no lo das, pueden mostrarse anuncios no personalizados o limitados."),
+            Bullets(
+                "Puedes inhabilitar la publicidad personalizada en <a href=\"https://adssettings.google.com\" title=\"Configuración de anuncios de Google\" target=\"_blank\" rel=\"noopener noreferrer\">Configuración de anuncios de Google</a>.",
+                "Puedes inhabilitar las cookies de proveedores externos para publicidad personalizada en <a href=\"https://www.aboutads.info/choices\" title=\"WebChoices\" target=\"_blank\" rel=\"noopener noreferrer\">www.aboutads.info</a> y <a href=\"https://www.youronlinechoices.eu\" title=\"Your Online Choices\" target=\"_blank\" rel=\"noopener noreferrer\">www.youronlinechoices.eu</a>.",
+                "Más información sobre cómo usa Google los datos en <a href=\"https://policies.google.com/technologies/partner-sites\" title=\"Cómo utiliza Google la información de los sitios que usan sus servicios\" target=\"_blank\" rel=\"noopener noreferrer\">policies.google.com/technologies/partner-sites</a>."),
 
-            Heading("6. Derechos de las personas interesadas"),
+            Heading("6. Transferencias internacionales"),
+            Paragraph("Con carácter general, los datos se tratan dentro del Espacio Económico Europeo. Google puede tratar datos en Estados Unidos; estas transferencias se amparan en el Marco de Privacidad de Datos UE-EE. UU. y en las cláusulas contractuales tipo de la Comisión Europea. Si otro proveedor implica una transferencia internacional, se aplicarán garantías equivalentes."),
+
+            Heading("7. Derechos de las personas interesadas"),
             Paragraph($"Puedes ejercer los siguientes derechos escribiendo a <strong>{EmailContacto}</strong>, indicando el derecho que ejercitas y acreditando tu identidad:"),
             Bullets(
                 "Acceso a los datos personales que tratamos sobre ti.",
@@ -243,16 +252,16 @@ public static class InstitutionalPagesSeed
                 "Retirada del consentimiento en cualquier momento, sin afectar al tratamiento previo."),
             Paragraph("Si consideras que no hemos atendido correctamente tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos a través de <a href=\"https://www.aepd.es\" title=\"Agencia Española de Protección de Datos\" target=\"_blank\" rel=\"noopener noreferrer\">www.aepd.es</a>."),
 
-            Heading("7. Seguridad de los datos"),
+            Heading("8. Seguridad de los datos"),
             Paragraph("Aplicamos medidas técnicas y organizativas razonables para proteger los datos frente a pérdida, acceso no autorizado, alteración o divulgación. Entre ellas se incluyen el cifrado del sitio mediante HTTPS, el control de accesos y la minimización de datos. Ningún sistema es completamente infalible, por lo que revisamos periódicamente nuestras medidas."),
 
-            Heading("8. Menores de edad"),
+            Heading("9. Menores de edad"),
             Paragraph("El portal no está dirigido a menores de 14 años. Si detectamos datos de un menor sin la autorización exigida, procederemos a su supresión. Los padres o tutores pueden contactarnos para solicitar la eliminación."),
 
-            Heading("9. Cookies y tecnologías similares"),
-            Paragraph("El sitio utiliza cookies técnicas necesarias y un registro local de tu consentimiento. Si lo autorizas, pueden utilizarse preferencias de interfaz y medición agregada. Puedes consultar el detalle y cambiar tu elección en la <a href=\"/info/politica-de-cookies\">Política de Cookies</a> y desde «Configurar cookies» en el pie de página."),
+            Heading("10. Cookies y tecnologías similares"),
+            Paragraph("El sitio utiliza cookies técnicas necesarias y un registro local de tu consentimiento. Si lo autorizas, pueden utilizarse preferencias de interfaz, medición agregada con Google Analytics y cookies publicitarias de Google AdSense. Puedes consultar el detalle y cambiar tu elección en la <a href=\"/info/politica-de-cookies\">Política de Cookies</a> y desde «Configurar cookies» en el pie de página."),
 
-            Heading("10. Actualizaciones de esta política"),
+            Heading("11. Actualizaciones de esta política"),
             Paragraph("Podemos actualizar esta política para reflejar cambios normativos o en nuestros tratamientos. Publicaremos la versión vigente con su fecha de actualización y, si los cambios son sustanciales, lo comunicaremos por los canales habituales."),
             Paragraph($"<em>Última actualización: {FechaActualizacion}.</em>")
         ])
@@ -273,10 +282,10 @@ public static class InstitutionalPagesSeed
             Paragraph("Son pequeños archivos que se almacenan en tu dispositivo al visitar un sitio web. Permiten recordar preferencias, mantener la seguridad, medir la audiencia o mostrar contenidos personalizados. También pueden utilizarse tecnologías equivalentes, como el almacenamiento local del navegador."),
 
             Heading("2. Base legal y consentimiento"),
-            Paragraph("Este portal utiliza cookies técnicas necesarias para su funcionamiento y para proteger la seguridad de los formularios. Además, ofrece dos categorías opcionales desactivadas por defecto: preferencias de interfaz y medición agregada. Puedes aceptar todas, quedarte solo con las necesarias o configurar cada categoría. Tu elección se guarda durante 12 meses y puedes cambiarla en cualquier momento desde «Configurar cookies» en el pie de página."),
+            Paragraph("Este portal utiliza cookies técnicas necesarias para su funcionamiento y para proteger la seguridad de los formularios. Las preferencias de interfaz y la analítica son opcionales y están desactivadas por defecto: puedes aceptarlas, rechazarlas o configurarlas en nuestro aviso de cookies. La publicidad la sirve Google AdSense, que solicita su propio consentimiento mediante un mensaje certificado por IAB TCF. Puedes cambiar tu elección en cualquier momento desde «Configurar cookies» en el pie de página."),
             Callout(
                 "Tú decides",
-                "Las categorías opcionales no se activan hasta que las aceptes. No usamos cookies publicitarias ni de elaboración de perfiles. Si rechazas las opcionales, el portal sigue funcionando con las cookies técnicas."),
+                "Las categorías opcionales no se activan hasta que las aceptes. Mientras no des tu consentimiento, las etiquetas de Google funcionan en modo de consentimiento denegado (Google Consent Mode v2) y no guardan cookies de analítica ni de publicidad personalizada. Si rechazas las opcionales, el portal sigue funcionando con normalidad."),
 
             Heading("3. Tipos de cookies utilizadas"),
             Table(
@@ -284,13 +293,15 @@ public static class InstitutionalPagesSeed
                 [
                     ["Técnicas necesarias", "Seguridad, protección de formularios frente a envíos fraudulentos y registro de tu elección de cookies", "Cookie de autenticación, antiforgery y almacenamiento local del consentimiento", "Hasta 8 horas, fin de sesión o 12 meses", "Propio"],
                     ["Preferencias (opcionales)", "Recordar preferencias de interfaz, como el estado del botón flotante de WhatsApp", "Almacenamiento local: whatsapp_float_hidden", "Hasta borrar los datos del navegador", "Propio"],
-                    ["Analítica (opcionales)", "Medición agregada de audiencia. Actualmente no hay ningún proveedor activo; si se incorpora, solo se cargará con tu consentimiento", "—", "—", "—"],
-                    ["Marketing", "No se utilizan cookies publicitarias ni de perfilado", "—", "—", "—"]
+                    ["Analítica (opcionales)", "Medición agregada de audiencia con Google Analytics, a través de Google Tag Manager", "_ga, _ga_*", "Hasta 2 años", "Google Ireland Limited"],
+                    ["Publicidad (opcionales)", "Mostrar anuncios de Google AdSense, limitar su frecuencia, medir su rendimiento y, si lo aceptas, personalizarlos", "__gads, __gpi, __eoi, IDE, DSID, NID", "De 6 meses a 13 meses", "Google Ireland Limited"],
+                    ["Consentimiento publicitario", "Guardar tu elección en el mensaje de privacidad de Google (IAB TCF)", "FCCDCF, FCNEC", "Hasta 13 meses", "Google Ireland Limited"]
                 ],
                 "Inventario de cookies y tecnologías similares utilizadas actualmente por el portal."),
 
             Heading("4. Cookies de terceros"),
-            Paragraph("El portal no instala cookies de terceros. Si en el futuro se incorporan servicios externos, como vídeos incrustados o herramientas de medición, se detallarán en la tabla anterior y, cuando sea necesario, se solicitará el consentimiento previo."),
+            Paragraph("Las cookies de Google Analytics y Google AdSense son de terceros: las gestiona Google Ireland Limited según su propia política. Puedes consultar cómo usa Google los datos en <a href=\"https://policies.google.com/technologies/partner-sites\" title=\"Cómo utiliza Google la información de los sitios que usan sus servicios\" target=\"_blank\" rel=\"noopener noreferrer\">policies.google.com/technologies/partner-sites</a> y los tipos de cookies que utiliza en <a href=\"https://policies.google.com/technologies/cookies\" title=\"Cookies que utiliza Google\" target=\"_blank\" rel=\"noopener noreferrer\">policies.google.com/technologies/cookies</a>."),
+            Paragraph("Puedes desactivar la publicidad personalizada en <a href=\"https://adssettings.google.com\" title=\"Configuración de anuncios de Google\" target=\"_blank\" rel=\"noopener noreferrer\">Configuración de anuncios de Google</a> o en <a href=\"https://www.youronlinechoices.eu\" title=\"Your Online Choices\" target=\"_blank\" rel=\"noopener noreferrer\">www.youronlinechoices.eu</a>."),
 
             Heading("5. Cómo gestionar o eliminar cookies"),
             Paragraph("Puedes cambiar tu consentimiento en cualquier momento desde «Configurar cookies» en el pie de página. Si rechazas las categorías opcionales, el portal seguirá funcionando con las cookies técnicas. También puedes eliminar o bloquear las cookies desde la configuración de tu navegador. Ten en cuenta que bloquear las cookies técnicas puede impedir el acceso al panel de administración. Enlaces de ayuda:"),
@@ -392,7 +403,8 @@ public static class InstitutionalPagesSeed
             ContentQuoteBlock quote => new ContentQuoteBlock
             {
                 Text = ResolveRichText(quote.Text, values),
-                Attribution = quote.Attribution is null ? null : ResolvePlainText(quote.Attribution, values)
+                Attribution = quote.Attribution is null ? null : ResolvePlainText(quote.Attribution, values),
+                SourceUrl = quote.SourceUrl
             },
             ContentCalloutBlock callout => new ContentCalloutBlock
             {

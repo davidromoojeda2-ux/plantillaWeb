@@ -1,0 +1,224 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Articulo.dc.html": {
+      "expand": "fill",
+      "h": 4700,
+      "page": "publico",
+      "title": "Artículo",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Articulos.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "page": "admin",
+      "title": "Artículos",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Categoria.dc.html": {
+      "expand": "fill",
+      "h": 3010,
+      "page": "publico",
+      "title": "Categoría · Baterías",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Editor.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "page": "admin",
+      "title": "Editor de artículo",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "page": "admin",
+      "title": "Panel",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Portada.dc.html": {
+      "expand": "fill",
+      "h": 3940,
+      "page": "publico",
+      "title": "Portada",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "SiteFooter.dc.html": {
+      "h": 420,
+      "page": "publico",
+      "title": "Componente · Pie",
+      "w": 1440,
+      "x": 6080,
+      "y": 188
+    },
+    "SiteHeader.dc.html": {
+      "h": 68,
+      "page": "publico",
+      "title": "Componente · Navbar actual",
+      "w": 1440,
+      "x": 6080,
+      "y": 0
+    },
+    "Calculadora.dc.html": {
+      "expand": "fill",
+      "h": 2940,
+      "is_interactive": true,
+      "page": "publico",
+      "title": "Calculadora solar",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "MovilPortada.dc.html": {
+      "expand": "fill",
+      "h": 4893,
+      "page": "movil",
+      "title": "Portada · celular",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "MovilCategoria.dc.html": {
+      "expand": "fill",
+      "h": 3935,
+      "page": "movil",
+      "title": "Categoría · celular",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "MovilArticulo.dc.html": {
+      "expand": "fill",
+      "h": 5903,
+      "page": "movil",
+      "title": "Artículo · celular",
+      "w": 390,
+      "x": 940,
+      "y": 0,
+      "is_interactive": true
+    },
+    "MovilCalculadora.dc.html": {
+      "expand": "fill",
+      "h": 3824,
+      "page": "movil",
+      "title": "Calculadora · celular",
+      "w": 390,
+      "x": 1410,
+      "y": 0,
+      "is_interactive": true
+    },
+    "MovilMenu.dc.html": {
+      "expand": "fill",
+      "h": 860,
+      "page": "movil",
+      "title": "Menú abierto · celular",
+      "w": 390,
+      "x": 1880,
+      "y": 0,
+      "is_interactive": true
+    },
+    "SiteHeaderMovil.dc.html": {
+      "h": 68,
+      "is_interactive": true,
+      "page": "movil",
+      "title": "Componente · Navbar móvil",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "SiteFooterMovil.dc.html": {
+      "h": 784,
+      "page": "movil",
+      "title": "Componente · Pie móvil",
+      "w": 390,
+      "x": 2350,
+      "y": 148
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-09T17:30:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "titulo": {
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "admin",
+      "text": "Admin unautonomo · estilo Notus y Editor.js con la marca del portal",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "titulo2": {
+      "kind": "title1",
+      "maxW": 7520,
+      "page": "publico",
+      "text": "Sitio público · propuesta minimalista con la nueva paleta (Headline + cards de daisyUI)",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "titulo3": {
+      "kind": "title1",
+      "maxW": 2740,
+      "page": "movil",
+      "text": "Sitio público en celular · 390 px, mismo navbar y misma paleta",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Articulos.dc.html",
+    "Editor.dc.html",
+    "Portada.dc.html",
+    "Categoria.dc.html",
+    "Articulo.dc.html",
+    "Calculadora.dc.html",
+    "SiteHeader.dc.html",
+    "SiteFooter.dc.html",
+    "MovilPortada.dc.html",
+    "MovilCategoria.dc.html",
+    "MovilArticulo.dc.html",
+    "MovilCalculadora.dc.html",
+    "MovilMenu.dc.html",
+    "SiteHeaderMovil.dc.html",
+    "SiteFooterMovil.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "admin",
+      "name": "Admin"
+    },
+    {
+      "id": "publico",
+      "name": "Sitio público"
+    },
+    {
+      "id": "movil",
+      "name": "Celular"
+    }
+  ],
+  "title": "Maqueta admin unautonomo"
+}

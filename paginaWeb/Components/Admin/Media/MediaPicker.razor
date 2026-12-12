@@ -1,0 +1,367 @@
+@* Ventana para elegir una imagen o varios documentos de la biblioteca. Se usa desde cualquier formulario:
+   <MediaPicker @ref="_picker" /> y await _picker.PickImageAsync(...). El resultado nulo significa «cancelado».
+   No lleva form: Intro en el buscador no envía nada. *@
+@using Application.Mappers
+@using Application.Media
+@inherits AdminScreenBase
+@implements IDisposable
+@inject IQueryHandler<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>> SearchImages
+@inject IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>> SearchDocuments
+@inject ICurrentActor CurrentActor
+
+@if (_open)
+{
+    <AdminDialog Title="@Title" Description="@Hint" WidthClass="max-w-4xl" OnClose="CancelAsync">
+        <ScreenMessage Text="@Message" IsError="IsError" />
+
+        <div role="search" class="flex flex-wrap items-end gap-3">
+            <div class="flex-1 min-w-56">
+                <label for="pickerSearch" class="@LabelClass">Buscar</label>
+                <input id="pickerSearch" type="search" value="@_text" @onchange="SearchAsync" autocomplete="off"
+                       placeholder="@(IsImage ? "Nombre, texto alternativo, etiqueta o artículo que la usa" : "Nombre, descripción, etiqueta o artículo que lo usa")"
+                       class="@FieldClass" />
+            </div>
+            @if (IsImage && _articleId is not null && _images.Any(FromArticle))
+            {
+                <AdminCheck id="pickerFromArticle" Label="Solo las subidas desde este artículo" Value="_onlyFromArticle" ValueChanged="OnlyFromArticleChanged" Class="pb-2" />
+            }
+        </div>
+
+        @if (_canUpload)
+        {
+            <MediaUploader Kind="_kind" ArticleId="@_articleId" OnUploaded="UploadedAsync" OnFinished="AfterUploadAsync" OnBusyChanged="UploadingChanged" />
+        }
+
+        @if (Busy && _page == 0)
+        {
+            <p class="text-sm text-slate-500">Cargando…</p>
+        }
+        else if (Total == 0)
+        {
+            <EmptyState Title="@(string.IsNullOrWhiteSpace(_text) ? (IsImage ? "Todavía no hay imágenes" : "Todavía no hay documentos") : "Nada coincide con tu búsqueda")"
+                        Text="@(_canUpload ? "Sube archivos con el recuadro de arriba." : "Prueba con otra búsqueda.")"
+                        Art="paginaWeb.Helpers.EmptyStateArt.Search" />
+        }
+        else if (IsImage)
+        {
+            <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" aria-label="Imágenes">
+                @foreach (var item in ImagePage)
+                {
+                    var image = item.Image;
+                    var selected = _selected.Contains(image.Id);
+                    <li @key="image.Id">
+                        <button type="button" aria-pressed="@(selected ? "true" : "false")" @onclick="() => SelectImage(image.Id)" @ondblclick="() => ConfirmImageAsync(image.Id)"
+                                aria-label="@($"{image.OriginalFileName}{(item.Uses.Count > 0 ? ", ya se usa" : null)}{(item.MissingAlt ? ", sin texto alternativo" : null)}")"
+                                class="w-full text-left rounded-xl border overflow-hidden bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 @(selected ? "border-brand-500 ring-2 ring-brand-500/40" : "border-slate-200 hover:border-brand-300")">
+                            <span class="block aspect-[4/3] bg-slate-100">
+                                <img src="@ImageMapper.GetThumbnailUrl(image)" alt="" loading="lazy" class="w-full h-full object-cover" />
+                            </span>
+                            <span class="block p-2 space-y-1">
+                                <span class="block text-xs font-semibold text-slate-800 truncate">@image.OriginalFileName</span>
+                                @if (item.Uses.Count > 0)
+                                {
+                                    <span class="inline-block px-1.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Ya se usa</span>
+                                }
+                                @if (item.MissingAlt)
+                                {
+                                    <span class="inline-block px-1.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Sin texto alternativo</span>
+                                }
+                            </span>
+                        </button>
+                    </li>
+                }
+            </ul>
+            @if (SelectedImage is { Uses.Count: > 0 } used)
+            {
+                <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2" role="status">
+                    «@used.Image.OriginalFileName» ya se usa en @MediaUseText.Describe(used.Uses). Puedes usarla otra vez, pero ten en cuenta que repetirla no ayuda al lector.
+                </p>
+            }
+        }
+        else
+        {
+            <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200" aria-label="Documentos">
+                @foreach (var item in DocumentPage)
+                {
+                    var document = item.Document;
+                    var selected = _selected.Contains(document.Id);
+                    <li @key="document.Id" class="@(selected ? "bg-brand-50/60" : null)" @ondblclick="() => ConfirmDocumentsAsync(document.Id)">
+                        <label class="flex items-start gap-3 px-3 py-2 cursor-pointer">
+                            <input type="@(_multiple ? "checkbox" : "radio")" id="@($"pickerDocument-{document.Id}")" name="pickerDocument" checked="@selected" @onchange="e => SelectDocument(document.Id, e.Value is true || !_multiple)"
+                                   class="mt-1 h-4 w-4 border-slate-300 text-brand-500" />
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-sm font-semibold text-slate-800 break-words">@document.DisplayName</span>
+                                <span class="block text-xs text-slate-500">@document.Extension.TrimStart('.').ToUpperInvariant() · @DocumentMapper.FormatSize(document.SizeBytes) · @(document.IsPublic ? "público" : "privado")</span>
+                                @if (item.Uses.Count > 0)
+                                {
+                                    <span class="block text-xs text-amber-800">Ya se usa en @MediaUseText.Describe(item.Uses)</span>
+                                }
+                            </span>
+                        </label>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (Total > PageSize)
+        {
+            <AdminPagination CurrentPage="_page" TotalPages="TotalPages" TotalCount="Total" PageSize="PageSize"
+                             ItemLabel="@(IsImage ? "imágenes" : "documentos")" AriaLabel="Páginas del selector" OnPageChanged="GoTo" />
+        }
+
+        @if (_asking)
+        {
+            <div role="alert" class="flex flex-wrap items-center justify-between gap-3 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                <p class="font-semibold">Hay archivos subiéndose. Si cierras, los que faltan no se subirán.</p>
+                <div class="flex items-center gap-3">
+                    <button type="button" @ref="_keepOpen" @onclick="KeepOpen" class="@SecondaryButtonClass">Seguir</button>
+                    <button type="button" @onclick="CloseAnywayAsync" class="text-sm font-semibold text-amber-900 hover:underline">Cerrar igualmente</button>
+                </div>
+            </div>
+        }
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <p class="text-sm text-slate-600" role="status">@SelectionText</p>
+            <div class="flex items-center gap-3">
+                <button type="button" @onclick="CancelAsync" class="text-sm font-semibold text-slate-600 hover:underline">Cancelar</button>
+                <button type="button" @onclick="AcceptAsync" disabled="@(_selected.Count == 0)" class="@PrimaryButtonClass">@(IsImage ? "Usar esta imagen" : "Usar la selección")</button>
+            </div>
+        </div>
+    </AdminDialog>
+}
+
+@code {
+    private const int ImagePageSize = 12;
+    private const int DocumentPageSize = 8;
+
+    private bool _open;
+    private MediaKind _kind;
+    private bool _multiple;
+    private bool _canUpload;
+    private string? _articleId;
+    private string? _text;
+    private bool _onlyFromArticle;
+    private int _page;
+    private HashSet<string> _selected = [];
+    private List<ImageLibraryItem> _images = [];
+    private List<DocumentLibraryItem> _documents = [];
+    private readonly Dictionary<string, ImageMetadataResponseDto> _knownImages = [];
+    private readonly Dictionary<string, DocumentResponseDto> _knownDocuments = [];
+    private TaskCompletionSource<object?>? _pending;
+    private readonly List<string> _uploaded = [];
+    private bool _uploading;
+    private bool _asking;
+    private bool _askedToAccept;
+    private bool _focusKeepOpen;
+    private ElementReference _keepOpen;
+
+    private bool IsImage => _kind == MediaKind.Image;
+    private int PageSize => IsImage ? ImagePageSize : DocumentPageSize;
+    private int Total => IsImage ? ShownImages.Count() : _documents.Count;
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(Total / (double)PageSize));
+    private IEnumerable<ImageLibraryItem> ShownImages => _onlyFromArticle ? _images.Where(FromArticle) : _images;
+    private IEnumerable<ImageLibraryItem> ImagePage => ShownImages.Skip((Math.Max(_page, 1) - 1) * ImagePageSize).Take(ImagePageSize);
+    private IEnumerable<DocumentLibraryItem> DocumentPage => _documents.Skip((Math.Max(_page, 1) - 1) * DocumentPageSize).Take(DocumentPageSize);
+    private ImageLibraryItem? SelectedImage => IsImage ? _images.FirstOrDefault(i => _selected.Contains(i.Image.Id)) : null;
+
+    private string Title => IsImage ? "Elegir una imagen" : _multiple ? "Elegir documentos" : "Elegir un documento";
+    private string Hint => IsImage ? "Haz clic en una imagen o pulsa dos veces para usarla." : "Marca los que quieras usar.";
+
+    private string SelectionText => _selected.Count switch
+    {
+        0 => IsImage ? "No has elegido ninguna imagen." : "No has elegido ningún documento.",
+        1 => IsImage ? "Has elegido una imagen." : "Has elegido un documento.",
+        var n => $"Has elegido {n} documentos."
+    };
+
+    protected override Task<Error?> LoadAsync() => Task.FromResult<Error?>(null);
+
+    /// <summary>Abre la ventana. Devuelve la imagen elegida o null si se cancela.</summary>
+    public async Task<ImageMetadataResponseDto?> PickImageAsync(string? selectedId, string? articleId)
+    {
+        var chosen = await OpenAsync(MediaKind.Image, selectedId is null ? [] : [selectedId], false, articleId);
+        return chosen as ImageMetadataResponseDto;
+    }
+
+    /// <summary>Abre la ventana con lo ya elegido marcado. Devuelve los documentos elegidos o null si se cancela.</summary>
+    public async Task<IReadOnlyList<DocumentResponseDto>?> PickDocumentsAsync(IReadOnlyCollection<string> selectedIds, bool multiple, string? articleId)
+    {
+        var chosen = await OpenAsync(MediaKind.Document, selectedIds, multiple, articleId);
+        return chosen as IReadOnlyList<DocumentResponseDto>;
+    }
+
+    private async Task<object?> OpenAsync(MediaKind kind, IReadOnlyCollection<string> selected, bool multiple, string? articleId)
+    {
+        Finish(null);
+        var pending = _pending = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await InvokeAsync(async () =>
+        {
+            (_kind, _multiple, _articleId, _text, _page, _open) = (kind, multiple, articleId, null, 0, true);
+            _selected = [.. (multiple ? selected : selected.Take(1))];
+            _uploaded.Clear();
+            (_uploading, _asking, _onlyFromArticle) = (false, false, false);
+            StateHasChanged();
+            await PerformAsync(async () =>
+            {
+                _canUpload = (await CurrentActor.GetAsync()).Can(Permission.MediaUpload);
+                return await LoadResultsAsync(preselect: true);
+            });
+            StateHasChanged();
+        });
+
+        return await pending.Task;
+    }
+
+    private async Task<Error?> LoadResultsAsync(bool preselect = false)
+    {
+        if (IsImage)
+        {
+            var result = await SearchImages.HandleAsync(new SearchImagesQuery(_text));
+            if (result.IsFailure) return result.Error;
+            _images = [.. result.Value];
+            foreach (var item in _images) _knownImages[item.Image.Id] = item.Image;
+        }
+        else
+        {
+            var result = await SearchDocuments.HandleAsync(new SearchDocumentsQuery(_text));
+            if (result.IsFailure) return result.Error;
+            _documents = [.. result.Value];
+            foreach (var item in _documents) _knownDocuments[item.Document.Id] = item.Document;
+        }
+
+        _page = 1;
+        if (!IsImage || !_images.Any(FromArticle)) _onlyFromArticle = false;
+        // Lo elegido que ya no está en la biblioteca no se puede volver a usar: no cuenta como elegido.
+        if (preselect) _selected.RemoveWhere(id => !(IsImage ? _images.Exists(i => i.Image.Id == id) : _documents.Exists(d => d.Document.Id == id)));
+        if (preselect && _selected.Count > 0)
+        {
+            // La imagen o el documento ya elegido se enseña sin tener que buscarlo.
+            var index = IsImage ? _images.FindIndex(i => _selected.Contains(i.Image.Id)) : _documents.FindIndex(d => _selected.Contains(d.Document.Id));
+            if (index > 0) _page = (index / PageSize) + 1;
+        }
+
+        return null;
+    }
+
+    private Task SearchAsync(ChangeEventArgs e)
+    {
+        _text = string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value!.ToString()!.Trim();
+        return PerformAsync(() => LoadResultsAsync());
+    }
+
+    private bool FromArticle(ImageLibraryItem item) => _articleId is not null && item.Image.ArticleId == _articleId;
+
+    private void OnlyFromArticleChanged(bool only) => (_onlyFromArticle, _page) = (only, 1);
+
+    private Task GoTo(int page)
+    {
+        _page = page;
+        return Task.CompletedTask;
+    }
+
+    private void SelectImage(string id) => _selected = [id];
+
+    private void SelectDocument(string id, bool selected)
+    {
+        if (!_multiple) _selected = [id];
+        else if (selected) _selected.Add(id);
+        else _selected.Remove(id);
+    }
+
+    private Task UploadedAsync(string mediaId)
+    {
+        // El aviso puede repetirse si se perdió la confirmación: cada imagen cuenta una vez.
+        if (!string.IsNullOrEmpty(mediaId) && !_uploaded.Contains(mediaId)) _uploaded.Add(mediaId);
+        return Task.CompletedTask;
+    }
+
+    private async Task AfterUploadAsync()
+    {
+        // Lo que se acaba de subir queda elegido; si la búsqueda lo ocultaría, se quita.
+        _text = null;
+        await PerformAsync(() => LoadResultsAsync());
+        // Si la lista no se pudo leer, lo subido no se puede elegir todavía: el aviso lo dice y buscar lo vuelve a intentar.
+        var ready = _uploaded.Where(id => IsImage ? _knownImages.ContainsKey(id) : _knownDocuments.ContainsKey(id)).ToList();
+        var missing = _uploaded.Count > ready.Count;
+        _uploaded.Clear();
+        if (missing) await PerformAsync(() => Task.FromResult<Error?>(Error.Failure("Se ha subido, pero la lista no se ha podido actualizar. Búscalo por su nombre.")));
+        if (ready.Count == 0) return;
+
+        if (IsImage || !_multiple) _selected = [ready[^1]];
+        else _selected.UnionWith(ready);
+    }
+
+    private Task ConfirmImageAsync(string id)
+    {
+        SelectImage(id);
+        return AcceptAsync();
+    }
+
+    private Task ConfirmDocumentsAsync(string id)
+    {
+        if (!_multiple) SelectDocument(id, true);
+        return _multiple ? Task.CompletedTask : AcceptAsync();
+    }
+
+    private Task UploadingChanged(bool uploading)
+    {
+        _uploading = uploading;
+        if (!uploading) _asking = false;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Con una subida en curso, cerrar pide confirmación dentro de la ventana (un diálogo aparte quedaría inerte detrás del modal).</summary>
+    private bool AskBeforeClosing(bool accept)
+    {
+        if (!_uploading) return false;
+        (_asking, _askedToAccept, _focusKeepOpen) = (true, accept, true);
+        return true;
+    }
+
+    private void KeepOpen() => _asking = false;
+
+    private Task CloseAnywayAsync()
+    {
+        _asking = false;
+        return _askedToAccept ? Accept() : CancelNow();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusKeepOpen || !_asking) return;
+        _focusKeepOpen = false;
+        await _keepOpen.FocusAsync();
+    }
+
+    private Task AcceptAsync() => AskBeforeClosing(accept: true) ? Task.CompletedTask : Accept();
+
+    private Task Accept()
+    {
+        if (_selected.Count == 0) return Task.CompletedTask;
+
+        object? result = IsImage
+            ? _knownImages.GetValueOrDefault(_selected.First())
+            : (IReadOnlyList<DocumentResponseDto>)[.. _selected.Where(_knownDocuments.ContainsKey).Select(id => _knownDocuments[id])];
+        Finish(result);
+        return Task.CompletedTask;
+    }
+
+    private Task CancelAsync() => AskBeforeClosing(accept: false) ? Task.CompletedTask : CancelNow();
+
+    private Task CancelNow()
+    {
+        Finish(null);
+        return Task.CompletedTask;
+    }
+
+    private void Finish(object? result)
+    {
+        (_open, _uploading, _asking) = (false, false, false);
+        var pending = _pending;
+        _pending = null;
+        pending?.TrySetResult(result);
+    }
+
+    public void Dispose() => Finish(null);
+}

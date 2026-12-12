@@ -1,11 +1,16 @@
+using Domain.Content;
 using System.Text;
 using System.Xml.Linq;
-using Aplication.DTOs;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Mappers;
-using Aplication.Services;
-using Infrastructure.Storage;
+using Application.Common;
+using Application.DTOs;
+using Application.DTOs.ContentBlocks;
+using Application.Mappers;
+using Application.PublicSite;
+using Application.Solar;
+using Application.Services;
+using Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using paginaWeb.PublicSite;
 using paginaWeb.Seo;
 
 namespace paginaWeb.Controllers;
@@ -24,14 +29,14 @@ public class SeoController : Controller
     private readonly IArticleService _articleService;
     private readonly ICategoryService _categoryService;
     private readonly IPageService _pageService;
-    private readonly ImageService _imageService;
+    private readonly IImageService _imageService;
     private readonly IConfiguration _configuration;
 
     public SeoController(
         IArticleService articleService,
         ICategoryService categoryService,
         IPageService pageService,
-        ImageService imageService,
+        IImageService imageService,
         IConfiguration configuration)
     {
         _articleService = articleService;
@@ -39,6 +44,14 @@ public class SeoController : Controller
         _pageService = pageService;
         _imageService = imageService;
         _configuration = configuration;
+    }
+
+    /// <summary>ads.txt de la configuración de publicidad. Responde aunque MongoDB no esté disponible.</summary>
+    [AcceptVerbs("GET", "HEAD", Route = "ads.txt")]
+    public async Task<IActionResult> AdsTxt()
+    {
+        Response.Headers.CacheControl = "public, max-age=3600";
+        return Content((await HttpContext.GetAdvertisingAsync()).Config.AdsTxt, "text/plain", Encoding.UTF8);
     }
 
     [HttpGet("robots.txt")]
@@ -82,7 +95,9 @@ public class SeoController : Controller
     }
 
     [HttpGet("sitemaps/paginas.xml")]
-    public async Task<IActionResult> PagesSitemap()
+    public async Task<IActionResult> PagesSitemap(
+        [FromServices] IQueryHandler<GetIndexableAuthorsQuery, IReadOnlyList<AuthorDto>> indexableAuthors,
+        [FromServices] IQueryHandler<GetSolarCalculatorStatusQuery, SolarCalculatorStatus> calculatorStatus)
     {
         var pages = await _pageService.GetAllAsync();
         var articles = await _articleService.GetAllPublishedAsync();
@@ -95,6 +110,8 @@ public class SeoController : Controller
         var images = await _imageService.GetVariantsDictAsync(imageIds);
         var latestArticleUpdate = Latest(articles.Select(article => article.UpdatedAt));
 
+        var authors = await indexableAuthors.HandleAsync(new GetIndexableAuthorsQuery(), HttpContext.RequestAborted);
+
         var entries = new List<SitemapUrlEntry>
         {
             new("/", latestArticleUpdate),
@@ -102,9 +119,15 @@ public class SeoController : Controller
         };
 
         entries.AddRange(pages.Select(page => new SitemapUrlEntry(
-            $"/info/{page.Slug}",
+            FixedPages.PublicPath(page.Slug),
             page.UpdatedAt,
             BuildImagesFromBlocks(page.Blocks, images))));
+        if (authors.IsSuccess)
+            entries.AddRange(authors.Value.Select(author => new SitemapUrlEntry(author.PublicPath!, author.UpdatedAt)));
+
+        var calculator = (await calculatorStatus.HandleAsync(new GetSolarCalculatorStatusQuery(), HttpContext.RequestAborted)).Value;
+        if (calculator is { IsAvailable: true, IsPreview: false, ReviewedOn: { } reviewedOn })
+            entries.Add(new SitemapUrlEntry(CalculadoraController.Path, reviewedOn.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)));
 
         return SitemapResult(SitemapDocumentBuilder.BuildUrlSet(GetBaseUrl(), entries));
     }

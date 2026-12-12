@@ -1,4 +1,5 @@
-using Domine.Entities;
+using Domain.Entities;
+using Domain.Solar;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
@@ -59,6 +60,45 @@ public class MongoDbContext
 
     public IMongoCollection<AutomationSettings> AutomationSettings =>
         _database.GetCollection<AutomationSettings>("automation_settings");
+
+    public IMongoCollection<OutboxMessage> Outbox =>
+        _database.GetCollection<OutboxMessage>("outbox");
+
+    /// <summary>Bloqueos distribuidos entre la web y el worker (ADR-004).</summary>
+    public IMongoCollection<BackgroundJobs.DistributedLockDocument> Locks =>
+        _database.GetCollection<BackgroundJobs.DistributedLockDocument>("locks");
+
+    /// <summary>Claves de API de los agentes y sus llamadas (ADR-008).</summary>
+    public IMongoCollection<ApiKey> ApiKeys =>
+        _database.GetCollection<ApiKey>("api_keys");
+
+    public IMongoCollection<ApiKeyCall> ApiKeyCalls =>
+        _database.GetCollection<ApiKeyCall>("api_key_calls");
+
+    /// <summary>Acciones sensibles del panel.</summary>
+    public IMongoCollection<AuditEntry> AuditLog =>
+        _database.GetCollection<AuditEntry>("audit_log");
+
+    public IMongoCollection<Redirect> Redirects =>
+        _database.GetCollection<Redirect>("redirects");
+
+    public IMongoCollection<Author> Authors =>
+        _database.GetCollection<Author>("authors");
+
+    public IMongoCollection<ContentVersion> ContentVersions =>
+        _database.GetCollection<ContentVersion>("content_versions");
+
+    /// <summary>Versiones de la publicidad y las etiquetas (ADR-007).</summary>
+    public IMongoCollection<AdvertisingVersion> Advertising =>
+        _database.GetCollection<AdvertisingVersion>("ad_settings");
+
+    /// <summary>Versiones aprobadas de las cifras de la calculadora (ADR-013).</summary>
+    public IMongoCollection<SolarFigureVersion> SolarFigures =>
+        _database.GetCollection<SolarFigureVersion>("solar_figures");
+
+    /// <summary>Cambios de cifras propuestos por personas o agentes, pendientes o resueltos (ADR-013).</summary>
+    public IMongoCollection<SolarFigureProposal> SolarFigureProposals =>
+        _database.GetCollection<SolarFigureProposal>("solar_figure_proposals");
 
     public IMongoCollection<SiteSettings> SiteSettings =>
         _database.GetCollection<SiteSettings>("site_settings");

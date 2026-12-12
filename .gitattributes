@@ -1,0 +1,3 @@
+# Instantáneas de Verify: siempre LF y UTF-8 para que coincidan en Windows y en CI.
+*.verified.html text eol=lf working-tree-encoding=UTF-8
+*.verified.txt text eol=lf working-tree-encoding=UTF-8

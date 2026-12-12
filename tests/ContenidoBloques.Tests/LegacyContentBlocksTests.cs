@@ -1,4 +1,4 @@
-using Domine.ContentBlocks;
+using Domain.ContentBlocks;
 using Infrastructure.Persistence;
 
 namespace ContenidoBloques.Tests;

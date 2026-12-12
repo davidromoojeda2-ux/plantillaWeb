@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Calculadora solar móvil · unautonomo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#000E24;background:#FFFFFF}
+a{color:inherit;text-decoration:none}
+.wrap{padding:0 16px}
+.sec{padding:44px 0}
+.sh{margin-bottom:22px}
+.sh h2{margin:0;font-size:19px;line-height:1.2;font-weight:800;letter-spacing:0.02em;text-transform:uppercase;color:#003566}
+.sh h2::before{content:"";display:block;width:28px;height:4px;margin-bottom:12px;background:#FFC300}
+.sh p{margin:6px 0 0;font-size:15px;line-height:1.5;color:#546578}
+.meta{font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#64748B}
+.badge{display:inline-flex;align-items:center;align-self:flex-start;height:22px;padding:0 9px;border-radius:999px;background:#E5F3FF;color:#004F99;font-size:10px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase}
+.ph{background:#CCE6FF;color:#475569;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border:0;border-radius:10px;font:700 15px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.btn-n{background:#003566;color:#FFFFFF}
+.btn-g{background:#FFFFFF;color:#003566;border:1px solid #D5DCE6}
+.st{position:relative;display:grid;grid-template-columns:repeat(5,1fr);margin:28px -6px 0;padding:0;list-style:none}
+.st-track,.st-fill{position:absolute;top:14px;left:10%;height:2px;border-radius:999px}
+.st-track{right:10%;background:rgba(255,255,255,0.18)}
+.st-fill{background:#FFC300;transition:width 300ms ease-out}
+.sn{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.sn i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;box-sizing:border-box;font-style:normal;font-size:13px;font-weight:800}
+.sn span{font-size:10px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase}
+.q-meta{display:flex;align-items:center;gap:8px}
+.q-meta b{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:#FFC300;color:#003566;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase}
+.q h2{margin:14px 0 0;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-0.02em;color:#003566}
+.q p.help{margin:8px 0 0;font-size:15px;line-height:1.55;color:#546578}
+.q h3{margin:0;font-size:15px;font-weight:700;color:#003566}
+.opts{display:grid;gap:10px;margin-top:20px}
+.oc{position:relative;display:flex;align-items:center;gap:14px;width:100%;padding:14px 44px 14px 14px;border:1px solid #D5DCE6;border-radius:14px;background:#FFFFFF;color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.oc .ic{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px}
+.oc .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.oc b{font-size:16px;font-weight:700;color:#003566}
+.oc span.d{font-size:13px;line-height:1.4;color:#546578}
+.oc small{font-size:12px;font-weight:700;color:#004F99}
+.oc .ck{position:absolute;top:50%;right:14px;margin-top:-11px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#003566}
+.seg{flex:1;min-width:0;height:46px;padding:0 6px;border:1px solid #D5DCE6;border-radius:10px;background:#FFFFFF;color:#003566;font:700 13px/1.15 Inter,system-ui,sans-serif;cursor:pointer}
+.rng{width:100%;margin:0;accent-color:#003566;cursor:pointer;height:28px}
+.note{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#F1F5F9;font-size:14px;line-height:1.5;color:#334155}
+.res{display:grid;grid-template-columns:1fr 1fr;margin:20px 0 0;border:1px solid #E2E5EA;border-radius:14px;overflow:hidden}
+.res div{padding:16px 14px;border-top:1px solid #E2E5EA}
+.res div:nth-child(-n+2){border-top:0}
+.res div:nth-child(even){border-left:1px solid #E2E5EA}
+.res dt{font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#64748B}
+.res dd{margin:6px 0 0;font-size:21px;line-height:1.1;font-weight:800;letter-spacing:-0.02em;color:#003566;font-variant-numeric:tabular-nums}
+.res dd small{display:block;margin-top:5px;font-size:12px;font-weight:600;letter-spacing:0;color:#546578}
+.tl{position:relative;margin:0;padding:0;list-style:none}
+.tl::before{content:"";position:absolute;left:11px;top:14px;bottom:14px;width:2px;background:rgba(0,53,102,0.22)}
+.tl li{position:relative;display:flex;gap:14px;padding:0 0 18px}
+.tl li:last-child{padding-bottom:0}
+.tl .nd{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;box-sizing:border-box}
+.tl .k{font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#664E00}
+.tl .v{margin-top:3px;font-size:15px;line-height:1.4;font-weight:700}
+.tl button{margin-left:auto;align-self:flex-start;min-height:32px;padding:0 0 0 8px;border:0;background:none;color:#003566;font:700 13px Inter,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.vflow{position:relative;margin:0;padding:0;list-style:none}
+.vflow::before{content:"";position:absolute;left:19px;top:20px;bottom:40px;width:2px;background:repeating-linear-gradient(180deg,#CCE6FF 0 8px,transparent 8px 14px)}
+.vflow li{position:relative;display:flex;gap:16px;padding-bottom:28px}
+.vflow li:last-child{padding-bottom:0}
+.vflow .n{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#003566;color:#FFC300;font-size:16px;font-weight:800;box-shadow:0 0 0 5px #FFFFFF}
+.vflow h3{margin:8px 0 0;font-size:17px;font-weight:800;color:#003566}
+.vflow p{margin:6px 0 0;font-size:15px;line-height:1.55;color:#546578}
+.vflow code{display:block;margin-top:10px;padding:9px 12px;border-radius:10px;background:#F1F5F9;color:#003566;font:600 13px/1.5 Inter,system-ui,sans-serif}
+.side{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid rgba(0,53,102,0.14)}
+.side .th{flex:none;width:96px;aspect-ratio:4/3;border-radius:10px}
+.side h3{margin:6px 0 0;font-size:15px;line-height:1.35;font-weight:700;color:#000E24}
+.ad{margin:0 auto;width:300px;height:250px;border:1px dashed #CBD5E1;border-radius:8px;background:#F8FAFC;color:#64748B;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.adl{text-align:center;font-size:10px;letter-spacing:0.14em;margin-bottom:6px}
+</style>
+</helmet>
+<div style="background: #FFFFFF">
+<dc-import name="SiteHeaderMovil" active="Calculadora" hint-size="100%,68px"></dc-import>
+
+<!-- 1 · Cabecera azul con el flujo de pasos -->
+<section aria-labelledby="calc-title" style="position: relative; isolation: isolate; overflow: hidden; padding: 32px 0 76px; background: linear-gradient(165deg, #000E24 0%, #001933 48%, #003566 100%); color: #FFFFFF; text-align: center">
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(70% 45% at 95% 0%, rgba(255,195,0,0.18), transparent 70%)"></div>
+<div class="wrap">
+<div style="font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #FFD500">Calculadora solar</div>
+<h1 id="calc-title" style="margin: 10px 0 0; font-size: 29px; line-height: 1.12; font-weight: 900; letter-spacing: -0.025em">¿Cuánto ahorrarías con placas solares?</h1>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #CCE6FF">Cuatro preguntas y un minuto, con los supuestos a la vista.</p>
+<ol class="st" aria-label="Pasos de la calculadora">
+<li aria-hidden="true" class="st-track"></li>
+<li aria-hidden="true" class="st-fill" style="width: {{progressW}}%"></li>
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="5">
+<li><button type="button" class="sn" aria-current="{{st.cur}}" onClick="{{st.go}}" style="{{st.btnStyle}}"><i style="{{st.nodeStyle}}">{{st.mark}}</i><span style="{{st.labelStyle}}">{{st.label}}</span></button></li>
+</sc-for>
+</ol>
+</div>
+</section>
+
+<!-- 2 · Herramienta: pregunta, barra fija de acciones y tu recorrido -->
+<section aria-label="Calculadora" style="position: relative; margin-top: -48px; padding-bottom: 44px">
+<div class="wrap">
+<div class="q" aria-live="polite" style="padding: 24px 20px 24px; background: #FFFFFF; border-top: 4px solid #003566; border-radius: 24px 0 0 0; box-shadow: 0 14px 32px rgba(0,14,36,0.14)">
+<div class="q-meta"><b>{{stepBadge}}</b><span class="meta">{{stepHint}}</span></div>
+
+<sc-if value="{{isStep1}}" hint-placeholder-val="{{ true }}">
+<h2>¿Dónde quieres instalar las placas?</h2>
+<p class="help">El tipo de inmueble cambia el espacio y cómo se reparte la energía.</p>
+<div class="opts">
+<sc-for list="{{vivOpts}}" as="o" hint-placeholder-count="3">
+<button type="button" class="oc" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="{{o.style}}"><span class="ic" style="{{o.icStyle}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{o.icon}}"/></svg></span><span class="tx"><b>{{o.t}}</b><span class="d">{{o.d}}</span><small>{{o.tag}}</small></span><span class="ck" aria-hidden="true" style="{{o.ckStyle}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+</sc-for>
+</div>
+<p class="note">¿Dudas? Elige la más parecida: podrás cambiarla al final.</p>
+</sc-if>
+
+<sc-if value="{{isStep2}}" hint-placeholder-val="{{ false }}">
+<h2>¿Cuánto pagas de luz al mes?</h2>
+<p class="help">La media de tus últimas facturas, con IVA.</p>
+<div style="margin-top: 20px; padding: 20px 18px 16px; border: 1px solid #E2E5EA; border-radius: 14px">
+<div style="display: flex; align-items: baseline; gap: 8px"><output for="bill" style="font-size: 44px; line-height: 1; font-weight: 900; letter-spacing: -0.03em; color: #003566; font-variant-numeric: tabular-nums">{{billLabel}}</output><span style="font-size: 14px; font-weight: 600; color: #546578">al mes</span></div>
+<input id="bill" class="rng" type="range" min="30" max="300" step="5" value="{{bill}}" onChange="{{onBill}}" aria-label="Factura de luz al mes en euros" style="margin-top: 16px">
+<div style="display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; font-weight: 600; color: #64748B"><span>30 €</span><span>300 €</span></div>
+</div>
+<h3 style="margin-top: 22px">¿Cuándo gastas más electricidad?</h3>
+<div role="group" aria-label="Momento de más consumo" style="margin-top: 10px; display: flex; gap: 8px">
+<sc-for list="{{perfOpts}}" as="p" hint-placeholder-count="3">
+<button type="button" class="seg" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="{{p.style}}">{{p.t}}</button>
+</sc-for>
+</div>
+<p style="margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: #64748B">{{perfNote}}</p>
+</sc-if>
+
+<sc-if value="{{isStep3}}" hint-placeholder-val="{{ false }}">
+<h2>¿Dónde está y hacia dónde mira el tejado?</h2>
+<div class="opts">
+<sc-for list="{{zonaOpts}}" as="o" hint-placeholder-count="4">
+<button type="button" class="oc" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="{{o.style}}; padding-top: 12px; padding-bottom: 12px"><span class="tx"><b>{{o.t}}</b><span class="d">{{o.d}}</span><small>{{o.y}}</small></span><span class="ck" aria-hidden="true" style="{{o.ckStyle}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+</sc-for>
+</div>
+<h3 style="margin-top: 22px">Orientación del tejado</h3>
+<div role="group" aria-label="Orientación del tejado" style="margin-top: 10px; display: flex; gap: 8px">
+<sc-for list="{{oriOpts}}" as="p" hint-placeholder-count="3">
+<button type="button" class="seg" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="{{p.style}}">{{p.t}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isStep4}}" hint-placeholder-val="{{ false }}">
+<h2>¿Quieres añadir una batería?</h2>
+<p class="help">Sin batería, lo que sobra se compensa en tu factura. Con batería, lo guardas para la noche.</p>
+<div class="opts">
+<sc-for list="{{batOpts}}" as="o" hint-placeholder-count="2">
+<button type="button" class="oc" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="{{o.style}}"><span class="ic" style="{{o.icStyle}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{o.icon}}"/></svg></span><span class="tx"><b>{{o.t}}</b><span class="d">{{o.d}}</span><small>{{o.cost}}</small></span><span class="ck" aria-hidden="true" style="{{o.ckStyle}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+</sc-for>
+</div>
+<p class="note">¿Y la batería virtual? No guarda energía: convierte lo que sobra en saldo para tus facturas. <a href="MovilArticulo.dc.html" style="color: #003566; font-weight: 700; text-decoration: underline; text-underline-offset: 3px">Te explicamos la diferencia</a>.</p>
+</sc-if>
+
+<sc-if value="{{isStep5}}" hint-placeholder-val="{{ false }}">
+<h2>Tu estimación</h2>
+<p class="help">{{resIntro}}</p>
+<dl class="res">
+<div><dt>Instalación</dt><dd>{{r.kwp}} kWp<small>{{r.panels}} placas de 450 W</small></dd></div>
+<div><dt>Ahorro al año</dt><dd>{{r.ahorro}}<small>IVA incluido</small></dd></div>
+<div><dt>Inversión</dt><dd>{{r.coste}}<small>Con IVA, sin ayudas</small></dd></div>
+<div><dt>Amortización</dt><dd>{{r.anos}} años<small>Inversión ÷ ahorro</small></dd></div>
+</dl>
+<div style="margin-top: 18px">
+<div style="font-size: 14px; font-weight: 700; color: #003566">El sol cubriría el {{r.cover}} % de tu consumo</div>
+<div aria-hidden="true" style="margin-top: 8px; height: 10px; border-radius: 999px; background: #E2E5EA; overflow: hidden"><div style="width: {{r.cover}}%; height: 100%; border-radius: 999px; background: #FFC300"></div></div>
+<div style="margin-top: 6px; font-size: 12px; font-weight: 600; color: #64748B">Consumo estimado: {{r.consumo}} kWh al año</div>
+</div>
+</sc-if>
+</div>
+</div>
+
+<!-- Barra de acciones: se queda fija abajo mientras respondes -->
+<div style="position: sticky; bottom: 0; z-index: 5; margin-top: 12px; padding: 10px 16px; background: #FFFFFF; border-top: 1px solid #E2E5EA; box-shadow: 0 -8px 20px rgba(0,14,36,0.08); display: flex; align-items: center; gap: 10px">
+<sc-if value="{{canBack}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn btn-g" onClick="{{back}}" aria-label="{{backLabel}}" style="flex: none; width: 48px; padding: 0">←</button></sc-if>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #64748B">{{estLabel}}</div>
+<div style="margin-top: 2px; font-size: 18px; font-weight: 900; letter-spacing: -0.02em; color: #003566; font-variant-numeric: tabular-nums; white-space: nowrap">{{r.ahorro}}<span style="font-size: 12px; font-weight: 600; color: #546578"> /año</span></div>
+</div>
+<button type="button" class="btn btn-n" onClick="{{next}}" style="flex: none">{{nextLabel}} <span aria-hidden="true">→</span></button>
+</div>
+
+<!-- Tu recorrido: panel amarillo plegable -->
+<div class="wrap" style="margin-top: 16px">
+<aside aria-labelledby="recorrido" style="background: #FFC300; border-top: 4px solid #003566; border-radius: 0 0 24px 0">
+<button type="button" id="recorrido" onClick="{{toggleTrail}}" aria-expanded="{{trailExpanded}}" style="width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 20px; border: 0; background: none; color: #003566; font: 800 15px/1 Inter, sans-serif; letter-spacing: 0.02em; text-transform: uppercase; cursor: pointer"><span>Tu recorrido <span style="font-weight: 700; text-transform: none; letter-spacing: 0; color: #664E00">· {{answered}}</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="{{trailChevron}}"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>
+<sc-if value="{{trailOpen}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 4px 20px 22px">
+<ol class="tl">
+<sc-for list="{{trail}}" as="t" hint-placeholder-count="4">
+<li><span class="nd" style="{{t.nodeStyle}}"><sc-if value="{{t.done}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFC300" stroke-width="3.4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></sc-if></span><div><div class="k">{{t.k}}</div><div class="v" style="{{t.vStyle}}">{{t.v}}</div></div><sc-if value="{{t.canEdit}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{t.go}}" aria-label="{{t.editLabel}}">Cambiar</button></sc-if></li>
+</sc-for>
+</ol>
+<sc-if value="{{isStep5}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 20px; padding: 18px; border-radius: 14px; background: #FFFFFF">
+<div class="meta" style="color: #664E00">Supuestos de ejemplo</div>
+<ul style="margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; line-height: 1.4; color: #003566">
+<li style="display: flex; justify-content: space-between; gap: 12px"><span>Precio de la luz</span><b>0,20 €/kWh</b></li>
+<li style="display: flex; justify-content: space-between; gap: 12px"><span>Excedentes compensados</span><b>0,06 €/kWh</b></li>
+<li style="display: flex; justify-content: space-between; gap: 12px"><span>Instalación</span><b>1,30 €/W</b></li>
+<li style="display: flex; justify-content: space-between; gap: 12px"><span>Batería de 5 kWh</span><b>4.000,00 €</b></li>
+</ul>
+<div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid #E2E5EA; font-size: 12px; line-height: 1.45; color: #546578">Precios con IVA. El equipo editorial los revisa; un instalador debe confirmarlos.</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</aside>
+</div>
+</section>
+
+<!-- 3 · Cómo lo calculamos: el flujo pasa a vertical -->
+<section aria-labelledby="como" class="sec" style="padding-top: 8px">
+<div class="wrap">
+<div class="sh"><h2 id="como">Cómo lo calculamos</h2><p>Cuatro pasos con los supuestos a la vista. El estudio de un instalador manda.</p></div>
+<ol class="vflow">
+<li><div class="n">1</div><div><h3>Consumo</h3><p>Pasamos tu factura a kWh, sin la parte fija.</p><code>factura × 12 × 75 % ÷ 0,20 €/kWh</code></div></li>
+<li><div class="n">2</div><div><h3>Producción</h3><p>Las placas que cubren tu consumo con el sol de tu zona.</p><code>kWp × kWh por kWp × orientación</code></div></li>
+<li><div class="n">3</div><div><h3>Ahorro</h3><p>Lo que usas al momento ahorra el precio entero; lo que sobra, menos.</p><code>autoconsumo × 0,20 € + excedentes × 0,06 €</code></div></li>
+<li><div class="n">4</div><div><h3>Amortización</h3><p>Años hasta que el ahorro paga la instalación, antes de ayudas.</p><code>inversión ÷ ahorro al año</code></div></li>
+</ol>
+<aside aria-label="Publicidad" style="margin-top: 44px">
+<div class="meta adl">Publicidad</div>
+<div class="ad">Espacio AdSense · 300 × 250</div>
+</aside>
+</div>
+</section>
+
+<!-- 4 · Antes de pedir presupuesto -->
+<section aria-labelledby="siguiente" class="sec" style="background: #E5F3FF">
+<div class="wrap">
+<div class="sh"><h2 id="siguiente">Antes de pedir presupuesto</h2><p>Tres lecturas para llegar al instalador con las ideas claras.</p></div>
+<article class="side" style="border-top: 0; padding-top: 0"><a href="MovilArticulo.dc.html" data-picture-slot class="th ph">Foto</a><div><span class="badge">Instalación</span><h3><a href="MovilArticulo.dc.html">Cómo comparar presupuestos de placas solares sin que te engañen</a></h3></div></article>
+<article class="side"><a href="MovilArticulo.dc.html" data-picture-slot class="th ph">Foto</a><div><span class="badge">Ayudas y subvenciones</span><h3><a href="MovilArticulo.dc.html">Deducción en el IRPF por placas solares: requisitos y cómo aplicarla</a></h3></div></article>
+<article class="side"><a href="MovilArticulo.dc.html" data-picture-slot class="th ph">Foto</a><div><span class="badge">Baterías solares</span><h3><a href="MovilArticulo.dc.html">Batería virtual vs batería física: cuál te conviene</a></h3></div></article>
+</div>
+</section>
+
+<dc-import name="SiteFooterMovil" hint-size="100%,760px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3824}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 1, reached: 1, trail: true, viv: 'casa', bill: 80, perfil: 'mixto', zona: 'centro', ori: 'sur', bat: 'no' };
+  }
+  renderVals() {
+    const s = this.state;
+    // Supuestos de ejemplo de la maqueta: el equipo editorial fija los reales
+    const PRICE = 0.20, ENERGY_SHARE = 0.75, EXCESS = 0.06, EUR_PER_W = 1.30, BATTERY = 4000, PANEL_W = 450;
+    const eur = (n) => {
+      const [i, d] = Math.abs(n).toFixed(2).split('.');
+      return (n < 0 ? '-' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d + ' €';
+    };
+    const num = (n, dec) => {
+      const [i, d] = n.toFixed(dec).split('.');
+      return i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d ? ',' + d : '');
+    };
+    const icons = {
+      casa: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20',
+      piso: 'M5 21V4h10v17M15 9h4v12M8 8h1M11 8h1M8 12h1M11 12h1M8 16h1M11 16h1M3 21h18',
+      negocio: 'M4 10h16l-1.5-5h-13zM5 10v10h14V10M9 20v-5h6v5',
+      no: 'M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+      si: 'M7 6h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM10 3h4M12.5 9.5l-2.5 4h4l-2.5 4'
+    };
+    const viv = [
+      { id: 'casa', t: 'Casa', d: 'Unifamiliar o adosado con tejado propio.', tag: 'El caso más habitual' },
+      { id: 'piso', t: 'Piso', d: 'Tu parte de una instalación de la comunidad.', tag: 'Autoconsumo colectivo' },
+      { id: 'negocio', t: 'Negocio', d: 'Local, nave u oficina de autónomo.', tag: 'Consumo sobre todo de día' }
+    ];
+    const perf = [
+      { id: 'dia', t: 'De día', r: 0.6, note: 'Aprovechas casi toda la energía mientras se produce.' },
+      { id: 'mixto', t: 'Repartido', r: 0.45, note: 'Lo habitual en casa: parte de día y parte por la tarde y la noche.' },
+      { id: 'noche', t: 'Por la noche', r: 0.3, note: 'Gran parte de la producción sobra: la batería gana interés.' }
+    ];
+    const zonas = [
+      { id: 'norte', t: 'Norte', d: 'Galicia y la cornisa cantábrica', y: 1150 },
+      { id: 'centro', t: 'Centro y este', d: 'Meseta, Aragón, Cataluña, Valencia y Baleares', y: 1450 },
+      { id: 'sur', t: 'Sur', d: 'Andalucía, Murcia y Extremadura', y: 1600 },
+      { id: 'canarias', t: 'Canarias', d: 'Las dos provincias canarias', y: 1700 }
+    ];
+    const oris = [
+      { id: 'sur', t: 'Sur', f: 1 },
+      { id: 'eo', t: 'Este u oeste', f: 0.85 },
+      { id: 'plano', t: 'Plano o azotea', f: 0.9 }
+    ];
+    const bats = [
+      { id: 'no', t: 'Sin batería', d: 'Más barata. Lo que sobra se descuenta de tu factura.', cost: 'Sin coste extra' },
+      { id: 'si', t: 'Con batería de 5 kWh', d: 'Guardas lo que sobra de día para usarlo por la noche.', cost: '+ ' + eur(BATTERY) + ' con IVA' }
+    ];
+    const pick = (list, id) => list.find((x) => x.id === id);
+    const perfil = pick(perf, s.perfil), zona = pick(zonas, s.zona), ori = pick(oris, s.ori);
+
+    // Cálculo
+    const consumo = s.bill * 12 * ENERGY_SHARE / PRICE;
+    const yieldKwp = zona.y * ori.f;
+    let panels = Math.max(2, Math.ceil(consumo / yieldKwp * 1000 / PANEL_W));
+    if (s.viv === 'piso') panels = Math.min(panels, 4);
+    const kwp = panels * PANEL_W / 1000;
+    const prod = kwp * yieldKwp;
+    const ratio = Math.min(0.9, perfil.r + (s.bat === 'si' ? 0.3 : 0));
+    const auto = Math.min(prod * ratio, consumo);
+    const excess = prod - auto;
+    const ahorro = auto * PRICE + Math.min(excess * EXCESS, (consumo - auto) * PRICE);
+    const coste = kwp * 1000 * EUR_PER_W + (s.bat === 'si' ? BATTERY : 0);
+    const r = {
+      kwp: num(kwp, 2), panels, ahorro: eur(ahorro), coste: eur(coste),
+      anos: num(coste / ahorro, 1), cover: Math.round(auto / consumo * 100), consumo: num(consumo, 0)
+    };
+
+    const go = (n) => () => { if (n <= s.reached) this.setState({ step: n }); };
+    const set = (patch) => () => this.setState(patch);
+
+    // Pasos del flujo (cabecera)
+    const labels = ['Inmueble', 'Consumo', 'Tejado', 'Batería', 'Resultado'];
+    const steps = labels.map((label, i) => {
+      const n = i + 1, done = n < s.step, cur = n === s.step, open = n <= s.reached;
+      return {
+        label, mark: done ? '✓' : String(n), cur: cur ? 'step' : 'false', go: go(n),
+        btnStyle: open ? '' : 'cursor: default',
+        nodeStyle: done ? 'background: #FFC300; color: #003566; border: 2px solid #FFC300'
+          : cur ? 'background: #FFFFFF; color: #003566; border: 2px solid #FFFFFF; box-shadow: 0 0 0 4px rgba(255,195,0,0.4)'
+          : 'background: #001933; color: rgba(255,255,255,0.6); border: 2px solid rgba(255,255,255,0.3)',
+        labelStyle: done || cur ? 'color: #FFFFFF' : 'color: rgba(255,255,255,0.6)'
+      };
+    });
+
+    const card = (list, key, extra) => list.map((o) => {
+      const on = s[key] === o.id;
+      return { ...o, ...(extra ? extra(o) : {}), pressed: on ? 'true' : 'false', pick: set({ [key]: o.id }),
+        style: on ? 'border-color: #003566; box-shadow: inset 0 0 0 1px #003566; background: #E5F3FF' : '',
+        icStyle: on ? 'background: #003566; color: #FFC300' : 'background: #E5F3FF; color: #003566',
+        ckStyle: on ? 'opacity: 1' : 'opacity: 0' };
+    });
+    const seg = (list, key) => list.map((o) => {
+      const on = s[key] === o.id;
+      return { ...o, pressed: on ? 'true' : 'false', pick: set({ [key]: o.id }),
+        style: on ? 'background: #003566; border-color: #003566; color: #FFFFFF' : '' };
+    });
+
+    // Recorrido (panel amarillo)
+    const values = [
+      pick(viv, s.viv).t,
+      eur(s.bill) + ' al mes · ' + perfil.t.toLowerCase(),
+      zona.t + ' · ' + ori.t.toLowerCase(),
+      pick(bats, s.bat).t
+    ];
+    const trail = ['Inmueble', 'Consumo', 'Tejado', 'Batería'].map((k, i) => {
+      const n = i + 1, done = n < s.step, cur = n === s.step;
+      return {
+        k, v: values[i], done, canEdit: done, go: go(n), editLabel: 'Cambiar ' + k.toLowerCase(),
+        nodeStyle: done ? 'background: #003566'
+          : cur ? 'background: #FFFFFF; border: 2px solid #003566; box-shadow: 0 0 0 4px rgba(0,53,102,0.15)'
+          : 'background: #FFC300; border: 2px solid rgba(0,53,102,0.35)',
+        vStyle: done || cur ? 'color: #003566' : 'color: #664E00; font-weight: 600'
+      };
+    });
+
+    const next = () => {
+      if (s.step >= 5) { this.setState({ step: 1, reached: 1 }); return; }
+      const n = s.step + 1;
+      this.setState({ step: n, reached: Math.max(s.reached, n) });
+    };
+    const nextLabels = { 1: 'Siguiente', 2: 'Siguiente', 3: 'Siguiente', 4: 'Ver resultado', 5: 'Repetir' };
+    const answered = s.step >= 5 ? '4 de 4' : (s.step - 1) + ' de 4';
+
+    return {
+      steps, progressW: (s.step - 1) / 4 * 80, r, trail,
+      isStep1: s.step === 1, isStep2: s.step === 2, isStep3: s.step === 3, isStep4: s.step === 4, isStep5: s.step === 5,
+      notResult: s.step < 5,
+      stepBadge: s.step < 5 ? 'Paso ' + s.step + ' de 4' : 'Resultado',
+      stepHint: s.step < 5 ? labels[s.step - 1] : 'Estimación orientativa',
+      vivOpts: card(viv, 'viv', (o) => ({ icon: icons[o.id] })),
+      perfOpts: seg(perf, 'perfil'), perfNote: perfil.note,
+      bill: String(s.bill), billLabel: s.bill + ' €',
+      onBill: (e) => this.setState({ bill: Number(e.target.value) }),
+      zonaOpts: card(zonas, 'zona', (o) => ({ y: '≈ ' + num(o.y, 0) + ' kWh por kWp al año' })),
+      oriOpts: seg(oris, 'ori'),
+      batOpts: card(bats, 'bat', (o) => ({ icon: icons[o.id] })),
+      resIntro: s.viv === 'piso'
+        ? 'Calculado para tu parte de una instalación de la comunidad (hasta 4 placas). Orientativo: confírmalo con un instalador.'
+        : 'Orientativo, con los supuestos de ejemplo del panel. Confírmalo con el estudio de un instalador.',
+      canBack: s.step > 1, noBack: s.step === 1,
+      back: () => this.setState({ step: Math.max(1, s.step - 1) }),
+      backLabel: s.step === 5 ? 'Cambiar respuestas' : 'Paso anterior',
+      next, nextLabel: nextLabels[s.step],
+      answered, estLabel: s.step >= 5 ? 'Ahorro estimado' : 'Ahorro provisional',
+      trailOpen: s.trail, trailExpanded: s.trail ? 'true' : 'false', trailChevron: s.trail ? 'transform: rotate(180deg)' : '',
+      toggleTrail: () => this.setState({ trail: !s.trail })
+    };
+  }
+}
+</script>
+</body>
+</html>

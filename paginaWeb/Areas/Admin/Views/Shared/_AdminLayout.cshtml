@@ -1,5 +1,48 @@
+@{
+    // Menú del panel por grupos (prototipo docs/prototipos/rediseno-vistas/Main). Cada entrada lleva su permiso;
+    // null = cualquier sesión. Un grupo sin entradas visibles no se pinta.
+    var groups = new (string Label, (string Url, string Label, Permission? Required, string Icon, bool Child)[] Items)[]
+    {
+        ("General", [
+            ("/admin", "Panel", null, "M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z", false),
+            ("/admin#visitas", "Estadísticas", null, "M4 19h16M7 15l4-4 3 3 5-6", false)
+        ]),
+        ("Contenido", [
+            ("/admin/articulos", "Artículos", null, "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6", false),
+            ("/admin/secciones", "Páginas", Permission.PagesManage, "M4 5h16v14H4zM4 9h16M9 9v10", false),
+            ("/admin/categorias", "Categorías", Permission.CategoriesManage, "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5", false),
+            ("/admin/imagenes", "Medios", Permission.MediaManage, "M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 9h.01", false),
+            ("/admin/documentos", "Documentos", Permission.MediaManage, "M9 12h6M9 16h6M7 3h7l5 5v13H7z", true),
+            ("/admin/comentarios", "Comentarios", Permission.CommentsModerate, "M4 5h16v11H9l-5 4z", false),
+            ("/admin/autores", "Autores", Permission.AuthorsManage, "M16 7a4 4 0 11-8 0 4 4 0 018 0zM5 21a7 7 0 0114 0", false)
+        ]),
+        ("Operación", [
+            ("/admin/automatizacion", "Automatización", Permission.AutomationRun, "M13 3L4 14h7v7l9-11h-7z", false),
+            ("/admin/trabajos", "Trabajos", Permission.AutomationConfigure, "M4 6h16M4 12h16M4 18h10", true),
+            ("/admin/seo", "SEO", Permission.ArticlesEditAll, "M21 21l-5-5m2-5a7 7 0 11-14 0 7 7 0 0114 0z", false),
+            ("/admin/calculadora", "Cifras de la calculadora", Permission.SolarFiguresView, "M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4M12 16a4 4 0 100-8 4 4 0 000 8z", false),
+            ("/admin/publicidad", "AdSense y publicidad", Permission.AdvertisingManage, "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v10M9.5 9.5c0-1 1-1.5 2.5-1.5s2.5.7 2.5 1.7c0 2.3-5 1.3-5 3.6 0 1 1 1.7 2.5 1.7s2.5-.5 2.5-1.5", false),
+            ("/admin/ajustes", "Ajustes del sitio", Permission.SettingsManage, "M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1", false),
+            ("/admin/redirecciones", "Redirecciones", Permission.RedirectsManage, "M13 7l5 5-5 5M6 12h12", false),
+            ("/admin/claves-api", "Claves de API", Permission.ApiKeysManage, "M15 7a2 2 0 012 2m4 0a6 6 0 01-7.7 5.7L11 17H9v2H7v2H4v-3l6-6A6 6 0 1121 9z", false),
+            ("/admin/usuarios", "Usuarios", Permission.UsersManage, "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 100-6M22 21a6 6 0 00-4-5.6", false),
+            ("/admin/auditoria", "Auditoría", Permission.AuditView, "M9 5H7v16h10V5h-2M9 5a2 2 0 012-2h2a2 2 0 012 2v1H9zM9 14l2 2 4-4", false)
+        ])
+    };
+
+    var path = Context.Request.Path.Value?.TrimEnd('/') ?? string.Empty;
+    bool IsActive(string url) =>
+        url == "/admin" ? path is "/admin" or "/admin/dashboard"
+        : !url.Contains('#') && (path == url || path.StartsWith(url + "/", StringComparison.Ordinal));
+    var active = groups.SelectMany(g => g.Items).FirstOrDefault(i => IsActive(i.Url));
+    const string site = "unautonomo.com"; // un solo sitio (decisión del cambio fase-7-rediseno-admin)
+    var crumb = active.Url == "/admin" ? site : active.Url is null ? ViewData["Title"]?.ToString() ?? site : active.Label;
+    var isHome = active.Url == "/admin";
+    var focus = ViewData["Focus"] is true;
+    var initial = (User.DisplayName() is { Length: > 0 } name ? name[..1] : "A").ToUpperInvariant();
+}
 <!DOCTYPE html>
-<html lang="es" class="h-full bg-slate-50">
+<html lang="es" class="h-full bg-slate-100">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,105 +51,138 @@
     <link rel="icon" type="image/svg+xml" href="~/img/logos/logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="h-full font-sans text-slate-800 antialiased flex flex-col md:flex-row">
+<body class="admin-shell h-full font-sans text-slate-800 antialiased flex flex-col md:flex-row">
 
-    <!-- ─── Sidebar de Administración ────────────────────────────────────────── -->
-    <aside class="w-full md:w-64 bg-[#00296B] text-white flex-shrink-0 flex flex-col min-h-screen">
-        <div class="p-6 border-b border-white/10 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <img src="~/img/logos/logo-dark.svg" alt="" width="40" height="40"
-                     decoding="async" class="w-10 h-10 object-contain" />
-                <div>
-                    <h1 class="font-bold text-lg tracking-tight leading-tight uppercase">@SiteBrand.Name</h1>
-                    <p class="text-xs text-blue-200">Panel de administración</p>
-                </div>
-            </div>
+    @if (!focus)
+    {
+    <!-- ─── Menú lateral ─────────────────────────────────────────────────────── -->
+    <aside class="relative z-40 md:static md:z-auto w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex-shrink-0 flex flex-col md:min-h-screen">
+        <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+            <a href="/admin" class="flex items-center gap-3 text-brand-ink no-underline">
+                <span class="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
+                    <img src="~/img/logos/logo.svg" alt="" width="22" height="22" decoding="async" class="w-5 h-5 object-contain" />
+                </span>
+                <span class="font-extrabold text-[15px] tracking-wide uppercase text-brand-ink">@SiteBrand.Name</span>
+            </a>
+            <button type="button" id="adminMenuToggle" aria-label="Menú" aria-controls="adminMenu" aria-expanded="false"
+                    class="group md:hidden p-2.5 rounded-lg text-brand-900 hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+                <svg class="w-6 h-6 group-aria-expanded:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <svg class="w-6 h-6 hidden group-aria-expanded:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
-        <!-- Navegación -->
-        <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                Dashboard
-            </a>
+        @* En móvil es un panel plegado bajo la barra (admin-menu.js); desde md, md:contents lo deja fuera del diseño. *@
+        <div id="adminMenu" class="hidden flex-col absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] bg-white shadow-xl md:contents">
+        <div class="px-5 pb-4 border-b border-slate-200">
+            <p class="admin-nav-heading">Sitio activo</p>
+            @* Un solo sitio: el multi-sitio está fuera de alcance (docs/plan-futuro-cms-api.md). *@
+            <p class="mt-1.5 px-3 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-brand-ink">@site</p>
+        </div>
 
-            <a asp-area="Admin" asp-controller="Articulos" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-.586-1.414l-4.5-4.5A2 2 0 0015.5 3H5"/></svg>
-                Artículos
-            </a>
-
-            <a asp-area="Admin" asp-controller="Documentos" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                Documentos
-            </a>
-
-            <a asp-area="Admin" asp-controller="Comentarios" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
-                Comentarios
-                <component type="typeof(CommentPendingBadge)" render-mode="Server" />
-            </a>
-
-            <a asp-area="Admin" asp-controller="Secciones" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                Páginas Informativas
-            </a>
-
-            <a asp-area="Admin" asp-controller="Automation" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors hover:bg-white/10 text-white">
-                <svg class="w-5 h-5 text-[#FDC500]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                Automatización
-            </a>
-
-            <div class="pt-4 border-t border-white/10 mt-4">
-                <a asp-area="" asp-controller="Home" asp-action="Index" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider text-blue-200 hover:text-white transition-colors">
-                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                    Ver Portal Público
+        <nav aria-label="Menú del panel" class="flex-1 px-5 py-2 overflow-y-auto">
+            @foreach (var group in groups)
+            {
+                var items = group.Items.Where(i => i.Required is not { } required || User.Can(required)).ToList();
+                if (items.Count == 0) continue;
+                <div class="py-3 border-b border-slate-200">
+                    <p class="admin-nav-heading mb-1">@group.Label</p>
+                    <ul class="space-y-0.5">
+                        @foreach (var item in items)
+                        {
+                            var current = IsActive(item.Url);
+                            <li>
+                                <a href="@item.Url" class="admin-nav-link @(item.Child ? "pl-10 text-[11px]" : null)" aria-current="@(current ? "page" : null)">
+                                    @if (!item.Child)
+                                    {
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="@item.Icon"/></svg>
+                                    }
+                                    <span class="flex-1">@item.Label</span>
+                                    @if (item.Url == "/admin/comentarios")
+                                    {
+                                        <component type="typeof(CommentPendingBadge)" render-mode="Server" />
+                                    }
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            <div class="py-3">
+                <p class="admin-nav-heading mb-1">Sitio público</p>
+                <a asp-area="" asp-controller="Home" asp-action="Index" target="_blank" rel="noopener" class="admin-nav-link">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>
+                    <span>Ver portada</span><span class="sr-only">(se abre en otra pestaña)</span>
                 </a>
             </div>
         </nav>
 
-        <!-- Perfil y Salida -->
-        <div class="p-4 border-t border-white/10 flex items-center justify-between bg-black/20">
-            <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-full bg-[#00509D] flex items-center justify-center text-xs font-bold text-white uppercase">
-                    @(User.Identity?.Name?.Substring(0, 1) ?? "A")
-                </div>
-                <div class="truncate max-w-[110px]">
-                    <div class="text-xs font-semibold truncate">@(User.Identity?.Name ?? "Admin")</div>
-                    <div class="text-[10px] text-blue-300">Editor en jefe</div>
-                </div>
-            </div>
+        <div class="px-5 py-4 border-t border-slate-200 flex items-center justify-between gap-3">
+            <a href="/admin/mi-cuenta" class="min-w-0 text-brand-ink no-underline hover:underline" title="Mi cuenta">
+                <span class="block text-xs font-bold truncate">@User.DisplayName()</span>
+                <span class="block text-[11px] text-slate-500">@User.RoleLabel() · Mi cuenta</span>
+            </a>
             <form method="post" asp-area="Admin" asp-controller="Auth" asp-action="Logout">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="p-2 rounded-lg text-blue-300 hover:text-rose-400 hover:bg-white/10 transition-colors" title="Cerrar sesión">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                <button type="submit" class="p-2 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors" title="Cerrar sesión" aria-label="Cerrar sesión">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                 </button>
             </form>
         </div>
+        </div>
     </aside>
+    }
 
-    <!-- ─── Contenedor Principal ─────────────────────────────────────────────── -->
-    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <!-- Top bar -->
-        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-30 shadow-xs">
-            <div class="flex items-center gap-4">
-                <h2 class="text-xl font-bold text-slate-800">@ViewData["Title"]</h2>
-            </div>
-            <div class="flex items-center gap-3">
+    <!-- ─── Contenedor principal ─────────────────────────────────────────────── -->
+    <main class="relative flex-1 flex flex-col min-w-0 overflow-y-auto">
+        @if (focus)
+        {
+            IgnoreSection("HeaderActions");
+            @* Sin menú no hay formulario de salida: la subida de imágenes del editor lee el token de aquí. *@
+            @Html.AntiForgeryToken()
+            <div class="flex-1">@RenderBody()</div>
+        }
+        else
+        {
+        @* Franja azul tras la cabecera: las tarjetas suben sobre ella, como en el prototipo. *@
+        <div class="absolute inset-x-0 top-0 @(isHome ? "h-80" : "h-64") bg-brand-900" aria-hidden="true"></div>
+        <header class="relative px-6 lg:px-10 pt-6 flex flex-wrap items-center justify-between gap-3">
+            <nav aria-label="Migas" class="text-xs font-extrabold tracking-[0.12em] uppercase text-white">
+                <ol class="flex items-center gap-2">
+                    <li>@if (isHome) { <span>Panel</span> } else { <a href="/admin" class="text-white hover:underline">Panel</a> }</li>
+                    <li aria-hidden="true">@(isHome ? "·" : "/")</li>
+                    <li aria-current="page">@crumb</li>
+                </ol>
+            </nav>
+            <div class="flex flex-wrap md:flex-nowrap items-center gap-3">
                 @await RenderSectionAsync("HeaderActions", required: false)
+                <a href="/admin/mi-cuenta" title="Mi cuenta · @User.DisplayName()"
+                   class="w-11 h-11 rounded-full bg-white ring-4 ring-white/30 flex items-center justify-center text-base font-extrabold text-brand-900 no-underline">
+                    <span aria-hidden="true">@initial</span><span class="sr-only">Mi cuenta (@User.DisplayName())</span>
+                </a>
             </div>
         </header>
 
-        <!-- Los mensajes de TempData se muestran como toasts globales (ver script al final). -->
+        @if (!isHome)
+        {
+            <div class="relative px-6 lg:px-10 pt-6">
+                <h1 class="text-3xl lg:text-4xl font-extrabold tracking-tight text-white">@ViewData["Title"]</h1>
+                @if (ViewData["Subtitle"] is string subtitle)
+                {
+                    <p class="mt-1 text-blue-100">@subtitle</p>
+                }
+            </div>
+        }
 
-        <!-- Contenido principal -->
-        <div class="p-6 flex-1">
+        <!-- Los mensajes de TempData se muestran como toasts globales (ver script al final). -->
+        <div class="relative px-6 lg:px-10 py-6 flex-1">
             @RenderBody()
         </div>
+        }
     </main>
 
     <!-- ─── Toasts globales ─────────────────────────────────────────────────── -->
@@ -119,7 +195,7 @@
         <div class="relative flex min-h-full items-center justify-center p-4">
             <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
                 <div class="flex items-start gap-4 p-6">
-                    <div id="appDialogIcon" class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#00296B] text-white">
+                    <div id="appDialogIcon" class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-brand-900 text-white">
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
@@ -133,7 +209,7 @@
                 <div id="appDialogInputWrap" class="hidden px-6 pb-5">
                     <label for="appDialogInput" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500">Valor</label>
                     <input id="appDialogInput" type="text" autocomplete="off"
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#00509D] focus:outline-none focus:ring-2 focus:ring-[#00509D]/20" />
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20" />
                     <p id="appDialogInputError" class="mt-1 hidden text-xs font-semibold text-red-600"></p>
                 </div>
 
@@ -143,7 +219,7 @@
                         Cancelar
                     </button>
                     <button type="button" id="appDialogAccept"
-                            class="inline-flex items-center justify-center rounded-xl bg-[#00296B] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#003F88] focus:outline-none focus:ring-2 focus:ring-[#00509D] focus:ring-offset-2">
+                            class="inline-flex items-center justify-center rounded-xl bg-brand-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                         Aceptar
                     </button>
                 </div>
@@ -162,7 +238,7 @@
                 var colors = {
                     success: 'bg-green-600 text-white border-green-700',
                     error: 'bg-red-600 text-white border-red-700',
-                    info: 'bg-[#00509D] text-white border-[#003F88]'
+                    info: 'bg-brand-500 text-white border-brand-700'
                 };
                 var icons = {
                     success: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>',
@@ -215,9 +291,8 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
     <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/js/admin-menu.js" asp-append-version="true"></script>
     <script src="~/js/app-dialogs.js" asp-append-version="true"></script>
-    <script src="~/js/admin-modals.js" asp-append-version="true"></script>
-    <script src="~/js/admin-tooltips.js" asp-append-version="true" defer></script>
     <script src="~/_framework/blazor.server.js"></script>
     <script src="~/js/admin-live-fallback.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
@@ -243,7 +318,7 @@
                  style="animation: wSlideUp 350ms cubic-bezier(.22,.68,0,1.2) both;">
 
                 @* Header con gradiente *@
-                <div class="relative bg-gradient-to-br from-[#001D4A] via-[#00296B] to-[#003F88] px-8 pt-10 pb-14 text-center overflow-hidden">
+                <div class="relative bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 px-8 pt-10 pb-14 text-center overflow-hidden">
                     @* Orbes decorativos *@
                     <div class="pointer-events-none absolute -top-8 -right-8 w-40 h-40 rounded-full bg-white/5"></div>
                     <div class="pointer-events-none absolute -bottom-6 -left-6 w-28 h-28 rounded-full bg-yellow-400/10"></div>
@@ -264,9 +339,9 @@
                     <p class="mt-2 text-xs font-medium text-slate-400" id="welcomeClock"></p>
 
                     <button id="welcomeClose" type="button"
-                            class="mt-5 w-full rounded-xl bg-[#FDC500] py-2.5 px-4 text-sm font-bold text-[#00296B] shadow-md
-                                   transition-all hover:bg-[#FFD500] hover:scale-[1.02] active:scale-[0.98]
-                                   focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FDC500] focus-visible:ring-offset-2">
+                            class="mt-5 w-full rounded-xl bg-accent py-2.5 px-4 text-sm font-bold text-brand-900 shadow-md
+                                   transition-all hover:bg-accent-light hover:scale-[1.02] active:scale-[0.98]
+                                   focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
                         Ir al panel &rarr;
                     </button>
                 </div>

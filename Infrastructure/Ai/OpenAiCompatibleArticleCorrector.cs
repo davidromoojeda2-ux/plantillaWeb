@@ -1,7 +1,7 @@
-using Aplication.DTOs.Automation;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
-using Aplication.Services;
+using Application.DTOs.Automation;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
+using Application.Services;
 using Infrastructure.Resilience;
 using Microsoft.Extensions.Logging;
 using Polly;
@@ -52,9 +52,9 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
     }
 
     /// <summary>
-    /// Los bloques de imagen, documento y separador no forman parte del texto que ve
-    /// el modelo, así que se reinsertan en su posición relativa para no perderlos ni
-    /// permitir que el modelo invente archivos.
+    /// Los bloques que el modelo no ve (imágenes, documentos, preguntas, citas con fuente…)
+    /// se reinsertan en su posición relativa para no perderlos ni permitir que el modelo
+    /// invente archivos o cambie una cita textual.
     /// </summary>
     public static List<ContentBlockDto> MergePreservedBlocks(
         IReadOnlyList<ContentBlockDto> original, IReadOnlyList<ContentBlockDto> corrected)
@@ -78,13 +78,15 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
     }
 
     private static bool IsPreserved(ContentBlockDto block) =>
-        block is ContentImageBlockDto or ContentDocumentBlockDto or ContentDividerBlockDto;
+        block is ContentImageBlockDto or ContentDocumentBlockDto or ContentDividerBlockDto
+            or ContentFaqBlockDto or ContentCtaBlockDto or ContentVideoBlockDto or ContentAdBlockDto
+            or ContentQuoteBlockDto { SourceUrl: not null };
 
     internal static string BuildPrompt(ArticleCorrectionRequest request)
     {
         var language = OpenAiCompatibleArticleGenerator.DescribeLanguage(request.Language);
         var source = OpenAiCompatibleArticleRewriter.RenderBlocks(
-            request.Blocks, includeBlockNumbers: true);
+            request.Blocks, includeBlockNumbers: true, skip: IsPreserved);
         var profile = ParagraphStyleProfile.Resolve(
             request.Template, request.ParagraphStyles, request.Language);
 
@@ -115,7 +117,9 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
             ParagraphStyle.DescribeForPrompt(profile) + "\n" +
             links +
             "No modifiques los href de las etiquetas <a> dentro de los bloques: los cambios de enlaces se proponen aparte en \"linkActions\" y el usuario los confirmará.\n" +
-            "Para cada enlace caído propone UNA acción: \"replace\" con un enlace interno disponible o una URL válida que conozcas, o \"remove\" si no hay un reemplazo fiable. Indica el motivo y no inventes URLs.\n" +
+            "Conserva todos los enlaces internos existentes con su etiqueta <a> y su texto: no los elimines ni los conviertas en texto plano.\n" +
+            "Para cada enlace caído EXTERNO propone UNA acción: \"replace\" con un enlace interno disponible o una URL válida que conozcas, o \"remove\" si no hay un reemplazo fiable. Indica el motivo y no inventes URLs.\n" +
+            "No propongas cambios para enlaces internos del propio sitio (rutas que empiezan por \"/\", \"~/\", \"#\" o del mismo dominio): se conservan exactamente como están.\n" +
             "Puedes dividir, fusionar o añadir párrafos y añadir encabezados, listas o citas para cumplir las reglas; conserva el orden lógico y la información relevante.\n" +
             "En el texto cada bloque aparece precedido por su número (por ejemplo, [Bloque 7]); usa esa referencia para localizar cada observación.\n" +
             "No copies las marcas [Bloque N] en los textos del JSON de salida: son solo referencias internas.\n" +
@@ -126,7 +130,7 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
             "Antes de responder, cuenta las palabras de cada \"paragraph\" y comprueba que está entre " +
             $"{profile.MinWords} y {profile.MaxWords}; divide los largos y amplía los cortos. " +
             "Reglas: primer bloque \"paragraph\"; sin encabezados de nivel 1; sin dos encabezados seguidos; tipos permitidos heading (2/3), paragraph, bullet-list, ordered-list, quote, callout, table y code. " +
-            "No incluyas bloques image ni document: las imágenes y documentos del artículo original se conservan automáticamente. " +
+            "No incluyas bloques image ni document: las imágenes, documentos, preguntas frecuentes, vídeos, botones y citas con fuente del artículo original se conservan automáticamente. " +
             "Mantén el contenido 100% original y atribuye los datos a sus fuentes.";
     }
 

@@ -1,5 +1,5 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
+using Application.Configuration;
+using Application.DTOs;
 using paginaWeb.Models.Home;
 
 namespace ContenidoBloques.Tests;
@@ -52,6 +52,49 @@ public class HomePageViewModelTests
 
         var image = Assert.Single(model.Hero.Images);
         Assert.Equal("/img/con-portada.jpg", image.Url);
+    }
+
+    [Fact]
+    public void Lo_ultimo_tiene_una_destacada_y_cuatro_en_la_rejilla()
+    {
+        var recent = Enumerable.Range(1, 7).Select(i => Article($"r{i}", DateTime.Today.AddDays(-i))).ToList();
+
+        var model = CreateModel(recent, []);
+
+        Assert.Equal("r1", model.Lead!.Title);
+        Assert.Equal(["r2", "r3", "r4", "r5"], model.Latest.Select(p => p.Title));
+        Assert.Empty(model.Guides);
+    }
+
+    [Fact]
+    public void Las_guias_dejan_para_el_final_lo_que_ya_esta_en_lo_ultimo()
+    {
+        var repetido = Article("repetido", DateTime.Today, featured: true);
+        var otros = Enumerable.Range(1, 3).Select(i => Article($"d{i}", DateTime.Today.AddDays(-i), featured: true));
+
+        var model = CreateModel([repetido], [repetido, .. otros]);
+
+        Assert.Equal(["d1", "d2", "d3"], model.Guides.Select(g => g.Title));
+    }
+
+    [Fact]
+    public void Los_temas_son_categorias_principales_activas_con_articulos()
+    {
+        CategoryResponseDto[] categories =
+        [
+            new() { Id = "b", Name = "Baterías", IsActive = true, Order = 2 },
+            new() { Id = "a", Name = "Solar", IsActive = true, Order = 1 },
+            new() { Id = "a1", Name = "Autoconsumo", IsActive = true, ParentId = "a" },
+            new() { Id = "c", Name = "Vacía", IsActive = true },
+            new() { Id = "d", Name = "Inactiva", IsActive = false }
+        ];
+        var counts = new Dictionary<string, long> { ["a"] = 5, ["b"] = 2, ["d"] = 9 };
+
+        var model = HomePageViewModelFactory.Create(
+            [], [], categories, new Dictionary<string, ImageMetadataResponseDto>(), slug => slug, articleCounts: counts);
+
+        Assert.Equal([("Solar", 5L), ("Baterías", 2L)], model.Topics.Select(t => (t.Name, t.ArticleCount)));
+        Assert.Null(model.Lead);
     }
 
     private static HomePageViewModel CreateModel(

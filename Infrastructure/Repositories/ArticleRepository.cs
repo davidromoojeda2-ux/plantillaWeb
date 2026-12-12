@@ -1,7 +1,8 @@
-﻿using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.Interfaces;
-using Domine.Entities;
+﻿using Application.Configuration;
+using Application.DTOs;
+using Application.Interfaces;
+using Application.PublicSite;
+using Domain.Entities;
 using Infrastructure.Persistence;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -14,9 +15,9 @@ public class ArticleRepository : IArticleRepository
 
     public ArticleRepository(MongoDbContext ctx) => _col = ctx.Articles;
 
-    public async Task<List<Article>> GetPublishedAsync(int skip = 0, int take = 9) =>
+    public async Task<List<Article>> GetPublishedAsync(int skip = 0, int take = 9, ArticleListOrder order = ArticleListOrder.Newest) =>
         await _col.Find(a => a.Status == ArticleStatus.Publicado)
-                  .SortByDescending(a => a.PublishedAt).Skip(skip).Limit(take).ToListAsync();
+                  .Sort(SortFor(order)).Skip(skip).Limit(take).ToListAsync();
 
     public async Task<List<Article>> GetAllPublishedAsync() =>
         await _col.Find(a => a.Status == ArticleStatus.Publicado)
@@ -31,9 +32,19 @@ public class ArticleRepository : IArticleRepository
                   .Sort(Builders<Article>.Sort.Descending(a => a.ViewCount).Descending(a => a.PublishedAt))
                   .Limit(take).ToListAsync();
 
-    public async Task<List<Article>> GetByCategoryAsync(string categoryId, int skip = 0, int take = 9) =>
+    public async Task<List<Article>> GetMostReadByCategoryAsync(string categoryId, int take) =>
         await _col.Find(a => a.Status == ArticleStatus.Publicado && (a.CategoryId == categoryId || a.SubcategoryId == categoryId))
-                  .SortByDescending(a => a.PublishedAt).Skip(skip).Limit(take).ToListAsync();
+                  .Sort(Builders<Article>.Sort.Descending(a => a.ViewCount).Descending(a => a.PublishedAt))
+                  .Limit(take).ToListAsync();
+
+    public async Task<List<Article>> GetByCategoryAsync(string categoryId, int skip = 0, int take = 9, ArticleListOrder order = ArticleListOrder.Newest) =>
+        await _col.Find(a => a.Status == ArticleStatus.Publicado && (a.CategoryId == categoryId || a.SubcategoryId == categoryId))
+                  .Sort(SortFor(order)).Skip(skip).Limit(take).ToListAsync();
+
+    /// <summary>El Id deshace los empates de lecturas: sin él, un artículo podría repetirse entre páginas.</summary>
+    private static SortDefinition<Article> SortFor(ArticleListOrder order) => order == ArticleListOrder.MostRead
+        ? Builders<Article>.Sort.Descending(a => a.ViewCount).Descending(a => a.PublishedAt).Descending(a => a.Id)
+        : Builders<Article>.Sort.Descending(a => a.PublishedAt);
 
     public async Task<long> CountByCategoryAsync(string categoryId) =>
         await _col.CountDocumentsAsync(a => a.Status == ArticleStatus.Publicado && (a.CategoryId == categoryId || a.SubcategoryId == categoryId));
@@ -49,6 +60,26 @@ public class ArticleRepository : IArticleRepository
 
     public async Task<List<Article>> GetAllAsync(int skip = 0, int take = 50) =>
         await _col.Find(_ => true).SortByDescending(a => a.UpdatedAt).Skip(skip).Limit(take).ToListAsync();
+
+    public async Task RemoveImageReferenceAsync(string imageId, CancellationToken ct = default)
+    {
+        if (!ObjectId.TryParse(imageId, out _)) return;
+
+        await _col.UpdateManyAsync(
+            Builders<Article>.Filter.AnyEq(a => a.ImageIds, imageId),
+            Builders<Article>.Update.Pull(a => a.ImageIds, imageId),
+            cancellationToken: ct);
+    }
+
+    public async Task RemoveDocumentReferenceAsync(string documentId, CancellationToken ct = default)
+    {
+        if (!ObjectId.TryParse(documentId, out _)) return;
+
+        await _col.UpdateManyAsync(
+            Builders<Article>.Filter.AnyEq(a => a.DocumentIds, documentId),
+            Builders<Article>.Update.Pull(a => a.DocumentIds, documentId),
+            cancellationToken: ct);
+    }
 
     public async Task<List<Article>> SearchAsync(string text, int skip = 0, int take = 9)
     {
@@ -73,6 +104,9 @@ public class ArticleRepository : IArticleRepository
         article.UpdatedAt = DateTime.UtcNow;
         await _col.ReplaceOneAsync(a => a.Id == article.Id, article);
     }
+
+    public Task SetFeaturedAsync(string id, bool featured, CancellationToken ct = default) =>
+        _col.UpdateOneAsync(a => a.Id == id, Builders<Article>.Update.Set(a => a.Featured, featured), cancellationToken: ct);
 
     public async Task DeleteAsync(string id) => await _col.DeleteOneAsync(a => a.Id == id);
 
@@ -216,4 +250,25 @@ public class ArticleRepository : IArticleRepository
         _col.Find(Builders<Article>.Filter.Eq(a => a.Status, ArticleStatus.Publicado) &
                   Builders<Article>.Filter.AnyEq(a => a.DocumentIds, documentId))
             .AnyAsync(ct);
+
+    public async Task<(List<Article> Items, long Total)> GetPublishedByAuthorAsync(
+        string authorId, int skip, int take, CancellationToken ct = default)
+    {
+        var published = Builders<Article>.Filter.Where(a => a.AuthorId == authorId && a.Status == ArticleStatus.Publicado);
+        var items = await _col.Find(published).SortByDescending(a => a.PublishedAt).Skip(skip).Limit(take).ToListAsync(ct);
+        return (items, await _col.CountDocumentsAsync(published, cancellationToken: ct));
+    }
+
+    public async Task<Dictionary<string, long>> CountByAuthorAsync(CancellationToken ct = default, ArticleStatus? status = null)
+    {
+        var filter = Builders<Article>.Filter.Ne(a => a.AuthorId, null);
+        if (status is { } value) filter &= Builders<Article>.Filter.Eq(a => a.Status, value);
+        var groups = await _col.Aggregate().Match(filter)
+            .Group(a => a.AuthorId, g => new { Id = g.Key, Count = g.LongCount() })
+            .ToListAsync(ct);
+        return groups.ToDictionary(g => g.Id!, g => g.Count);
+    }
+
+    public Task RenameAuthorAsync(string authorId, string name, CancellationToken ct = default) =>
+        _col.UpdateManyAsync(a => a.AuthorId == authorId, Builders<Article>.Update.Set(a => a.Author, name), cancellationToken: ct);
 }

@@ -1,12 +1,15 @@
-using Aplication.DTOs;
-using Aplication.DTOs.Images;
-using Aplication.Exceptions;
-using Aplication.Interfaces;
-using Aplication.Mappers;
-using Aplication.Services;
-using Domine.Entities;
-using Domine.Exceptions;
+using Application.Configuration;
+using Application.DTOs;
+using Application.DTOs.Images;
+using Application.Exceptions;
+using Application.Interfaces;
+using Application.Mappers;
+using Application.Services;
+using Domain.Common;
+using Domain.Entities;
+using Domain.Exceptions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Storage;
 
@@ -15,15 +18,15 @@ namespace Infrastructure.Storage;
 /// Verifica la disponibilidad del servicio S3 (prioritario) frente a storage local
 /// y gestiona el ciclo de vida de imágenes y sus variantes WebP optimizadas.
 /// </summary>
-public class ImageService
+public class ImageService : IImageService
 {
     private static readonly int[] TargetWidths = [400, 800, 1600];
     private readonly S3Storage _s3Storage;
     private readonly LocalStorage _localStorage;
     private readonly IImageMetadataRepository _metadataRepo;
     private readonly IImageProcessor _imageProcessor;
-    private readonly IArticleRepository? _articleRepo;
     private readonly ISiteSettingsService? _siteSettings;
+    private readonly ImagesOptions _options;
     private readonly ILogger<ImageService> _logger;
 
     public ImageService(
@@ -32,16 +35,16 @@ public class ImageService
         IImageMetadataRepository metadataRepo,
         IImageProcessor imageProcessor,
         ILogger<ImageService> logger,
-        IArticleRepository? articleRepo = null,
-        ISiteSettingsService? siteSettings = null)
+        ISiteSettingsService? siteSettings = null,
+        IOptions<ImagesOptions>? options = null)
     {
         _s3Storage = s3Storage;
         _localStorage = localStorage;
         _metadataRepo = metadataRepo;
         _imageProcessor = imageProcessor;
         _logger = logger;
-        _articleRepo = articleRepo;
         _siteSettings = siteSettings;
+        _options = options?.Value ?? new ImagesOptions();
     }
 
     /// <summary>
@@ -89,6 +92,10 @@ public class ImageService
         string? customName = null,
         CancellationToken ct = default)
     {
+        // Un id que no es de MongoDB haría fallar la inserción cuando las variantes ya estarían subidas.
+        if (!string.IsNullOrWhiteSpace(articleId) && !EntityId.IsValid(articleId))
+            throw new DomainValidationException("El artículo indicado no es válido.", nameof(articleId));
+
         var effectiveName = !string.IsNullOrWhiteSpace(customName)
             ? customName.Trim()
             : originalFileName.Trim();
@@ -141,7 +148,8 @@ public class ImageService
             quality.ForWidth(800),
             quality.ForWidth(1600));
 
-        var processed = await _imageProcessor.ProcessAsync(inputStream, options, ct);
+        using var buffer = await CopyWithLimitAsync(inputStream, _options.MaxSizeBytes, ct);
+        var processed = await _imageProcessor.ProcessAsync(buffer, options, ct);
         var originalWidth = processed.OriginalWidth;
         var originalHeight = processed.OriginalHeight;
 
@@ -154,44 +162,74 @@ public class ImageService
 
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
 
-        // 4. Subida de las variantes generadas (400, 800, 1600 px)
-        foreach (var processedVariant in processed.Variants)
+        // Si algo falla a mitad (almacén o MongoDB), las variantes ya subidas se borran: sin metadatos nadie las vería.
+        var uploadedKeys = new List<string>();
+        ImageMetadata metadata;
+        try
         {
-            var extension = string.Equals(
-                processedVariant.ContentType, "image/avif", StringComparison.OrdinalIgnoreCase)
-                ? "avif"
-                : "webp";
-
-            var key = $"images/{dateFolder}/{cleanName}-{uniqueSuffix}-{processedVariant.RequestedWidth}.{extension}";
-            using var ms = new MemoryStream(processedVariant.Bytes);
-
-            await targetStorage.UploadAsync(key, ms, processedVariant.ContentType, ct);
-
-            variants.Add(new ImageVariant
+            // 4. Subida de las variantes generadas (400, 800, 1600 px)
+            foreach (var processedVariant in processed.Variants)
             {
-                Width = processedVariant.RequestedWidth,
-                Key = key,
-                SizeBytes = processedVariant.Bytes.Length,
-                PublicUrl = targetStorage.GetPublicUrl(key)
-            });
+                var extension = string.Equals(
+                    processedVariant.ContentType, "image/avif", StringComparison.OrdinalIgnoreCase)
+                    ? "avif"
+                    : "webp";
+
+                var key = $"images/{dateFolder}/{cleanName}-{uniqueSuffix}-{processedVariant.RequestedWidth}.{extension}";
+                using var ms = new MemoryStream(processedVariant.Bytes);
+
+                uploadedKeys.Add(key);
+                await targetStorage.UploadAsync(key, ms, processedVariant.ContentType, ct);
+
+                variants.Add(new ImageVariant
+                {
+                    Width = processedVariant.RequestedWidth,
+                    Key = key,
+                    SizeBytes = processedVariant.Bytes.Length,
+                    PublicUrl = targetStorage.GetPublicUrl(key)
+                });
+            }
+
+            metadata = new ImageMetadata
+            {
+                OriginalFileName = effectiveName,
+                // El texto alternativo lo escribe una persona: vacío se queda vacío y la imagen sale en «Sin texto alternativo».
+                Alt = (alt ?? string.Empty).Trim(),
+                OriginalWidth = originalWidth,
+                OriginalHeight = originalHeight,
+                Variants = variants,
+                Storage = storageType,
+                ArticleId = string.IsNullOrWhiteSpace(articleId) ? null : articleId,
+                UploadedAt = DateTime.UtcNow
+            };
+
+            await _metadataRepo.InsertAsync(metadata);
+        }
+        catch
+        {
+            await DeleteUploadedAsync(targetStorage, uploadedKeys);
+            throw;
         }
 
-        var metadata = new ImageMetadata
-        {
-            OriginalFileName = effectiveName,
-            Alt = string.IsNullOrWhiteSpace(alt) ? Path.GetFileNameWithoutExtension(effectiveName) : alt,
-            OriginalWidth = originalWidth,
-            OriginalHeight = originalHeight,
-            Variants = variants,
-            Storage = storageType,
-            ArticleId = string.IsNullOrWhiteSpace(articleId) ? null : articleId,
-            UploadedAt = DateTime.UtcNow
-        };
-
-        await _metadataRepo.InsertAsync(metadata);
         _logger.LogInformation("Imagen '{FileName}' procesada exitosamente con {Count} variantes en storage {Storage}.", effectiveName, variants.Count, storageType);
 
         return metadata;
+    }
+
+    /// <summary>Borra lo subido de una imagen que no llegó a guardarse. Un fallo aquí no tapa el error original.</summary>
+    private async Task DeleteUploadedAsync(IImageStorage storage, IReadOnlyList<string> keys)
+    {
+        foreach (var key in keys)
+        {
+            try
+            {
+                await storage.DeleteAsync(key, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudo borrar la variante '{Key}' de una subida fallida; queda huérfana en el almacenamiento.", key);
+            }
+        }
     }
 
     public async Task<ImageMetadataResponseDto> ProcessAndStoreDtoAsync(
@@ -245,69 +283,13 @@ public class ImageService
         return images.ToDictionary(img => img.Id, ImageMapper.ToDto);
     }
 
-    public Task UpdateAltAsync(string id, string alt) =>
-        _metadataRepo.UpdateAltAsync(id, alt);
-
-    /// <summary>
-    /// Renombra el nombre visible de una imagen manteniendo intactas sus variantes y URLs públicas.
-    /// </summary>
-    public async Task<ImageMetadataResponseDto> RenameAsync(string id, string newName, CancellationToken ct = default)
-    {
-        var metadata = await _metadataRepo.GetByIdAsync(id)
-            ?? throw new NotFoundException($"No se encontró la imagen con ID '{id}'.");
-
-        var fileName = (newName ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(fileName))
-        {
-            throw new DomainValidationException("El nombre de la imagen es obligatorio.", nameof(newName));
-        }
-
-        // Si el usuario no incluye extensión, se conserva la del nombre actual.
-        if (!Path.HasExtension(fileName) && Path.HasExtension(metadata.OriginalFileName))
-        {
-            fileName += Path.GetExtension(metadata.OriginalFileName);
-        }
-
-        if (!string.Equals(fileName, metadata.OriginalFileName, StringComparison.OrdinalIgnoreCase) &&
-            await _metadataRepo.ExistsByNameAsync(fileName, ct))
-        {
-            throw new ConflictException(
-                $"Ya existe una imagen registrada con el nombre \"{fileName}\". Elige un nombre diferente.",
-                nameof(newName));
-        }
-
-        await _metadataRepo.UpdateFileNameAsync(id, fileName);
-        metadata.OriginalFileName = fileName;
-
-        return ImageMapper.ToDto(metadata);
-    }
-
     public async Task<List<ImageMetadataResponseDto>> GetByArticleIdAsync(string articleId) =>
         ImageMapper.ToDtoList(await _metadataRepo.GetByArticleIdAsync(articleId));
 
-    /// <summary>
-    /// Elimina una imagen por su ID verificando existencia y eliminando todas sus variantes.
-    /// </summary>
-    public async Task DeleteByIdAsync(string id, CancellationToken ct = default)
-    {
-        var metadata = await _metadataRepo.GetByIdAsync(id);
-        if (metadata == null)
-        {
-            throw new NotFoundException($"No se encontró la imagen con ID '{id}'.");
-        }
-
-        await DeleteAsync(metadata, ct);
-    }
-
-    /// <summary>
-    /// Elimina todas las variantes físicas/nube del almacenamiento correspondiente,
-    /// desvincula la imagen de artículos asociados y elimina el documento de metadatos.
-    /// </summary>
-    public async Task DeleteAsync(ImageMetadata metadata, CancellationToken ct = default)
+    public async Task DeleteFilesAsync(ImageMetadata metadata, CancellationToken ct = default)
     {
         var primaryStorage = ResolveStorage(metadata.Storage);
 
-        // 1. Eliminar cada una de las variantes del almacenamiento correspondiente
         foreach (var variant in metadata.Variants)
         {
             if (string.IsNullOrWhiteSpace(variant.Key)) continue;
@@ -332,43 +314,28 @@ public class ImageService
             }
         }
 
-        // 2. Desvincular de todos los artículos que la referencien (portada o galería)
-        if (_articleRepo != null)
+        _logger.LogInformation("Archivos de la imagen '{Id}' ({FileName}) eliminados del almacenamiento.", metadata.Id, metadata.OriginalFileName);
+    }
+
+    private static async Task<MemoryStream> CopyWithLimitAsync(Stream source, long maxSizeBytes, CancellationToken ct)
+    {
+        var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await source.ReadAsync(chunk, ct)) > 0)
         {
-            try
+            if (buffer.Length + read > maxSizeBytes)
             {
-                var articles = await _articleRepo.GetAllAsync(0, 5000);
-                foreach (var article in articles)
-                {
-                    bool modified = false;
-
-                    if (article.CoverImageId == metadata.Id)
-                    {
-                        article.CoverImageId = null;
-                        article.CoverImageUrl = null;
-                        modified = true;
-                    }
-
-                    if (article.ImageIds is not null && article.ImageIds.Remove(metadata.Id))
-                    {
-                        modified = true;
-                    }
-
-                    if (modified)
-                    {
-                        await _articleRepo.UpdateAsync(article);
-                    }
-                }
+                await buffer.DisposeAsync();
+                throw new DomainValidationException(
+                    $"La imagen supera el tamaño máximo permitido ({maxSizeBytes / (1024d * 1024d):0.#} MB).", "file");
             }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Error al desvincular imagen '{Id}' de artículos: {Message}", metadata.Id, ex.Message);
-            }
+
+            await buffer.WriteAsync(chunk.AsMemory(0, read), ct);
         }
 
-        // 3. Eliminar documento de metadatos en MongoDB
-        await _metadataRepo.DeleteAsync(metadata.Id);
-        _logger.LogInformation("Imagen '{Id}' ({FileName}) y sus variantes eliminadas correctamente.", metadata.Id, metadata.OriginalFileName);
+        buffer.Position = 0;
+        return buffer;
     }
 
     private IImageStorage ResolveStorage(string storageType)

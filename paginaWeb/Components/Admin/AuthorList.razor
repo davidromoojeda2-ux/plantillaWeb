@@ -1,0 +1,212 @@
+@using Application.Authors
+@using Application.Mappers
+@using paginaWeb.Components.Admin.Media
+@inherits AdminScreenBase
+@inject IQueryHandler<GetAuthorsQuery, IReadOnlyList<AuthorListItem>> GetAuthors
+@inject ICommandHandler<SaveAuthorCommand, AuthorDto> SaveAuthor
+@inject ICommandHandler<SetAuthorActiveCommand, Unit> SetActive
+@inject ICommandHandler<DeleteAuthorCommand, Unit> DeleteAuthor
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    <section class="@SectionClass">
+        <h3 class="font-bold text-slate-800 text-lg">@(_editing is null ? "Nuevo autor" : $"Editar «{_editing.Name}»")</h3>
+        <p class="text-sm text-slate-600 mt-2">
+            Es la firma que ven los lectores, no una cuenta del panel. Con biografía tiene página pública y sus artículos enlazan a ella.
+        </p>
+        <form @onsubmit="SaveAsync" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            <div>
+                <label for="authorName" class="@LabelClass">Nombre</label>
+                <input id="authorName" @ref="_nameInput" @bind="_name" required maxlength="@Author.MaxNameLength" autocomplete="off" class="@FieldClass" />
+            </div>
+            <div>
+                <label for="authorSlug" class="@LabelClass">Dirección de su página</label>
+                <div class="flex items-center gap-1">
+                    <span class="text-sm text-slate-500 font-mono">/autores/</span>
+                    <input id="authorSlug" @bind="_slug" maxlength="@Author.MaxSlugLength" placeholder="sale del nombre" autocomplete="off" class="@($"{FieldClass} font-mono")" />
+                </div>
+                @if (_editing?.PublicPath is not null)
+                {
+                    <p class="mt-1 text-xs text-slate-500">Si la cambias, la anterior redirige a la nueva.</p>
+                }
+            </div>
+            <div>
+                <label for="authorKind" class="@LabelClass">Tipo</label>
+                <select id="authorKind" @bind="_kind" class="@FieldClass">
+                    <option value="@AuthorKind.Persona">Persona</option>
+                    <option value="@AuthorKind.Equipo">Equipo</option>
+                </select>
+            </div>
+            <div>
+                <label for="authorRole" class="@LabelClass">Cargo</label>
+                <input id="authorRole" @bind="_role" maxlength="@Author.MaxRoleLength" placeholder="Redactora especializada en autoconsumo" autocomplete="off" class="@FieldClass" />
+            </div>
+            <div class="md:col-span-2">
+                <label for="authorBio" class="@LabelClass">Biografía</label>
+                <textarea id="authorBio" @bind="_bio" rows="4" maxlength="@Author.MaxBioLength" class="@FieldClass"></textarea>
+                <p class="mt-1 text-xs text-slate-500">Explica su experiencia en el tema. Sin biografía no se crea la página.</p>
+            </div>
+            <div>
+                <label for="authorCredentials" class="@LabelClass">Formación y experiencia</label>
+                <textarea id="authorCredentials" @bind="_credentials" rows="4" placeholder="Una por línea" class="@FieldClass"></textarea>
+                <p class="mt-1 text-xs text-slate-500">Solo datos reales y comprobables.</p>
+            </div>
+            <div>
+                <label for="authorProfiles" class="@LabelClass">Perfiles públicos</label>
+                <textarea id="authorProfiles" @bind="_profiles" rows="4" placeholder="https://www.linkedin.com/in/…" class="@($"{FieldClass} font-mono")"></textarea>
+                <p class="mt-1 text-xs text-slate-500">Una dirección https por línea.</p>
+            </div>
+            <div class="md:col-span-2">
+                <span class="@LabelClass">Foto</span>
+                <div class="flex items-center gap-4">
+                    @if (!string.IsNullOrWhiteSpace(_photo))
+                    {
+                        <img src="@_photo" alt="Foto elegida" width="64" height="64" class="w-16 h-16 rounded-full object-cover border border-slate-200" />
+                        <button type="button" @onclick="() => _photo = null" class="text-sm font-semibold text-rose-700 hover:underline">Quitar foto</button>
+                    }
+                    <button type="button" disabled="@Busy" @onclick="PickPhotoAsync"
+                            class="text-sm font-semibold text-brand-500 hover:underline">Elegir de la biblioteca</button>
+                </div>
+            </div>
+            <div class="md:col-span-2 flex items-center gap-4">
+                <button type="submit" disabled="@Busy" class="@PrimaryButtonClass">@(_editing is null ? "Crear autor" : "Guardar cambios")</button>
+                @if (_editing is not null)
+                {
+                    <button type="button" @onclick="Clear" class="text-sm font-semibold text-slate-600 hover:underline">Cancelar</button>
+                }
+            </div>
+        </form>
+        <MediaPicker @ref="_picker" />
+    </section>
+
+    <section class="@SectionClass">
+        <h3 class="font-bold text-slate-800 text-lg">Autores</h3>
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500 mt-4">Cargando…</p>
+        }
+        else
+        {
+            <div class="relative overflow-x-auto mt-4">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-100">
+                        <tr class="@HeadRowClass">
+                            <th class="py-3.5 pr-4">Autor</th>
+                            <th class="py-3.5 pr-4">Artículos</th>
+                            <th class="py-3.5 pr-4">Página</th>
+                            <th class="py-3.5 pr-4">Estado</th>
+                            <th class="py-3.5"><span class="sr-only">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var item in _authors)
+                        {
+                            var author = item.Author;
+                            <tr @key="author.Id">
+                                <td class="py-3.5 pr-4 text-slate-600">
+                                    <span class="font-semibold text-slate-800">@author.Name</span><br />
+                                    <span class="text-xs">@author.Kind@(author.Role is null ? null : $" · {author.Role}")@(item.UsedByAutomation ? " · firma la automatización" : null)</span>
+                                </td>
+                                <td class="py-3.5 pr-4 text-slate-600">@item.ArticleCount</td>
+                                <td class="py-3.5 pr-4">
+                                    @if (author.PublicPath is { } path)
+                                    {
+                                        <a href="@path" target="_blank" rel="noopener" class="text-brand-500 hover:underline font-mono text-xs break-all">@path</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Falta la biografía</span>
+                                    }
+                                </td>
+                                <td class="py-3.5 pr-4">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border @(author.IsActive ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200")">@(author.IsActive ? "Activo" : "Desactivado")</span>
+                                </td>
+                                <td class="py-3.5 text-right whitespace-nowrap">
+                                    <button type="button" disabled="@Busy" @onclick="() => EditAsync(author)" aria-label="@($"Editar {author.Name}")"
+                                            class="text-xs font-semibold text-brand-500 hover:underline">Editar</button>
+                                    <button type="button" disabled="@Busy" @onclick="() => ToggleAsync(author)" aria-label="@($"{(author.IsActive ? "Desactivar" : "Activar")} {author.Name}")"
+                                            class="ml-4 text-xs font-semibold text-slate-600 hover:underline">@(author.IsActive ? "Desactivar" : "Activar")</button>
+                                    @if (item.ArticleCount == 0 && !item.UsedByAutomation)
+                                    {
+                                        <button type="button" disabled="@Busy" @onclick="() => DeleteAsync(author)" aria-label="@($"Borrar {author.Name}")"
+                                                class="ml-4 text-xs font-semibold text-rose-700 hover:underline">Borrar</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private IReadOnlyList<AuthorListItem> _authors = [];
+    private AuthorDto? _editing;
+    private string? _name;
+    private string? _slug;
+    private AuthorKind _kind;
+    private string? _role;
+    private string? _bio;
+    private string? _credentials;
+    private string? _profiles;
+    private string? _photo;
+    private MediaPicker? _picker;
+    private ElementReference _nameInput;
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var result = await GetAuthors.HandleAsync(new GetAuthorsQuery());
+        if (result.IsSuccess) _authors = result.Value;
+        return result.Error;
+    }
+
+    private async Task SaveAsync()
+    {
+        var profile = new AuthorProfile(_name, _slug, _kind, _role, _bio, _photo, Lines(_credentials), Lines(_profiles));
+        if (await SubmitAsync(() => SaveAuthor.HandleAsync(new SaveAuthorCommand(_editing?.Id, profile)),
+                _editing is null ? "Autor creado." : "Autor actualizado."))
+            Clear();
+    }
+
+    private async Task EditAsync(AuthorDto author)
+    {
+        (_editing, _name, _slug, _kind, _role, _bio, _photo) =
+            (author, author.Name, author.Slug, author.Kind, author.Role, author.Bio, author.PhotoUrl);
+        (_credentials, _profiles) = (string.Join('\n', author.Credentials), string.Join('\n', author.ProfileUrls));
+        await _nameInput.FocusAsync();
+    }
+
+    private void Clear()
+    {
+        _editing = null;
+        _name = _slug = _role = _bio = _credentials = _profiles = _photo = null;
+        _kind = AuthorKind.Persona;
+    }
+
+    private async Task ToggleAsync(AuthorDto author)
+    {
+        if (author.IsActive && !await ConfirmAsync($"¿Desactivar a {author.Name}? Sus artículos y su página se mantienen, pero no podrá firmar artículos nuevos.", "Desactivar", "warning"))
+            return;
+        await SubmitAsync(() => SetActive.HandleAsync(new SetAuthorActiveCommand(author.Id!, !author.IsActive)),
+            author.IsActive ? "Autor desactivado." : "Autor activado.");
+    }
+
+    private async Task DeleteAsync(AuthorDto author)
+    {
+        if (!await ConfirmAsync($"¿Borrar a {author.Name}? No se puede deshacer.", "Borrar", "danger")) return;
+        if (await SubmitAsync(() => DeleteAuthor.HandleAsync(new DeleteAuthorCommand(author.Id!)), "Autor borrado.") && _editing?.Id == author.Id)
+            Clear();
+    }
+
+    // Sin PerformAsync: desactivaría el botón mientras se elige y el foco no podría volver a él al cerrar la ventana.
+    private async Task PickPhotoAsync()
+    {
+        var image = await _picker!.PickImageAsync(null, null);
+        if (image is not null) _photo = ImageMapper.GetThumbnailUrl(image);
+    }
+
+    private static string[] Lines(string? text) => (text ?? string.Empty).Split('\n');
+}

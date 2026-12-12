@@ -1,0 +1,115 @@
+@inherits AdminScreenBase
+@inject IAutomationService Automation
+
+<div class="space-y-6">
+    <a href="/admin/automatizacion/historial" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-500 hover:underline">
+        <Icon Name="arrow-left" /> Volver al historial
+    </a>
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (Loading)
+    {
+        <p class="text-sm text-slate-500">Cargando…</p>
+    }
+    else if (_run is { } run)
+    {
+        <section class="@SectionClass">
+            <h3 class="font-bold text-slate-800 text-lg mb-4">Resumen</h3>
+            <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 text-sm text-slate-800">
+                <div><dt class="text-slate-500 text-xs">Estado</dt><dd class="mt-1"><RunStatusBadge Status="run.Status" /></dd></div>
+                <div><dt class="text-slate-500 text-xs">Disparador</dt><dd class="mt-1">@run.Trigger</dd></div>
+                <div><dt class="text-slate-500 text-xs">Inicio</dt><dd class="mt-1">@Fecha(run.StartedAt)</dd></div>
+                <div><dt class="text-slate-500 text-xs">Fin</dt><dd class="mt-1">@Fecha(run.FinishedAt)</dd></div>
+                <div><dt class="text-slate-500 text-xs">Temas descubiertos</dt><dd class="mt-1">@run.DiscoveredTopicsCount</dd></div>
+                <div><dt class="text-slate-500 text-xs">Artículos creados</dt><dd class="mt-1">@run.GeneratedArticles.Count</dd></div>
+                <div><dt class="text-slate-500 text-xs">Tokens de IA</dt><dd class="mt-1">@Number(run.TotalTokens)</dd></div>
+                <div><dt class="text-slate-500 text-xs">Créditos de Serper</dt><dd class="mt-1">@Number(run.SerperCredits)</dd></div>
+            </dl>
+        </section>
+
+        @if (run.Errors.Count > 0)
+        {
+            <section class="bg-rose-50 border border-rose-200 rounded-2xl p-6">
+                <h3 class="font-bold text-rose-900 text-lg mb-3">Errores</h3>
+                <ul class="list-disc list-inside text-sm text-rose-800 space-y-1">
+                    @foreach (var error in run.Errors)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            </section>
+        }
+
+        <section class="@SectionClass">
+            <h3 class="font-bold text-slate-800 text-lg mb-2">Artículos generados</h3>
+            @if (run.GeneratedArticles.Count == 0)
+            {
+                <p class="text-slate-500 text-sm">Ninguno.</p>
+            }
+            <ul class="divide-y divide-slate-100">
+                @foreach (var article in run.GeneratedArticles)
+                {
+                    <li class="py-3 flex items-center justify-between gap-4">
+                        <a href="/admin/articulos/editar/@article.ArticleId" class="font-medium text-brand-500 text-sm hover:underline">@article.Title</a>
+                        <span class="flex-shrink-0" title="Estado al crearse"><ArticleStatusBadge Status="@article.Status" /></span>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        @if (run.PendingDecisions.Count > 0)
+        {
+            <section class="@SectionClass">
+                <h3 class="font-bold text-slate-800 text-lg mb-2">Decisiones</h3>
+                <ul class="divide-y divide-slate-100">
+                    @foreach (var decision in run.PendingDecisions)
+                    {
+                        <li class="py-3 text-sm">
+                            <p class="text-slate-800">@decision.TopicTitle</p>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                @(decision.Kind == AutomationDecisionKind.Validacion ? "Fuera de estándar" : "Temática repetida") · @decision.Status
+                            </p>
+                            @if (decision.ValidationErrors.Count > 0)
+                            {
+                                <ul class="mt-2 text-xs text-rose-800 list-disc list-inside">
+                                    @foreach (var error in decision.ValidationErrors)
+                                    {
+                                        <li>@error</li>
+                                    }
+                                </ul>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (run.SkippedTopics.Count > 0)
+        {
+            <section class="@SectionClass">
+                <h3 class="font-bold text-slate-800 text-lg mb-2">Temas omitidos por país</h3>
+                <ul class="divide-y divide-slate-100">
+                    @foreach (var topic in run.SkippedTopics)
+                    {
+                        <li class="py-3 text-sm">
+                            <p class="text-slate-800">@topic.TopicTitle</p>
+                            <p class="text-xs text-slate-500 mt-0.5">@string.Join(" · ", new[] { topic.BaseTopic, topic.Source, topic.Reason }.Where(t => !string.IsNullOrWhiteSpace(t)))</p>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string RunId { get; set; } = string.Empty;
+
+    private AutomationRun? _run;
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        _run = await Automation.GetRunAsync(RunId);
+        return _run is null ? Error.NotFound("Esta corrida no existe o ya se ha borrado.") : null;
+    }
+}

@@ -1,9 +1,9 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Aplication.DTOs.Automation;
-using Aplication.Interfaces;
-using Aplication.Services;
+using Application.DTOs.Automation;
+using Application.Interfaces;
+using Application.Services;
 using Infrastructure.Resilience;
 using Infrastructure.Serialization;
 using Microsoft.Extensions.Logging;

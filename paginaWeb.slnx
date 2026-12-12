@@ -1,20 +1,25 @@
 <Solution>
-  <Folder Name="/1. Domine/">
-    <Project Path="Domine/Domine.csproj" />
+  <Folder Name="/1. Domain/">
+    <Project Path="Domain/Domain.csproj" />
   </Folder>
-  <Folder Name="/2. Aplication/">
-    <Project Path="Aplication/Aplication.csproj" />
+  <Folder Name="/2. Application/">
+    <Project Path="Application/Application.csproj" />
   </Folder>
   <Folder Name="/3. Infrastructure/">
     <Project Path="Infrastructure/Infrastructure.csproj" />
   </Folder>
   <Folder Name="/4. UI/">
     <Project Path="paginaWeb/paginaWeb.csproj" />
+    <Project Path="Worker/Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CasosDeUso.Tests/CasosDeUso.Tests.csproj" />
     <Project Path="tests/ContenidoBloques.Tests/ContenidoBloques.Tests.csproj" />
+    <Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="tests/ArticleAutomation.Tests/ArticleAutomation.Tests.csproj" />
     <Project Path="tests/ImageOptimization.Tests/ImageOptimization.Tests.csproj" />
     <Project Path="tests/Seo.Tests/Seo.Tests.csproj" />
+    <Project Path="tests/Solar.Tests/Solar.Tests.csproj" />
+    <Project Path="tests/Web.IntegrationTests/Web.IntegrationTests.csproj" />
   </Folder>
 </Solution>

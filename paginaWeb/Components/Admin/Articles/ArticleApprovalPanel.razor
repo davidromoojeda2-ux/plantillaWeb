@@ -1,0 +1,118 @@
+@* Revisión humana de un artículo en revisión: aprobarlo y decidir qué pasa después. Lo escrito sin guardar no entra en la
+   aprobación, así que con cambios pendientes el botón guarda y aprueba. *@
+@using Application.Articles
+@using paginaWeb.Helpers
+
+<section aria-labelledby="approvalTitle" data-approval
+         class="p-5 sm:p-6 rounded-2xl bg-violet-50 border border-violet-200 text-slate-800 space-y-4">
+    <div class="flex items-start gap-3">
+        <Icon Name="eye" Class="w-5 h-5 text-violet-700 mt-0.5 shrink-0" />
+        <div class="space-y-1">
+            <h3 id="approvalTitle" class="font-bold text-sm text-violet-950">@(Review.GeneratedByAi ? "Generado con IA: pendiente de revisión" : "Pendiente de revisión")</h3>
+            <p class="text-xs text-violet-900 leading-relaxed">
+                Revisa el texto y decide qué hacer al aprobarlo. Mientras esté en revisión no se puede publicar ni programar.
+                @if (Review.ProposedPublishAt is { } proposal)
+                {
+                    <span id="approvalProposal">La automatización proponía publicarlo el <strong>@PortalTime.Display(proposal)</strong>@(ProposalPassed ? " (esa fecha ya pasó)" : "").</span>
+                }
+                else if (Review.PublishOnApproval)
+                {
+                    <span id="approvalProposal">La automatización proponía publicarlo en cuanto se aprobara.</span>
+                }
+            </p>
+        </div>
+    </div>
+
+    <fieldset class="grid gap-2 sm:grid-cols-3" aria-describedby="@(DecisionError is null ? null : "decision-error")">
+        <legend class="sr-only">Qué hacer al aprobar</legend>
+        <label class="flex items-start gap-2 p-3 rounded-xl bg-white border border-violet-200 cursor-pointer text-sm">
+            <input type="radio" id="decisionPublish" name="decision" checked="@(_decision == ApprovalDecision.Publish)" @onchange="() => Choose(ApprovalDecision.Publish)" class="mt-1" />
+            <span class="font-semibold">Aprobar y publicar ya</span>
+        </label>
+        <div class="flex items-start gap-2 p-3 rounded-xl bg-white border border-violet-200 text-sm">
+            <input type="radio" id="decisionSchedule" name="decision" checked="@(_decision == ApprovalDecision.Schedule)" @onchange="() => Choose(ApprovalDecision.Schedule)" class="mt-1" aria-labelledby="decisionScheduleLabel" />
+            <div class="space-y-2 min-w-0 flex-1">
+                <label for="decisionSchedule" id="decisionScheduleLabel" class="font-semibold block cursor-pointer">Aprobar y programar</label>
+                <label for="approvalScheduledAt" class="sr-only">Fecha y hora de publicación</label>
+                <input id="approvalScheduledAt" type="datetime-local" value="@_scheduled" @onchange="ScheduledChanged"
+                       aria-invalid="@(ScheduledError is null ? null : "true")" aria-describedby="@(ScheduledError is null ? null : "approvalScheduledAt-error")"
+                       class="@AdminScreenBase.FieldClass" />
+                @if (ScheduledError is not null)
+                {
+                    <p id="approvalScheduledAt-error" role="alert" class="text-xs font-semibold text-rose-700">@ScheduledError</p>
+                }
+                <p class="text-xs text-slate-600">Hora del portal.</p>
+            </div>
+        </div>
+        <label class="flex items-start gap-2 p-3 rounded-xl bg-white border border-violet-200 cursor-pointer text-sm">
+            <input type="radio" id="decisionKeep" name="decision" checked="@(_decision == ApprovalDecision.KeepDraft)" @onchange="() => Choose(ApprovalDecision.KeepDraft)" class="mt-1" />
+            <span>
+                <span class="font-semibold block">Aprobar como borrador</span>
+                <span class="block text-xs text-slate-600">Podrás programarlo después desde el formulario.</span>
+            </span>
+        </label>
+    </fieldset>
+    @if (DecisionError is not null)
+    {
+        <p id="decision-error" role="alert" class="text-xs font-semibold text-rose-700">@DecisionError</p>
+    }
+
+    @if (Dirty)
+    {
+        <p role="status" id="approvalDirty" class="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            Tienes cambios sin guardar. Si apruebas, se guardan primero.
+        </p>
+    }
+
+    <div class="flex flex-wrap items-center gap-3">
+        <button type="button" id="approve" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="ApproveAsync"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-50">
+            <Icon Name="check" Class="w-4 h-4" />
+            @(Dirty ? "Guardar y aprobar" : "Aprobar artículo")
+        </button>
+    </div>
+</section>
+
+@code {
+    private ApprovalDecision? _decision;
+    private string _scheduled = string.Empty;
+
+    [Parameter, EditorRequired] public ArticleReview Review { get; set; } = default!;
+
+    /// <summary>Para saber si la fecha propuesta ya pasó y para proponer mañana a las 9:00 si no hay otra.</summary>
+    [Parameter] public DateTime NowUtc { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Hay cambios sin guardar en el formulario.</summary>
+    [Parameter] public bool Dirty { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? DecisionError { get; set; }
+    [Parameter] public string? ScheduledError { get; set; }
+
+    /// <summary>La persona pulsó aprobar, con su decisión y la fecha (hora del portal) si programa.</summary>
+    [Parameter] public EventCallback<Approval> OnApprove { get; set; }
+
+    public sealed record Approval(ApprovalDecision? Decision, string ScheduledAt);
+
+    private bool ProposalPassed => Review.ProposedPublishAt is { } proposed && proposed <= NowUtc;
+
+    /// <summary>Lo que hay elegido ahora en el panel.</summary>
+    public Approval Current => new(_decision, _scheduled);
+
+    // Solo al abrir: después manda lo que elija la persona, aunque el formulario vuelva a leer el artículo. Nada viene marcado:
+    // publicar, programar o dejarlo en borrador lo decide siempre una persona.
+    protected override void OnInitialized() =>
+        _scheduled = PortalTime.ToInput(Review.SuggestedScheduledAt ?? PortalTime.ToUtc(PortalTime.TomorrowAt(9, NowUtc)));
+
+    private void Choose(ApprovalDecision decision) => _decision = decision;
+
+    /// <summary>Escribir una fecha es querer programarlo. Ctrl+S avisa del campo con el foco aunque no cambie: eso no elige nada.</summary>
+    private void ScheduledChanged(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString() ?? string.Empty;
+        if (value == _scheduled) return;
+        _scheduled = value;
+        Choose(ApprovalDecision.Schedule);
+    }
+
+    private Task ApproveAsync() => OnApprove.InvokeAsync(Current);
+}

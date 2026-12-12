@@ -4,18 +4,25 @@
 @source "../Areas";
 @source "../Components";
 @source "../wwwroot/js";
+@source not "../wwwroot/js/dist"; /* compilado: las clases se leen de ../Scripts */
 
 /* ─── Tokens de diseño corporativo (Fuente única de verdad) ───────────────────── */
-@theme {
-  /* Paleta de marca (azul corporativo) */
-  --color-brand-900: #00296B;
-  --color-brand-700: #003F88;
-  --color-brand-500: #00509D;
+@theme static {
+  /* Paleta de marca (maqueta docs/prototipos/rediseno-vistas). Ningún otro archivo repite
+     estos códigos: lo vigila tests/Architecture.Tests/ColoresDeMarcaTests.cs. */
+  --color-brand-ink: #000E24;
+  --color-brand-950: #001933;
+  --color-brand-900: #003566;
+  --color-brand-700: #00427F;
+  --color-brand-500: #004F99;
   --color-brand-300: #1565C0;
+  --color-brand-100: #CCE6FF;
+  --color-brand-50:  #E5F3FF;
 
-  /* Acento amarillo */
-  --color-accent:       #FDC500;
+  /* Acento amarillo; accent-ink es el texto atenuado que se lee sobre él */
+  --color-accent:       #FFC300;
   --color-accent-light: #FFD500;
+  --color-accent-ink:   #664E00;
 
   /* Superficies y neutros */
   --color-surface: #F5F6F8;
@@ -100,12 +107,12 @@
     border: none;
     cursor: pointer;
     transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
-    box-shadow: 0 2px 6px rgb(253 197 0 / 0.35);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--color-accent) 35%, transparent);
   }
   .btn-primary:hover {
     background: var(--color-accent-light);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgb(253 197 0 / 0.45);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--color-accent) 45%, transparent);
   }
   .btn-primary:active { transform: translateY(0); }
 
@@ -206,17 +213,6 @@
   .font-reading { font-family: var(--font-reading); }
   .font-serif   { font-family: var(--font-serif); }
 
-  .text-brand-900 { color: var(--color-brand-900); }
-  .text-brand-700 { color: var(--color-brand-700); }
-  .text-accent    { color: var(--color-accent); }
-  .text-ink-muted { color: var(--color-ink-muted); }
-
-  .bg-brand-900 { background-color: var(--color-brand-900); }
-  .bg-surface   { background-color: var(--color-surface); }
-  .bg-accent    { background-color: var(--color-accent); }
-
-  .border-line  { border-color: var(--color-line); }
-
   /* Animación fade-up */
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(16px); }
@@ -225,13 +221,27 @@
   .animate-fade-up {
     animation: fade-up 0.4s ease forwards;
   }
+
+  /* Aviso flotante del panel: se ve unos segundos y deja de tapar lo que hay debajo */
+  @keyframes notice {
+    0%        { opacity: 0; transform: translateY(8px); }
+    3%, 96%   { opacity: 1; transform: none; visibility: visible; }
+    100%      { opacity: 0; visibility: hidden; }
+  }
+  .animate-notice {
+    animation: notice 8s ease forwards;
+  }
 }
 
 /* ─── Módulos de Componentes Centralizados (Tailwind Single Source) ────────── */
 @import "./components/tokens-compat.css";
+@import "./components/select.css";
 @import "./components/navbar.css";
 @import "./components/article-prose.css";
 @import "./components/home.css";
 @import "./components/energy-theme.css";
+@import "./components/public-pages.css";
+@import "./components/calculadora.css";
 @import "./components/editor.css";
 @import "./components/site-preferences.css";
+@import "./components/admin.css";

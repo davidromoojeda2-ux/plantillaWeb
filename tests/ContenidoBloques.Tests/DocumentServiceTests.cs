@@ -1,10 +1,10 @@
 using System.Text;
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.Interfaces;
-using Aplication.Services;
-using Domine.Entities;
-using Domine.Exceptions;
+using Application.Configuration;
+using Application.DTOs;
+using Application.Interfaces;
+using Application.Services;
+using Domain.Entities;
+using Domain.Exceptions;
 using Infrastructure.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -156,31 +156,7 @@ public class DocumentServiceTests
     }
 
     [Fact]
-    public async Task UpdateMetadata_ChangesOnlyVisibleFields()
-    {
-        var document = new DocumentMetadata
-        {
-            DisplayName = "Viejo",
-            OriginalFileName = "informe.pdf",
-            Extension = ".pdf",
-            Key = "documents/2026/11/informe.pdf",
-            Storage = "local"
-        };
-
-        var repo = Repository();
-        repo.Setup(r => r.GetByIdAsync(document.Id)).ReturnsAsync(document);
-
-        var service = BuildService(LocalStorage(), repo, Articles());
-        var result = await service.UpdateMetadataAsync(document.Id, "  Nuevo nombre  ", " Descripción ", true);
-
-        Assert.Equal("Nuevo nombre", result.DisplayName);
-        Assert.Equal("Descripción", result.Description);
-        Assert.True(result.IsPublic);
-        repo.Verify(r => r.UpdateMetadataAsync(document.Id, "Nuevo nombre", "Descripción", true), Times.Once);
-    }
-
-    [Fact]
-    public async Task Delete_RemovesObjectAndUnlinksArticles()
+    public async Task DeleteFile_RemovesOnlyTheObjectAndLeavesMetadataAndArticlesToTheUseCase()
     {
         var document = new DocumentMetadata
         {
@@ -190,21 +166,30 @@ public class DocumentServiceTests
             Key = "documents/2026/11/informe.pdf",
             Storage = "local"
         };
-        var article = new Article { DocumentIds = [document.Id] };
 
         var storage = LocalStorage();
         var repo = Repository();
-        repo.Setup(r => r.GetByIdAsync(document.Id)).ReturnsAsync(document);
         var articles = Articles();
-        articles.Setup(r => r.GetAllAsync(0, 5000)).ReturnsAsync([article]);
 
         var service = BuildService(storage, repo, articles);
 
-        await service.DeleteAsync(document.Id);
+        await service.DeleteFileAsync(document);
 
         storage.Verify(s => s.DeleteAsync(document.Key, It.IsAny<CancellationToken>()), Times.Once);
-        articles.Verify(r => r.UpdateAsync(It.Is<Article>(a => a.DocumentIds.Count == 0)), Times.Once);
-        repo.Verify(r => r.DeleteAsync(document.Id), Times.Once);
+        repo.Verify(r => r.DeleteAsync(It.IsAny<string>()), Times.Never);
+        articles.Verify(r => r.UpdateAsync(It.IsAny<Article>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteFile_WhenStorageFails_DoesNotThrow()
+    {
+        var document = new DocumentMetadata { Key = "documents/2026/11/informe.pdf", Storage = "local" };
+        var storage = LocalStorage();
+        storage.Setup(s => s.DeleteAsync(document.Key, It.IsAny<CancellationToken>())).ThrowsAsync(new IOException("disco lleno"));
+
+        var service = BuildService(storage, Repository(), Articles());
+
+        await service.DeleteFileAsync(document);
     }
 
     [Fact]
@@ -271,6 +256,39 @@ public class DocumentServiceTests
         storage.Verify(s => s.OpenReadAsync(document.Key, 10, 20, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData("Ayudas autoconsumo 2025/2026", "Ayudas autoconsumo 2025-2026.pdf")]
+    [InlineData("RD 244/2019", "RD 244-2019.pdf")]
+    [InlineData("Precio en €/kWh", "Precio en €-kWh.pdf")]
+    [InlineData("RD-ley 15/2018, art. 4", "RD-ley 15-2018, art. 4.pdf")]
+    [InlineData("Guía v1.2", "Guía v1.2.pdf")]
+    [InlineData("informe.PDF", "informe.PDF")]
+    public async Task OpenDownload_ConservaLoQueHayTrasUnaBarraDelNombreVisible(string displayName, string expected)
+    {
+        var document = new DocumentMetadata
+        {
+            DisplayName = displayName,
+            OriginalFileName = "informe.pdf",
+            Extension = ".pdf",
+            ContentType = "application/pdf",
+            Key = "documents/2026/11/informe.pdf",
+            Storage = "local",
+            SizeBytes = 100,
+            Sha256 = "hash",
+            IsPublic = true
+        };
+
+        var storage = LocalStorage();
+        storage.Setup(s => s.OpenReadAsync(document.Key, It.IsAny<long?>(), It.IsAny<long?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MemoryStream([1]));
+        var repo = Repository();
+        repo.Setup(r => r.GetByIdAsync(document.Id)).ReturnsAsync(document);
+
+        var result = await BuildService(storage, repo, Articles()).OpenDownloadAsync(document.Id, requirePublic: true);
+
+        Assert.Equal(expected, result!.FileName);
+    }
+
     private DocumentService BuildService(
         Mock<IDocumentStorage> storage,
         Mock<IDocumentRepository> repo,
@@ -306,8 +324,9 @@ public class DocumentServiceTests
     {
         var repo = new Mock<IDocumentRepository>();
         repo.Setup(r => r.InsertAsync(It.IsAny<DocumentMetadata>())).Returns(Task.CompletedTask);
-        repo.Setup(r => r.UpdateMetadataAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<bool>()))
+        repo.Setup(r => r.UpdateDetailsAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<bool>(),
+                It.IsAny<IReadOnlyList<string>?>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         repo.Setup(r => r.IncrementDownloadCountAsync(It.IsAny<string>())).Returns(Task.CompletedTask);
         repo.Setup(r => r.DeleteAsync(It.IsAny<string>())).Returns(Task.CompletedTask);

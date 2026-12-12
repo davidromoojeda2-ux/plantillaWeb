@@ -6,7 +6,10 @@
   "scripts": {
     "build:css": "tailwindcss -i ./Styles/tailwind.css -o ./wwwroot/css/tailwind.css --minify",
     "watch:css": "tailwindcss -i ./Styles/tailwind.css -o ./wwwroot/css/tailwind.css --watch",
-    "dev": "tailwindcss -i ./Styles/tailwind.css -o ./wwwroot/css/tailwind.css --watch"
+    "dev": "tailwindcss -i ./Styles/tailwind.css -o ./wwwroot/css/tailwind.css --watch",
+    "build:js": "esbuild \"./Scripts/**/main.ts\" --bundle --format=esm --target=es2022 --minify --outbase=Scripts --outdir=wwwroot/js/dist --log-override:empty-glob=error",
+    "check:js": "tsc --noEmit",
+    "test:js": "vitest run"
   },
   "keywords": [],
   "author": "",
@@ -22,6 +25,10 @@
   "type": "module",
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.3",
-    "tailwindcss": "^4.3.3"
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "tailwindcss": "^4.3.3",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }

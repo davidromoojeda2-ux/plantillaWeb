@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 
 namespace Infrastructure.Storage;
 
@@ -15,7 +16,11 @@ public class LocalStorage : IImageStorage
     public string BasePath => _basePath;
     public string BaseUrl => _baseUrl;
 
-    public LocalStorage(IWebHostEnvironment env, IConfiguration config)
+    /// <param name="env">
+    /// Entorno del host. En la web es un <see cref="IWebHostEnvironment"/> (se usa su <c>WebRootPath</c>);
+    /// en el worker, que no sirve archivos, se toma <c>wwwroot</c> bajo la raíz de contenido.
+    /// </param>
+    public LocalStorage(IHostEnvironment env, IConfiguration config)
     {
         var configuredPath = config["LocalStorage:BasePath"];
         if (!string.IsNullOrWhiteSpace(configuredPath))
@@ -26,7 +31,7 @@ public class LocalStorage : IImageStorage
         }
         else
         {
-            var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+            var webRoot = (env as IWebHostEnvironment)?.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
             _basePath = Path.Combine(webRoot, "uploads");
         }
 

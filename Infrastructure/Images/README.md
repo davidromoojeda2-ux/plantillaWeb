@@ -5,13 +5,13 @@ código no depende de ImageMagick. La integración sigue estos patrones:
 
 ## Patrones
 
-- **Strategy**: `Aplication.Interfaces.IImageProcessor` define el contrato de
+- **Strategy**: `Application.Interfaces.IImageProcessor` define el contrato de
   procesamiento.
 - **Adapter**: `Infrastructure.Images.MagickImageProcessor` adapta Magick.NET a
   ese contrato. Toda la API de ImageMagick queda contenida en esta clase.
 - **Facade**: `Infrastructure.Storage.ImageService` coordina el procesamiento y
   el almacenamiento (S3/R2/local). No conoce tipos de ImageMagick.
-- **Parameter Object**: `Aplication.DTOs.Images.ImageProcessingOptions` agrupa
+- **Parameter Object**: `Application.DTOs.Images.ImageProcessingOptions` agrupa
   anchos, calidades y formato de salida.
 
 ```

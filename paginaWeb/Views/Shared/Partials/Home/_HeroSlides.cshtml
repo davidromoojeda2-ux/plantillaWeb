@@ -13,12 +13,12 @@
             if (i == 0)
             {
                 <img class="hero__slide is-active" src="@image.Url" srcset="@image.SrcSet" sizes="100vw"
-                     alt="" loading="eager" fetchpriority="high" decoding="async" />
+                     style="@image.PositionStyle" alt="" loading="eager" fetchpriority="high" decoding="async" />
             }
             else
             {
                 <img class="hero__slide" data-src="@image.Url" data-srcset="@image.SrcSet" sizes="100vw"
-                     alt="" loading="lazy" decoding="async" />
+                     style="@image.PositionStyle" alt="" loading="lazy" decoding="async" />
             }
         }
         <div class="hero__veil"></div>

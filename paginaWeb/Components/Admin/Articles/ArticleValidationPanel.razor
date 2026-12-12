@@ -1,0 +1,108 @@
+@* Validación del artículo tal como está en pantalla: avisos que llevan al campo o al bloque, enlaces comprobados, y corrección con IA.
+   Tarda (comprueba hasta 40 enlaces): trabaja sin bloquear el resto del formulario. *@
+@inherits AdminScreenBase
+@using Application.Articles
+@using Application.DTOs
+@inject IQueryHandler<ValidateArticleQuery, ArticleValidationReport> ValidateArticle
+@inject ICommandHandler<CorrectArticleWithAiCommand, ArticleCorrectionProposal> CorrectArticle
+@inject ICommandHandler<RemoveBrokenLinksCommand, LinkEditResult> RemoveLinks
+@inject ICommandHandler<ApplyLinkActionsCommand, LinkEditResult> ApplyLinks
+@inject NavigationManager Navigation
+
+<section aria-labelledby="validationTitle" class="space-y-4">
+    <div class="flex items-center justify-between gap-3">
+        <h3 id="validationTitle" class="font-bold text-slate-800 text-base">Validación</h3>
+        <button type="button" id="validate" class="@SecondaryButtonClass" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="ValidateClickedAsync">Validar</button>
+    </div>
+    <p class="text-xs text-slate-600">Comprueba la dirección, el autor, la estructura, el estilo de los párrafos y los enlaces.</p>
+
+    @if (Busy)
+    {
+        <p id="validationWorking" role="status" class="flex items-center gap-2 text-sm text-slate-700">
+            <span class="inline-block w-4 h-4 shrink-0 rounded-full border-2 border-brand-500 border-t-transparent animate-spin motion-reduce:animate-none" aria-hidden="true"></span>
+            @_working
+        </p>
+    }
+    <div id="validationMessage"><ScreenMessage Text="@Message" IsError="IsError" /></div>
+
+    @if (_report is not null)
+    {
+        @if (_stale)
+        {
+            <p id="validationStale" role="status" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Has cambiado el artículo después de validarlo: este resultado es de una versión anterior. Vuelve a validar.
+            </p>
+        }
+
+        <div class="space-y-4" data-validation-result>
+            @if (_shown.Count == 0)
+            {
+                <p class="flex items-center gap-1.5 text-sm font-semibold text-emerald-800"><Icon Name="check" Class="w-4 h-4" /> @(BrokenArticleLinks ? "Sin problemas en la estructura ni el estilo." : "Sin problemas en la estructura, el estilo ni los enlaces.")</p>
+                <p class="text-xs text-slate-600">El título, el resumen, la categoría y las imágenes se revisan en SEO.</p>
+            }
+            @if (BrokenArticleLinks)
+            {
+                <p id="validationArticleLinks" class="text-sm text-slate-700">Hay enlaces a otros artículos que no funcionan: míralos en SEO, con «Revisar».</p>
+            }
+            @foreach (var (severity, heading) in Groups)
+            {
+                var group = _shown.Index().Where(x => x.Item.Severity == severity).ToList();
+                if (group.Count == 0) continue;
+                <div>
+                    <h4 class="text-sm font-semibold text-slate-800 mb-2">@heading (@group.Count)</h4>
+                    <ul class="space-y-2">
+                        @foreach (var (position, issue) in group)
+                        {
+                            <li @key="position" class="text-sm text-slate-700">
+                                <span>@issue.Message</span>
+                                <span class="flex flex-wrap gap-x-3 mt-0.5 text-xs font-semibold">
+                                    @if (Target(position, issue) is { } target)
+                                    {
+                                        <button type="button" aria-label="@($"{target}: {issue.Message}")" class="text-brand-500 hover:underline"
+                                                @onclick="() => GoToAsync(position, issue)">@target</button>
+                                    }
+                                    @if (Removable(issue))
+                                    {
+                                        <button type="button" disabled="@Busy" class="text-rose-700 hover:underline" aria-label="@($"Quitar enlace {issue.Url}")"
+                                                @onclick="() => RemoveLinkAsync(issue.Url!)">Quitar enlace</button>
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @if (CanCorrect && Correctable.Count > 0)
+            {
+                <div class="space-y-1">
+                    <button type="button" id="correctAi" class="@SecondaryButtonClass" disabled="@Busy" @onclick="CorrectClickedAsync">Corregir con IA</button>
+                    <p class="text-xs text-slate-600">La IA propone el título, el resumen y el cuerpo corregidos. No se guarda nada hasta que guardes tú.</p>
+                </div>
+            }
+
+            @if (_report.Links.Count > 0)
+            {
+                <div>
+                    <h4 class="text-sm font-semibold text-slate-800 mb-2">Enlaces comprobados (@_report.Links.Count)</h4>
+                    <ul id="validationLinks" class="space-y-1.5">
+                        @foreach (var link in _report.Links)
+                        {
+                            var (label, tone) = LinkState(link);
+                            <li class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5">
+                                <a href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Url" class="min-w-0 flex-1 truncate text-xs text-brand-500 hover:underline">
+                                    @link.Url<span class="sr-only"> (se abre en otra pestaña)</span>
+                                </a>
+                                <span class="shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold @tone">@label@(link.StatusCode is { } code ? $" · {code}" : null)</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    }
+    else if (!Busy && Message is null)
+    {
+        <p class="text-sm text-slate-600">Pulsa «Validar» antes de guardar o publicar. Vuelve a pulsarlo después de editar.</p>
+    }
+</section>

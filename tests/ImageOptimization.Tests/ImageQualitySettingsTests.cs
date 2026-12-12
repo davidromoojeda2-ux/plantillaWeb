@@ -1,5 +1,5 @@
-using Aplication.DTOs;
-using Domine.Entities;
+using Application.DTOs;
+using Domain.Entities;
 
 namespace ImageOptimization.Tests;
 

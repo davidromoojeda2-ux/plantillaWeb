@@ -25,12 +25,41 @@ services:
       - CloudflareR2__PublicDomain=${R2_PUBLIC_DOMAIN:-}
       - Documents__MaxSizeBytes=${DOCUMENTS_MAX_SIZE_BYTES:-26214400}
       - Documents__LocalPath=${DOCUMENTS_LOCAL_PATH:-/app/storage/documents}
+      # InProcess (defecto): la web ejecuta los trabajos. External: los ejecuta el servicio worker.
+      - Worker__Mode=${WORKER_MODE:-InProcess}
+      # Solo para crear la primera cuenta en una base vacía; bórrala después (docs/operacion/usuarios-admin.md).
+      - Admin__InitialPassword=${ADMIN_INITIAL_PASSWORD:-}
     volumes:
       # Persistencia de imágenes y documentos cuando se usa almacenamiento local.
       # En el VPS los documentos viven en /opt/portal-noticias/documents.
       # Para desarrollo local se puede sobrescribir con DOCUMENTS_HOST_PATH=./storage/documents
       - ./uploads:/app/wwwroot/uploads
       - ${DOCUMENTS_HOST_PATH:-/opt/portal-noticias/documents}:/app/storage/documents
+    networks:
+      - app_network
+
+  # ─── Worker de trabajos en segundo plano (opcional, ADR-004) ──────────────
+  # Se arranca con «docker compose --profile worker up -d» y requiere Worker__Mode=External
+  # en la web (WORKER_MODE=External en .env). Guía: docs/operacion/worker.md
+  worker:
+    image: ${DOCKER_WORKER_IMAGE:-ghcr.io/davidromoojeda2-ux/plantillaweb-worker:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: worker
+    container_name: portal_worker
+    restart: unless-stopped
+    profiles: ["worker"]
+    environment:
+      - DOTNET_ENVIRONMENT=Production
+      - MongoDB__ConnectionString=${MONGO_CONNECTION_STRING}
+      - MongoDB__DatabaseName=${MONGO_DB:-portal_noticias}
+      - Storage__Provider=${STORAGE_PROVIDER:-Local}
+      - CloudflareR2__AccountId=${R2_ACCOUNT_ID:-}
+      - CloudflareR2__AccessKeyId=${R2_ACCESS_KEY_ID:-}
+      - CloudflareR2__SecretAccessKey=${R2_SECRET_ACCESS_KEY:-}
+      - CloudflareR2__BucketName=${R2_BUCKET_NAME:-portal-noticias}
+      - CloudflareR2__PublicDomain=${R2_PUBLIC_DOMAIN:-}
     networks:
       - app_network
 

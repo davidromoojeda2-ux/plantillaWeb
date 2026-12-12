@@ -1,0 +1,158 @@
+@* Ficha de un documento: nombre visible, descripción, visibilidad, etiquetas, descarga y dónde se usa. *@
+@using Application.Mappers
+@using Application.Media
+@inherits AdminScreenBase
+@inject ICommandHandler<UpdateDocumentDetailsCommand, DocumentResponseDto> UpdateDetails
+@inject IQueryHandler<GetMediaUsageQuery, MediaUsageDetail> GetUsage
+@inject ICommandHandler<DeleteMediaCommand, IReadOnlyList<MediaDeleteResult>> DeleteMedia
+
+<div class="space-y-5">
+    <ScreenMessage Text="@Message" IsError="IsError" Sticky="true" />
+
+    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+        <div><dt class="text-xs text-slate-500">Archivo</dt><dd class="font-semibold text-slate-800 break-words">@_document.OriginalFileName</dd></div>
+        <div><dt class="text-xs text-slate-500">Tamaño</dt><dd class="font-semibold text-slate-800">@DocumentMapper.FormatSize(_document.SizeBytes)</dd></div>
+        <div><dt class="text-xs text-slate-500">Descargas</dt><dd class="font-semibold text-slate-800">@Number(_document.DownloadCount)</dd></div>
+        <div><dt class="text-xs text-slate-500">Subido</dt><dd class="font-semibold text-slate-800">@Fecha(_document.UploadedAt)</dd></div>
+    </dl>
+
+    <div>
+        <label for="documentName" class="@LabelClass">Nombre visible</label>
+        <input id="documentName" @bind="_name" @bind:event="oninput" maxlength="200" autocomplete="off" class="@FieldClass" />
+        <p class="text-xs text-slate-500 mt-1">Es el que ven los lectores en el enlace de descarga.</p>
+    </div>
+
+    <div>
+        <label for="documentDescription" class="@LabelClass">Descripción</label>
+        <textarea id="documentDescription" @bind="_description" @bind:event="oninput" rows="3" maxlength="1000" class="@FieldClass"></textarea>
+    </div>
+
+    <fieldset class="space-y-2">
+        <legend class="@LabelClass">Visibilidad</legend>
+        <AdminCheck Label="Público" @bind-Value="_public"
+                    Help="Cualquiera con el enlace puede descargarlo, aunque no esté en ningún artículo." />
+        <p class="text-xs text-slate-600">
+            Privado no significa secreto: un documento privado adjunto a un artículo publicado sí se descarga desde ese artículo.
+            Solo deja de poder descargarse cuando ningún artículo publicado lo adjunta. Las copias que guarda la caché
+            pueden seguir sirviéndose un tiempo.
+        </p>
+    </fieldset>
+
+    <TagEditor @bind-Values="_tags" Suggestions="Suggestions" />
+
+    <div class="flex flex-wrap items-center gap-3">
+        <button type="button" @onclick="SaveAsync" disabled="@Busy" class="@PrimaryButtonClass">Guardar cambios</button>
+        <a href="@($"/admin/documentos/descargar/{_document.Id}")" class="@SecondaryButtonClass">Descargar</a>
+        <button type="button" @onclick="OnClose" class="text-sm font-semibold text-slate-600 hover:underline">Cerrar</button>
+    </div>
+
+    <section aria-labelledby="doc-uses-title" class="space-y-2">
+        <h3 id="doc-uses-title" class="text-sm font-bold text-slate-800">Dónde se usa</h3>
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500">Cargando…</p>
+        }
+        else
+        {
+            <MediaUseList Uses="_uses" EmptyText="No está adjunto ni enlazado en ningún artículo ni página." />
+            @if (_historical > 0)
+            {
+                <p class="text-xs text-slate-600">
+                    Además aparece en @_historical @(_historical == 1 ? "versión antigua" : "versiones antiguas") del historial:
+                    si restauras una, el enlace daría error.
+                </p>
+            }
+            <p class="text-xs text-slate-500">No se pueden saber los enlaces que otras webs, redes o correos hayan puesto a este documento.</p>
+
+            @if (_uses.Count == 0)
+            {
+                @if (_confirmingDelete)
+                {
+                    <div role="alertdialog" aria-labelledby="deleteDocQuestion" class="rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2">
+                        <p id="deleteDocQuestion" class="text-sm font-semibold text-rose-800">¿Borrar «@_document.DisplayName»? Se borra también su archivo y no se puede deshacer.</p>
+                        <div class="flex items-center gap-3">
+                            <button type="button" @onclick="DeleteAsync" disabled="@Busy"
+                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-sm font-semibold disabled:opacity-50">Sí, borrar</button>
+                            <button type="button" @onclick="() => _confirmingDelete = false" class="text-sm font-semibold text-slate-700 hover:underline">No, conservar</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="pt-2">
+                        <button type="button" @onclick="() => _confirmingDelete = true" disabled="@Busy"
+                                class="text-sm font-semibold text-rose-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">Borrar documento</button>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="text-xs font-semibold text-slate-700">No se puede borrar mientras se use. Quítalo antes de los contenidos de arriba.</p>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private DocumentResponseDto _document = new();
+    private string _name = string.Empty;
+    private string _description = string.Empty;
+    private bool _public;
+    private List<string> _tags = [];
+    private bool _confirmingDelete;
+    private int _historical;
+    private IReadOnlyList<MediaUse> _uses = [];
+
+    [Parameter, EditorRequired] public DocumentLibraryItem Item { get; set; } = default!;
+    [Parameter] public IReadOnlyList<string> Suggestions { get; set; } = [];
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback<string> OnDeleted { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _uses = Item.Uses;
+        Fill(Item.Document);
+    }
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var result = await GetUsage.HandleAsync(new GetMediaUsageQuery(MediaKind.Document, _document.Id));
+        if (result.IsFailure) return result.Error;
+        (_uses, _historical) = (result.Value.Uses, result.Value.HistoricalVersions);
+        return null;
+    }
+
+    private void Fill(DocumentResponseDto document)
+    {
+        _document = document;
+        _name = document.DisplayName;
+        _description = document.Description ?? string.Empty;
+        _public = document.IsPublic;
+        _tags = [.. document.Tags];
+    }
+
+    private async Task SaveAsync()
+    {
+        var saved = await SubmitAsync(
+            () => UpdateDetails.HandleAsync(new UpdateDocumentDetailsCommand(_document.Id, _name, _description, _public, _tags)),
+            "Datos guardados.", Fill);
+        if (saved) await OnChanged.InvokeAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        _confirmingDelete = false;
+        var deleted = await PerformAsync(async () =>
+        {
+            var result = await DeleteMedia.HandleAsync(new DeleteMediaCommand(MediaKind.Document, [_document.Id]));
+            if (result.IsFailure) return result.Error;
+
+            var outcome = result.Value.Single();
+            return outcome.Status == MediaDeleteStatus.InUse
+                ? Error.Conflict($"Ahora se usa en {MediaUseText.Describe(outcome.Uses)}. Quítalo de ahí antes de borrarlo.")
+                : null;
+        });
+        if (deleted) await OnDeleted.InvokeAsync(_document.DisplayName);
+    }
+}

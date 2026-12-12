@@ -2,13 +2,28 @@
 @using paginaWeb.Models.Home
 @{
     var isSearch = Model.IsSearch;
+    var suggestions = PostCardViewModel.Ranked(Model.Suggestions, slug => Url.Action("Articulo", "Home", new { slug }));
     ViewData["Title"] = isSearch ? $"Resultados para: '{Model.Query}'" : "Publicaciones";
     ViewData["MetaDescription"] = isSearch
         ? $"Resultados de búsqueda para {Model.Query} en el portal."
         : "Explora todas las publicaciones, noticias, reportajes y coberturas del portal.";
 
-    if (isSearch)
+    if (Model.Category is not null)
+        ViewData["Title"] = $"Publicaciones sobre {Model.Category.Name}";
+
+    // El listado filtrado repite la página de la categoría, que es la que debe aparecer en los buscadores.
+    if (isSearch || Model.Category is not null)
         ViewData["Robots"] = "noindex, follow";
+
+    var orden = Model.Order.ToQueryValue();
+    string? FilterHref(string? categoria) => Url.Action("Index", "Publicaciones", new { categoria, orden });
+    var filters = new FilterBarViewModel(
+        "Categorías",
+        [
+            new FilterChip("Todas", FilterHref(null), Model.Category is null),
+            .. Model.Categories.Select(c => new FilterChip(c.Name, FilterHref(c.Slug), c.Id == Model.Category?.Id))
+        ],
+        Model.TotalCount > 1 ? new SortViewModel(Url.Action("Index", "Publicaciones")!, Model.Order, Model.Category?.Slug) : null);
 }
 
 
@@ -48,8 +63,13 @@
         </div>
     </header>
 
+    @if (!isSearch && Model.Categories.Count > 0)
+    {
+        <partial name="Partials/_FilterBar" model="filters" />
+    }
+
     <!-- ─── 2. Contenido de Extremo a Extremo (Mismo contenedor de la Home) ─── -->
-    <main class="page-content-section container">
+    <section class="page-section container" aria-label="@(isSearch ? "Resultados" : "Listado de publicaciones")">
         @if (!Model.Items.Any())
         {
             var emptyState = isSearch
@@ -65,6 +85,11 @@
                     ActionText: "Volver al inicio",
                     ActionHref: Url.Action("Index", "Home"));
             <partial name="Partials/_EmptyState" model="emptyState" />
+
+            @if (suggestions.Count > 0)
+            {
+                <partial name="Partials/_MostRead" model="@(new MostReadViewModel("sugerencias-title", "Quizá te interese", suggestions))" />
+            }
         }
         else
         {
@@ -72,19 +97,19 @@
 
                 <!-- ─── Paginación Modular Reutilizable ───────────────────────────── -->
                 <partial name="Partials/_Pagination"
-                         model="PaginationViewModel.ForPublicaciones(Model.CurrentPage, Model.TotalPages, Model.Query)" />
+                         model="PaginationViewModel.ForPublicaciones(Model.CurrentPage, Model.TotalPages, Model.Query, Model.Category?.Slug, orden)" />
             }
-        </main>
+        </section>
     </div>
 
     @section StructuredData {
         @{
-            var structuredDataBaseUrl = SiteUrl.Resolve(Context, Configuration);
+            var structuredDataBaseUrl = ViewData.Site().BaseUrl;
             var pageUrl = Model.CurrentPage > 1 ? $"/publicaciones?page={Model.CurrentPage}" : "/publicaciones";
             var breadcrumb = new List<BreadcrumbItem> { new("Inicio", "/"), new("Publicaciones", "/publicaciones") };
 
             var breadcrumbJsonLd = StructuredDataBuilder.BuildBreadcrumbList(breadcrumb, structuredDataBaseUrl);
-            var collectionJsonLd = isSearch
+            var collectionJsonLd = isSearch || Model.Category is not null
                 ? null
                 : StructuredDataBuilder.BuildCollectionPage(
                     "Publicaciones",
@@ -93,13 +118,10 @@
                     Model.Items.Select(a => new ArticleListItem(a.Article.Title, $"/articulos/{a.Article.Slug}")),
                     structuredDataBaseUrl);
         }
-        @JsonLd.Render(breadcrumbJsonLd)
+        <json-ld graph="breadcrumbJsonLd" />
         @if (collectionJsonLd is not null)
         {
             @JsonLd.Render(collectionJsonLd)
         }
     }
 
-    @section Scripts {
-        <script src="~/js/reveal.js" asp-append-version="true" defer></script>
-    }

@@ -1,0 +1,68 @@
+@*
+        Consent Mode v2: debe ejecutarse ANTES de cualquier etiqueta de Google.
+        - analytics_storage: denegado hasta que el usuario acepte la analítica en nuestro aviso.
+        - ad_*: denegado por defecto en el EEE, Reino Unido y Suiza; ahí lo actualiza el mensaje
+          RGPD certificado de Google (AdSense > Privacidad y mensajes). Fuera de esa región se
+          permite la publicidad, como exige el resto de normativas aplicables.
+        - Si el usuario ya eligió en una visita anterior, se aplica su elección al instante.
+    *@
+@{
+    var ads = ViewData.Site().Ads;
+    // GTM reparte el nonce a las etiquetas que carga.
+    var nonceCopy = ads.Nonce is null ? string.Empty : "var n = d.querySelector('[nonce]'); n && j.setAttribute('nonce', n.nonce); ";
+}
+<script nonce="@ads.Nonce">
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('consent', 'default', {
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied',
+            analytics_storage: 'denied',
+            functionality_storage: 'granted',
+            security_storage: 'granted',
+            wait_for_update: 500,
+            region: [@Html.Raw(ads.ConsentRegionsScript("\n                     "))]
+        });
+        gtag('consent', 'default', {
+            ad_storage: 'granted',
+            ad_user_data: 'granted',
+            ad_personalization: 'granted',
+            analytics_storage: 'denied',
+            functionality_storage: 'granted',
+            security_storage: 'granted'
+        });
+        gtag('set', 'ads_data_redaction', true);
+        gtag('set', 'url_passthrough', true);
+        try {
+            var storedConsent = JSON.parse(localStorage.getItem('unautonomo_cookie_consent_v1') || 'null');
+            if (storedConsent && storedConsent.analytics && new Date(storedConsent.expiresAt).getTime() > Date.now()) {
+                gtag('consent', 'update', { analytics_storage: 'granted' });
+            }
+        } catch (e) { /* almacenamiento no disponible */ }
+    </script>
+
+@if (ads.Config.GtmContainerId is { } gtm)
+{
+    <!-- Google Tag Manager -->
+    <script nonce="@ads.Nonce">
+        (function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : '';
+            j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; @Html.Raw(nonceCopy)f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', '@gtm');
+    </script>
+    <!-- End Google Tag Manager -->
+}
+@if (ads.Config.AnalyticsId is { } analytics)
+{
+    <script nonce="@ads.Nonce" async src="https://www.googletagmanager.com/gtag/js?id=@analytics"></script>
+    <script nonce="@ads.Nonce">
+        gtag('js', new Date());
+        gtag('config', '@analytics');
+    </script>
+}
+@foreach (var item in ads.Config.Verifications)
+{
+    <meta name="@item.Name" content="@item.Content" />
+}

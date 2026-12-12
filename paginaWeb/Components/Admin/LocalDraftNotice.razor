@@ -1,0 +1,20 @@
+@using paginaWeb.Helpers
+@* Copia local de lo escrito en una sesión anterior (corte de conexión, servidor reiniciado, pestaña cerrada). *@
+<section role="region" aria-label="Copia local sin guardar" data-local-draft
+         class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 space-y-2">
+    <p class="font-semibold">Hay una copia de lo que escribiste el @PortalTime.Display(Draft.SavedAt.UtcDateTime) y no llegó a guardarse.</p>
+    @if (Draft.ServerChanged)
+    {
+        <p>Ojo: este contenido se guardó otra vez después. Si la recuperas, sustituirá lo que hay ahora cuando guardes.</p>
+    }
+    <div class="flex flex-wrap items-center gap-3">
+        <button type="button" @onclick="OnRecover" class="@AdminScreenBase.PrimaryButtonClass">Recuperar</button>
+        <button type="button" @onclick="OnDiscard" class="@AdminScreenBase.SecondaryButtonClass">Descartar</button>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public BlockEditor.LocalDraft Draft { get; set; } = default!;
+    [Parameter] public EventCallback OnRecover { get; set; }
+    [Parameter] public EventCallback OnDiscard { get; set; }
+}

@@ -1,0 +1,48 @@
+@* Saldo de Serper y de la IA. Se consulta al abrir y cada minuto, sin retrasar el resto de la pantalla. *@
+@inject IProviderBalanceService Balances
+@implements IDisposable
+
+<StatCard Label="Saldo de Serper" Value="@SerperText" />
+<StatCard Label="Saldo de la IA" Value="@AiText" Help="@_balance?.AiNote" />
+
+@code {
+    private readonly CancellationTokenSource _cts = new();
+    private ProviderBalanceDto? _balance;
+    private bool _loaded;
+
+    private string SerperText => _balance?.SerperCredits is { } credits ? $"{credits} créditos" : Unknown;
+    private string AiText => _balance?.AiBalance is { } balance ? $"{balance} {_balance.AiCurrency}".Trim() : Unknown;
+    private string Unknown => _loaded ? "No disponible" : "…";
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = RefreshLoopAsync();
+    }
+
+    private async Task RefreshLoopAsync()
+    {
+        var ct = _cts.Token;
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        try
+        {
+            do
+            {
+                // El servicio ya registra el fallo de un proveedor y lo devuelve como «no disponible».
+                _balance = await Balances.GetBalancesAsync(ct);
+                _loaded = true;
+                await InvokeAsync(StateHasChanged);
+            }
+            while (await timer.WaitForNextTickAsync(ct));
+        }
+        catch (OperationCanceledException)
+        {
+            // Se cerró la pantalla.
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}

@@ -1,4 +1,5 @@
 @model ContentImageBlockDto
+@using Domain.Content
 @{
     var images = ViewData["BodyImages"] as Dictionary<string, ImageMetadataResponseDto>;
     ImageMetadataResponseDto? metadata = null;
@@ -16,7 +17,8 @@
         return;
     }
 
-    var alt = !string.IsNullOrWhiteSpace(metadata?.Alt) ? metadata!.Alt : Model.Alt;
+    var alt = ImageAlt.Resolve(Model.Alt, metadata?.Alt, ImageAlt.Names(metadata?.OriginalFileName, metadata?.Variants.Select(v => v.Key)));
+    var objectPosition = ImageMapper.GetObjectPosition(metadata, url);
     var width = metadata?.OriginalWidth > 0 ? metadata.OriginalWidth : Model.Width;
     var height = metadata?.OriginalHeight > 0 ? metadata.OriginalHeight : Model.Height;
 }
@@ -26,6 +28,7 @@
          srcset="@ImageMapper.GetSrcSet(metadata)"
          sizes="(min-width: 1024px) 800px, 100vw"
          alt="@alt"
+         style="@(objectPosition is null ? null : $"object-position: {objectPosition}")"
          loading="lazy"
          decoding="async"
          width="@(width is > 0 ? width : null)"

@@ -1,4 +1,3 @@
 @model ContentParagraphBlockDto
-@inject Aplication.Interfaces.IHtmlSanitizer HtmlSanitizer
 
-<p>@Html.Raw(HtmlSanitizer.Sanitize(Model.Text))</p>
+<p><safe-html html="@Model.Text" /></p>

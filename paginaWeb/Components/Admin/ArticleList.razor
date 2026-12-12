@@ -1,244 +1,178 @@
-@inherits RealtimeComponentBase
+@inherits AdminScreenBase
 @inject IArticleService ArticleService
 @inject ICategoryService CategoryService
-@inject Infrastructure.Storage.ImageService ImageService
-@inject IMenuService MenuService
+@inject ICurrentActor CurrentActor
+@inject Application.Interfaces.IImageService ImageService
+@inject Application.Common.ICommandHandler<Application.Articles.ToggleFeaturedArticleCommand, bool> ToggleFeatured
+@inject Application.Common.ICommandHandler<Application.Articles.DeleteArticleCommand, Application.Common.Unit> DeleteArticle
+
+<CmsChangeListener Modules="@([CmsModule.Articles, CmsModule.Categories])" OnChange="RefreshAsync" />
 
 @{
     var filtered = FilteredItems().ToList();
-    var featuredCount = _items.Count(a => a.Featured);
-    var publishedCount = _items.Count(IsPublished);
-    var draftCount = _items.Count - publishedCount;
     var totalPages = Math.Max(1, (int)Math.Ceiling(filtered.Count / (double)PageSize));
     var currentPage = Math.Clamp(_page, 1, totalPages);
     var pagedItems = filtered.Skip((currentPage - 1) * PageSize).Take(PageSize).ToList();
     var hasActiveFilters = _filter != "all" || !string.IsNullOrWhiteSpace(_categoryId) ||
-!string.IsNullOrWhiteSpace(_search);
+        !string.IsNullOrWhiteSpace(_search) || _origin.Length > 0;
 }
 
 <div class="space-y-6">
-    @if (!string.IsNullOrWhiteSpace(_message))
-    {
-        <div class="rounded-xl px-4 py-3 text-sm font-semibold bg-amber-50 text-amber-900 border border-amber-200">
-            @_message
-        </div>
-    }
+    <ScreenMessage Text="@Message" IsError="IsError" />
 
-    <div
-        class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
-            <button type="button" class="@TabClass("all")" @onclick='() => SetFilter("all")'>Todas
-                (@_items.Count)</button>
-                <button type="button" class="@TabClass("hero")" @onclick='() => SetFilter("hero")'>
-                    Hero Principal (@featuredCount)
+    <div class="admin-card overflow-hidden">
+        @* Pestañas por estado (prototipo Articulos): cada una con su recuento. *@
+        <div role="tablist" aria-label="Estado de los artículos" class="flex items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 px-4">
+            @foreach (var (key, label) in Tabs)
+            {
+                var selected = _filter == key;
+                <button type="button" role="tab" aria-selected="@(selected ? "true" : "false")" aria-controls="articlesTable"
+                        class="admin-tab" @onclick="() => SetFilter(key)">
+                    @label <span class="admin-tab-count">@Number(_items.Count(a => Matches(a, key)))</span>
                 </button>
-                <button type="button" class="@TabClass("publicado")" @onclick='() => SetFilter("publicado")'>Publicadas
-                    (@publishedCount)</button>
-                    <button type="button" class="@TabClass("borrador")" @onclick='() => SetFilter("borrador")'>Borradores
-                        (@draftCount)</button>
-                    </div>
+            }
+        </div>
 
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
-                        <div class="relative w-full sm:w-52">
-                            @if (_categoryMenuOpen)
-                            {
-                                <div class="fixed inset-0 z-40" @onclick="CloseCategoryMenu" aria-hidden="true"></div>
-                            }
+        <div class="p-4 lg:px-6 grid grid-cols-1 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto] gap-3 items-center">
+            <div class="relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input type="search" value="@_search" @oninput="OnSearchChanged" placeholder="Buscar por título…" aria-label="Buscar artículos por título"
+                       class="w-full rounded-md border border-slate-300 bg-white py-3 pl-11 pr-4 text-sm" />
+            </div>
+            <select aria-label="Filtrar por categoría" value="@_categoryId" @onchange="e => SelectCategory(e.Value?.ToString())"
+                    class="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-brand-ink">
+                <option value="">Todas las categorías</option>
+                @foreach (var category in CategoryOptions())
+                {
+                    <option value="@category.Id">@category.Label</option>
+                }
+            </select>
+            <select aria-label="Filtrar por origen" value="@_origin" @onchange="e => SetOrigin(e.Value?.ToString())"
+                    class="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-brand-ink">
+                <option value="">Cualquier origen</option>
+                <option value="Manual">Escritos a mano</option>
+                <option value="Ia">Automatización</option>
+            </select>
+            @if (hasActiveFilters)
+            {
+                <button type="button" @onclick="ClearFilters" class="admin-btn-outline justify-center py-3">Limpiar</button>
+            }
+        </div>
 
-                            <button type="button"
-                                    class="w-full flex items-center justify-between gap-2 text-xs rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#00509D] transition"
-                                    @onclick="ToggleCategoryMenu"
-                                    aria-haspopup="listbox"
-                                    aria-expanded="@(_categoryMenuOpen ? "true" : "false")"
-                                    aria-label="Filtrar publicaciones por categoría">
-                                <span class="truncate">@SelectedCategoryLabel()</span>
-                                <svg class="w-4 h-4 text-slate-400 flex-shrink-0 @(_categoryMenuOpen ? "rotate-180" : "")"
-                                     fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M19 9l-7 7-7-7" />
-                                </svg>
-                            </button>
-
-                            @if (_categoryMenuOpen)
-                            {
-                                <div class="absolute left-0 right-0 z-50 mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl ring-1 ring-slate-900/5"
-                                     role="listbox" aria-label="Categorías">
-                                    <button type="button"
-                                            class="w-full text-left px-3 py-2 text-xs transition @(string.IsNullOrEmpty(_categoryId) ? "bg-[#00296B] text-white font-semibold" : "text-slate-700 hover:bg-slate-50")"
-                                            @onclick='() => SelectCategory("")'
-                                            role="option"
-                                            aria-selected="@(string.IsNullOrEmpty(_categoryId) ? "true" : "false")">
-                                        Todas las categorías
-                                    </button>
-
-                                    @foreach (var category in CategoryOptions())
-                                    {
-                                        <button type="button"
-                                                class="w-full text-left px-3 py-2 text-xs transition @(_categoryId == category.Id ? "bg-[#00296B] text-white font-semibold" : "text-slate-700 hover:bg-slate-50")"
-                                                @onclick='() => SelectCategory(category.Id)'
-                                                role="option"
-                                                aria-selected="@(_categoryId == category.Id ? "true" : "false")">
-                                            @category.Label
-                                        </button>
-                                    }
-                                </div>
-                            }
-                        </div>
-
-                        <div class="relative w-full sm:w-72 flex-shrink-0">
-                            <input type="text" value="@_search" @oninput="OnSearchChanged"
-                                   placeholder="Buscar por título, categoría o slug..." aria-label="Buscar publicaciones"
-                                   class="w-full pl-9 pr-4 py-2 text-xs border-b transition" />
-                            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" fill="none"
-                                 stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </div>
-
-                        @if (hasActiveFilters)
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500 p-6">Cargando…</p>
+        }
+        else if (!filtered.Any())
+        {
+            <div class="p-8 border-t border-slate-100">
+                @if (hasActiveFilters)
+                {
+                    <EmptyState Title="Ningún artículo coincide con los filtros"
+                                Text="Prueba con otra pestaña, otra categoría o otra búsqueda."
+                                Art="paginaWeb.Helpers.EmptyStateArt.Search">
+                        <button type="button" @onclick="ClearFilters" class="admin-btn-outline mt-5">Limpiar filtros</button>
+                    </EmptyState>
+                }
+                else
+                {
+                    <EmptyState Title="Todavía no hay artículos"
+                                Text="Crea la primera publicación para empezar a llenar el portal.">
+                        <a href="/admin/articulos/nuevo" class="admin-btn-yellow mt-5"><Icon Name="plus" Class="w-3.5 h-3.5" /> Nuevo artículo</a>
+                    </EmptyState>
+                }
+            </div>
+        }
+        else
+        {
+            @* Escritorio: tabla *@
+            <div id="articlesTable" role="tabpanel" class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-100 text-[11px] font-extrabold uppercase text-slate-500 tracking-[0.1em]">
+                        <tr>
+                            <th class="px-6 py-3.5">Artículo</th>
+                            <th class="px-4 py-3.5">Categoría</th>
+                            <th class="px-4 py-3.5">Estado</th>
+                            <th class="px-4 py-3.5">Fecha</th>
+                            <th class="px-4 py-3.5 text-right">Vistas</th>
+                            <th class="px-6 py-3.5 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var art in pagedItems)
                         {
-                            <button type="button" @onclick="ClearFilters"
-                                    class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">
-                                Limpiar
-                            </button>
-                        }
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-                    <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-2">
-                            <h3 class="font-bold text-slate-800 text-base">Publicaciones del Portal</h3>
-                            <span class="text-xs text-slate-400">
-                                Total: @filtered.Count@(filtered.Count != _items.Count ? $" de {_items.Count}" : "")
-                            </span>
-                        </div>
-                        <RealtimeStatusBadge Text="Actualización automática" />
-                    </div>
-
-                    @if (!filtered.Any())
-                    {
-                        <div class="p-8">
-                            @if (hasActiveFilters)
-                            {
-                                <EmptyState Title="Ningún artículo coincide con los filtros"
-                                            Text="Prueba con otra categoría o con otra búsqueda."
-                                            Art="paginaWeb.Helpers.EmptyStateArt.Search">
-                                    <button type="button" @onclick="ClearFilters"
-                                            class="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                                        Limpiar filtros
-                                    </button>
-                                </EmptyState>
-                            }
-                            else
-                            {
-                                <EmptyState Title="Todavía no hay artículos"
-                                            Text="Crea la primera publicación para empezar a llenar el portal.">
-                                    <a href="/admin/articulos/nuevo"
-                                       class="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FDC500] hover:bg-[#FFD500] text-[#00296B] font-bold text-xs shadow-sm transition">
-                                        <Icon Name="plus" Class="w-3.5 h-3.5" /> Nuevo artículo
-                                    </a>
-                                </EmptyState>
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        @* Escritorio: tabla *@
-                        <div class="hidden md:block overflow-x-auto">
-                            <table class="w-full text-left text-sm">
-                                <thead
-                                    class="bg-slate-50 border-b border-slate-100 text-xs font-semibold uppercase text-slate-500 tracking-wider">
-                                    <tr>
-                                        <th class="px-5 py-3.5">Artículo</th>
-                                        <th class="px-4 py-3.5 text-center">Hero portada</th>
-                                        <th class="px-5 py-3.5">Categoría</th>
-                                        <th class="px-5 py-3.5">Estado</th>
-                                        <th class="px-5 py-3.5">Fecha</th>
-                                        <th class="px-5 py-3.5 text-right">Vistas</th>
-                                        <th class="px-5 py-3.5 text-right">Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100">
-                                    @foreach (var art in pagedItems)
-                                    {
-                                        var categoryName = CategoryLabel(art.CategoryId, art.SubcategoryId);
-
-                                        <tr @key="art.Id"
-                                            class="transition-all @(art.Featured ? "bg-amber-50/40 hover:bg-amber-50/70 border-l-4 border-l-amber-400" : "hover:bg-slate-50/60 border-l-4 border-l-transparent")">
-                                            <td class="px-5 py-4">
-                                                <div class="flex items-start gap-3.5">
-                                                    @Thumbnail(art)
-                                                    <div class="min-w-0 flex-1">
-                                                        <div class="flex items-center flex-wrap gap-2">
-                                                            <a href="@($"/admin/articulos/editar/{art.Id}")"
-                                                               class="font-semibold text-slate-800 hover:text-[#00509D] line-clamp-1 text-sm transition-colors"
-                                                               title="@art.Title">@art.Title</a>
-                                                            @if (art.Featured)
-                                                            {
-                                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#FDC500] text-[#00296B] shadow-2xs">
-                                                                    <Icon Name="star" Filled="true" Class="w-3 h-3" /> HERO PRINCIPAL
-                                                                </span>
-                                                            }
-                                                        </div>
-                                                        <span class="text-xs text-slate-400 font-mono">/@art.Slug</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-
-                                            <td class="px-4 py-4 text-center">@FeaturedToggle(art)</td>
-                                            <td class="px-5 py-4">@CategoryChip(art, categoryName)</td>
-                                            <td class="px-5 py-4">@StatusBadge(art)</td>
-                                            <td class="px-5 py-4">@DateCell(art)</td>
-                                            <td class="px-5 py-4 text-right">@ViewsCell(art)</td>
-                                            <td class="px-5 py-4 text-right">@Actions(art)</td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-
-                        @* Móvil: tarjetas apiladas, sin desplazamiento horizontal *@
-                        <ul class="md:hidden divide-y divide-slate-100" role="list">
-                            @foreach (var art in pagedItems)
-                            {
-                                var categoryName = CategoryLabel(art.CategoryId, art.SubcategoryId);
-
-                                <li @key="art.Id"
-                                    class="p-4 border-l-4 @(art.Featured ? "bg-amber-50/40 border-l-amber-400" : "border-l-transparent")">
-                                    <div class="flex items-start gap-3">
+                            var categoryName = CategoryLabel(art.CategoryId, art.SubcategoryId);
+                            <tr @key="art.Id" class="hover:bg-slate-50/70 transition-colors">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3.5">
                                         @Thumbnail(art)
                                         <div class="min-w-0 flex-1">
-                                            <a href="@($"/admin/articulos/editar/{art.Id}")"
-                                               class="font-semibold text-slate-800 hover:text-[#00509D] line-clamp-2 text-sm leading-snug">@art.Title</a>
-                                            <span class="block mt-0.5 text-[11px] text-slate-400 font-mono truncate">/@art.Slug</span>
+                                            <div class="flex items-center flex-wrap gap-2">
+                                                @if (EditUrl(art) is { } edit)
+                                                {
+                                                    <a href="@edit" class="font-bold text-brand-ink hover:text-brand-500 line-clamp-1" title="@art.Title">@art.Title</a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="font-bold text-brand-ink line-clamp-1" title="@art.Title">@art.Title</span>
+                                                }
+                                                @if (art.Featured)
+                                                {
+                                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-accent text-brand-ink">
+                                                        <Icon Name="star" Filled="true" Class="w-3 h-3" /> Destacado
+                                                    </span>
+                                                }
+                                            </div>
+                                            <span class="text-xs text-slate-400">/articulos/@art.Slug@(IsAutomated(art) ? " · automatización" : null)</span>
                                         </div>
                                     </div>
-                                    <div class="mt-3 flex flex-wrap items-center gap-2">
-                                        @StatusBadge(art)
-                                        @CategoryChip(art, categoryName)
-                                    </div>
-                                    <div class="mt-3 flex items-center justify-between gap-2">
-                                        <div class="flex items-center gap-3">
-                                            @DateCell(art)
-                                            @ViewsCell(art)
-                                        </div>
-                                        <div class="flex items-center gap-1">
-                                            @FeaturedToggle(art)
-                                            @Actions(art)
-                                        </div>
-                                    </div>
-                                </li>
-                            }
-                        </ul>
-
-                            <AdminPagination CurrentPage="currentPage" TotalPages="totalPages" TotalCount="filtered.Count"
-                                             PageSize="PageSize" ItemLabel="artículos" AriaLabel="Paginación de artículos"
-                                             OnPageChanged="GoToPageAsync" />
+                                </td>
+                                <td class="px-4 py-4">@CategoryChip(art, categoryName)</td>
+                                <td class="px-4 py-4"><ArticleStatusBadge Status="@art.Status" ScheduledAt="art.ScheduledAt" /></td>
+                                <td class="px-4 py-4">@DateCell(art)</td>
+                                <td class="px-4 py-4 text-right">@ViewsCell(art)</td>
+                                <td class="px-6 py-4 text-right">@Actions(art)</td>
+                            </tr>
                         }
-                    </div>
-                </div>
+                    </tbody>
+                </table>
+            </div>
+
+            @* Móvil: tarjetas apiladas, sin desplazamiento horizontal *@
+            <ul class="md:hidden divide-y divide-slate-100 border-t border-slate-100" role="list">
+                @foreach (var art in pagedItems)
+                {
+                    var categoryName = CategoryLabel(art.CategoryId, art.SubcategoryId);
+                    <li @key="art.Id" class="p-4">
+                        <div class="flex items-start gap-3">
+                            @Thumbnail(art)
+                            <div class="min-w-0 flex-1">
+                                <a href="@EditUrl(art)" class="font-bold text-brand-ink hover:text-brand-500 line-clamp-2 text-sm leading-snug">@art.Title</a>
+                                <span class="block mt-0.5 text-[11px] text-slate-400 truncate">/articulos/@art.Slug</span>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <ArticleStatusBadge Status="@art.Status" ScheduledAt="art.ScheduledAt" />
+                            @CategoryChip(art, categoryName)
+                        </div>
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">@DateCell(art) @ViewsCell(art)</div>
+                            <div class="ml-auto">@Actions(art)</div>
+                        </div>
+                    </li>
+                }
+            </ul>
+
+            <div class="border-t border-slate-100">
+                <AdminPagination CurrentPage="currentPage" TotalPages="totalPages" TotalCount="filtered.Count"
+                                 PageSize="PageSize" ItemLabel="artículos" AriaLabel="Paginación de artículos"
+                                 OnPageChanged="GoToPageAsync" />
+            </div>
+        }
+    </div>
+</div>
 
 @code {
     private const int PageSize = 10;
@@ -250,39 +184,59 @@
     private string _filter = "all";
     private string _search = string.Empty;
     private string _categoryId = string.Empty;
-    private bool _categoryMenuOpen;
+    private string _origin = string.Empty;
+    private bool _initialized;
+
+    /// <summary>Pestaña inicial desde la dirección (<c>?estado=revision</c>), para los enlaces de Inicio.</summary>
+    [Parameter] public string? Estado { get; set; }
+
+    private static readonly (string Key, string Label)[] Tabs =
+    [
+        ("all", "Todos"), ("borrador", "Borradores"), ("revision", "En revisión"), ("programado", "Programados"),
+        ("publicado", "Publicados"), ("hero", "Destacados")
+    ];
+
+    protected override void OnParametersSet()
+    {
+        if (_initialized) return;
+        _initialized = true;
+        if (Tabs.Any(t => t.Key == Estado)) _filter = Estado!;
+    }
+
+    private static bool Matches(ArticleResponseDto a, string key) => key switch
+    {
+        "hero" => a.Featured,
+        "publicado" => IsPublished(a),
+        "borrador" => string.Equals(a.Status, "Borrador", StringComparison.OrdinalIgnoreCase),
+        "revision" => InReview(a),
+        "programado" => IsScheduled(a),
+        _ => true
+    };
+
+    private static bool IsAutomated(ArticleResponseDto a) => string.Equals(a.Origin, "Ia", StringComparison.OrdinalIgnoreCase);
+
+    private void SetOrigin(string? origin)
+    {
+        _origin = origin ?? string.Empty;
+        _page = 1;
+    }
     private int _page = 1;
-    private string? _message;
-    private bool _busy;
+    private Actor _actor = Actor.Anonymous;
 
-    protected override async Task OnInitializedAsync()
+    // Sin permiso para editarlo, el título no enlaza a ninguna parte.
+    private string? EditUrl(ArticleResponseDto article) =>
+        Application.Articles.ArticleAccess.CanEdit(_actor, article.Status, article.CreatedById, article.PublishedAt)
+            ? $"/admin/articulos/editar/{article.Id}"
+            : null;
+
+    protected override async Task<Error?> LoadAsync()
     {
-        await RefreshAsync();
-    }
-
-    protected override bool Accepts(CmsChangeEvent change) =>
-        change.Module is CmsModule.Articles or CmsModule.Categories;
-
-    protected override async Task OnChangeAsync(CmsChangeEvent change)
-    {
-        if (change.Module == CmsModule.Articles)
-        {
-            await LoadArticlesAsync();
-            await LoadCoversAsync();
-        }
-
-        if (change.Module == CmsModule.Categories)
-            await LoadCategoriesAsync();
-
-        ClampPage();
-    }
-
-    private async Task RefreshAsync()
-    {
+        _actor = await CurrentActor.GetAsync();
         await LoadArticlesAsync();
         await LoadCategoriesAsync();
         await LoadCoversAsync();
         ClampPage();
+        return null;
     }
 
     private async Task LoadArticlesAsync()
@@ -315,56 +269,14 @@
         _categories = _categoryList.ToDictionary(c => c.Id, c => c.Name);
     }
 
-    private async Task ToggleFeaturedAsync(ArticleResponseDto article)
-    {
-        if (_busy) return;
-        _busy = true;
-
-        try
-        {
-            var result = await ArticleService.ToggleFeaturedAsync(article.Id);
-            _message = result.Success
-                ? (result.Featured ? "Artículo fijado en el Hero principal." : "Artículo removido del Hero.")
-                : result.Error;
-
-            if (result.Success)
-                MenuService.InvalidateMenu();
-
-            await RefreshAsync();
-        }
-        catch (Exception ex)
-        {
-            _message = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
+    private Task ToggleFeaturedAsync(ArticleResponseDto article) =>
+        SubmitAsync(() => ToggleFeatured.HandleAsync(new Application.Articles.ToggleFeaturedArticleCommand(article.Id)),
+            article.Featured ? "Artículo quitado de la portada." : "Artículo destacado en la portada.");
 
     private async Task DeleteAsync(ArticleResponseDto article)
     {
-        if (_busy) return;
-
-        var confirmed = await JS.InvokeAsync<bool>("confirm", "¿Seguro que deseas eliminar este artículo? Esta acción no se puede deshacer.");
-        if (!confirmed) return;
-
-        _busy = true;
-        try
-        {
-            await ArticleService.DeleteAsync(article.Id);
-            MenuService.InvalidateMenu();
-            _message = "Artículo eliminado.";
-            await RefreshAsync();
-        }
-        catch (Exception ex)
-        {
-            _message = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
+        if (await ConfirmAsync($"¿Eliminar «{article.Title}»? No se puede deshacer.", "Eliminar", "danger"))
+            await SubmitAsync(() => DeleteArticle.HandleAsync(new Application.Articles.DeleteArticleCommand(article.Id)), "Artículo eliminado.");
     }
 
     private async Task LoadCoversAsync()
@@ -372,14 +284,14 @@
         var coverIds = _items
             .Select(a => !string.IsNullOrEmpty(a.CoverImageId)
                 ? a.CoverImageId
-                : Aplication.Content.ContentImageResolver.FindFirstImage(a.Blocks)?.ImageId)
+                : Application.Content.ContentImageResolver.FindFirstImage(a.Blocks)?.ImageId)
             .Where(id => !string.IsNullOrWhiteSpace(id))
             .Select(id => id!)
             .Distinct()
             .ToList();
 
         var images = await ImageService.GetVariantsDictAsync(coverIds);
-        _coverImages = Aplication.Mappers.ImageMapper.ToThumbnailDictionary(images);
+        _coverImages = Application.Mappers.ImageMapper.ToThumbnailDictionary(images);
     }
 
     private string? ResolveCoverUrl(ArticleResponseDto article)
@@ -392,7 +304,7 @@
         if (!string.IsNullOrWhiteSpace(article.CoverImageUrl))
             return article.CoverImageUrl;
 
-        var bodyImage = Aplication.Content.ContentImageResolver.FindFirstImage(article.Blocks);
+        var bodyImage = Application.Content.ContentImageResolver.FindFirstImage(article.Blocks);
         if (!string.IsNullOrWhiteSpace(bodyImage?.ImageId)
             && _coverImages.TryGetValue(bodyImage.ImageId, out var bodyCover)
             && !string.IsNullOrWhiteSpace(bodyCover))
@@ -405,13 +317,9 @@
     {
         IEnumerable<ArticleResponseDto> query = _items;
 
-        query = _filter switch
-        {
-            "hero" => query.Where(a => a.Featured),
-            "publicado" => query.Where(IsPublished),
-            "borrador" => query.Where(a => !IsPublished(a)),
-            _ => query
-        };
+        query = query.Where(a => Matches(a, _filter));
+        if (_origin.Length > 0)
+            query = query.Where(a => string.Equals(a.Origin, _origin, StringComparison.OrdinalIgnoreCase));
 
         if (!string.IsNullOrWhiteSpace(_categoryId))
         {
@@ -486,23 +394,10 @@
         _page = 1;
     }
 
-    private void ToggleCategoryMenu() => _categoryMenuOpen = !_categoryMenuOpen;
-
-    private void CloseCategoryMenu() => _categoryMenuOpen = false;
-
     private void SelectCategory(string? categoryId)
     {
         _categoryId = categoryId ?? string.Empty;
-        _categoryMenuOpen = false;
         _page = 1;
-    }
-
-    private string SelectedCategoryLabel()
-    {
-        if (string.IsNullOrWhiteSpace(_categoryId)) return "Todas las categorías";
-
-        var selected = CategoryOptions().FirstOrDefault(option => option.Id == _categoryId);
-        return selected.Label ?? "Todas las categorías";
     }
 
     private void OnSearchChanged(ChangeEventArgs args)
@@ -515,7 +410,7 @@
     {
         _filter = "all";
         _categoryId = string.Empty;
-        _categoryMenuOpen = false;
+        _origin = string.Empty;
         _search = string.Empty;
         _page = 1;
     }
@@ -529,32 +424,14 @@
     private static bool IsPublished(ArticleResponseDto article) =>
         string.Equals(article.Status, "Publicado", StringComparison.OrdinalIgnoreCase);
 
+    private static bool InReview(ArticleResponseDto article) =>
+        string.Equals(article.Status, "EnRevision", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsScheduled(ArticleResponseDto article) =>
         string.Equals(article.Status, "Programado", StringComparison.OrdinalIgnoreCase);
 
     private paginaWeb.Helpers.CategoryTheme ThemeFor(ArticleResponseDto article) =>
         paginaWeb.Helpers.CategoryTheme.Resolve(CategoryLabel(article.CategoryId, article.SubcategoryId));
-
-    // Las fechas se guardan en UTC; se muestran en la hora del portal (Bogotá).
-    private static readonly TimeZoneInfo PortalTimeZone = ResolvePortalTimeZone();
-
-    private static TimeZoneInfo ResolvePortalTimeZone()
-    {
-        foreach (var id in new[] { "America/Bogota", "SA Pacific Standard Time" })
-        {
-            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
-            catch (TimeZoneNotFoundException) { }
-            catch (InvalidTimeZoneException) { }
-        }
-
-        return TimeZoneInfo.Utc;
-    }
-
-    private static DateTime ToPortalTime(DateTime value)
-    {
-        var utc = value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc);
-        return TimeZoneInfo.ConvertTimeFromUtc(utc, PortalTimeZone);
-    }
 
     private RenderFragment Thumbnail(ArticleResponseDto art) => __builder =>
     {
@@ -591,35 +468,6 @@
         </span>
     };
 
-    private RenderFragment StatusBadge(ArticleResponseDto art) => __builder =>
-    {
-        if (IsPublished(art))
-        {
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Publicado
-            </span>
-        }
-        else if (IsScheduled(art))
-        {
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200"
-                  title="@(art.ScheduledAt is DateTime s ? $"Se publicará el {ToPortalTime(s):dd/MM/yyyy HH:mm}" : "Publicación programada")">
-                <Icon Name="clock" Class="w-3.5 h-3.5" /> Programado
-            </span>
-        }
-        else if (string.Equals(art.Status, "Borrador", StringComparison.OrdinalIgnoreCase))
-        {
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                <Icon Name="edit" Class="w-3.5 h-3.5" /> Borrador
-            </span>
-        }
-        else
-        {
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> @art.Status
-            </span>
-        }
-    };
-
     private RenderFragment DateCell(ArticleResponseDto art) => __builder =>
     {
         var (label, value) = IsPublished(art) && art.PublishedAt is DateTime published
@@ -627,7 +475,7 @@
             : IsScheduled(art) && art.ScheduledAt is DateTime scheduled
                 ? ("Programado para", scheduled)
                 : ("Creado", art.CreatedAt);
-        var local = ToPortalTime(value);
+        var local = paginaWeb.Helpers.PortalTime.ToPortal(value);
 
         <span class="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium whitespace-nowrap" title="@label el @local.ToString("dd/MM/yyyy HH:mm")">
             <Icon Name="calendar" Class="w-3.5 h-3.5 text-slate-400" />
@@ -637,46 +485,40 @@
 
     private RenderFragment ViewsCell(ArticleResponseDto art) => __builder =>
     {
-        <span class="inline-flex items-center gap-1 text-xs font-mono text-slate-600" title="@art.ViewCount.ToString("N0") vistas">
+        <span class="inline-flex items-center gap-1 text-xs font-mono text-slate-600" title="@Number(art.ViewCount) vistas">
             <Icon Name="eye" Class="w-3.5 h-3.5 text-slate-400" />
-            @art.ViewCount.ToString("N0")
+            @Number(art.ViewCount)
         </span>
-    };
-
-    private RenderFragment FeaturedToggle(ArticleResponseDto art) => __builder =>
-    {
-        <button type="button" @onclick="() => ToggleFeaturedAsync(art)"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs @(art.Featured ? "bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200" : "bg-slate-100 text-slate-500 border border-slate-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300")"
-                title="@(art.Featured ? "Quitar del Hero principal" : "Fijar en Hero principal")"
-                aria-pressed="@(art.Featured ? "true" : "false")">
-            <Icon Name="star" Filled="art.Featured" Class="w-3.5 h-3.5" />
-            @(art.Featured ? "Destacado" : "Normal")
-        </button>
     };
 
     private RenderFragment Actions(ArticleResponseDto art) => __builder =>
     {
-        <div class="inline-flex items-center gap-1">
-            <a href="@($"/articulos/{art.Slug}")" target="_blank" rel="noopener"
-               class="p-2 text-slate-400 hover:text-[#00509D] hover:bg-blue-50 rounded-xl transition"
-               title="Ver en portal público" aria-label="Ver @art.Title en el portal público">
-                <Icon Name="external" Class="w-4 h-4" />
-            </a>
-            <a href="@($"/admin/articulos/editar/{art.Id}")"
-               class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition"
-               title="Editar artículo" aria-label="Editar @art.Title">
-                <Icon Name="edit" Class="w-4 h-4" />
-            </a>
-            <button type="button" @onclick="() => DeleteAsync(art)"
-                    class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition"
-                    title="Eliminar artículo" aria-label="Eliminar @art.Title">
-                <Icon Name="trash" Class="w-4 h-4" />
-            </button>
+        <div class="inline-flex items-center gap-1.5">
+            @if (EditUrl(art) is { } edit)
+            {
+                <a href="@edit" class="admin-btn-blue" aria-label="Editar @art.Title">Editar</a>
+            }
+            @if (IsPublished(art))
+            {
+                <a href="@($"/articulos/{art.Slug}")" target="_blank" rel="noopener" class="admin-btn-outline"
+                   aria-label="Ver @art.Title en el sitio (se abre en otra pestaña)">Ver</a>
+            }
+            @if (_actor.Can(Permission.ArticlesPublish))
+            {
+                <button type="button" @onclick="() => ToggleFeaturedAsync(art)" aria-pressed="@(art.Featured ? "true" : "false")"
+                        class="p-2 rounded-md transition @(art.Featured ? "text-accent-ink bg-accent/25 hover:bg-accent/40" : "text-slate-400 hover:text-accent-ink hover:bg-accent/15")"
+                        title="@(art.Featured ? "Quitar de destacados" : "Destacar en la portada")" aria-label="@(art.Featured ? "Quitar de destacados" : "Destacar en la portada"): @art.Title">
+                    <Icon Name="star" Filled="art.Featured" Class="w-4 h-4" />
+                </button>
+            }
+            @if (_actor.Can(Permission.ArticlesDelete))
+            {
+                <button type="button" @onclick="() => DeleteAsync(art)"
+                        class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition"
+                        title="Eliminar artículo" aria-label="Eliminar @art.Title">
+                    <Icon Name="trash" Class="w-4 h-4" />
+                </button>
+            }
         </div>
     };
-
-    private string TabClass(string filter) =>
-        _filter == filter
-            ? "inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#00296B] text-white shadow-xs transition whitespace-nowrap"
-            : "inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap";
 }

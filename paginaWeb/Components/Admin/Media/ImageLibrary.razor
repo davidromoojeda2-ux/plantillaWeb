@@ -1,0 +1,266 @@
+@* Biblioteca de imágenes (/admin/imagenes): búsqueda, etiquetas, texto alternativo, dónde se usa, subida y acciones sobre varias a la vez. *@
+@using Application.Mappers
+@using Application.Media
+@using Domain.Content
+@inherits MediaLibraryScreen<ImageLibraryItem>
+@inject IQueryHandler<GetImageLibraryQuery, MediaPage<ImageLibraryItem>> GetLibrary
+@inject IImageService Images
+@inject ISiteSettingsService Settings
+
+<CmsChangeListener Modules="@([CmsModule.Media])" OnChange="RefreshAsync" />
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section class="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2" aria-labelledby="storageTitle">
+            <h3 id="storageTitle" class="text-sm font-bold text-slate-800">Almacenamiento</h3>
+            @if (_storageStatus is { } storage)
+            {
+                <p class="text-sm @(storage.IsS3Available ? "text-emerald-700" : "text-amber-800") font-semibold">
+                    @(storage.IsS3Available ? "S3 conectado: las imágenes nuevas se envían allí." : "Modo local: S3 no está disponible y las imágenes nuevas se guardan en el servidor.")
+                </p>
+                <p class="text-xs text-slate-600">
+                    S3: @(string.IsNullOrEmpty(storage.S3Bucket) ? "sin configurar" : storage.S3Bucket) · Local: @(storage.IsLocalAvailable ? "activo" : "inaccesible")
+                </p>
+            }
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2" aria-labelledby="qualityTitle">
+            <h3 id="qualityTitle" class="text-sm font-bold text-slate-800">Calidad de las imágenes nuevas</h3>
+            @if (_quality is { } quality)
+            {
+                <p class="text-sm text-slate-700 tabular-nums">
+                    General @quality.Quality % · 400 px @quality.ForWidth(400) % · 800 px @quality.ForWidth(800) % · 1.600 px @quality.ForWidth(1600) %
+                </p>
+            }
+            <p class="text-xs text-slate-500">Solo afecta a las imágenes que subas a partir de ahora. Siempre se guardan sin datos EXIF.</p>
+            @if (Actor.Can(Permission.SettingsManage))
+            {
+                <button type="button" @onclick="() => _qualityOpen = true" class="text-sm font-semibold text-brand-500 hover:underline">Configurar calidad</button>
+            }
+        </section>
+    </div>
+
+    @if (CanUpload)
+    {
+        <MediaUploader Kind="MediaKind.Image" OnFinished="RefreshAsync" />
+    }
+
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs">
+        <div role="search" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 items-end border-b border-slate-100">
+            <div class="lg:col-span-2">
+                <label for="imgSearch" class="@LabelClass">Buscar</label>
+                <input id="imgSearch" type="search" value="@_text" @onchange="e => FilterAsync(() => _text = Clean(e))"
+                       placeholder="Nombre, texto alternativo o etiqueta" autocomplete="off" class="@FieldClass" />
+            </div>
+            <div>
+                <label for="imgTag" class="@LabelClass">Etiqueta</label>
+                <select id="imgTag" value="@_tag" @onchange="e => FilterAsync(() => _tag = Clean(e))" class="@FieldClass">
+                    <option value="">Todas</option>
+                    @foreach (var tag in Library?.Tags ?? [])
+                    {
+                        <option value="@tag" selected="@(tag == _tag)">@tag</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="imgStorage" class="@LabelClass">Almacenamiento</label>
+                <select id="imgStorage" value="@_storage" @onchange="e => FilterAsync(() => _storage = Clean(e))" class="@FieldClass">
+                    <option value="">Todos</option>
+                    <option value="s3" selected="@(_storage == "s3")">S3 o R2</option>
+                    <option value="local" selected="@(_storage == "local")">Local</option>
+                </select>
+            </div>
+            <div>
+                <label for="imgUsage" class="@LabelClass">Uso</label>
+                <select id="imgUsage" value="@UsageValue" @onchange="e => FilterAsync(() => _usage = ParseUsage(Clean(e)))" class="@FieldClass">
+                    <option value="">Todas</option>
+                    <option value="used" selected="@(_usage == MediaUsageFilter.Used)">En uso</option>
+                    <option value="unused" selected="@(_usage == MediaUsageFilter.Unused)">Sin uso</option>
+                </select>
+            </div>
+            <div class="lg:col-span-2 flex items-center justify-between gap-3">
+                <AdminCheck Label="Sin texto alternativo" Value="_missingAlt" ValueChanged="v => FilterAsync(() => _missingAlt = v)" />
+                @if (HasFilter)
+                {
+                    <button type="button" @onclick="ClearFilterAsync" class="shrink-0 text-sm font-semibold text-slate-600 hover:underline">Limpiar</button>
+                }
+            </div>
+        </div>
+
+        @if (Selected.Count > 0)
+        {
+            <div class="px-4 py-3 bg-brand-50 border-b border-brand-100 flex flex-wrap items-center gap-3" role="region" aria-label="Acciones sobre la selección">
+                <p class="text-sm font-semibold text-brand-900">@Count(Selected.Count) @(Selected.Count == 1 ? "seleccionada" : "seleccionadas")</p>
+                <button type="button" @onclick="() => Tagging = true" disabled="@Busy" class="@SecondaryButtonClass">Etiquetar</button>
+                <button type="button" @onclick="DeleteSelectionAsync" disabled="@Busy"
+                        class="inline-flex items-center px-4 py-2 rounded-xl border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 font-semibold text-sm disabled:opacity-50">Borrar</button>
+                <button type="button" @onclick="() => Selected.Clear()" class="text-sm font-semibold text-slate-600 hover:underline">Quitar la selección</button>
+            </div>
+        }
+
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500 p-6">Cargando…</p>
+        }
+        else if (Library is null)
+        {
+            <p class="text-sm text-slate-500 p-6">No se pudo cargar la biblioteca.</p>
+        }
+        else if (Library.Items.Count == 0)
+        {
+            <div class="p-8">
+                @if (HasFilter)
+                {
+                    <EmptyState Title="Ninguna imagen coincide con los filtros" Text="Prueba con otra búsqueda o quita algún filtro." Art="paginaWeb.Helpers.EmptyStateArt.Search">
+                        <button type="button" @onclick="ClearFilterAsync" class="@($"mt-5 {SecondaryButtonClass}")">Limpiar filtros</button>
+                    </EmptyState>
+                }
+                else
+                {
+                    <EmptyState Title="Todavía no hay imágenes" Text="@(CanUpload ? "Arrastra archivos sobre el recuadro de arriba o elígelos para subir la primera." : "Cuando alguien suba imágenes, aparecerán aquí.")" />
+                }
+            </div>
+        }
+        else
+        {
+            <div class="px-4 pt-4 flex items-center justify-between gap-3">
+                <AdminCheck Label="Seleccionar las de esta página" Value="PageSelected" ValueChanged="TogglePage" />
+                <p class="text-xs text-slate-500">@Count(Library.Total)</p>
+            </div>
+            <ul class="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                @foreach (var item in Library.Items)
+                {
+                    var image = item.Image;
+                    <li @key="image.Id" class="relative flex flex-col bg-white rounded-xl border @(Selected.Contains(image.Id) ? "border-brand-500 ring-2 ring-brand-500/30" : "border-slate-200") overflow-hidden">
+                        <label class="absolute top-2 left-2 z-10 rounded bg-white/90 p-1 shadow-xs">
+                            <input type="checkbox" checked="@Selected.Contains(image.Id)" @onchange="e => Toggle(image.Id, e.Value is true)"
+                                   aria-label="@($"Seleccionar {image.OriginalFileName}")" class="h-4 w-4 rounded border-slate-300 text-brand-500" />
+                        </label>
+                        <button type="button" @onclick="() => Opened = item" aria-label="@($"Abrir la ficha de {image.OriginalFileName}")"
+                                class="block w-full aspect-[4/3] bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500">
+                            <img src="@ImageMapper.GetThumbnailUrl(image)" alt="" loading="lazy" class="w-full h-full object-cover" />
+                        </button>
+                        <div class="p-3 space-y-1.5 text-xs flex-1">
+                            <p class="font-semibold text-slate-800 truncate" title="@image.OriginalFileName">@image.OriginalFileName</p>
+                            <p class="text-slate-500">@image.OriginalWidth × @image.OriginalHeight px · @DocumentMapper.FormatSize(image.Variants.Select(v => v.SizeBytes).DefaultIfEmpty(0).Max())</p>
+                            @if (item.MissingAlt)
+                            {
+                                <p class="inline-flex px-2 py-0.5 rounded-full font-semibold bg-amber-50 text-amber-800 border border-amber-200">Sin texto alternativo</p>
+                            }
+                            @if (item.Uses.Count > 0)
+                            {
+                                <p class="text-slate-600 line-clamp-2" title="@MediaUseText.Describe(item.Uses)">Se usa en @MediaUseText.Describe(item.Uses)</p>
+                            }
+                            else
+                            {
+                                <p class="text-slate-500">Sin uso</p>
+                            }
+                            @if (image.Tags.Count > 0)
+                            {
+                                <ul class="flex flex-wrap gap-1" aria-label="Etiquetas">
+                                    @foreach (var tag in image.Tags)
+                                    {
+                                        <li class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">@tag</li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+            <AdminPagination CurrentPage="Page" TotalPages="TotalPages" TotalCount="Library.Total" PageSize="Library.PageSize"
+                             ItemLabel="imágenes" AriaLabel="Páginas de la biblioteca de imágenes" OnPageChanged="GoToPageAsync" />
+        }
+    </section>
+
+    @if (DeleteReport is not null)
+    {
+        <DeleteResults Results="DeleteReport" OnDismiss="DismissReport" />
+    }
+    @if (TagReport is not null)
+    {
+        <p class="text-sm font-semibold text-slate-700" role="status">@TagReport</p>
+    }
+</div>
+
+@if (Opened is { } opened)
+{
+    <AdminDialog Title="@opened.Image.OriginalFileName" Description="Ficha de la imagen" WidthClass="max-w-5xl" OnClose="() => Opened = null">
+        <ImageDetails @key="opened.Image.Id" Item="opened" Suggestions="Library?.Tags ?? []" OnChanged="RefreshAsync"
+                      OnDeleted="DeletedAsync" OnClose="() => Opened = null" />
+    </AdminDialog>
+}
+
+@if (Tagging)
+{
+    <BulkTagDialog Count="@Count(Selected.Count)" Suggestions="Library?.Tags ?? []" OnClose="() => Tagging = false" OnApply="r => TagSelectionAsync(r.Add, r.Remove)" />
+}
+
+@if (_qualityOpen)
+{
+    <AdminDialog Title="Calidad de las imágenes nuevas" WidthClass="max-w-2xl" OnClose="() => _qualityOpen = false">
+        <ImageQualityForm OnSaved="QualitySavedAsync" OnClose="() => _qualityOpen = false" />
+    </AdminDialog>
+}
+
+@code {
+    private string? _text;
+    private string? _tag;
+    private string? _storage;
+    private MediaUsageFilter _usage;
+    private bool _missingAlt;
+    private bool _qualityOpen;
+    private StorageStatusDto? _storageStatus;
+    private ImageQualitySettingsDto? _quality;
+
+    protected override MediaKind Kind => MediaKind.Image;
+    protected override string Singular => "imagen";
+    protected override string Plural => "imágenes";
+    protected override string IdOf(ImageLibraryItem item) => item.Image.Id;
+
+    private bool HasFilter => !string.IsNullOrEmpty(_text) || !string.IsNullOrEmpty(_tag) || !string.IsNullOrEmpty(_storage) || _usage != MediaUsageFilter.Any || _missingAlt;
+    private bool PageSelected => Library is { Items.Count: > 0 } && Library.Items.All(i => Selected.Contains(i.Image.Id));
+    private string UsageValue => _usage switch { MediaUsageFilter.Used => "used", MediaUsageFilter.Unused => "unused", _ => string.Empty };
+
+    protected override Task<Result<MediaPage<ImageLibraryItem>>> QueryAsync(int page) =>
+        GetLibrary.HandleAsync(new GetImageLibraryQuery(new ImageLibraryFilter(_text, _tag, _storage, _usage, _missingAlt), page));
+
+    protected override IEnumerable<KeyValuePair<string, object?>> FilterQuery() =>
+    [
+        new("search", _text), new("tag", _tag), new("storage", _storage),
+        new("usage", _usage == MediaUsageFilter.Any ? null : UsageValue), new("missingAlt", _missingAlt ? "true" : null)
+    ];
+
+    protected override void ReadFilter(Func<string, string?> get)
+    {
+        (_text, _tag, _storage) = (get("search"), get("tag"), get("storage"));
+        _usage = ParseUsage(get("usage"));
+        _missingAlt = get("missingAlt") is "true" or "1";
+    }
+
+    protected override void ResetFilter() => (_text, _tag, _storage, _usage, _missingAlt) = (null, null, null, MediaUsageFilter.Any, false);
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        _storageStatus = await Images.GetStorageStatusAsync();
+        _quality = await Settings.GetImageQualityAsync();
+        return await base.LoadAsync();
+    }
+
+    private static MediaUsageFilter ParseUsage(string? value) => value switch
+    {
+        "used" => MediaUsageFilter.Used,
+        "unused" => MediaUsageFilter.Unused,
+        _ => MediaUsageFilter.Any
+    };
+
+    private static string? Clean(ChangeEventArgs e) => string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value!.ToString()!.Trim();
+
+    private Task QualitySavedAsync()
+    {
+        _qualityOpen = false;
+        return SubmitAsync(() => Task.CompletedTask, "Calidad guardada. Se aplica a las imágenes que subas desde ahora.");
+    }
+}

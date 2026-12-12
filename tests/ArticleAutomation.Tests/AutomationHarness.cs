@@ -1,9 +1,14 @@
-using Aplication.DTOs;
-using Aplication.DTOs.Automation;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
-using Aplication.Services;
-using Domine.Entities;
+using Application.Articles;
+using Application.Authors;
+using Application.Automation;
+using Application.Common;
+using Application.DTOs;
+using Application.DTOs.Automation;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
+using Application.Services;
+using Domain.Entities;
+using Domain.Events;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -15,13 +20,21 @@ namespace ArticleAutomation.Tests;
 /// </summary>
 internal sealed class AutomationHarness
 {
-    private readonly AutomationCoordinator _coordinator = new();
+    /// <summary>Bloqueo en memoria con el mismo contrato que el de MongoDB.</summary>
+    public FakeRunLock Lock { get; } = new();
+
+    /// <summary>Eventos que la automatización publicó en el outbox.</summary>
+    public List<IDomainEvent> Events { get; } = [];
     private int _created;
 
     public Mock<ITopicDiscoveryService> Discovery { get; } = new();
     public Mock<IAiArticleGenerator> Ai { get; } = new();
     public Mock<ITopicCountryValidator> CountryValidator { get; } = new();
     public Mock<IArticleService> Articles { get; } = new();
+    public Mock<ICommandHandler<CreateArticleCommand, ArticleResponseDto>> CreateArticle { get; } = new();
+
+    /// <summary>Último artículo que la automatización pidió crear.</summary>
+    public CreateArticleCommand? LastCreated { get; private set; }
     public Mock<IArticleRepository> ArticleRepo { get; } = new();
     public Mock<ICategoryService> Categories { get; } = new();
     public Mock<IAutomationStateRepository> State { get; } = new();
@@ -35,12 +48,16 @@ internal sealed class AutomationHarness
         Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((TopicGenerationRequest request, CancellationToken _) => TestArticles.Valid(request.TopicTitle));
 
-        Articles.Setup(a => a.CreateAsync(It.IsAny<ArticleDto>()))
-            .ReturnsAsync((ArticleDto dto) => new ArticleResponseDto
+        CreateArticle.Setup(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CreateArticleCommand command, CancellationToken _) =>
             {
-                Id = $"id{++_created}",
-                Title = dto.Title,
-                Status = "Borrador"
+                LastCreated = command;
+                return Result<ArticleResponseDto>.Success(new ArticleResponseDto
+                {
+                    Id = $"id{++_created}",
+                    Title = command.Article.Title,
+                    Status = "EnRevision"
+                });
             });
 
         ArticleRepo.Setup(r => r.SlugExistsAsync(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync(false);
@@ -83,16 +100,84 @@ internal sealed class AutomationHarness
         return this;
     }
 
+    /// <summary>Sin autores: la firma queda con el nombre de la sección.</summary>
+    public Mock<IAuthorRepository> Authors { get; } = new();
+
     public ArticleAutomationService CreateService() => new(
         Discovery.Object,
         Ai.Object,
         CountryValidator.Object,
         Articles.Object,
+        CreateArticle.Object,
+        new EditorialSignature(Authors.Object),
         ArticleRepo.Object,
         Categories.Object,
         State.Object,
-        _coordinator,
+        Lock,
+        new RecordingPublisher(Events),
         NullLogger<ArticleAutomationService>.Instance);
+}
+
+internal sealed class RecordingPublisher(List<IDomainEvent> events) : IDomainEventPublisher
+{
+    public Task PublishAsync(IEnumerable<IDomainEvent> published, CancellationToken ct = default)
+    {
+        lock (events) events.AddRange(published);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Bloqueo de corrida en memoria para las pruebas.</summary>
+internal sealed class FakeRunLock : IAutomationRunLock
+{
+    private readonly object _sync = new();
+    private CancellationTokenSource? _held;
+
+    public bool Requested { get; private set; }
+
+    public Task<IAutomationRunLease?> TryAcquireAsync(CancellationToken ct = default)
+    {
+        lock (_sync)
+        {
+            if (_held is not null) return Task.FromResult<IAutomationRunLease?>(null);
+            _held = new CancellationTokenSource();
+            Requested = false;
+            return Task.FromResult<IAutomationRunLease?>(new Lease(this, _held));
+        }
+    }
+
+    public Task<bool> IsBusyAsync(CancellationToken ct = default)
+    {
+        lock (_sync) return Task.FromResult(_held is not null || Requested);
+    }
+
+    public Task MarkRequestedAsync(CancellationToken ct = default)
+    {
+        Requested = true;
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> RequestStopAsync(CancellationToken ct = default)
+    {
+        lock (_sync)
+        {
+            if (_held is null) return Task.FromResult(false);
+            _held.Cancel();
+            return Task.FromResult(true);
+        }
+    }
+
+    private sealed class Lease(FakeRunLock owner, CancellationTokenSource cts) : IAutomationRunLease
+    {
+        public CancellationToken StopToken => cts.Token;
+
+        public ValueTask DisposeAsync()
+        {
+            lock (owner._sync) owner._held = null;
+            cts.Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
 }
 
 /// <summary>Artículos generados de ejemplo compartidos por las pruebas.</summary>

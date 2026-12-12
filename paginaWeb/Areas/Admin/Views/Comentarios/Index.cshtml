@@ -1,9 +1,0 @@
-﻿@model List<CommentResponseDto>
-@{
-    ViewData["Title"] = "Moderación de Comentarios";
-    var estado = (string)ViewBag.Estado;
-}
-
-<component type="typeof(CommentModerationList)" render-mode="Server"
-           param-InitialItems="Model"
-           param-InitialStatus="estado" />

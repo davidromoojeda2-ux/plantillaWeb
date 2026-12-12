@@ -1,10 +1,11 @@
+using Application.Articles;
 using System.Text.Json;
-using Aplication.DTOs;
-using Aplication.DTOs.Automation;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
-using Aplication.Services;
-using Domine.Entities;
+using Application.DTOs;
+using Application.DTOs.Automation;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
+using Application.Services;
+using Domain.Entities;
 using Moq;
 
 namespace ArticleAutomation.Tests;
@@ -22,7 +23,7 @@ public class ArticleAutomationServiceTests
         Assert.Equal(AutomationRunStatus.Completado, run!.Status);
         Assert.Single(run.GeneratedArticles);
         Assert.Equal("id1", run.GeneratedArticles[0].ArticleId);
-        harness.Articles.Verify(a => a.CreateAsync(It.IsAny<ArticleDto>()), Times.Once);
+        harness.CreateArticle.Verify(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -57,7 +58,7 @@ public class ArticleAutomationServiceTests
         Assert.NotNull(captured);
         Assert.Equal("mx", captured!.Country);
         Assert.True(captured.Limit >= 6);
-        harness.Articles.Verify(a => a.CreateAsync(It.IsAny<ArticleDto>()), Times.Exactly(3));
+        harness.CreateArticle.Verify(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()), Times.Exactly(3));
     }
 
     [Fact]
@@ -139,13 +140,12 @@ public class ArticleAutomationServiceTests
         Assert.Empty(run.GeneratedArticles);
         Assert.Single(run.PendingDecisions);
         Assert.Equal("Noticia repetida", run.PendingDecisions[0].TopicTitle);
-        harness.Articles.Verify(a => a.CreateAsync(It.IsAny<ArticleDto>()), Times.Never);
+        harness.CreateArticle.Verify(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task RunOnceAsync_Schedules_Article_When_ScheduleEnabled()
+    public async Task RunOnceAsync_Proposes_Schedule_And_Sends_To_Review_When_ScheduleEnabled()
     {
-        ArticleDto? captured = null;
 
         var harness = new AutomationHarness()
             .WithDiscovery([new DiscoveredTopic { Title = "Noticia programada" }])
@@ -159,17 +159,18 @@ public class ArticleAutomationServiceTests
                 PublishMinute = 30
             });
 
-        harness.Articles.Setup(a => a.CreateAsync(It.IsAny<ArticleDto>()))
-            .Callback<ArticleDto>(dto => captured = dto)
-            .ReturnsAsync(new ArticleResponseDto { Id = "id1", Title = "Noticia programada", Status = "Programado" });
-
         var run = await harness.CreateService().RunOnceAsync(AutomationTrigger.Manual, CancellationToken.None);
 
         Assert.NotNull(run);
         Assert.Single(run!.GeneratedArticles);
+        var captured = harness.LastCreated?.Article;
         Assert.NotNull(captured);
-        Assert.Equal("Programado", captured!.Status);
-        Assert.NotNull(captured.ScheduledAt);
+        // La IA nunca publica ni programa por su cuenta: la hora configurada queda como propuesta.
+        Assert.Equal("EnRevision", captured!.Status);
+        Assert.Null(captured.ScheduledAt);
+        Assert.NotNull(harness.LastCreated!.GeneratedByAi);
+        Assert.NotNull(harness.LastCreated.GeneratedByAi!.ProposedPublishAt);
+        Assert.False(harness.LastCreated.GeneratedByAi.PublishOnApproval);
     }
 
     [Fact]
@@ -211,7 +212,7 @@ public class ArticleAutomationServiceTests
         Assert.Empty(run.Errors);
         Assert.Equal(2, calls);
         Assert.NotNull(requests[1].CorrectionHint);
-        harness.Articles.Verify(a => a.CreateAsync(It.IsAny<ArticleDto>()), Times.Once);
+        harness.CreateArticle.Verify(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -242,7 +243,7 @@ public class ArticleAutomationServiceTests
         Assert.Equal(AutomationDecisionKind.Validacion, decision.Kind);
         Assert.NotEmpty(decision.ValidationErrors);
         Assert.False(string.IsNullOrWhiteSpace(decision.DraftJson));
-        harness.Articles.Verify(a => a.CreateAsync(It.IsAny<ArticleDto>()), Times.Never);
+        harness.CreateArticle.Verify(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -272,7 +273,7 @@ public class ArticleAutomationServiceTests
         Assert.Equal(AutomationDecisionKind.Validacion, decision.Kind);
         Assert.Equal(AutomationDecisionStatus.Continuado, decision.Status);
         Assert.Null(decision.DraftJson);
-        harness.Articles.Verify(a => a.CreateAsync(It.IsAny<ArticleDto>()), Times.Once);
+        harness.CreateArticle.Verify(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()), Times.Once);
         harness.Ai.Verify(a => a.GenerateAsync(
             It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -303,7 +304,7 @@ public class ArticleAutomationServiceTests
         Assert.Equal(AutomationDecisionKind.Validacion, decision.Kind);
         Assert.Equal(AutomationDecisionStatus.Omitido, decision.Status);
         Assert.Null(decision.DraftJson);
-        harness.Articles.Verify(a => a.CreateAsync(It.IsAny<ArticleDto>()), Times.Never);
+        harness.CreateArticle.Verify(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -368,7 +369,7 @@ public class ArticleAutomationServiceTests
         Assert.Contains("sin conexión", skipped.Reason);
         harness.Ai.Verify(a => a.GenerateAsync(
             It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()), Times.Never);
-        harness.Articles.Verify(a => a.CreateAsync(It.IsAny<ArticleDto>()), Times.Never);
+        harness.CreateArticle.Verify(h => h.HandleAsync(It.IsAny<CreateArticleCommand>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -431,7 +432,6 @@ public class ArticleAutomationServiceTests
     [Fact]
     public async Task RunOnceAsync_Removes_Unsolicited_Conclusion_And_Faq_Before_Creating_Article()
     {
-        ArticleDto? captured = null;
 
         var harness = new AutomationHarness()
             .WithDiscovery([new DiscoveredTopic { Title = "tecnologia" }])
@@ -457,14 +457,11 @@ public class ArticleAutomationServiceTests
                 return article;
             });
 
-        harness.Articles.Setup(a => a.CreateAsync(It.IsAny<ArticleDto>()))
-            .Callback<ArticleDto>(dto => captured = dto)
-            .ReturnsAsync(new ArticleResponseDto { Id = "id1", Title = "Tema de prueba", Status = "Borrador" });
-
         var run = await harness.CreateService().RunOnceAsync(AutomationTrigger.Manual, CancellationToken.None);
 
         Assert.NotNull(run);
         Assert.Single(run!.GeneratedArticles);
+        var captured = harness.LastCreated?.Article;
         Assert.NotNull(captured);
         Assert.DoesNotContain(captured!.Blocks, b =>
             b is ContentHeadingBlockDto h &&

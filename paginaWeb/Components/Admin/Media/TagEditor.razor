@@ -1,0 +1,74 @@
+@* Etiquetas de un medio: se escribe y se pulsa Intro o coma; las sugerencias salen de las que ya existen. No va dentro de un form: Intro no envía nada. *@
+@using Domain.Content
+
+<div>
+    <label for="@InputId" class="@AdminScreenBase.LabelClass">@Label</label>
+    @if (Values.Count > 0)
+    {
+        <ul class="flex flex-wrap gap-1.5 mb-2" aria-label="@($"{Label} elegidas")">
+            @foreach (var tag in Values)
+            {
+                <li @key="tag" class="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-900 border border-brand-100">
+                    @tag
+                    <button type="button" @onclick="() => RemoveAsync(tag)" aria-label="@($"Quitar la etiqueta {tag}")"
+                            class="p-0.5 rounded-full hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-brand-500">
+                        <Icon Name="x" Class="w-3 h-3" />
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+    <input id="@InputId" type="text" list="@ListId" autocomplete="off" maxlength="@MediaTags.MaxLength"
+           placeholder="@(Values.Count >= MediaTags.MaxTags ? $"Ya tiene {MediaTags.MaxTags} etiquetas" : "Escribe y pulsa Intro")"
+           disabled="@(Values.Count >= MediaTags.MaxTags)"
+           value="@_draft" @oninput="OnInput" @onkeydown="OnKeyDown" @onblur="CommitAsync"
+           class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" />
+    <datalist id="@ListId">
+        @foreach (var suggestion in Suggestions.Where(s => !Values.Contains(s)))
+        {
+            <option value="@suggestion"></option>
+        }
+    </datalist>
+</div>
+
+@code {
+    private static int _next;
+    private readonly string _suffix = Interlocked.Increment(ref _next).ToString();
+    private string _draft = string.Empty;
+
+    [Parameter] public string Label { get; set; } = "Etiquetas";
+    [Parameter] public List<string> Values { get; set; } = [];
+    [Parameter] public EventCallback<List<string>> ValuesChanged { get; set; }
+    [Parameter] public IReadOnlyList<string> Suggestions { get; set; } = [];
+
+    private string InputId => $"tags-{_suffix}";
+    private string ListId => $"tags-list-{_suffix}";
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        _draft = e.Value?.ToString() ?? string.Empty;
+        if (_draft.EndsWith(',')) await CommitAsync();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await CommitAsync();
+    }
+
+    private async Task CommitAsync()
+    {
+        var added = MediaTags.Normalize(_draft.Split(','));
+        _draft = string.Empty;
+        if (added.Count == 0) return;
+
+        var next = MediaTags.Normalize(Values.Concat(added).Take(MediaTags.MaxTags));
+        Values = next;
+        await ValuesChanged.InvokeAsync(next);
+    }
+
+    private async Task RemoveAsync(string tag)
+    {
+        Values = [.. Values.Where(t => t != tag)];
+        await ValuesChanged.InvokeAsync(Values);
+    }
+}

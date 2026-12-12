@@ -1,0 +1,806 @@
+{
+  "request": {
+    "property": "house",
+    "monthlyBill": 80,
+    "pattern": "spread",
+    "locationId": "madrid",
+    "pitch": "normal",
+    "orientation": "south",
+    "battery": "compare",
+    "energyPrice": 0.18,
+    "meetsAidRequirements": true
+  },
+  "response": {
+    "intro": "Para un consumo de 4.378\u00A0kWh al año en Madrid. El sol se calcula en Madrid, que representa a toda la provincia.",
+    "proposals": [
+      {
+        "title": "Sin batería",
+        "hasBattery": false,
+        "size": "2,7\u00A0kWp",
+        "panels": "6\u00A0placas",
+        "investment": "3.835\u00A0€",
+        "investmentNote": "IVA incluido, antes de ayudas",
+        "saving": "De 420\u00A0€ a 560\u00A0€",
+        "savingNote": "Caso central: 490\u00A0€ al año",
+        "payback": "De 7,5 a 16,5\u00A0años",
+        "paybackNote": "Caso central: 10\u00A0años",
+        "coverage": "Cubrirías con el sol el 44\u00A0% de tu consumo",
+        "coveragePercent": 44,
+        "aid": {
+          "name": "Deducción del IRPF por autoconsumo (10 %)",
+          "amount": "Hasta 384\u00A0€",
+          "payback": "Con la ayuda, el caso central se recupera en 9\u00A0años.",
+          "validity": "Vigente hasta el 31 de diciembre de 2026. Comprueba los requisitos antes de contar con ella."
+        },
+        "warnings": [],
+        "months": [
+          {
+            "name": "Enero",
+            "production": 278,
+            "consumption": 445,
+            "productionText": "278\u00A0kWh",
+            "consumptionText": "445\u00A0kWh"
+          },
+          {
+            "name": "Febrero",
+            "production": 297,
+            "consumption": 379,
+            "productionText": "297\u00A0kWh",
+            "consumptionText": "379\u00A0kWh"
+          },
+          {
+            "name": "Marzo",
+            "production": 368,
+            "consumption": 380,
+            "productionText": "368\u00A0kWh",
+            "consumptionText": "380\u00A0kWh"
+          },
+          {
+            "name": "Abril",
+            "production": 386,
+            "consumption": 312,
+            "productionText": "386\u00A0kWh",
+            "consumptionText": "312\u00A0kWh"
+          },
+          {
+            "name": "Mayo",
+            "production": 423,
+            "consumption": 310,
+            "productionText": "423\u00A0kWh",
+            "consumptionText": "310\u00A0kWh"
+          },
+          {
+            "name": "Junio",
+            "production": 429,
+            "consumption": 336,
+            "productionText": "429\u00A0kWh",
+            "consumptionText": "336\u00A0kWh"
+          },
+          {
+            "name": "Julio",
+            "production": 468,
+            "consumption": 409,
+            "productionText": "468\u00A0kWh",
+            "consumptionText": "409\u00A0kWh"
+          },
+          {
+            "name": "Agosto",
+            "production": 452,
+            "consumption": 407,
+            "productionText": "452\u00A0kWh",
+            "consumptionText": "407\u00A0kWh"
+          },
+          {
+            "name": "Septiembre",
+            "production": 392,
+            "consumption": 317,
+            "productionText": "392\u00A0kWh",
+            "consumptionText": "317\u00A0kWh"
+          },
+          {
+            "name": "Octubre",
+            "production": 333,
+            "consumption": 315,
+            "productionText": "333\u00A0kWh",
+            "consumptionText": "315\u00A0kWh"
+          },
+          {
+            "name": "Noviembre",
+            "production": 262,
+            "consumption": 341,
+            "productionText": "262\u00A0kWh",
+            "consumptionText": "341\u00A0kWh"
+          },
+          {
+            "name": "Diciembre",
+            "production": 260,
+            "consumption": 426,
+            "productionText": "260\u00A0kWh",
+            "consumptionText": "426\u00A0kWh"
+          }
+        ],
+        "years": [
+          {
+            "year": 0,
+            "balance": -3835.00,
+            "balanceText": "-3.835\u00A0€",
+            "note": "Pagas la instalación"
+          },
+          {
+            "year": 1,
+            "balance": -3440.59,
+            "balanceText": "-3.441\u00A0€",
+            "note": null
+          },
+          {
+            "year": 2,
+            "balance": -3048.64,
+            "balanceText": "-3.049\u00A0€",
+            "note": null
+          },
+          {
+            "year": 3,
+            "balance": -2659.16,
+            "balanceText": "-2.659\u00A0€",
+            "note": null
+          },
+          {
+            "year": 4,
+            "balance": -2272.12,
+            "balanceText": "-2.272\u00A0€",
+            "note": null
+          },
+          {
+            "year": 5,
+            "balance": -1887.52,
+            "balanceText": "-1.888\u00A0€",
+            "note": null
+          },
+          {
+            "year": 6,
+            "balance": -1505.35,
+            "balanceText": "-1.505\u00A0€",
+            "note": null
+          },
+          {
+            "year": 7,
+            "balance": -1125.58,
+            "balanceText": "-1.126\u00A0€",
+            "note": null
+          },
+          {
+            "year": 8,
+            "balance": -748.21,
+            "balanceText": "-748\u00A0€",
+            "note": null
+          },
+          {
+            "year": 9,
+            "balance": -373.23,
+            "balanceText": "-373\u00A0€",
+            "note": null
+          },
+          {
+            "year": 10,
+            "balance": -0.62,
+            "balanceText": "-1\u00A0€",
+            "note": null
+          },
+          {
+            "year": 11,
+            "balance": 369.62,
+            "balanceText": "370\u00A0€",
+            "note": null
+          },
+          {
+            "year": 12,
+            "balance": 62.51,
+            "balanceText": "63\u00A0€",
+            "note": "Cambio de inversor"
+          },
+          {
+            "year": 13,
+            "balance": 428.06,
+            "balanceText": "428\u00A0€",
+            "note": null
+          },
+          {
+            "year": 14,
+            "balance": 791.29,
+            "balanceText": "791\u00A0€",
+            "note": null
+          },
+          {
+            "year": 15,
+            "balance": 1152.20,
+            "balanceText": "1.152\u00A0€",
+            "note": null
+          },
+          {
+            "year": 16,
+            "balance": 1510.80,
+            "balanceText": "1.511\u00A0€",
+            "note": null
+          },
+          {
+            "year": 17,
+            "balance": 1867.11,
+            "balanceText": "1.867\u00A0€",
+            "note": null
+          },
+          {
+            "year": 18,
+            "balance": 2221.14,
+            "balanceText": "2.221\u00A0€",
+            "note": null
+          },
+          {
+            "year": 19,
+            "balance": 2572.90,
+            "balanceText": "2.573\u00A0€",
+            "note": null
+          },
+          {
+            "year": 20,
+            "balance": 2922.40,
+            "balanceText": "2.922\u00A0€",
+            "note": null
+          },
+          {
+            "year": 21,
+            "balance": 3269.65,
+            "balanceText": "3.270\u00A0€",
+            "note": null
+          },
+          {
+            "year": 22,
+            "balance": 3614.67,
+            "balanceText": "3.615\u00A0€",
+            "note": null
+          },
+          {
+            "year": 23,
+            "balance": 3957.46,
+            "balanceText": "3.957\u00A0€",
+            "note": null
+          },
+          {
+            "year": 24,
+            "balance": 4298.04,
+            "balanceText": "4.298\u00A0€",
+            "note": null
+          },
+          {
+            "year": 25,
+            "balance": 4636.41,
+            "balanceText": "4.636\u00A0€",
+            "note": null
+          }
+        ],
+        "paybackDelay": null,
+        "sensitivity": {
+          "headline": "Lo que más pesa es el precio de la luz: si baja un 20\u00A0% (a 0,144\u00A0€/kWh), la amortización pasa de 10 a 14,5\u00A0años.",
+          "explanation": "Cada fila cambia un solo dato un 20 % a peor y a mejor, con la misma instalación y el resto como en el caso central. Están ordenados de más a menos efecto.",
+          "rows": [
+            {
+              "name": "Precio de la luz",
+              "value": "0,18\u00A0€/kWh",
+              "worse": {
+                "value": "0,144\u00A0€/kWh",
+                "payback": "Se recupera en 14,5\u00A0años",
+                "benefit": "2.990\u00A0€"
+              },
+              "better": {
+                "value": "0,216\u00A0€/kWh",
+                "payback": "Se recupera en 8,5\u00A0años",
+                "benefit": "6.290\u00A0€"
+              }
+            },
+            {
+              "name": "Producción de las placas",
+              "value": "4.348\u00A0kWh al año",
+              "worse": {
+                "value": "3.478\u00A0kWh al año",
+                "payback": "Se recupera en 14\u00A0años",
+                "benefit": "3.170\u00A0€"
+              },
+              "better": {
+                "value": "5.218\u00A0kWh al año",
+                "payback": "Se recupera en 8,5\u00A0años",
+                "benefit": "6.020\u00A0€"
+              }
+            },
+            {
+              "name": "Precio de la instalación",
+              "value": "3.835\u00A0€",
+              "worse": {
+                "value": "4.602\u00A0€",
+                "payback": "Se recupera en 14\u00A0años",
+                "benefit": "3.870\u00A0€"
+              },
+              "better": {
+                "value": "3.068\u00A0€",
+                "payback": "Se recupera en 8\u00A0años",
+                "benefit": "5.400\u00A0€"
+              }
+            },
+            {
+              "name": "Pago por excedentes",
+              "value": "0,06\u00A0€/kWh",
+              "worse": {
+                "value": "0,048\u00A0€/kWh",
+                "payback": "Se recupera en 13\u00A0años",
+                "benefit": "3.960\u00A0€"
+              },
+              "better": {
+                "value": "0,072\u00A0€/kWh",
+                "payback": "Se recupera en 9,5\u00A0años",
+                "benefit": "5.320\u00A0€"
+              }
+            }
+          ]
+        },
+        "batteryBreakEven": null,
+        "quote": null
+      },
+      {
+        "title": "Con batería",
+        "hasBattery": true,
+        "size": "2,7\u00A0kWp",
+        "panels": "6\u00A0placas",
+        "investment": "7.585\u00A0€",
+        "investmentNote": "IVA incluido, antes de ayudas",
+        "saving": "De 570\u00A0€ a 730\u00A0€",
+        "savingNote": "Caso central: 650\u00A0€ al año",
+        "payback": "Desde 17,5\u00A0años",
+        "paybackNote": "Caso central: 21,5\u00A0años. En el peor caso no se recupera en 25\u00A0años.",
+        "coverage": "Cubrirías con el sol el 79\u00A0% de tu consumo",
+        "coveragePercent": 79,
+        "aid": {
+          "name": "Deducción del IRPF por autoconsumo (10 %)",
+          "amount": "Hasta 500\u00A0€",
+          "payback": "Con la ayuda, el caso central se recupera en 20,5\u00A0años.",
+          "validity": "Vigente hasta el 31 de diciembre de 2026. Comprueba los requisitos antes de contar con ella."
+        },
+        "warnings": [
+          "Con estos datos la batería no compensa: a 25 años ganas más sin ella."
+        ],
+        "months": [
+          {
+            "name": "Enero",
+            "production": 278,
+            "consumption": 445,
+            "productionText": "278\u00A0kWh",
+            "consumptionText": "445\u00A0kWh"
+          },
+          {
+            "name": "Febrero",
+            "production": 297,
+            "consumption": 379,
+            "productionText": "297\u00A0kWh",
+            "consumptionText": "379\u00A0kWh"
+          },
+          {
+            "name": "Marzo",
+            "production": 368,
+            "consumption": 380,
+            "productionText": "368\u00A0kWh",
+            "consumptionText": "380\u00A0kWh"
+          },
+          {
+            "name": "Abril",
+            "production": 386,
+            "consumption": 312,
+            "productionText": "386\u00A0kWh",
+            "consumptionText": "312\u00A0kWh"
+          },
+          {
+            "name": "Mayo",
+            "production": 423,
+            "consumption": 310,
+            "productionText": "423\u00A0kWh",
+            "consumptionText": "310\u00A0kWh"
+          },
+          {
+            "name": "Junio",
+            "production": 429,
+            "consumption": 336,
+            "productionText": "429\u00A0kWh",
+            "consumptionText": "336\u00A0kWh"
+          },
+          {
+            "name": "Julio",
+            "production": 468,
+            "consumption": 409,
+            "productionText": "468\u00A0kWh",
+            "consumptionText": "409\u00A0kWh"
+          },
+          {
+            "name": "Agosto",
+            "production": 452,
+            "consumption": 407,
+            "productionText": "452\u00A0kWh",
+            "consumptionText": "407\u00A0kWh"
+          },
+          {
+            "name": "Septiembre",
+            "production": 392,
+            "consumption": 317,
+            "productionText": "392\u00A0kWh",
+            "consumptionText": "317\u00A0kWh"
+          },
+          {
+            "name": "Octubre",
+            "production": 333,
+            "consumption": 315,
+            "productionText": "333\u00A0kWh",
+            "consumptionText": "315\u00A0kWh"
+          },
+          {
+            "name": "Noviembre",
+            "production": 262,
+            "consumption": 341,
+            "productionText": "262\u00A0kWh",
+            "consumptionText": "341\u00A0kWh"
+          },
+          {
+            "name": "Diciembre",
+            "production": 260,
+            "consumption": 426,
+            "productionText": "260\u00A0kWh",
+            "consumptionText": "426\u00A0kWh"
+          }
+        ],
+        "years": [
+          {
+            "year": 0,
+            "balance": -7585.00,
+            "balanceText": "-7.585\u00A0€",
+            "note": "Pagas la instalación"
+          },
+          {
+            "year": 1,
+            "balance": -7030.64,
+            "balanceText": "-7.031\u00A0€",
+            "note": null
+          },
+          {
+            "year": 2,
+            "balance": -6479.54,
+            "balanceText": "-6.480\u00A0€",
+            "note": null
+          },
+          {
+            "year": 3,
+            "balance": -5931.71,
+            "balanceText": "-5.932\u00A0€",
+            "note": null
+          },
+          {
+            "year": 4,
+            "balance": -5387.11,
+            "balanceText": "-5.387\u00A0€",
+            "note": null
+          },
+          {
+            "year": 5,
+            "balance": -4845.74,
+            "balanceText": "-4.846\u00A0€",
+            "note": null
+          },
+          {
+            "year": 6,
+            "balance": -4307.57,
+            "balanceText": "-4.308\u00A0€",
+            "note": null
+          },
+          {
+            "year": 7,
+            "balance": -3772.59,
+            "balanceText": "-3.773\u00A0€",
+            "note": null
+          },
+          {
+            "year": 8,
+            "balance": -3240.79,
+            "balanceText": "-3.241\u00A0€",
+            "note": null
+          },
+          {
+            "year": 9,
+            "balance": -2712.15,
+            "balanceText": "-2.712\u00A0€",
+            "note": null
+          },
+          {
+            "year": 10,
+            "balance": -2186.65,
+            "balanceText": "-2.187\u00A0€",
+            "note": null
+          },
+          {
+            "year": 11,
+            "balance": -1664.27,
+            "balanceText": "-1.664\u00A0€",
+            "note": null
+          },
+          {
+            "year": 12,
+            "balance": -1820.01,
+            "balanceText": "-1.820\u00A0€",
+            "note": "Cambio de inversor"
+          },
+          {
+            "year": 13,
+            "balance": -4303.85,
+            "balanceText": "-4.304\u00A0€",
+            "note": "Cambio de batería"
+          },
+          {
+            "year": 14,
+            "balance": -3790.77,
+            "balanceText": "-3.791\u00A0€",
+            "note": null
+          },
+          {
+            "year": 15,
+            "balance": -3280.75,
+            "balanceText": "-3.281\u00A0€",
+            "note": null
+          },
+          {
+            "year": 16,
+            "balance": -2773.78,
+            "balanceText": "-2.774\u00A0€",
+            "note": null
+          },
+          {
+            "year": 17,
+            "balance": -2269.85,
+            "balanceText": "-2.270\u00A0€",
+            "note": null
+          },
+          {
+            "year": 18,
+            "balance": -1768.94,
+            "balanceText": "-1.769\u00A0€",
+            "note": null
+          },
+          {
+            "year": 19,
+            "balance": -1271.03,
+            "balanceText": "-1.271\u00A0€",
+            "note": null
+          },
+          {
+            "year": 20,
+            "balance": -776.11,
+            "balanceText": "-776\u00A0€",
+            "note": null
+          },
+          {
+            "year": 21,
+            "balance": -284.16,
+            "balanceText": "-284\u00A0€",
+            "note": null
+          },
+          {
+            "year": 22,
+            "balance": 204.82,
+            "balanceText": "205\u00A0€",
+            "note": null
+          },
+          {
+            "year": 23,
+            "balance": 690.86,
+            "balanceText": "691\u00A0€",
+            "note": null
+          },
+          {
+            "year": 24,
+            "balance": 1173.97,
+            "balanceText": "1.174\u00A0€",
+            "note": null
+          },
+          {
+            "year": 25,
+            "balance": 1654.16,
+            "balanceText": "1.654\u00A0€",
+            "note": null
+          }
+        ],
+        "paybackDelay": null,
+        "sensitivity": {
+          "headline": "Lo que más pesa es el precio de la luz: si baja un 20\u00A0% (a 0,144\u00A0€/kWh), ya no recuperas la inversión en 25\u00A0años.",
+          "explanation": "Cada fila cambia un solo dato un 20 % a peor y a mejor, con la misma instalación y el resto como en el caso central. Están ordenados de más a menos efecto.",
+          "rows": [
+            {
+              "name": "Precio de la luz",
+              "value": "0,18\u00A0€/kWh",
+              "worse": {
+                "value": "0,144\u00A0€/kWh",
+                "payback": "No se recupera",
+                "benefit": "-1.310\u00A0€"
+              },
+              "better": {
+                "value": "0,216\u00A0€/kWh",
+                "payback": "Se recupera en 17,5\u00A0años",
+                "benefit": "4.580\u00A0€"
+              }
+            },
+            {
+              "name": "Precio de la instalación",
+              "value": "7.585\u00A0€",
+              "worse": {
+                "value": "9.102\u00A0€",
+                "payback": "Se recupera en 24,5\u00A0años",
+                "benefit": "140\u00A0€"
+              },
+              "better": {
+                "value": "6.068\u00A0€",
+                "payback": "Se recupera en 18,5\u00A0años",
+                "benefit": "3.170\u00A0€"
+              }
+            },
+            {
+              "name": "Producción de las placas",
+              "value": "4.348\u00A0kWh al año",
+              "worse": {
+                "value": "3.478\u00A0kWh al año",
+                "payback": "No se recupera",
+                "benefit": "-120\u00A0€"
+              },
+              "better": {
+                "value": "5.218\u00A0kWh al año",
+                "payback": "Se recupera en 20\u00A0años",
+                "benefit": "2.590\u00A0€"
+              }
+            },
+            {
+              "name": "Pago por excedentes",
+              "value": "0,06\u00A0€/kWh",
+              "worse": {
+                "value": "0,048\u00A0€/kWh",
+                "payback": "Se recupera en 22\u00A0años",
+                "benefit": "1.500\u00A0€"
+              },
+              "better": {
+                "value": "0,072\u00A0€/kWh",
+                "payback": "Se recupera en 21,5\u00A0años",
+                "benefit": "1.770\u00A0€"
+              }
+            }
+          ]
+        },
+        "batteryBreakEven": "A 25 años, la batería compensa si cuesta menos de 2.090\u00A0€ instalada, IVA incluido; la que hemos supuesto cuesta 3.750\u00A0€.",
+        "quote": null
+      }
+    ],
+    "assumptions": [
+      {
+        "label": "Precio de la energía",
+        "value": "0,18\u00A0€/kWh, IVA incluido",
+        "source": "Dato tuyo",
+        "sourceUrl": null
+      },
+      {
+        "label": "Pago por excedentes",
+        "value": "0,06\u00A0€/kWh, IVA incluido",
+        "source": "Comercializadoras, octubre de 2026. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://alianzaenergetica.com/blog/compensacion-excedentes/"
+      },
+      {
+        "label": "Parte fija de la factura por kW contratado",
+        "value": "43\u00A0€/kW al año, IVA incluido",
+        "source": "Peajes y cargos 2.0TD de 2026, con impuestos. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26348"
+      },
+      {
+        "label": "Potencia contratada",
+        "value": "4\u00A0kW",
+        "source": "Supuesto editorial. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": null
+      },
+      {
+        "label": "Instalación, parte fija",
+        "value": "1.000\u00A0€, IVA incluido",
+        "source": "Precios de 2026: 1.000 a 1.500 €/kWp. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://miautoconsumo.com/blog/precio-instalacion-placas-solares/"
+      },
+      {
+        "label": "Instalación, por potencia",
+        "value": "1.050\u00A0€/kWp, IVA incluido",
+        "source": "Precios de 2026: 1.000 a 1.500 €/kWp. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://miautoconsumo.com/blog/precio-instalacion-placas-solares/"
+      },
+      {
+        "label": "Batería instalada",
+        "value": "3.750\u00A0€, IVA incluido",
+        "source": "Precio medio de 2026 (3.000 a 4.500 €). Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://aholuz.com/baterias-para-autoconsumo-solar-merecen-la-pena"
+      },
+      {
+        "label": "Capacidad útil de la batería",
+        "value": "5\u00A0kWh",
+        "source": "Batería doméstica habitual. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": null
+      },
+      {
+        "label": "Potencia de la batería",
+        "value": "2,5\u00A0kW",
+        "source": "Supuesto editorial. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": null
+      },
+      {
+        "label": "Rendimiento de la batería, ida y vuelta",
+        "value": "90\u00A0%",
+        "source": "Supuesto editorial. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": null
+      },
+      {
+        "label": "Potencia de cada placa",
+        "value": "450\u00A0W",
+        "source": "Placas de 2026: 435 a 500 W. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://selectra.es/energia/renovacion-energetica/placas-solares/mejor"
+      },
+      {
+        "label": "Superficie por placa, con separación",
+        "value": "2,5\u00A0m²",
+        "source": "Placa de 1,9 m² más separación. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://selectra.es/energia/renovacion-energetica/placas-solares/medidas"
+      },
+      {
+        "label": "Potencia máxima que calcula la herramienta",
+        "value": "15\u00A0kWp",
+        "source": "Límite de la calculadora. Consultado el 10 de diciembre de 2026",
+        "sourceUrl": null
+      },
+      {
+        "label": "Placas máximas de un piso en una instalación compartida",
+        "value": "4\u00A0placas",
+        "source": "Supuesto de la maqueta. Consultado el 10 de diciembre de 2026",
+        "sourceUrl": null
+      },
+      {
+        "label": "Mantenimiento",
+        "value": "100\u00A0€ al año, IVA incluido",
+        "source": "Contratos de 100 a 250 € al año. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://www.cronoshare.com/cuanto-cuesta/mantenimiento-placas-solares"
+      },
+      {
+        "label": "Pérdida de producción de las placas",
+        "value": "0,5\u00A0% al año",
+        "source": "Garantías de los fabricantes. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://www.solarreviews.com/es/blog/guia-sobre-garantias-paneles-solares"
+      },
+      {
+        "label": "Cambio del inversor",
+        "value": "año\u00A012",
+        "source": "Vida útil de 10 a 15 años (OCU). Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://www.ocu.org/vivienda-y-energia/paneles-fotovoltaicos/informe/durabilidad-paneles-fotovoltaicos"
+      },
+      {
+        "label": "Coste de cambiar el inversor",
+        "value": "250\u00A0€/kWp, IVA incluido",
+        "source": "Inversor medio de 800 € (OCU). Consultado el 12 de diciembre de 2026",
+        "sourceUrl": "https://www.ocu.org/vivienda-y-energia/paneles-fotovoltaicos/informe/durabilidad-paneles-fotovoltaicos"
+      },
+      {
+        "label": "Cambio de la batería",
+        "value": "año\u00A013",
+        "source": "Supuesto editorial. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": null
+      },
+      {
+        "label": "Coste de cambiar la batería",
+        "value": "3.000\u00A0€, IVA incluido",
+        "source": "Supuesto editorial. Consultado el 12 de diciembre de 2026",
+        "sourceUrl": null
+      }
+    ],
+    "attribution": "Datos y cálculos basados en PVGIS – © Unión Europea, Centro Común de Investigación",
+    "attributionUrl": "https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en",
+    "disclaimer": "Es una estimación, no un presupuesto ni asesoramiento financiero. Antes de decidir, pide a un instalador un estudio de tu tejado.",
+    "summary": "Estimación solar de unautonomo\nPara un consumo de 4.378\u00A0kWh al año en Madrid. El sol se calcula en Madrid, que representa a toda la provincia.\n\nSin batería: 6\u00A0placas (2,7\u00A0kWp)\nInversión: 3.835\u00A0€. IVA incluido, antes de ayudas\nAhorro al año: De 420\u00A0€ a 560\u00A0€. Caso central: 490\u00A0€ al año\nAmortización: De 7,5 a 16,5\u00A0años. Caso central: 10\u00A0años\n\nCon batería: 6\u00A0placas (2,7\u00A0kWp)\nInversión: 7.585\u00A0€. IVA incluido, antes de ayudas\nAhorro al año: De 570\u00A0€ a 730\u00A0€. Caso central: 650\u00A0€ al año\nAmortización: Desde 17,5\u00A0años. Caso central: 21,5\u00A0años. En el peor caso no se recupera en 25\u00A0años.\n\nEs una estimación, no un presupuesto ni asesoramiento financiero. Antes de decidir, pide a un instalador un estudio de tu tejado."
+  }
+}

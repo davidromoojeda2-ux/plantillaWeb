@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Domine.Entities;
+using Domain.Entities;
 using Infrastructure.Persistence;
 
 namespace ContenidoBloques.Tests;

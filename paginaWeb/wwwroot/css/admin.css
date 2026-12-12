@@ -89,12 +89,12 @@
 /* ─── Variantes temáticas opcionales ─────────────────────────────────────── */
 .cms-tooltip--hero .cms-tooltip__inner {
     background: #0B132B;
-    border-color: rgba(253, 197, 0, 0.6);
-    box-shadow: 0 4px 18px -2px rgba(253, 197, 0, 0.25), 0 2px 6px -1px rgba(0, 0, 0, 0.3);
+    border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+    box-shadow: 0 4px 18px -2px color-mix(in srgb, var(--color-accent) 25%, transparent), 0 2px 6px -1px rgba(0, 0, 0, 0.3);
 }
 .cms-tooltip--hero .cms-tooltip__arrow {
     background: #0B132B;
-    border-color: rgba(253, 197, 0, 0.6);
+    border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
 }
 
 .cms-tooltip--danger .cms-tooltip__inner {
@@ -143,14 +143,14 @@
 
 .cms-tooltip-icon:hover,
 .cms-tooltip-icon:focus-visible {
-    background: #00296B;
+    background: var(--color-brand-900);
     color: #FFFFFF;
     transform: scale(1.1);
     outline: none;
 }
 
 .cms-tooltip-icon--amber {
-    background: rgba(253, 197, 0, 0.3);
+    background: color-mix(in srgb, var(--color-accent) 30%, transparent);
     color: #78350F;
 }
 

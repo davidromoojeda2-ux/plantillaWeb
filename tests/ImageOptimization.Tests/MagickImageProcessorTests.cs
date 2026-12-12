@@ -1,5 +1,5 @@
-using Aplication.DTOs.Images;
-using Aplication.Exceptions;
+using Application.DTOs.Images;
+using Application.Exceptions;
 using ImageMagick;
 using Infrastructure.Images;
 using Microsoft.Extensions.Logging.Abstractions;

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Aplication.DTOs;
+using Application.DTOs;
 using paginaWeb.Seo;
 
 namespace Seo.Tests;
@@ -8,14 +8,23 @@ public class StructuredDataBuilderTests
 {
     private const string BaseUrl = "https://unautonomo.com";
 
+    private static readonly AuthorDto Author = new()
+    {
+        Name = "Ana Pérez",
+        Role = "Ingeniera",
+        Bio = "Diseña instalaciones de autoconsumo.",
+        PhotoUrl = "/img/autores/ana.webp",
+        ProfileUrls = ["https://x.com/anap"],
+        PublicPath = "/autores/ana-perez",
+        UpdatedAt = new DateTime(2026, 1, 3, 8, 0, 0, DateTimeKind.Utc)
+    };
+
     private static ArticleResponseDto CreateArticle() => new()
     {
         Title = "Cómo instalar placas solares",
         Slug = "como-instalar-placas-solares",
         Summary = "Guía práctica de autoconsumo.",
         Author = "Ana Pérez",
-        AuthorSocialUrl = "https://x.com/anap",
-        AuthorAvatarUrl = "/img/autores/ana.webp",
         Tags = ["solar", "autoconsumo", "solar"],
         PublishedAt = new DateTime(2026, 1, 2, 10, 30, 0, DateTimeKind.Utc),
         UpdatedAt = new DateTime(2026, 1, 3, 8, 0, 0, DateTimeKind.Utc),
@@ -38,7 +47,7 @@ public class StructuredDataBuilderTests
         };
 
         var graph = StructuredDataBuilder.BuildNewsArticle(
-            article, cover, category, null, BaseUrl, "unautonomo", "/img/logos/logo.svg", 512, 512);
+            article, Author, cover, category, null, BaseUrl, "unautonomo", "/img/logos/logo.svg", 512, 512);
 
         Assert.Equal("https://schema.org", graph["@context"]);
         Assert.Equal("NewsArticle", graph["@type"]);
@@ -59,7 +68,9 @@ public class StructuredDataBuilderTests
         var author = Assert.IsType<Dictionary<string, object?>>(graph["author"]);
         Assert.Equal("Person", author["@type"]?.ToString());
         Assert.Equal("Ana Pérez", author["name"]?.ToString());
-        Assert.Equal("https://x.com/anap", author["url"]?.ToString());
+        Assert.Equal("https://unautonomo.com/autores/ana-perez", author["url"]?.ToString());
+        Assert.Equal("Ingeniera", author["jobTitle"]);
+        Assert.Equal(["https://x.com/anap"], Assert.IsAssignableFrom<IReadOnlyList<string>>(author["sameAs"]));
         Assert.Equal("https://unautonomo.com/img/autores/ana.webp", author["image"]?.ToString());
     }
 
@@ -82,7 +93,7 @@ public class StructuredDataBuilderTests
         };
 
         var graph = StructuredDataBuilder.BuildNewsArticle(
-            article, cover, null, null, BaseUrl, "unautonomo", null, 0, 0);
+            article, Author, cover, null, null, BaseUrl, "unautonomo", null, 0, 0);
 
         var image = Assert.Single(Assert.IsType<Dictionary<string, object?>[]>(graph["image"]));
         Assert.Equal("https://cdn.example/1600.webp", image["url"]?.ToString());
@@ -99,7 +110,7 @@ public class StructuredDataBuilderTests
         var cover = new ImageMetadataResponseDto { OriginalWidth = 2000, OriginalHeight = 1000 };
 
         var graph = StructuredDataBuilder.BuildNewsArticle(
-            article, cover, null, null, BaseUrl, "unautonomo", null, 0, 0);
+            article, Author, cover, null, null, BaseUrl, "unautonomo", null, 0, 0);
 
         var image = Assert.Single(Assert.IsType<Dictionary<string, object?>[]>(graph["image"]));
         Assert.Equal("https://media.example/original.jpg", image["url"]?.ToString());
@@ -111,14 +122,35 @@ public class StructuredDataBuilderTests
     public void BuildNewsArticle_FallsBackToOrganizationAuthor_WhenAuthorIsEmpty()
     {
         var article = CreateArticle();
-        article.Author = string.Empty;
 
         var graph = StructuredDataBuilder.BuildNewsArticle(
-            article, null, null, null, BaseUrl, "unautonomo", null, 0, 0);
+            article, new AuthorDto(), null, null, null, BaseUrl, "unautonomo", null, 0, 0);
 
         var author = Assert.IsType<Dictionary<string, object?>>(graph["author"]);
         Assert.Equal("Organization", author["@type"]);
         Assert.Equal("unautonomo", author["name"]);
+    }
+
+    [Fact]
+    public void La_pagina_de_autor_declara_ProfilePage_con_la_persona()
+    {
+        var graph = StructuredDataBuilder.BuildProfilePage(Author, "unautonomo", BaseUrl);
+
+        Assert.Equal("ProfilePage", graph["@type"]);
+        var person = Assert.IsType<Dictionary<string, object?>>(graph["mainEntity"]);
+        Assert.Equal("Person", person["@type"]);
+        Assert.Equal(Author.Bio, person["description"]);
+    }
+
+    [Fact]
+    public void Un_equipo_se_declara_como_Organization_sin_cargo()
+    {
+        var graph = StructuredDataBuilder.BuildProfilePage(
+            Author with { Kind = Domain.Entities.AuthorKind.Equipo }, "unautonomo", BaseUrl);
+
+        var team = Assert.IsType<Dictionary<string, object?>>(graph["mainEntity"]);
+        Assert.Equal("Organization", team["@type"]);
+        Assert.False(team.ContainsKey("jobTitle"));
     }
 
     [Fact]

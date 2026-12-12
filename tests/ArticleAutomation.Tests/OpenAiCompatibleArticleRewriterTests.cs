@@ -1,5 +1,5 @@
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
 using Infrastructure.Ai;
 using Microsoft.Extensions.Logging.Abstractions;
 

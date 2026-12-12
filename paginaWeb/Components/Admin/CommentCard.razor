@@ -1,0 +1,43 @@
+@* Comentario con sus acciones de moderación. *@
+<div class="p-5 flex flex-col md:flex-row md:items-start justify-between gap-4">
+    <div class="space-y-2 flex-1 min-w-0">
+        <div class="flex items-center gap-3 flex-wrap">
+            <span class="font-semibold text-slate-900 text-sm">@Comment.Name</span>
+            <span class="text-xs text-slate-500">@paginaWeb.Helpers.PortalTime.Display(Comment.CreatedAt)</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border @StatusClass">@Comment.Status</span>
+        </div>
+        <p class="text-sm text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-100 leading-relaxed break-words">@Comment.Content</p>
+    </div>
+    <div class="flex items-center gap-2 flex-shrink-0">
+        @if (Comment.Status != nameof(CommentStatus.Aprobado))
+        {
+            <button type="button" disabled="@Busy" @onclick="OnApprove" aria-label="@($"Aprobar el comentario de {Comment.Name}")"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition disabled:opacity-50"><Icon Name="check" Class="w-3.5 h-3.5" /> Aprobar</button>
+        }
+        @if (Comment.Status != nameof(CommentStatus.Rechazado))
+        {
+            <button type="button" disabled="@Busy" @onclick="OnReject" aria-label="@($"Rechazar el comentario de {Comment.Name}")"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition disabled:opacity-50"><Icon Name="x" Class="w-3.5 h-3.5" /> Rechazar</button>
+        }
+        @if (OnDelete.HasDelegate)
+        {
+            <button type="button" disabled="@Busy" @onclick="OnDelete" title="Eliminar" aria-label="@($"Eliminar el comentario de {Comment.Name}")"
+                    class="p-1.5 text-slate-500 hover:text-rose-700 rounded-lg transition"><Icon Name="trash" /></button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CommentResponseDto Comment { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnApprove { get; set; }
+    [Parameter] public EventCallback OnReject { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private string StatusClass => Comment.Status switch
+    {
+        nameof(CommentStatus.Aprobado) => "bg-emerald-50 text-emerald-800 border-emerald-200",
+        nameof(CommentStatus.Rechazado) => "bg-rose-50 text-rose-800 border-rose-200",
+        _ => "bg-amber-50 text-amber-800 border-amber-200"
+    };
+}

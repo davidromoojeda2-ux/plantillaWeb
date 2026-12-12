@@ -1,32 +1,26 @@
-using System.Security.Claims;
-using Aplication.DTOs;
-using Aplication.Services;
+using Application.Common;
+using Application.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using paginaWeb.Areas.Admin.Models;
+using paginaWeb.Helpers;
+using paginaWeb.Security;
 
 namespace paginaWeb.Areas.Admin.Controllers;
 
 [Area("Admin")]
 public class AuthController : Controller
 {
-    private readonly IAuthService _authService;
-
-    public AuthController(IAuthService authService)
-    {
-        _authService = authService;
-    }
-
     [HttpGet]
     [AllowAnonymous]
     [Route("admin/login")]
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-        {
-            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
-        }
+            return LocalRedirect(AdminPaths.Home);
 
         ViewData["ReturnUrl"] = returnUrl;
         return View();
@@ -35,80 +29,46 @@ public class AuthController : Controller
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LoginRateLimit.Name)]
     [Route("admin/login")]
-    public async Task<IActionResult> Login(AdminLoginDto model, string? returnUrl = null)
+    public async Task<IActionResult> Login(
+        LoginViewModel model, [FromServices] ICommandHandler<SignInCommand, AdminSession> signIn, string? returnUrl = null)
     {
-        if (!ModelState.IsValid)
+        ViewData["ReturnUrl"] = returnUrl;
+        if (!ModelState.IsValid) return View(model);
+
+        var result = await signIn.HandleAsync(new SignInCommand(model.Username, model.Password), HttpContext.RequestAborted);
+        if (result.IsFailure)
         {
+            ModelState.AddModelError(string.Empty, result.Error!.Message);
             return View(model);
         }
 
-        var valid = await _authService.ValidateCredentialsAsync(model.Username, model.Password);
-        if (!valid)
+        var session = result.Value;
+        await HttpContext.SignInAdminAsync(session, model.RememberMe);
+        if (session.MustChangePassword)
+            return Redirect(AdminSecurity.AccountPath);
+
+        TempData["WelcomeUser"] = session.DisplayName.Length > 0 ? session.DisplayName : session.Username;
+        TempData["WelcomeGreeting"] = PortalTime.ToPortal(DateTime.UtcNow).Hour switch
         {
-            ModelState.AddModelError(string.Empty, "Usuario o contraseña incorrectos.");
-            return View(model);
-        }
-
-        var user = await _authService.GetUserAsync(model.Username);
-
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user?.Id ?? model.Username),
-            new(ClaimTypes.Name, user?.Username ?? model.Username),
-            new(ClaimTypes.Email, user?.Email ?? ""),
-            new(ClaimTypes.Role, "Admin")
-        };
-
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        var principal = new ClaimsPrincipal(identity);
-        var authProperties = new AuthenticationProperties
-        {
-            IsPersistent = model.RememberMe,
-            ExpiresUtc = model.RememberMe ? DateTimeOffset.UtcNow.AddDays(7) : DateTimeOffset.UtcNow.AddHours(8)
-        };
-
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, authProperties);
-
-        var displayName = user?.Username ?? model.Username;
-
-        int hour;
-        try
-        {
-            // IANA es el identificador disponible en Linux/Docker.
-            var tz = TimeZoneInfo.FindSystemTimeZoneById("America/Bogota");
-            hour = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz).Hour;
-        }
-        catch
-        {
-            try
-            {
-                // Compatibilidad con instalaciones Windows.
-                var tz = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
-                hour = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz).Hour;
-            }
-            catch
-            {
-                hour = DateTime.Now.Hour; // último fallback local del servidor
-            }
-        }
-
-        var greeting = hour switch
-        {
-            >= 5 and < 12  => "Buenos días",
+            >= 5 and < 12 => "Buenos días",
             >= 12 and < 19 => "Buenas tardes",
-            _              => "Buenas noches"
+            _ => "Buenas noches"
         };
 
-        TempData["WelcomeUser"]     = displayName;
-        TempData["WelcomeGreeting"] = greeting;
+        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? Redirect(returnUrl)
+            : LocalRedirect(AdminPaths.Home);
+    }
 
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-        {
-            return Redirect(returnUrl);
-        }
-
-        return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+    [HttpGet]
+    [Authorize]
+    [Route("admin/acceso-denegado")]
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return View();
     }
 
     [HttpPost]

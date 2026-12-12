@@ -1,5 +1,4 @@
 @model ContentCalloutBlockDto
-@inject Aplication.Interfaces.IHtmlSanitizer HtmlSanitizer
 @{
     // Icono por variante (trazos estilo Heroicons, 24x24).
     var iconPath = Model.Variant?.ToLowerInvariant() switch
@@ -22,6 +21,6 @@
         {
             <strong class="callout-title">@Model.Title</strong>
         }
-        @Html.Raw(HtmlSanitizer.Sanitize(Model.Text))
+        <safe-html html="@Model.Text" />
     </div>
 </div>

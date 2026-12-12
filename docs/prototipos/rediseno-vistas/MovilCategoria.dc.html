@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Categoría móvil · unautonomo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#000E24;background:#FFFFFF}
+a{color:inherit;text-decoration:none}
+.wrap{padding:0 16px}
+.sec{padding:44px 0}
+.sh{margin-bottom:22px}
+.sh h2{margin:0;font-size:19px;line-height:1.2;font-weight:800;letter-spacing:0.02em;text-transform:uppercase;color:#003566}
+.sh h2::before{content:"";display:block;width:28px;height:4px;margin-bottom:12px;background:#FFC300}
+.sh p{margin:6px 0 0;font-size:15px;line-height:1.5;color:#546578}
+.meta{font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#64748B}
+.badge{display:inline-flex;align-items:center;align-self:flex-start;height:22px;padding:0 9px;border-radius:999px;background:#E5F3FF;color:#004F99;font-size:10px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase}
+.ph{background:#CCE6FF;color:#475569;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border:0;border-radius:10px;font:700 15px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.btn-n{background:#003566;color:#FFFFFF}
+.btn-y{background:#FFC300;color:#003566}
+.btn-glass{background:rgba(255,255,255,0.12);color:#FFFFFF;border:1px solid rgba(255,255,255,0.35)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 16px;scrollbar-width:none;border-bottom:1px solid #E2E5EA}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;height:38px;padding:0 14px;border:1px solid #D5DCE6;border-radius:999px;font-size:14px;font-weight:600;color:#003566;white-space:nowrap}
+.chip.on{background:#003566;border-color:#003566;color:#FFFFFF}
+.card{display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #E2E5EA;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,14,36,0.05)}
+.card .fig{aspect-ratio:16/9}
+.card .cb{display:flex;flex-direction:column;gap:10px;padding:18px 18px 20px}
+.card h3{margin:0;font-size:18px;line-height:1.3;font-weight:700;color:#000E24}
+.side{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid #E2E5EA}
+.side .th{flex:none;width:104px;aspect-ratio:4/3;border-radius:10px}
+.side h3{margin:6px 0 0;font-size:16px;line-height:1.35;font-weight:700;color:#000E24}
+.side .meta{margin-top:8px}
+.rk{display:flex;gap:14px;align-items:baseline;padding:14px 0;border-top:1px solid rgba(0,53,102,0.16)}
+.rk:first-child{border-top:0;padding-top:0}
+.rk b{flex:none;width:26px;font-size:19px;font-weight:800;color:#003566;opacity:0.45;font-variant-numeric:tabular-nums}
+.rk h3{margin:0;font-size:15px;line-height:1.4;font-weight:700;color:#003566}
+.rk .meta{margin-top:6px;color:#3D4A5C}
+.pg{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border-radius:10px;border:1px solid #D5DCE6;font-size:15px;font-weight:700;color:#003566}
+.pg.on{background:#003566;border-color:#003566;color:#FFFFFF}
+.ad{margin:0 auto;width:300px;height:250px;border:1px dashed #CBD5E1;border-radius:8px;background:#F8FAFC;color:#64748B;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.adl{text-align:center;font-size:10px;letter-spacing:0.14em;margin-bottom:6px}
+</style>
+</helmet>
+<div style="background: #FFFFFF">
+<dc-import name="SiteHeaderMovil" active="Categorías" hint-size="100%,68px"></dc-import>
+
+<!-- 1 · Hero de categoría (se mantiene): portada destacada de fondo -->
+<header style="position: relative; isolation: isolate; overflow: hidden; min-height: 500px; padding: 20px 0 36px; box-sizing: border-box; color: #FFFFFF; background: #001933; display: flex">
+<div data-picture-slot style="position: absolute; inset: 0; z-index: -3; background: #004F99; color: rgba(255,255,255,0.55); font-size: 11px; font-weight: 700; display: flex; align-items: flex-start; justify-content: flex-end; padding: 12px 14px; box-sizing: border-box">Fondo · portada del artículo</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(180deg, rgba(0,53,102,0.45) 0%, rgba(0,53,102,0.78) 40%, rgba(0,25,51,0.96) 100%)"></div>
+<div class="wrap" style="width: 100%; display: flex; flex-direction: column">
+<nav aria-label="Migas de pan" style="font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.78)"><a href="MovilPortada.dc.html">Inicio</a> <span aria-hidden="true" style="margin: 0 4px">›</span> <span style="color: #FFFFFF">Baterías solares</span></nav>
+<div style="margin-top: auto; padding-top: 40px">
+<h1 style="margin: 0; font-size: 12px; line-height: 1.3; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #FFD500">Baterías solares <span style="color: rgba(255,255,255,0.78)">· [N] artículos</span></h1>
+<h2 style="margin: 12px 0 0; font-size: 30px; line-height: 1.12; font-weight: 900; letter-spacing: -0.025em"><a href="MovilArticulo.dc.html">Batería virtual vs batería física: cuál te conviene</a></h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.55; color: rgba(255,255,255,0.88)">Qué cubre cada opción, cuánto cuesta y en qué casos compensa más una u otra.</p>
+<div style="margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><a class="btn btn-y" href="MovilArticulo.dc.html">Leer artículo</a><a class="btn btn-glass" href="#publicaciones">Publicaciones ↓</a></div>
+</div>
+</div>
+</header>
+
+<!-- 2 · Subcategorías: fila de chips deslizable (en escritorio era el panel lateral del hero) -->
+<nav aria-label="Especialidades y subcategorías" class="chips">
+<a class="chip on" href="#" aria-current="page">Todas</a><a class="chip" href="#">Batería virtual</a><a class="chip" href="#">Respaldo ante apagones</a><a class="chip" href="#">Precios y amortización</a>
+</nav>
+
+<!-- 3 · Publicaciones: una card grande y el resto en lista con miniatura; anuncio tras la tercera -->
+<section id="publicaciones" aria-labelledby="pubs" class="sec" style="padding-top: 32px">
+<div class="wrap">
+<div class="sh" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div><h2 id="pubs">Publicaciones</h2><p>[N] artículos</p></div>
+<label style="display: flex; align-items: center"><span style="position: absolute; left: -9999px">Ordenar</span><select style="height: 40px; padding: 0 10px; border: 1px solid #D5DCE6; border-radius: 10px; background: #FFFFFF; font: 600 14px Inter, sans-serif; color: #003566"><option>Recientes</option><option>Más leídos</option></select></label>
+</div>
+
+<article class="card"><a href="MovilArticulo.dc.html" data-picture-slot class="fig ph">Foto</a><div class="cb"><span class="badge">Batería virtual</span><h3><a href="MovilArticulo.dc.html">Aprende a elegir la mejor tarifa solar con batería virtual</a></h3><div class="meta">20 Nov 2026 · [N] lecturas</div></div></article>
+<div style="margin-top: 12px">
+<article class="side"><a href="MovilArticulo.dc.html" data-picture-slot class="th ph">Foto</a><div><span class="badge">Precios y amortización</span><h3><a href="MovilArticulo.dc.html">¿Merece la pena instalar baterías solares en casa?</a></h3><div class="meta">[FECHA]</div></div></article>
+<article class="side" style="border-bottom: 1px solid #E2E5EA"><a href="MovilArticulo.dc.html" data-picture-slot class="th ph">Foto</a><div><span class="badge">Baterías solares</span><h3><a href="MovilArticulo.dc.html">¿Cuál es la forma correcta para dimensionar baterías?</a></h3><div class="meta">05 Nov 2026</div></div></article>
+</div>
+
+<aside aria-label="Publicidad" style="margin: 32px 0">
+<div class="meta adl">Publicidad</div>
+<div class="ad">Espacio AdSense · 300 × 250</div>
+</aside>
+
+<article class="side"><a href="MovilArticulo.dc.html" data-picture-slot class="th ph">Foto</a><div><span class="badge">Respaldo ante apagones</span><h3><a href="MovilArticulo.dc.html">Baterías con modo respaldo (EPS) para apagones</a></h3><div class="meta">[FECHA]</div></div></article>
+<article class="side"><a href="MovilArticulo.dc.html" data-picture-slot class="th ph">Foto</a><div><span class="badge">Precios y amortización</span><h3><a href="MovilArticulo.dc.html">Cuánto cuesta una batería solar por kWh</a></h3><div class="meta">[FECHA]</div></div></article>
+<article class="side" style="border-bottom: 1px solid #E2E5EA"><a href="MovilArticulo.dc.html" data-picture-slot class="th ph">Foto</a><div><span class="badge">Batería virtual</span><h3><a href="MovilArticulo.dc.html">Batería virtual vs batería física: cuál te conviene</a></h3><div class="meta">[FECHA]</div></div></article>
+
+<nav aria-label="Paginación" style="margin-top: 28px; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<a class="pg" href="#" aria-label="Página anterior">←</a>
+<div style="display: flex; gap: 6px"><a class="pg on" href="#" aria-current="page">1</a><a class="pg" href="#">2</a><a class="pg" href="#">3</a></div>
+<a class="pg" href="#" aria-label="Página siguiente">→</a>
+</nav>
+</div>
+</section>
+
+<!-- 4 · Banda clara: más leídos de la sección y calculadora, apilados -->
+<section aria-label="Más leídos y calculadora" class="sec" style="background: #E5F3FF">
+<div class="wrap" style="display: grid; gap: 16px">
+<div style="padding: 28px 22px; background: #FFC300; border-top: 4px solid #003566; border-radius: 28px 0 0 0; box-shadow: 0px 18px 40px 0px #000e2424">
+<div class="sh" style="margin-bottom: 18px"><h2 id="leidos">Más leídos en Baterías</h2></div>
+<ol aria-labelledby="leidos" style="margin: 0; padding: 0; list-style: none">
+<li class="rk"><b>01</b><div><h3><a href="MovilArticulo.dc.html">¿Cuál es la forma correcta para dimensionar baterías?</a></h3><div class="meta">05 Nov 2026 · 79 lecturas</div></div></li>
+<li class="rk"><b>02</b><div><h3><a href="MovilArticulo.dc.html">¿Merece la pena instalar baterías solares en casa?</a></h3><div class="meta">[FECHA] · [N] lecturas</div></div></li>
+<li class="rk"><b>03</b><div><h3><a href="MovilArticulo.dc.html">Batería virtual vs batería física: cuál te conviene</a></h3><div class="meta">[FECHA] · [N] lecturas</div></div></li>
+<li class="rk"><b>04</b><div><h3><a href="MovilArticulo.dc.html">Cuánto cuesta una batería solar por kWh</a></h3><div class="meta">[FECHA] · [N] lecturas</div></div></li>
+</ol>
+</div>
+<section aria-labelledby="calc" style="padding: 28px 22px; background: #FFFFFF; border-top: 4px solid #003566; border-radius: 0 0 28px 0; box-shadow: 0px 18px 40px 0px #000e2424">
+<div class="sh" style="margin-bottom: 10px"><h2 id="calc">¿Te compensa una batería?</h2></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #546578">Calcula en cuatro pasos cuánto ahorrarías y en cuántos años la amortizas.</p>
+<ul style="margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid #E2E5EA; list-style: none; display: grid; gap: 10px; font-size: 15px; font-weight: 600; color: #003566">
+<li style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: #FFC300; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">✓</span>Capacidad de batería recomendada</li>
+<li style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: #FFC300; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">✓</span>Ahorro estimado al año</li>
+<li style="display: flex; gap: 10px; align-items: center"><span aria-hidden="true" style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: #FFC300; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center">✓</span>Años hasta amortizarla</li>
+</ul>
+<a class="btn btn-n" href="MovilCalculadora.dc.html" style="margin-top: 22px; width: 100%">Abrir la calculadora <span aria-hidden="true">→</span></a>
+</section>
+</div>
+</section>
+
+<dc-import name="SiteFooterMovil" hint-size="100%,760px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3935}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

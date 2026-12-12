@@ -1,7 +1,7 @@
-using Domine.Common;
-using Domine.ContentBlocks;
-using Domine.Entities;
-using Domine.ValueObjects;
+using Domain.Common;
+using Domain.ContentBlocks;
+using Domain.Entities;
+using Domain.ValueObjects;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 
@@ -36,6 +36,19 @@ public class BsonMappingTests
 
         Assert.Equal(BsonType.ObjectId, bson["CategoryId"].BsonType);
         Assert.Equal(categoryId, bson["CategoryId"].AsObjectId.ToString());
+    }
+
+    [Fact]
+    public void Category_MenuGroupIsString_AndOldDocumentsHaveNone()
+    {
+        var bson = new Category { Name = "n", Slug = "s", MenuGroup = CategoryMenuGroup.Ahorro, MenuText = "t" }.ToBsonDocument();
+        Assert.Equal("Ahorro", bson["MenuGroup"].AsString);
+
+        bson.Remove("MenuGroup");
+        bson.Remove("MenuText");
+        var old = BsonSerializer.Deserialize<Category>(bson);
+        Assert.Null(old.MenuGroup);
+        Assert.Null(old.MenuText);
     }
 
     [Fact]
@@ -149,5 +162,33 @@ public class BsonMappingTests
         var heading = Assert.IsType<ContentHeadingBlock>(restored.Blocks[1]);
         Assert.Equal(3, heading.Level);
         Assert.Equal("Sección", heading.Text.Value);
+    }
+
+    [Fact]
+    public void ImageMetadata_GuardaEtiquetasYPuntoFocalYLeeLasAnterioresSinEllos()
+    {
+        var image = new ImageMetadata { OriginalFileName = "a.jpg", Tags = ["solar"], Focal = new FocalPoint(30, 20) };
+
+        var restored = BsonSerializer.Deserialize<ImageMetadata>(image.ToBsonDocument());
+
+        Assert.Equal(["solar"], restored.Tags);
+        Assert.Equal(new FocalPoint(30, 20), restored.Focal);
+
+        var legacy = new BsonDocument { { "_id", ObjectId.GenerateNewId() }, { "OriginalFileName", "b.jpg" }, { "Alt", "x" } };
+        var old = BsonSerializer.Deserialize<ImageMetadata>(legacy);
+        Assert.Empty(old.Tags);
+        Assert.Null(old.Focal);
+        Assert.Null(old.UpdatedAt);
+    }
+
+    [Fact]
+    public void DocumentMetadata_LeeLosAnterioresSinEtiquetas()
+    {
+        var legacy = new BsonDocument { { "_id", ObjectId.GenerateNewId() }, { "DisplayName", "Guía" } };
+
+        var document = BsonSerializer.Deserialize<DocumentMetadata>(legacy);
+
+        Assert.Empty(document.Tags);
+        Assert.Null(document.UpdatedAt);
     }
 }

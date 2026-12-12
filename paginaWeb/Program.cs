@@ -1,32 +1,30 @@
-using Aplication.Configuration;
-using Aplication.Interfaces;
-using Aplication.Realtime;
-using Aplication.Services;
-using Infrastructure.Ai;
-using Infrastructure.Auth;
-using Infrastructure.Balances;
-using Infrastructure.Images;
-using Infrastructure.Links;
+using Application;
+using Application.Configuration;
+using Application.Interfaces;
+using Application.Realtime;
+using Hangfire;
+using Infrastructure;
+using Infrastructure.BackgroundJobs;
 using Infrastructure.Persistence;
-using Infrastructure.Repositories;
-using Infrastructure.Security;
-using Infrastructure.Serper;
-using Infrastructure.Storage;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.StaticFiles;
+using paginaWeb.Mcp;
+using paginaWeb.PublicSite;
 using paginaWeb.Realtime;
-using paginaWeb.Workers;
+using paginaWeb.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ─── Servicios de MVC ────────────────────────────────────────────────────────
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
+builder.Services.AddPublicSite(); // lectura pública, contexto de vistas y caché de salida
+builder.Services.AddSolarCalculator(builder.Configuration, builder.Environment);
 
 // ─── Compresión de respuestas (HTML, CSS, JS, JSON…) ─────────────────────────
 builder.Services.AddResponseCompression(options =>
@@ -36,42 +34,13 @@ builder.Services.AddResponseCompression(options =>
         ["image/svg+xml", "application/manifest+json"]);
 });
 
-// ─── MongoDB ─────────────────────────────────────────────────────────────────
-builder.Services.Configure<MongoDbSettings>(
-    builder.Configuration.GetSection("MongoDB"));
-builder.Services.AddSingleton<MongoDbContext>();
-
-// ─── Repositorios ─────────────────────────────────────────────────────────────
-builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
-builder.Services.AddScoped<IArticleRepository, ArticleRepository>();
-builder.Services.AddScoped<ICommentRepository, CommentRepository>();
-builder.Services.AddScoped<IVisitorRepository, VisitorRepository>();
-builder.Services.AddScoped<IInformativePageRepository, InformativePageRepository>();
-builder.Services.AddScoped<IImageMetadataRepository, ImageMetadataRepository>();
-builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
-builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
-builder.Services.AddScoped<IAutomationStateRepository, AutomationStateRepository>();
-builder.Services.AddScoped<ISiteSettingsRepository, SiteSettingsRepository>();
-
-// ─── Seguridad del contenido editorial ────────────────────────────────────────
-builder.Services.Configure<ContentSecurityOptions>(
-    builder.Configuration.GetSection(ContentSecurityOptions.SectionName));
-builder.Services.Configure<DocumentsOptions>(
-    builder.Configuration.GetSection(DocumentsOptions.SectionName));
-builder.Services.AddSingleton<IHtmlSanitizer, GanssHtmlSanitizer>();
-builder.Services.AddScoped<ContentBodySanitizer>();
-
-// ─── Servicios de aplicación ──────────────────────────────────────────────────
-builder.Services.AddScoped<IMenuService, MenuService>();
-builder.Services.AddScoped<ICategoryService, CategoryService>();
-builder.Services.AddScoped<IArticleService, ArticleService>();
-builder.Services.AddScoped<ICommentService, CommentService>();
-builder.Services.AddScoped<IPageService, PageService>();
-builder.Services.AddScoped<ISiteSettingsService, SiteSettingsService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IAutomationService, ArticleAutomationService>();
-builder.Services.AddSingleton<AutomationCoordinator>();
-builder.Services.AddSingleton<AutomationLiveState>();
+// ─── Capas de aplicación e infraestructura ──────────────────────────────────
+// Servicios de aplicación, opciones, MongoDB y su health check, repositorios,
+// almacenamiento, IA y Serper. Ver Application/ e Infrastructure/DependencyInjection.cs.
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddOutboxDispatcher();
+builder.Services.Configure<AdSlotOptions>(builder.Configuration.GetSection(AdSlotOptions.SectionName));
 
 // ─── Cambios en vivo del panel administrativo ────────────────────────────────
 builder.Services.Configure<CmsRealtimeOptions>(builder.Configuration.GetSection("CmsRealtime"));
@@ -79,55 +48,24 @@ builder.Services.AddSingleton<CmsChangeBus>();
 builder.Services.AddSingleton<ICmsChangePublisher>(sp => sp.GetRequiredService<CmsChangeBus>());
 builder.Services.AddSingleton<ICmsChangeStream>(sp => sp.GetRequiredService<CmsChangeBus>());
 builder.Services.AddServerSideBlazor();
+builder.Services.AddScoped<paginaWeb.Components.Admin.Media.MediaModule>();
 builder.Services.AddScoped<AuthenticationStateProvider, RevalidatingAdminAuthenticationStateProvider>();
 builder.Services.AddCascadingAuthenticationState();
 
-// ─── Almacenamiento de imágenes ───────────────────────────────────────────────
-builder.Services.AddScoped<LocalStorage>();
-builder.Services.AddScoped<S3Storage>();
-builder.Services.AddScoped<CloudflareR2Storage>();
-builder.Services.AddScoped<IImageStorage>(sp => sp.GetRequiredService<S3Storage>());
-builder.Services.AddSingleton<IImageProcessor, MagickImageProcessor>();
-builder.Services.AddScoped<ImageService>();
-
-// ─── Almacenamiento y servicio de documentos ─────────────────────────────────
-builder.Services.AddScoped<LocalDocumentStorage>();
-builder.Services.AddScoped<IDocumentStorage>(sp => sp.GetRequiredService<LocalDocumentStorage>());
-builder.Services.AddScoped<IDocumentStorage>(sp => sp.GetRequiredService<S3Storage>());
-builder.Services.AddScoped<DocumentValidator>();
-builder.Services.AddScoped<IDocumentService, DocumentService>();
-
-// ─── Automatización: Serper + IA ─────────────────────────────────────────────
-builder.Services.AddHttpClient<ITopicDiscoveryService, SerperTopicDiscoveryService>();
-builder.Services.AddHttpClient<IAiArticleGenerator, OpenAiCompatibleArticleGenerator>();
-builder.Services.AddHttpClient<ITopicCountryValidator, OpenAiCompatibleTopicCountryValidator>();
-builder.Services.AddHttpClient<IAiArticleRewriter, OpenAiCompatibleArticleRewriter>();
-builder.Services.AddHttpClient<IAiArticleCorrector, OpenAiCompatibleArticleCorrector>();
-builder.Services.AddHttpClient<IProviderBalanceService, ProviderBalanceService>();
-builder.Services.AddHttpClient<IArticleLinkChecker, ArticleLinkChecker>(client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(10);
-});
-
-// ─── Worker de automatización (embebido, a prueba de fallos) ─────────────────
-builder.Services.AddHostedService<ArticleAutomationWorker>();
+// ─── Trabajos en segundo plano (Hangfire, ADR-004) ───────────────────────────
+// Worker:Mode=InProcess (defecto): la web ejecuta la automatización y la publicación de programados.
+// Worker:Mode=External: los ejecuta el proceso Worker y la web solo encola. Ver docs/operacion/worker.md.
+var workerMode = builder.Configuration.GetValue(BackgroundJobsRegistration.ConfigurationKey, WorkerMode.InProcess);
+builder.Services.AddBackgroundJobs(runJobs: workerMode == WorkerMode.InProcess);
 builder.Services.Configure<HostOptions>(options =>
     options.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore);
 
 
-// ─── Autenticación por cookies ────────────────────────────────────────────────
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.LoginPath = "/admin/login";
-        options.LogoutPath = "/admin/logout";
-        options.AccessDeniedPath = "/admin/login";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        options.Cookie.SameSite = SameSiteMode.Strict;
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.SlidingExpiration = true;
-    });
+// ─── Sesión, roles y permisos del panel ───────────────────────────────────────
+builder.Services.AddAdminSecurity();
+
+// ─── Servidor MCP en /mcp, con claves de API propias (ADR-008) ────────────────
+builder.Services.AddCmsMcpServer(builder.Configuration);
 
 builder.Services.AddAntiforgery();
 
@@ -149,23 +87,11 @@ if (documentsOptions.MaxSizeBytes > 30_000_000)
 
 var app = builder.Build();
 
-// ─── Inicialización de índices MongoDB (startup asíncrono) ───────────────────
-using (var scope = app.Services.CreateScope())
-{
-    var ctx = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
-    await MongoDbIndexer.EnsureIndexesAsync(ctx);
-
-    // Migración idempotente: páginas informativas con el campo legado "Content" (HTML) → "Blocks"
-    var migratedPages = await MongoDbIndexer.MigrateLegacyPageContentAsync(ctx);
-    if (migratedPages > 0)
-    {
-        app.Logger.LogInformation(
-            "Migración de páginas informativas: {Count} documento(s) convertidos del campo legado 'Content' a bloques estructurados.",
-            migratedPages);
-    }
-
-    await MongoDbIndexer.EnsureSeedDataAsync(ctx);
-}
+// ─── Inicialización de MongoDB (guardián de entorno, índices, migración y siembra) ──
+// Antes que nada que escriba en la base, incluido el almacenamiento de Hangfire.
+await app.Services.InitializeDatabaseAsync(app.Environment.IsProduction(), app.Logger);
+app.Logger.LogInformation("Trabajos en segundo plano: {WorkerMode}.", workerMode);
+await app.WarnIfSolarCalculatorIsUnsignedAsync();
 
 // ─── Pipeline HTTP ────────────────────────────────────────────────────────────
 // El proxy de Dokploy termina el TLS y reenvía X-Forwarded-Proto/For. Sin esto,
@@ -227,8 +153,29 @@ if (!string.IsNullOrWhiteSpace(customUploadsPath))
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UsePendingPasswordRedirect();
+app.UseRateLimiter(); // /mcp limita por clave, así que va después de autenticar; el login, por IP
 app.UseAntiforgery();
+app.UsePublicCsp(); // por fuera de la caché: cada respuesta lleva su nonce
+app.UseContentRedirects(); // antes de la caché: un 301 no se guarda como página
+app.UseOutputCache();
 app.MapStaticAssets();
+
+// Panel de trabajos de Hangfire, solo para administradores.
+app.UseHangfireDashboard("/admin/trabajos", new DashboardOptions
+{
+    Authorization = [new AdminDashboardAuthorizationFilter()],
+    DashboardTitle = "Trabajos en segundo plano",
+    AppPath = "/admin/automatizacion",
+    DisplayStorageConnectionString = false
+});
+
+// Salud: /health/live no consulta dependencias; /health/ready comprueba MongoDB.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+
+// Servidor MCP para agentes; Mcp:Enabled=false lo retira. Ver docs/operacion/mcp.md.
+app.MapCmsMcpServer();
 
 // Circuito de Blazor Server para las islas interactivas del Admin.
 app.MapBlazorHub().RequireAuthorization();

@@ -1,0 +1,46 @@
+@* Redes sociales del pie del sitio. *@
+@inherits AdminScreenBase
+@inject ISiteSettingsService Settings
+
+<details class="@SectionClass">
+    <summary class="cursor-pointer font-bold text-slate-800">Redes sociales <span class="font-normal text-sm text-slate-600">(visibles en el pie: @_profiles.Count(p => p.Active))</span></summary>
+    <form @onsubmit="SaveAsync" class="mt-4 space-y-3">
+        <ScreenMessage Text="@Message" IsError="IsError" />
+        @foreach (var profile in _profiles)
+        {
+            <CommunityLinkRow @key="profile" Name="@SocialNetworks.ProfileLabel(profile.Platform)"
+                              @bind-Url="profile.Url" @bind-Active="profile.Active" OnRemove="() => _profiles.Remove(profile)">
+                <select @bind="profile.Platform" aria-label="Red social" class="@FieldClass">
+                    @foreach (var network in SocialNetworks.Profiles)
+                    {
+                        <option value="@network.Key">@network.Label</option>
+                    }
+                </select>
+            </CommunityLinkRow>
+        }
+        <div class="flex flex-wrap gap-3">
+            @if (NextPlatform is { } next)
+            {
+                <button type="button" @onclick="() => _profiles.Add(new() { Platform = next })" class="@SecondaryButtonClass"><Icon Name="plus" /> Añadir red</button>
+            }
+            <button type="submit" disabled="@(Busy || Loading)" class="@PrimaryButtonClass">Guardar redes</button>
+        </div>
+    </form>
+</details>
+
+@code {
+    private List<SocialProfileDto> _profiles = [];
+
+    /// <summary>La primera red que falta: cada una puede aparecer una sola vez.</summary>
+    private string? NextPlatform => SocialNetworks.Profiles.Select(n => n.Key).FirstOrDefault(key => _profiles.All(p => p.Platform != key));
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        // Copias: el servicio devuelve lo que tiene en caché, y el sitio público lee de ahí.
+        _profiles = [.. (await Settings.GetAsync()).SocialProfiles
+            .Select(p => new SocialProfileDto { Platform = p.Platform, Url = p.Url, Active = p.Active })];
+        return null;
+    }
+
+    private Task SaveAsync() => SubmitAsync(() => Settings.SaveSocialProfilesAsync(_profiles), "Redes guardadas.");
+}

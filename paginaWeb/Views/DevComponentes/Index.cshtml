@@ -1,0 +1,74 @@
+@using paginaWeb.Models.Dev
+@{
+    ViewData["Title"] = "Catálogo de componentes";
+    ViewData["Robots"] = "noindex, nofollow";
+    var cards = ComponentCatalogSamples.Cards(3);
+    var searchBar = new paginaWeb.Models.Publicaciones.SearchBarViewModel(Query: "placas solares", TotalCount: 12, ShowCount: true);
+    (string Url, string Title, IReadOnlyList<string>? Networks) shareBar = ("https://unautonomo.com/articulos/ejemplo", "Artículo de ejemplo", null);
+}
+
+@*
+    Catálogo de componentes del sitio público (solo desarrollo). Cada sección pinta un parcial o
+    componente con datos de ejemplo. La cabecera y el pie de esta página son los View Components
+    Navbar y SiteFooter con los datos reales de la base de desarrollo.
+*@
+<div class="container py-10 space-y-14">
+    <header class="space-y-2">
+        <h1 class="text-3xl font-black text-brand-900">Catálogo de componentes</h1>
+        <p class="text-slate-600">Solo en desarrollo. Referencia de los componentes públicos y base de las pruebas visuales.</p>
+    </header>
+
+    <section class="space-y-4" id="tarjetas">
+        <h2 class="text-xl font-bold text-brand-900">Rejilla de tarjetas (<code>_PostGrid</code> y <code>_PostCardSplit</code>)</h2>
+        <partial name="Partials/_PostGrid" model="new PostGridViewModel(cards)" />
+    </section>
+
+    <section class="space-y-4" id="anuncios">
+        <h2 class="text-xl font-bold text-brand-900">Huecos de anuncio (<code>AdSlot</code>)</h2>
+        @foreach (var placement in Enum.GetValues<AdPlacement>())
+        {
+            @await Component.InvokeAsync("AdSlot", new { placement })
+        }
+    </section>
+
+    <section class="space-y-4" id="busqueda">
+        <h2 class="text-xl font-bold text-brand-900">Buscador (<code>_SearchBar</code>)</h2>
+        <partial name="Partials/_SearchBar" model="searchBar" />
+    </section>
+
+    <section class="space-y-4" id="vacio">
+        <h2 class="text-xl font-bold text-brand-900">Estado vacío (<code>_EmptyState</code>)</h2>
+        <partial name="Partials/_EmptyState" model="ComponentCatalogSamples.EmptyState" />
+    </section>
+
+    <section class="space-y-4" id="paginacion">
+        <h2 class="text-xl font-bold text-brand-900">Paginación (<code>_Pagination</code>)</h2>
+        <partial name="Partials/_Pagination" model="ComponentCatalogSamples.Pagination" />
+    </section>
+
+    <section class="space-y-4" id="bloques">
+        <h2 class="text-xl font-bold text-brand-900">Bloques de contenido (<code>_ContentBlocks</code>, <code>&lt;safe-html&gt;</code>)</h2>
+        <div class="article-prose max-w-3xl bg-white p-8 rounded-2xl border border-slate-200">
+            <partial name="Partials/ContentBlocks/_ContentBlocks" model="ComponentCatalogSamples.Blocks" />
+        </div>
+    </section>
+
+    <section class="space-y-4" id="compartir">
+        <h2 class="text-xl font-bold text-brand-900">Compartir (<code>_SocialShareBar</code>)</h2>
+        <partial name="Partials/_SocialShareBar" model="shareBar" />
+    </section>
+
+    <section class="space-y-4" id="autor">
+        <h2 class="text-xl font-bold text-brand-900">Ficha de autor (<code>_AuthorBioCard</code>)</h2>
+        <div class="max-w-3xl">
+            <partial name="Partials/_AuthorBioCard" model="ComponentCatalogSamples.Author" />
+        </div>
+    </section>
+
+    <section class="space-y-4" id="comentarios">
+        <h2 class="text-xl font-bold text-brand-900">Comentarios (<code>_CommentsSection</code>)</h2>
+        <div class="max-w-3xl">
+            <partial name="Partials/_CommentsSection" model="ComponentCatalogSamples.Comments" />
+        </div>
+    </section>
+</div>

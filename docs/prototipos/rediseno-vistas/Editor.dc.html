@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Editor de artículo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Merriweather:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#001124}
+a{color:#004F99;text-decoration:none}a:hover{color:#003566}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F1F5F9; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 32px; background: #003566">
+<a href="Articulos.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #FFFFFF; font-size: 12px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Artículos</a>
+<div style="flex: 1 1 220px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #CCE6FF"><span style="padding: 5px 10px; border-radius: 4px; background: #FFC300; color: #003566; font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase">{{statusLabel}}</span>Cambios guardados</div>
+<a href="Articulo.dc.html" style="display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.45); color: #FFFFFF; font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase">Vista previa</a>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.45); background: transparent; color: #FFFFFF; font: 900 11px Inter, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer">Guardar borrador</button>
+<button type="button" style="height: 40px; padding: 0 18px; border-radius: 6px; border: 0; background: #FFC300; color: #003566; font: 900 11px Inter, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 14px rgba(255,195,0,0.35)">Publicar</button>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 28px 32px 40px; align-items: flex-start; box-sizing: border-box; width: 100%">
+
+<main style="flex: 999 1 640px; min-width: 0; background: #FFFFFF; border-radius: 8px; box-shadow: 0 10px 28px rgba(0,14,36,0.10); padding: 48px 40px 56px; box-sizing: border-box">
+<div style="max-width: 720px; margin: 0 auto; padding-left: 72px; box-sizing: border-box">
+<div style="font-size: 11px; font-weight: 900; color: #004F99; text-transform: uppercase; letter-spacing: 0.1em">Baterías solares</div>
+<h1 style="margin: 10px 0 8px; font-size: 38px; line-height: 1.15; font-weight: 900; letter-spacing: -0.02em; color: #003566">Batería virtual vs batería física: cuál te conviene</h1>
+<p style="margin: 0 0 32px; font-family: Merriweather, Georgia, serif; font-size: 17px; line-height: 1.6; color: #475569">Qué cubre cada opción, cuánto cuesta y en qué casos compensa más una u otra.</p>
+
+<div style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{blocks}}" as="b" hint-placeholder-count="6">
+<div style="{{b.rowStyle}}">
+<div style="position: absolute; left: -72px; top: 4px; display: flex; gap: 4px; z-index: 3">
+<button type="button" aria-label="Añadir bloque debajo" aria-expanded="{{b.toolboxOpen}}" onClick="{{b.openToolbox}}" style="{{b.plusStyle}}">+</button>
+<button type="button" aria-label="Opciones del bloque" aria-expanded="{{b.tunesOpen}}" onClick="{{b.openTunes}}" style="{{b.dragStyle}}"><svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 18" fill="currentColor"><circle cx="3" cy="3" r="1.7"/><circle cx="9" cy="3" r="1.7"/><circle cx="3" cy="9" r="1.7"/><circle cx="9" cy="9" r="1.7"/><circle cx="3" cy="15" r="1.7"/><circle cx="9" cy="15" r="1.7"/></svg></button>
+</div>
+
+<sc-if value="{{b.isHeading}}" hint-placeholder-val="{{ false }}"><h2 style="{{b.headingStyle}}">{{b.text}}</h2></sc-if>
+<sc-if value="{{b.isParagraph}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-family: Merriweather, Georgia, serif; font-size: 17px; line-height: 1.8; color: #001124"><sc-for list="{{b.parts}}" as="pt" hint-placeholder-count="1"><sc-if value="{{pt.mark}}" hint-placeholder-val="{{ false }}"><mark style="background: #FFEE99; color: inherit; padding: 1px 2px; border-radius: 2px">{{pt.t}}</mark></sc-if><sc-if value="{{pt.plain}}" hint-placeholder-val="{{ true }}"><span>{{pt.t}}</span></sc-if></sc-for></p></sc-if>
+<sc-if value="{{b.isCallout}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 12px; padding: 16px 18px; border-radius: 8px; background: #FFFBE5; border: 1px solid #FFE666; color: #664E00; font-size: 15px; line-height: 1.6"><span aria-hidden="true" style="width: 26px; height: 26px; flex: none; border-radius: 50%; background: #FFC300; color: #003566; font-weight: 900; display: flex; align-items: center; justify-content: center">!</span><span>{{b.text}}</span></div></sc-if>
+<sc-if value="{{b.isQuote}}" hint-placeholder-val="{{ false }}"><blockquote style="margin: 0; padding: 6px 0 6px 22px; box-shadow: inset 4px 0 0 #004F99; font-family: Merriweather, Georgia, serif; font-style: italic; font-size: 19px; line-height: 1.7; color: #000E24">{{b.text}}</blockquote></sc-if>
+<sc-if value="{{b.isList}}" hint-placeholder-val="{{ false }}"><ul style="margin: 0; padding-left: 22px; font-family: Merriweather, Georgia, serif; font-size: 17px; line-height: 1.8"><sc-for list="{{b.items}}" as="it" hint-placeholder-count="2"><li>{{it}}</li></sc-for></ul></sc-if>
+<sc-if value="{{b.isOrdered}}" hint-placeholder-val="{{ false }}"><ol style="margin: 0; padding-left: 22px; font-family: Merriweather, Georgia, serif; font-size: 17px; line-height: 1.8"><sc-for list="{{b.items}}" as="it" hint-placeholder-count="2"><li>{{it}}</li></sc-for></ol></sc-if>
+<sc-if value="{{b.isTable}}" hint-placeholder-val="{{ false }}"><div style="overflow-x: auto; border: 1px solid #E2E8F0; border-radius: 8px"><table style="width: 100%; min-width: 460px; border-collapse: collapse; font-size: 14px"><thead><tr style="background: #003566; color: #FFFFFF; text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em"><th style="padding: 11px 14px">{{b.head.a}}</th><th style="padding: 11px 14px">{{b.head.b}}</th><th style="padding: 11px 14px">{{b.head.c}}</th></tr></thead><tbody><sc-for list="{{b.rows}}" as="row" hint-placeholder-count="3"><tr style="border-top: 1px solid #E2E8F0"><td style="padding: 11px 14px; font-weight: 800">{{row.a}}</td><td style="padding: 11px 14px">{{row.b}}</td><td style="padding: 11px 14px">{{row.c}}</td></tr></sc-for></tbody></table></div></sc-if>
+<sc-if value="{{b.isImage}}" hint-placeholder-val="{{ false }}"><div><div style="{{b.imageStyle}}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#004F99" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><span><strong style="color: #003566">Arrastra una imagen</strong> o elígela de la biblioteca de medios</span><span style="font-size: 12px">Se optimiza a WebP antes de subirla</span></div><div style="margin-top: 8px; padding: 8px 12px; border: 1px solid #E2E8F0; border-radius: 6px; font-size: 14px; color: #94A3B8">Pie de foto</div></div></sc-if>
+<sc-if value="{{b.isDocument}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid #E2E8F0; border-radius: 8px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,14,36,0.06)"><span style="width: 40px; height: 40px; flex: none; border-radius: 8px; background: #DC2626; color: #FFFFFF; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center">PDF</span><div style="flex: 1; font-size: 15px"><div style="font-weight: 800; color: #000E24">{{b.text}}</div><div style="font-size: 13px; color: #64748B">Elige un PDF de la biblioteca de documentos</div></div><button type="button" aria-label="Más opciones del documento" style="width: 36px; height: 36px; border-radius: 8px; border: 0; background: #F1F5F9; color: #334155; cursor: pointer">⌄</button></div></sc-if>
+<sc-if value="{{b.isCode}}" hint-placeholder-val="{{ false }}"><pre style="margin: 0; padding: 14px 16px; border-radius: 8px; background: #000E24; color: #E2E8F0; font-size: 13px; overflow-x: auto">{{b.text}}</pre></sc-if>
+<sc-if value="{{b.isDivider}}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="padding: 8px 0; text-align: center; color: #94A3B8; font-size: 22px; letter-spacing: 0.6em">* * *</div></sc-if>
+
+<sc-if value="{{b.showToolbox}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: -72px; top: 40px; z-index: 10; width: 250px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 12px 30px rgba(0,14,36,0.16); padding: 8px">
+<label style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 6px; background: #F1F5F9; color: #64748B"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span style="position: absolute; left: -9999px">Filtrar bloques</span><input value="{{filter}}" onChange="{{onFilter}}" placeholder="Filtrar" style="flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: 14px Inter, sans-serif; color: #000E24"></label>
+<div style="margin-top: 6px; max-height: 300px; overflow-y: auto; display: flex; flex-direction: column">
+<sc-for list="{{b.tools}}" as="tl" hint-placeholder-count="7">
+<button type="button" onClick="{{tl.add}}" style="display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font: 600 14px Inter, sans-serif; color: #000E24; text-align: left"><span style="width: 26px; height: 26px; flex: none; border: 1px solid #E2E8F0; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #334155">{{tl.glyph}}</span>{{tl.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{b.showTunes}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: -44px; top: 40px; z-index: 10; width: 230px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 12px 30px rgba(0,14,36,0.16); padding: 8px; display: flex; flex-direction: column">
+<button type="button" onClick="{{b.stretch}}" style="display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 8px; border: 0; border-radius: 6px; background: {{b.stretchBg}}; cursor: pointer; font: 600 14px Inter, sans-serif; color: #004F99; text-align: left"><span aria-hidden="true" style="width: 22px; text-align: center">↔</span>Ancho completo</button>
+<button type="button" onClick="{{b.moveUp}}" style="display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font: 600 14px Inter, sans-serif; color: #000E24; text-align: left; border-top: 1px solid #E2E8F0"><span aria-hidden="true" style="width: 22px; text-align: center">↑</span>Mover arriba</button>
+<button type="button" onClick="{{b.moveDown}}" style="display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font: 600 14px Inter, sans-serif; color: #000E24; text-align: left"><span aria-hidden="true" style="width: 22px; text-align: center">↓</span>Mover abajo</button>
+<button type="button" onClick="{{b.del}}" style="{{b.delStyle}}"><span aria-hidden="true" style="width: 22px; text-align: center">×</span>{{b.delLabel}}</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+
+<div style="position: relative; padding: 6px 0">
+<div style="position: absolute; left: -72px; top: 6px; display: flex; gap: 4px"><button type="button" aria-label="Añadir bloque al final" onClick="{{openEnd}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #000E24; font: 800 16px Inter, sans-serif; cursor: pointer">+</button></div>
+<p style="margin: 0; line-height: 28px; font-family: Merriweather, Georgia, serif; font-size: 17px; color: #94A3B8">Escribe o pulsa Tab para elegir un bloque</p>
+<sc-if value="{{endToolbox}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: -72px; top: 40px; z-index: 10; width: 250px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 12px 30px rgba(0,14,36,0.16); padding: 8px; display: flex; flex-direction: column; max-height: 340px; overflow-y: auto">
+<sc-for list="{{tools}}" as="tl" hint-placeholder-count="7">
+<button type="button" onClick="{{tl.add}}" style="display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font: 600 14px Inter, sans-serif; color: #000E24; text-align: left"><span style="width: 26px; height: 26px; flex: none; border: 1px solid #E2E8F0; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #334155">{{tl.glyph}}</span>{{tl.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+</main>
+
+<aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 20px">
+<section aria-labelledby="pub" style="background: #FFFFFF; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,14,36,0.08); overflow: hidden">
+<h2 id="pub" style="margin: 0; padding: 14px 20px; background: #F1F5F9; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: #334155">Publicación</h2>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 800; color: #334155">Estado
+<select value="{{status}}" onChange="{{onStatus}}" style="height: 44px; border-radius: 6px; border: 1px solid #CBD5E1; padding: 0 12px; font: 600 14px Inter, sans-serif; color: #000E24; background: #FFFFFF"><option value="draft">Borrador</option><option value="review">En revisión</option><option value="scheduled">Programado</option><option value="published">Publicado</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 800; color: #334155">Categoría
+<select style="height: 44px; border-radius: 6px; border: 1px solid #CBD5E1; padding: 0 12px; font: 600 14px Inter, sans-serif; color: #000E24; background: #FFFFFF"><option>Baterías solares</option><option>Placas solares</option><option>Ayudas y subvenciones</option><option>Ahorro y rentabilidad</option><option>Comunidades de vecinos</option><option>Instalación y mantenimiento</option><option>Guías por comunidad autónoma</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 800; color: #334155">Autoría
+<select style="height: 44px; border-radius: 6px; border: 1px solid #CBD5E1; padding: 0 12px; font: 600 14px Inter, sans-serif; color: #000E24; background: #FFFFFF"><option>Grupo de Redactores de unautonomo</option><option>Kely Pantoja</option></select></label>
+<div style="font-size: 12px; font-weight: 800; color: #334155">Imagen de portada</div>
+<div data-picture-slot style="width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: #E5F3FF; color: #334155; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">Portada del artículo</div>
+</div>
+</section>
+
+<section aria-labelledby="seo" style="background: #FFFFFF; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,14,36,0.08); overflow: hidden">
+<h2 id="seo" style="margin: 0; padding: 14px 20px; background: #F1F5F9; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: #334155">SEO</h2>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 800; color: #334155">Slug
+<input value="bateria-virtual-vs-bateria-fisica-cual-te-conviene" style="height: 44px; border-radius: 6px; border: 1px solid #CBD5E1; padding: 0 12px; font: 14px Inter, sans-serif; color: #000E24"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 800; color: #334155"><span style="display: flex; justify-content: space-between">Meta descripción <span style="{{descCountStyle}}">{{descCount}} / 160</span></span>
+<textarea rows="4" value="{{desc}}" onChange="{{onDesc}}" style="border-radius: 6px; border: 1px solid #CBD5E1; padding: 10px 12px; font: 14px/1.5 Inter, sans-serif; color: #000E24; resize: vertical"></textarea></label>
+<div style="padding: 14px; border-radius: 6px; border: 1px solid #E2E8F0">
+<div style="font-size: 11px; font-weight: 900; color: #64748B; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px">Vista previa en Google</div>
+<div style="font-size: 12px; color: #334155">unautonomo.com › articulos</div>
+<div style="margin-top: 2px; font-size: 18px; line-height: 1.3; color: #1A0DAB">Batería virtual vs batería física: cuál te conviene</div>
+<div style="margin-top: 4px; font-size: 13px; line-height: 1.5; color: #475569">{{descPreview}}</div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="checks" style="background: #FFFFFF; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,14,36,0.08); overflow: hidden">
+<h2 id="checks" style="margin: 0; padding: 14px 20px; background: #F1F5F9; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: #334155">Antes de publicar</h2>
+<ul style="margin: 0; padding: 16px 20px 20px; list-style: none; display: grid; gap: 12px; font-size: 14px; font-weight: 600">
+<li style="display: flex; justify-content: space-between; gap: 8px"><span>Meta descripción de 120 a 160</span><span style="{{descCheckStyle}}">{{descCheck}}</span></li>
+<li style="display: flex; justify-content: space-between; gap: 8px"><span>Imagen de portada</span><span style="color: #664E00; font-weight: 900">Falta</span></li>
+<li style="display: flex; justify-content: space-between; gap: 8px"><span>Bloques de contenido</span><span style="color: #047857; font-weight: 900">{{blockCount}}</span></li>
+<li style="display: flex; justify-content: space-between; gap: 8px"><span>Enlaces internos</span><span style="color: #664E00; font-weight: 900">[N]</span></li>
+</ul>
+</section>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.nextId = 100;
+    this.state = {
+      toolboxAt: 1, tunesAt: 6, confirmDel: null, filter: '',
+      status: 'draft',
+      desc: 'Comparamos la batería virtual y la batería física: cómo funciona cada una, qué cubre en un apagón y en qué casos compensa más una u otra.',
+      blocks: [
+        { id: 1, type: 'paragraph', parts: [{ t: 'Si tienes placas solares, tarde o temprano te preguntarás qué hacer con la energía que produces y no consumes. Las dos respuestas habituales son la batería virtual y la batería física.' }] },
+        { id: 2, type: 'heading', level: 2, text: 'Qué es una batería virtual' },
+        { id: 3, type: 'paragraph', parts: [{ t: 'La batería virtual convierte los excedentes que viertes a la red en un ' }, { t: 'saldo en euros', mark: true }, { t: ' que la comercializadora descuenta de tus próximas facturas.' }] },
+        { id: 4, type: 'callout', text: 'Antes de elegir tarifa, compara cuánto te paga cada comercializadora por kWh de excedente y si cobra una cuota por el servicio.' },
+        { id: 5, type: 'table', head: { a: 'Aspecto', b: 'Batería virtual', c: 'Batería física' }, rows: [
+          { a: 'Inversión inicial', b: 'Sin equipo que comprar', c: 'Batería e instalación' },
+          { a: 'Uso por la noche', b: 'No: compensa en euros', c: 'Sí: usas tu propia energía' },
+          { a: 'Apagones', b: 'No da respaldo', c: 'Solo con modo de respaldo (EPS)' }
+        ] },
+        { id: 6, type: 'image', stretched: false },
+        { id: 7, type: 'document', text: 'Documento sin elegir' }
+      ]
+    };
+  }
+  move(id, dir) {
+    const bs = [...this.state.blocks];
+    const i = bs.findIndex((x) => x.id === id), j = i + dir;
+    if (j < 0 || j >= bs.length) return;
+    [bs[i], bs[j]] = [bs[j], bs[i]];
+    this.setState({ blocks: bs });
+  }
+  renderVals() {
+    const meta = {
+      heading2: ['Encabezado 2', 'H2', { type: 'heading', level: 2, text: 'Nuevo apartado' }],
+      heading3: ['Encabezado 3', 'H3', { type: 'heading', level: 3, text: 'Nuevo subapartado' }],
+      paragraph: ['Párrafo', '¶', { type: 'paragraph', parts: [{ t: 'Escribe aquí el texto del párrafo.' }] }],
+      list: ['Lista', '•', { type: 'bullet-list', items: ['Primer punto', 'Segundo punto'] }],
+      ordered: ['Lista numerada', '1.', { type: 'ordered-list', items: ['Primer paso', 'Segundo paso'] }],
+      quote: ['Cita', '“', { type: 'quote', text: 'Escribe la cita aquí.' }],
+      callout: ['Aviso destacado', '!', { type: 'callout', text: 'Escribe el aviso aquí.' }],
+      table: ['Tabla', '▦', { type: 'table', head: { a: 'Columna 1', b: 'Columna 2', c: 'Columna 3' }, rows: [{ a: '—', b: '—', c: '—' }] }],
+      image: ['Imagen', '▣', { type: 'image', stretched: false }],
+      document: ['Documento', 'PDF', { type: 'document', text: 'Documento sin elegir' }],
+      code: ['Código', '</>', { type: 'code', text: '// Escribe el código aquí' }],
+      divider: ['Separador', '—', { type: 'divider' }]
+    };
+    const labelOf = { heading: 'Encabezado', paragraph: 'Párrafo' };
+    const f = this.state.filter.trim().toLowerCase();
+    const tools = Object.keys(meta).filter((k) => !f || meta[k][0].toLowerCase().includes(f)).map((k) => ({
+      label: meta[k][0], glyph: meta[k][1],
+      add: () => {
+        const nb = { id: this.nextId++, ...JSON.parse(JSON.stringify(meta[k][2])) };
+        const bs = [...this.state.blocks];
+        const at = this.state.toolboxAt === 'end' ? bs.length : bs.findIndex((x) => x.id === this.state.toolboxAt) + 1;
+        bs.splice(at, 0, nb);
+        this.setState({ blocks: bs, toolboxAt: null, filter: '' });
+      }
+    }));
+    const btn = 'width: 28px; height: 28px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font: 800 16px Inter, sans-serif; ';
+    const on = btn + 'border: 1px solid #CBD5E1; background: #FFFFFF; color: #000E24; box-shadow: 0 2px 6px rgba(0,14,36,0.08)';
+    const off = btn + 'border: 1px solid transparent; background: transparent; color: #94A3B8';
+    const item = 'display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 8px; border: 0; border-radius: 6px; cursor: pointer; font: 600 14px Inter, sans-serif; text-align: left; ';
+    const blocks = this.state.blocks.map((b) => {
+      const tb = this.state.toolboxAt === b.id, tu = this.state.tunesAt === b.id, active = tb || tu;
+      const confirming = this.state.confirmDel === b.id;
+      return {
+        ...b, tools,
+        parts: (b.parts || []).map((p) => ({ t: p.t, mark: !!p.mark, plain: !p.mark })),
+        isParagraph: b.type === 'paragraph', isHeading: b.type === 'heading', isCallout: b.type === 'callout',
+        isQuote: b.type === 'quote', isList: b.type === 'bullet-list', isOrdered: b.type === 'ordered-list',
+        isTable: b.type === 'table', isImage: b.type === 'image', isDocument: b.type === 'document',
+        isCode: b.type === 'code', isDivider: b.type === 'divider',
+        headingStyle: 'margin: 14px 0 2px; font-weight: 900; color: #003566; letter-spacing: -0.01em; font-size: ' + (b.level === 3 ? '21px' : '27px'),
+        imageStyle: 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 220px; border-radius: 8px; background: #E5F3FF; color: #334155; font-size: 14px; text-align: center; ' + (b.stretched ? 'margin: 0 -40px 0 -112px' : ''),
+        rowStyle: 'position: relative; padding: 6px 0; border-radius: 6px; ' + (active ? 'background: #F8FAFC; box-shadow: 0 0 0 8px #F8FAFC' : ''),
+        plusStyle: tb ? on : off, dragStyle: tu ? on : off,
+        toolboxOpen: tb ? 'true' : 'false', tunesOpen: tu ? 'true' : 'false',
+        showToolbox: tb, showTunes: tu,
+        openToolbox: () => this.setState({ toolboxAt: tb ? null : b.id, tunesAt: null, confirmDel: null }),
+        openTunes: () => this.setState({ tunesAt: tu ? null : b.id, toolboxAt: null, confirmDel: null }),
+        moveUp: () => this.move(b.id, -1), moveDown: () => this.move(b.id, 1),
+        stretch: () => this.setState({ blocks: this.state.blocks.map((x) => x.id === b.id ? { ...x, stretched: !x.stretched } : x) }),
+        stretchBg: b.stretched ? '#E5F3FF' : 'transparent',
+        delLabel: confirming ? 'Pulsa otra vez para eliminar' : 'Eliminar',
+        delStyle: item + 'border-top: 1px solid #E2E8F0; color: #B91C1C; background: ' + (confirming ? '#FEE2E2' : 'transparent'),
+        del: () => confirming
+          ? this.setState({ blocks: this.state.blocks.filter((x) => x.id !== b.id), tunesAt: null, confirmDel: null })
+          : this.setState({ confirmDel: b.id })
+      };
+    });
+    const n = this.state.desc.length;
+    const ok = n >= 120 && n <= 160;
+    const labels = { draft: 'Borrador', review: 'En revisión', scheduled: 'Programado', published: 'Publicado' };
+    return {
+      blocks, tools, endToolbox: this.state.toolboxAt === 'end', filter: this.state.filter,
+      onFilter: (e) => this.setState({ filter: e.target.value }),
+      openEnd: () => this.setState({ toolboxAt: this.state.toolboxAt === 'end' ? null : 'end', tunesAt: null }),
+      status: this.state.status, statusLabel: labels[this.state.status],
+      onStatus: (e) => this.setState({ status: e.target.value }),
+      desc: this.state.desc, onDesc: (e) => this.setState({ desc: e.target.value }),
+      descCount: String(n),
+      descCountStyle: ok ? 'color: #047857; font-weight: 900' : 'color: #B91C1C; font-weight: 900',
+      descPreview: n > 160 ? this.state.desc.slice(0, 157) + '…' : this.state.desc,
+      descCheck: ok ? 'Correcto' : (n < 120 ? 'Muy corta' : 'Muy larga'),
+      descCheckStyle: ok ? 'color: #047857; font-weight: 900' : 'color: #B91C1C; font-weight: 900',
+      blockCount: String(this.state.blocks.length)
+    };
+  }
+}
+</script>
+</body>
+</html>

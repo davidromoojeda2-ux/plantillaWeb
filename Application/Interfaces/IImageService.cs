@@ -1,0 +1,61 @@
+using Application.DTOs;
+using Domain.Entities;
+
+namespace Application.Interfaces;
+
+/// <summary>
+/// Biblioteca de imágenes: subida con variantes WebP optimizadas, consulta, renombrado y borrado.
+/// La implementa <c>Infrastructure.Storage.ImageService</c>.
+/// </summary>
+public interface IImageService
+{
+    /// <summary>Estado de disponibilidad de los almacenamientos (S3 prioritario y local de respaldo).</summary>
+    Task<StorageStatusDto> GetStorageStatusAsync(CancellationToken ct = default);
+
+    /// <summary>Indica si ya hay una imagen registrada con ese nombre (sin distinguir mayúsculas).</summary>
+    Task<bool> ExistsByNameAsync(string fileName, CancellationToken ct = default);
+
+    /// <summary>
+    /// Procesa la imagen subida (nombre no repetido, variantes WebP) y la guarda en el almacenamiento disponible.
+    /// </summary>
+    Task<ImageMetadata> ProcessAndStoreAsync(
+        string originalFileName,
+        Stream inputStream,
+        string alt,
+        string? articleId = null,
+        string? customName = null,
+        CancellationToken ct = default);
+
+    /// <summary>Igual que <see cref="ProcessAndStoreAsync"/>, devolviendo el DTO de respuesta.</summary>
+    Task<ImageMetadataResponseDto> ProcessAndStoreDtoAsync(
+        string originalFileName,
+        Stream inputStream,
+        string alt,
+        string? articleId = null,
+        string? customName = null,
+        CancellationToken ct = default);
+
+    /// <summary>Consulta paginada con filtros para la biblioteca del CMS.</summary>
+    Task<(List<ImageMetadataResponseDto> Items, long TotalCount)> GetPagedAsync(
+        int page,
+        int pageSize,
+        string? search = null,
+        string? storage = null,
+        string? articleId = null,
+        CancellationToken ct = default);
+
+    Task<List<ImageMetadataResponseDto>> GetAllAsync(int skip = 0, int take = 50);
+
+    Task<ImageMetadataResponseDto?> GetByIdAsync(string id);
+
+    /// <summary>Imágenes por id (los vacíos y repetidos se ignoran).</summary>
+    Task<Dictionary<string, ImageMetadataResponseDto>> GetVariantsDictAsync(IEnumerable<string> ids);
+
+    Task<List<ImageMetadataResponseDto>> GetByArticleIdAsync(string articleId);
+
+    /// <summary>
+    /// Borra del almacenamiento las variantes de una imagen cuyos metadatos ya no existen. Un fallo al borrar un
+    /// archivo se anota y no impide borrar los demás. Quien borra una imagen es <c>DeleteMediaCommand</c>.
+    /// </summary>
+    Task DeleteFilesAsync(ImageMetadata metadata, CancellationToken ct = default);
+}

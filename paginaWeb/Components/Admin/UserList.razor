@@ -1,0 +1,185 @@
+@using Application.Users
+@inherits AdminScreenBase
+@inject IQueryHandler<GetAdminUsersQuery, IReadOnlyList<AdminUserDto>> GetUsers
+@inject ICommandHandler<CreateAdminUserCommand, TemporaryPassword> CreateUser
+@inject ICommandHandler<UpdateAdminUserCommand, Unit> UpdateUser
+@inject ICommandHandler<SetAdminUserActiveCommand, Unit> SetActive
+@inject ICommandHandler<ResetAdminUserPasswordCommand, TemporaryPassword> ResetPassword
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (_temporary is { } temporary)
+    {
+        <OneTimeSecret Title="@($"Contraseña temporal de «{temporary.Username}»")"
+                       Text="Cópiala ahora y entrégala por un canal seguro: no se puede volver a ver. Tendrá que cambiarla al entrar."
+                       Secret="@temporary.Password" Label="Contraseña temporal" OnClose="() => _temporary = null" />
+    }
+
+    <section class="@SectionClass">
+        <h3 class="font-bold text-slate-800 text-lg">@(_editing is null ? "Nueva cuenta" : $"Editar «{_editing.Username}»")</h3>
+        <form @onsubmit="SaveAsync" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            @if (_editing is null)
+            {
+                <div>
+                    <label for="userName" class="@LabelClass">Usuario</label>
+                    <input id="userName" @bind="_username" required autocomplete="off" autocapitalize="none" class="@FieldClass" />
+                </div>
+            }
+            <div>
+                <label for="userDisplayName" class="@LabelClass">Nombre</label>
+                <input id="userDisplayName" @bind="_displayName" required autocomplete="off" class="@FieldClass" />
+            </div>
+            <div>
+                <label for="userEmail" class="@LabelClass">Correo</label>
+                <input id="userEmail" type="email" @bind="_email" required autocomplete="off" class="@FieldClass" />
+            </div>
+            <div>
+                <label for="userRole" class="@LabelClass">Rol</label>
+                <select id="userRole" @bind="_role" class="@FieldClass">
+                    @foreach (var role in Enum.GetValues<AdminRole>())
+                    {
+                        <option value="@role">@role</option>
+                    }
+                </select>
+                <p class="mt-1 text-xs text-slate-500">@RoleHelp(_role)</p>
+            </div>
+            <div class="md:col-span-2 flex items-center gap-4">
+                <button type="submit" disabled="@Busy" class="@PrimaryButtonClass">@(_editing is null ? "Crear cuenta" : "Guardar cambios")</button>
+                @if (_editing is not null)
+                {
+                    <button type="button" @onclick="Clear" class="text-sm font-semibold text-slate-600 hover:underline">Cancelar</button>
+                }
+            </div>
+        </form>
+    </section>
+
+    <section class="@SectionClass">
+        <h3 class="font-bold text-slate-800 text-lg">Cuentas</h3>
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500 mt-4">Cargando…</p>
+        }
+        else
+        {
+            <div class="relative overflow-x-auto mt-4">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-100">
+                        <tr class="@HeadRowClass">
+                            <th class="py-3.5 pr-4">Usuario</th>
+                            <th class="py-3.5 pr-4">Rol</th>
+                            <th class="py-3.5 pr-4">Estado</th>
+                            <th class="py-3.5 pr-4">Último acceso</th>
+                            <th class="py-3.5"><span class="sr-only">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var user in _users)
+                        {
+                            <tr @key="user.Id">
+                                <td class="py-3.5 pr-4 text-slate-600">
+                                    <span class="font-semibold text-slate-800">@user.DisplayName</span><br />
+                                    <span class="text-xs">@user.Username · @user.Email</span>
+                                </td>
+                                <td class="py-3.5 pr-4 text-slate-600">@user.Role</td>
+                                <td class="py-3.5 pr-4">
+                                    @if (!user.IsActive)
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">Desactivada</span>
+                                    }
+                                    else if (user.MustChangePassword)
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Contraseña temporal</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Activa</span>
+                                    }
+                                </td>
+                                <td class="py-3.5 pr-4 text-slate-600">@Fecha(user.LastLoginAt)</td>
+                                <td class="py-3.5 text-right whitespace-nowrap">
+                                    <button type="button" disabled="@Busy" @onclick="() => Edit(user)" aria-label="@($"Editar {user.Username}")"
+                                            class="text-xs font-semibold text-brand-500 hover:underline">Editar</button>
+                                    @if (user.Id != _ownId)
+                                    {
+                                        <button type="button" disabled="@Busy" @onclick="() => ResetAsync(user)" aria-label="@($"Nueva contraseña para {user.Username}")"
+                                                class="ml-4 text-xs font-semibold text-brand-500 hover:underline">Nueva contraseña</button>
+                                        <button type="button" disabled="@Busy" @onclick="() => ToggleAsync(user)" aria-label="@($"{(user.IsActive ? "Desactivar" : "Activar")} {user.Username}")"
+                                                class="ml-4 text-xs font-semibold @(user.IsActive ? "text-rose-700" : "text-emerald-700") hover:underline">@(user.IsActive ? "Desactivar" : "Activar")</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private IReadOnlyList<AdminUserDto> _users = [];
+    private TemporaryPassword? _temporary;
+    private AdminUserDto? _editing;
+    private string? _username;
+    private string? _displayName;
+    private string? _email;
+    private AdminRole _role = AdminRole.Autor;
+    private string? _ownId;
+
+    [Inject] private ICurrentActor CurrentActor { get; set; } = default!;
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        _ownId = (await CurrentActor.GetAsync()).Id;
+        var result = await GetUsers.HandleAsync(new GetAdminUsersQuery());
+        if (result.IsSuccess) _users = result.Value;
+        return result.Error;
+    }
+
+    private async Task SaveAsync()
+    {
+        _temporary = null;
+        var saved = _editing is { } user
+            ? await SubmitAsync(() => UpdateUser.HandleAsync(new UpdateAdminUserCommand(user.Id, _displayName, _email, _role)), "Cuenta actualizada.")
+            : await SubmitAsync(() => CreateUser.HandleAsync(new CreateAdminUserCommand(_username, _displayName, _email, _role)),
+                "Cuenta creada.", created => _temporary = created);
+        if (saved) Clear();
+    }
+
+    private void Edit(AdminUserDto user) =>
+        (_editing, _displayName, _email, _role) = (user, user.DisplayName, user.Email, user.Role);
+
+    private void Clear()
+    {
+        _editing = null;
+        _username = _displayName = _email = null;
+        _role = AdminRole.Autor;
+    }
+
+    private async Task ResetAsync(AdminUserDto user)
+    {
+        if (!await ConfirmAsync($"¿Crear una contraseña temporal para «{user.Username}»? La actual dejará de funcionar y se cerrarán sus sesiones.", "Crear contraseña", "warning"))
+            return;
+        _temporary = null;
+        await SubmitAsync(() => ResetPassword.HandleAsync(new ResetAdminUserPasswordCommand(user.Id)),
+            "Contraseña temporal creada.", created => _temporary = created);
+    }
+
+    private async Task ToggleAsync(AdminUserDto user)
+    {
+        if (user.IsActive && !await ConfirmAsync($"¿Desactivar a «{user.Username}»? Se cerrarán sus sesiones y no podrá entrar.", "Desactivar", "danger"))
+            return;
+        await SubmitAsync(() => SetActive.HandleAsync(new SetAdminUserActiveCommand(user.Id, !user.IsActive)),
+            user.IsActive ? "Cuenta desactivada." : "Cuenta activada.");
+    }
+
+    private static string RoleHelp(AdminRole role) => role switch
+    {
+        AdminRole.Administrador => "Puede hacerlo todo, también gestionar cuentas, claves de API y la configuración de la automatización.",
+        AdminRole.Editor => "Escribe, aprueba, publica y borra artículos; gestiona categorías, páginas, medios, comentarios y redirecciones.",
+        AdminRole.Autor => "Escribe sus artículos y los envía a revisión. No publica.",
+        AdminRole.Revisor => "Edita y aprueba los artículos en revisión y modera comentarios.",
+        _ => string.Empty
+    };
+}

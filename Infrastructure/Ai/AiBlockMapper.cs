@@ -1,4 +1,4 @@
-using Aplication.DTOs.ContentBlocks;
+using Application.DTOs.ContentBlocks;
 
 namespace Infrastructure.Ai;
 

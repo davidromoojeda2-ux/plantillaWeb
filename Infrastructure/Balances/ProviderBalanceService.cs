@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using Aplication.DTOs.Automation;
-using Aplication.Interfaces;
-using Domine.Entities;
+using Application.DTOs.Automation;
+using Application.Interfaces;
+using Domain.Entities;
 using Infrastructure.Resilience;
 using Microsoft.Extensions.Logging;
 using Polly;
@@ -62,7 +62,7 @@ public sealed class ProviderBalanceService : IProviderBalanceService
             if (doc.RootElement.TryGetProperty("balance", out var balance) && balance.TryGetInt64(out var credits))
                 result.SerperCredits = credits;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "No se pudo consultar el saldo de Serper.");
         }
@@ -106,7 +106,7 @@ public sealed class ProviderBalanceService : IProviderBalanceService
                     result.AiCurrency = currency.GetString();
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "No se pudo consultar el saldo de la IA.");
         }

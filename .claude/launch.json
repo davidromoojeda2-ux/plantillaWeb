@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "paginaWeb",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "paginaWeb", "--launch-profile", "http"],
+      "port": 5034
+    }
+  ]
+}

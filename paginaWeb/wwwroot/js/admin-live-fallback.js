@@ -1,13 +1,16 @@
 (function () {
     'use strict';
 
-    var endpoint = '/admin/changes';
-    var known = null;
-    var checking = false;
-
     window.cmsLiveTouch = function () {
         window.cmsLiveLastTouch = Date.now();
     };
+
+    // Solo se recargan las pantallas en vivo: en un formulario se perdería lo escrito.
+    if (!document.querySelector('[data-live-screen]')) return;
+
+    var endpoint = '/admin/changes';
+    var known = null;
+    var checking = false;
 
     function isCircuitAlive() {
         return Date.now() - (window.cmsLiveLastTouch || 0) < 60000;
@@ -19,7 +22,9 @@
         return previous.automation !== current.automation
             || previous.articles !== current.articles
             || previous.categories !== current.categories
-            || previous.comments !== current.comments;
+            || previous.comments !== current.comments
+            || previous.media !== current.media
+            || previous.pages !== current.pages;
     }
 
     async function checkVersions() {

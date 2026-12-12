@@ -1,44 +1,25 @@
-using System.Security.Claims;
-using Aplication.Interfaces;
+using Application.Common;
+using Application.Users;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
+using paginaWeb.Security;
 
 namespace paginaWeb.Realtime;
 
 /// <summary>
-/// Revalida periódicamente la cookie del administrador en circuitos Blazor de
-/// larga duración. Si el usuario se desactiva o desaparece, el circuito se cierra.
+/// Revalida periódicamente la sesión en circuitos Blazor de larga duración, para dejar de mostrar datos a
+/// una cuenta desactivada. Cada operación comprueba además la sesión por su cuenta.
 /// </summary>
-public sealed class RevalidatingAdminAuthenticationStateProvider
-    : RevalidatingServerAuthenticationStateProvider
+public sealed class RevalidatingAdminAuthenticationStateProvider(ILoggerFactory loggerFactory, IServiceScopeFactory scopeFactory)
+    : RevalidatingServerAuthenticationStateProvider(loggerFactory)
 {
-    private readonly IServiceScopeFactory _scopeFactory;
-
-    public RevalidatingAdminAuthenticationStateProvider(
-        ILoggerFactory loggerFactory,
-        IServiceScopeFactory scopeFactory)
-        : base(loggerFactory)
-    {
-        _scopeFactory = scopeFactory;
-    }
-
-    protected override TimeSpan RevalidationInterval => TimeSpan.FromMinutes(5);
+    protected override TimeSpan RevalidationInterval => TimeSpan.FromMinutes(1);
 
     protected override async Task<bool> ValidateAuthenticationStateAsync(
-        AuthenticationState authenticationState,
-        CancellationToken cancellationToken)
+        AuthenticationState authenticationState, CancellationToken cancellationToken)
     {
-        var principal = authenticationState.User;
-        if (principal.Identity?.IsAuthenticated != true) return false;
-
-        var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier)
-                     ?? principal.FindFirstValue(ClaimTypes.Name);
-        if (string.IsNullOrWhiteSpace(userId)) return false;
-
-        using var scope = _scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IAdminUserRepository>();
-
-        var user = await repository.GetByIdAsync(userId);
-        return user is { IsActive: true };
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var getSession = scope.ServiceProvider.GetRequiredService<IQueryHandler<GetAdminSessionQuery, AdminSession>>();
+        return (await getSession.HandleAsync(authenticationState.User.ToSessionQuery(), cancellationToken)).IsSuccess;
     }
 }

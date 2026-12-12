@@ -1,8 +1,8 @@
 using System.Text;
-using Aplication.DTOs.Automation;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
-using Aplication.Services;
+using Application.DTOs.Automation;
+using Application.DTOs.ContentBlocks;
+using Application.Interfaces;
+using Application.Services;
 using Infrastructure.Resilience;
 using Microsoft.Extensions.Logging;
 using Polly;
@@ -87,7 +87,7 @@ public sealed class OpenAiCompatibleArticleRewriter : IAiArticleRewriter
     }
 
     internal static string RenderBlocks(
-        IEnumerable<ContentBlockDto> blocks, bool includeBlockNumbers = false)
+        IEnumerable<ContentBlockDto> blocks, bool includeBlockNumbers = false, Func<ContentBlockDto, bool>? skip = null)
     {
         var sb = new StringBuilder();
         var index = 0;
@@ -95,6 +95,7 @@ public sealed class OpenAiCompatibleArticleRewriter : IAiArticleRewriter
         foreach (var block in blocks)
         {
             index++;
+            if (skip?.Invoke(block) == true) continue;
             var prefix = includeBlockNumbers ? $"[Bloque {index}] " : string.Empty;
 
             switch (block)
@@ -125,6 +126,9 @@ public sealed class OpenAiCompatibleArticleRewriter : IAiArticleRewriter
                     break;
                 case ContentCodeBlockDto c:
                     sb.AppendLine($"{prefix}{c.Code}");
+                    break;
+                case ContentFaqBlockDto f:
+                    foreach (var item in f.Questions) sb.AppendLine($"### {item.Question}").AppendLine(item.Answer);
                     break;
             }
         }

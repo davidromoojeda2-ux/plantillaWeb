@@ -1,32 +1,22 @@
-using Aplication.Services;
+using Application.Common;
+using Application.PublicSite;
 using Microsoft.AspNetCore.Mvc;
 using paginaWeb.Models;
 
 namespace paginaWeb.ViewComponents;
 
-public class NavbarViewComponent : ViewComponent
+/// <summary>Cabecera del sitio (prototipo <c>SiteHeader</c>): menú de categorías y grupos de WhatsApp.</summary>
+public class NavbarViewComponent(IQueryHandler<GetSiteChromeQuery, SiteChromeData> siteChrome) : ViewComponent
 {
-    private readonly IMenuService _menuService;
-    private readonly ISiteSettingsService _siteSettingsService;
-
-    public NavbarViewComponent(IMenuService menuService, ISiteSettingsService siteSettingsService)
-    {
-        _menuService = menuService;
-        _siteSettingsService = siteSettingsService;
-    }
-
     public async Task<IViewComponentResult> InvokeAsync(string viewName = "Default")
     {
-        var menu = await _menuService.GetMenuAsync();
-        var settings = await _siteSettingsService.GetAsync();
+        var chrome = (await siteChrome.HandleAsync(new GetSiteChromeQuery())).Value;
 
         var model = new NavbarViewModel
         {
-            Menu = menu ?? [],
-            WhatsAppGroups = settings.WhatsAppGroups
-                .Where(g => g.Active && !string.IsNullOrWhiteSpace(g.Url))
-                .OrderBy(g => g.Order)
-                .ToList()
+            MenuSections = chrome.MenuSections,
+            WhatsAppGroups = chrome.WhatsAppGroups,
+            HasSolarCalculator = chrome.HasSolarCalculator
         };
 
         return View(viewName, model);

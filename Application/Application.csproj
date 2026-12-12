@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- Solo abstracciones de Microsoft.Extensions: la capa de aplicación no depende de ASP.NET Core. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Domain\Domain.csproj" />
+  </ItemGroup>
+
+  <!-- Los handlers son internos: fuera solo se usan por su interfaz, salvo en las pruebas. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="CasosDeUso.Tests" />
+    <InternalsVisibleTo Include="ContenidoBloques.Tests" />
+    <InternalsVisibleTo Include="ArticleAutomation.Tests" />
+    <InternalsVisibleTo Include="Solar.Tests" />
+  </ItemGroup>
+
+</Project>

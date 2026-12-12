@@ -1,0 +1,11 @@
+@model ContentFaqBlockDto
+
+<div class="article-faq">
+    @foreach (var item in Model.Questions)
+    {
+        <details>
+            <summary>@item.Question</summary>
+            <p><safe-html html="@item.Answer" /></p>
+        </details>
+    }
+</div>

@@ -1,0 +1,255 @@
+@* Biblioteca de documentos (/admin/documentos): búsqueda, etiquetas, visibilidad, descargas, dónde se usan, subida y acciones sobre varios a la vez. *@
+@using Application.Configuration
+@using Application.Mappers
+@using Application.Media
+@using Microsoft.Extensions.Options
+@inherits MediaLibraryScreen<DocumentLibraryItem>
+@inject IQueryHandler<GetDocumentLibraryQuery, MediaPage<DocumentLibraryItem>> GetLibrary
+@inject IOptions<DocumentsOptions> Options
+
+<CmsChangeListener Modules="@([CmsModule.Media])" OnChange="RefreshAsync" />
+
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (CanUpload)
+    {
+        <MediaUploader Kind="MediaKind.Document" OnFinished="RefreshAsync" />
+    }
+
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs">
+        <div role="search" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 items-end border-b border-slate-100">
+            <div class="lg:col-span-2">
+                <label for="docSearch" class="@LabelClass">Buscar</label>
+                <input id="docSearch" type="search" value="@_text" @onchange="e => FilterAsync(() => _text = Clean(e))"
+                       placeholder="Nombre, descripción o etiqueta" autocomplete="off" class="@FieldClass" />
+            </div>
+            <div>
+                <label for="docTag" class="@LabelClass">Etiqueta</label>
+                <select id="docTag" value="@_tag" @onchange="e => FilterAsync(() => _tag = Clean(e))" class="@FieldClass">
+                    <option value="">Todas</option>
+                    @foreach (var tag in Library?.Tags ?? [])
+                    {
+                        <option value="@tag" selected="@(tag == _tag)">@tag</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="docExtension" class="@LabelClass">Tipo</label>
+                <select id="docExtension" value="@_extension" @onchange="e => FilterAsync(() => _extension = Clean(e))" class="@FieldClass">
+                    <option value="">Todos</option>
+                    @foreach (var extension in Options.Value.NormalizedExtensions().Select(e => e.TrimStart('.')).Order())
+                    {
+                        <option value="@extension" selected="@(extension == _extension)">@extension.ToUpperInvariant()</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="docStorage" class="@LabelClass">Almacenamiento</label>
+                <select id="docStorage" value="@_storage" @onchange="e => FilterAsync(() => _storage = Clean(e))" class="@FieldClass">
+                    <option value="">Todos</option>
+                    <option value="s3" selected="@(_storage == "s3")">S3 o R2</option>
+                    <option value="local" selected="@(_storage == "local")">Local</option>
+                </select>
+            </div>
+            <div>
+                <label for="docVisibility" class="@LabelClass">Visibilidad</label>
+                <select id="docVisibility" value="@_visibility" @onchange="e => FilterAsync(() => _visibility = Clean(e))" class="@FieldClass">
+                    <option value="">Todas</option>
+                    <option value="public" selected="@(_visibility == "public")">Público</option>
+                    <option value="private" selected="@(_visibility == "private")">Privado</option>
+                </select>
+            </div>
+            <div>
+                <label for="docUsage" class="@LabelClass">Uso</label>
+                <select id="docUsage" value="@UsageValue" @onchange="e => FilterAsync(() => _usage = ParseUsage(Clean(e)))" class="@FieldClass">
+                    <option value="">Todos</option>
+                    <option value="used" selected="@(_usage == MediaUsageFilter.Used)">En uso</option>
+                    <option value="unused" selected="@(_usage == MediaUsageFilter.Unused)">Sin uso</option>
+                </select>
+            </div>
+            @if (HasFilter)
+            {
+                <div class="sm:col-span-2 lg:col-span-4 xl:col-span-7">
+                    <button type="button" @onclick="ClearFilterAsync" class="text-sm font-semibold text-slate-600 hover:underline">Limpiar filtros</button>
+                </div>
+            }
+        </div>
+
+        @if (Selected.Count > 0)
+        {
+            <div class="px-4 py-3 bg-brand-50 border-b border-brand-100 flex flex-wrap items-center gap-3" role="region" aria-label="Acciones sobre la selección">
+                <p class="text-sm font-semibold text-brand-900">@Count(Selected.Count) @(Selected.Count == 1 ? "seleccionado" : "seleccionados")</p>
+                <button type="button" @onclick="() => Tagging = true" disabled="@Busy" class="@SecondaryButtonClass">Etiquetar</button>
+                <button type="button" @onclick="DeleteSelectionAsync" disabled="@Busy"
+                        class="inline-flex items-center px-4 py-2 rounded-xl border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 font-semibold text-sm disabled:opacity-50">Borrar</button>
+                <button type="button" @onclick="() => Selected.Clear()" class="text-sm font-semibold text-slate-600 hover:underline">Quitar la selección</button>
+            </div>
+        }
+
+        @if (Loading)
+        {
+            <p class="text-sm text-slate-500 p-6">Cargando…</p>
+        }
+        else if (Library is null)
+        {
+            <p class="text-sm text-slate-500 p-6">No se pudo cargar la biblioteca.</p>
+        }
+        else if (Library.Items.Count == 0)
+        {
+            <div class="p-8">
+                @if (HasFilter)
+                {
+                    <EmptyState Title="Ningún documento coincide con los filtros" Text="Prueba con otra búsqueda o quita algún filtro." Art="paginaWeb.Helpers.EmptyStateArt.Search">
+                        <button type="button" @onclick="ClearFilterAsync" class="@($"mt-5 {SecondaryButtonClass}")">Limpiar filtros</button>
+                    </EmptyState>
+                }
+                else
+                {
+                    <EmptyState Title="Todavía no hay documentos" Text="@(CanUpload ? "Arrastra archivos sobre el recuadro de arriba o elígelos para subir el primero." : "Cuando alguien suba documentos, aparecerán aquí.")" />
+                }
+            </div>
+        }
+        else
+        {
+            <div class="relative overflow-x-auto">
+                <table class="w-full text-sm">
+                    <caption class="sr-only">Documentos de la biblioteca</caption>
+                    <thead class="bg-slate-50 border-b border-slate-100">
+                        <tr class="@HeadRowClass">
+                            <th scope="col" class="py-3.5 pl-4 pr-2 w-10">
+                                <input type="checkbox" checked="@PageSelected" @onchange="e => TogglePage(e.Value is true)"
+                                       aria-label="Seleccionar los de esta página" class="h-4 w-4 rounded border-slate-300 text-brand-500" />
+                            </th>
+                            <th scope="col" class="py-3.5 pr-4">Documento</th>
+                            <th scope="col" class="py-3.5 pr-4">Tipo</th>
+                            <th scope="col" class="py-3.5 pr-4">Tamaño</th>
+                            <th scope="col" class="py-3.5 pr-4">Visibilidad</th>
+                            <th scope="col" class="py-3.5 pr-4">Descargas</th>
+                            <th scope="col" class="py-3.5 pr-4">Uso</th>
+                            <th scope="col" class="py-3.5 pr-4"><span class="sr-only">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var item in Library.Items)
+                        {
+                            var document = item.Document;
+                            <tr @key="document.Id" class="@(Selected.Contains(document.Id) ? "bg-brand-50/60" : null)">
+                                <td class="py-3.5 pl-4 pr-2">
+                                    <input type="checkbox" checked="@Selected.Contains(document.Id)" @onchange="e => Toggle(document.Id, e.Value is true)"
+                                           aria-label="@($"Seleccionar {document.DisplayName}")" class="h-4 w-4 rounded border-slate-300 text-brand-500" />
+                                </td>
+                                <td class="py-3.5 pr-4 min-w-56">
+                                    <button type="button" @onclick="() => Opened = item" class="text-left font-semibold text-slate-800 hover:text-brand-500 hover:underline break-words focus-visible:outline-2 focus-visible:outline-brand-500">@document.DisplayName</button>
+                                    <p class="text-xs text-slate-500 break-all">@document.OriginalFileName</p>
+                                    @if (document.Tags.Count > 0)
+                                    {
+                                        <ul class="flex flex-wrap gap-1 mt-1" aria-label="Etiquetas">
+                                            @foreach (var tag in document.Tags)
+                                            {
+                                                <li class="px-1.5 py-0.5 rounded-full bg-slate-100 text-xs text-slate-600">@tag</li>
+                                            }
+                                        </ul>
+                                    }
+                                </td>
+                                <td class="py-3.5 pr-4 text-slate-600 uppercase">@document.Extension.TrimStart('.')</td>
+                                <td class="py-3.5 pr-4 text-slate-600 whitespace-nowrap">@DocumentMapper.FormatSize(document.SizeBytes)</td>
+                                <td class="py-3.5 pr-4">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border @(document.IsPublic ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200")">@(document.IsPublic ? "Público" : "Privado")</span>
+                                </td>
+                                <td class="py-3.5 pr-4 text-slate-600 tabular-nums">@Number(document.DownloadCount)</td>
+                                <td class="py-3.5 pr-4 text-slate-600 text-xs max-w-64">
+                                    @if (item.Uses.Count == 0)
+                                    {
+                                        <span class="text-slate-500">Sin uso</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="line-clamp-2" title="@MediaUseText.Describe(item.Uses)">@MediaUseText.Describe(item.Uses)</span>
+                                    }
+                                </td>
+                                <td class="py-3.5 pr-4 text-right whitespace-nowrap">
+                                    <button type="button" @onclick="() => Opened = item" aria-label="@($"Abrir la ficha de {document.DisplayName}")"
+                                            class="text-xs font-semibold text-brand-500 hover:underline">Ficha</button>
+                                    <a href="@($"/admin/documentos/descargar/{document.Id}")" aria-label="@($"Descargar {document.DisplayName}")"
+                                       class="ml-3 text-xs font-semibold text-brand-500 hover:underline">Descargar</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <AdminPagination CurrentPage="Page" TotalPages="TotalPages" TotalCount="Library.Total" PageSize="Library.PageSize"
+                             ItemLabel="documentos" AriaLabel="Páginas de la biblioteca de documentos" OnPageChanged="GoToPageAsync" />
+        }
+    </section>
+
+    @if (DeleteReport is not null)
+    {
+        <DeleteResults Results="DeleteReport" OnDismiss="DismissReport" />
+    }
+    @if (TagReport is not null)
+    {
+        <p class="text-sm font-semibold text-slate-700" role="status">@TagReport</p>
+    }
+</div>
+
+@if (Opened is { } opened)
+{
+    <AdminDialog Title="@opened.Document.DisplayName" Description="Ficha del documento" WidthClass="max-w-3xl" OnClose="() => Opened = null">
+        <DocumentDetails @key="opened.Document.Id" Item="opened" Suggestions="Library?.Tags ?? []" OnChanged="RefreshAsync"
+                         OnDeleted="DeletedAsync" OnClose="() => Opened = null" />
+    </AdminDialog>
+}
+
+@if (Tagging)
+{
+    <BulkTagDialog Count="@Count(Selected.Count)" Suggestions="Library?.Tags ?? []" OnClose="() => Tagging = false" OnApply="r => TagSelectionAsync(r.Add, r.Remove)" />
+}
+
+@code {
+    private string? _text;
+    private string? _tag;
+    private string? _extension;
+    private string? _storage;
+    private string? _visibility;
+    private MediaUsageFilter _usage;
+
+    protected override MediaKind Kind => MediaKind.Document;
+    protected override string Singular => "documento";
+    protected override string Plural => "documentos";
+    protected override string IdOf(DocumentLibraryItem item) => item.Document.Id;
+
+    private bool HasFilter => new[] { _text, _tag, _extension, _storage, _visibility }.Any(v => !string.IsNullOrEmpty(v)) || _usage != MediaUsageFilter.Any;
+    private bool PageSelected => Library is { Items.Count: > 0 } && Library.Items.All(i => Selected.Contains(i.Document.Id));
+    private string UsageValue => _usage switch { MediaUsageFilter.Used => "used", MediaUsageFilter.Unused => "unused", _ => string.Empty };
+
+    protected override Task<Result<MediaPage<DocumentLibraryItem>>> QueryAsync(int page) =>
+        GetLibrary.HandleAsync(new GetDocumentLibraryQuery(
+            new DocumentLibraryFilter(_text, _tag, _storage, _extension, _usage, _visibility switch { "public" => true, "private" => false, _ => null }), page));
+
+    protected override IEnumerable<KeyValuePair<string, object?>> FilterQuery() =>
+    [
+        new("search", _text), new("tag", _tag), new("extension", _extension), new("storage", _storage), new("visibility", _visibility),
+        new("usage", _usage == MediaUsageFilter.Any ? null : UsageValue)
+    ];
+
+    protected override void ReadFilter(Func<string, string?> get)
+    {
+        (_text, _tag, _extension, _storage) = (get("search"), get("tag"), get("extension"), get("storage"));
+        _visibility = get("visibility") is "public" or "private" ? get("visibility") : null;
+        _usage = ParseUsage(get("usage"));
+    }
+
+    protected override void ResetFilter() =>
+        (_text, _tag, _extension, _storage, _visibility, _usage) = (null, null, null, null, null, MediaUsageFilter.Any);
+
+    private static MediaUsageFilter ParseUsage(string? value) => value switch
+    {
+        "used" => MediaUsageFilter.Used,
+        "unused" => MediaUsageFilter.Unused,
+        _ => MediaUsageFilter.Any
+    };
+
+    private static string? Clean(ChangeEventArgs e) => string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value!.ToString()!.Trim();
+}

@@ -1,0 +1,58 @@
+@* Dónde se usa un medio, con enlace a cada contenido y su estado. *@
+@using Application.Media
+
+@if (Uses.Count == 0)
+{
+    <p class="text-sm text-slate-500">@EmptyText</p>
+}
+else
+{
+    <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200">
+        @foreach (var use in Uses)
+        {
+            <li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+                <span class="text-xs text-slate-500 w-20 shrink-0">@Owner(use.Owner)</span>
+                <a href="@Url(use)" class="font-semibold text-brand-500 hover:underline break-words min-w-0">@use.Title</a>
+                <span class="text-xs text-slate-500">@Place(use.Place)</span>
+                @if (!string.IsNullOrEmpty(use.Status))
+                {
+                    <span class="ml-auto px-2 py-0.5 rounded-full text-xs font-semibold border @StatusClass(use.Status)">@MediaUseText.StatusLabel(use.Status)</span>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MediaUse> Uses { get; set; } = [];
+    [Parameter] public string EmptyText { get; set; } = "No se usa en ningún contenido del sitio.";
+
+    private static string Owner(MediaOwner owner) => owner switch
+    {
+        MediaOwner.Articulo => "Artículo",
+        MediaOwner.Pagina => "Página",
+        MediaOwner.Autor => "Autor",
+        _ => "Redirección"
+    };
+
+    private static string Place(MediaPlace place) => place switch
+    {
+        MediaPlace.Portada => "portada",
+        MediaPlace.Cuerpo => "en el cuerpo",
+        MediaPlace.Adjunto => "adjunto",
+        MediaPlace.Enlace => "enlace",
+        _ => "foto"
+    };
+
+    private static string Url(MediaUse use) => use.Owner switch
+    {
+        MediaOwner.Articulo => $"/admin/articulos/editar/{use.OwnerId}",
+        MediaOwner.Pagina => $"/admin/secciones/editar/{use.OwnerId}",
+        MediaOwner.Autor => "/admin/autores",
+        _ => "/admin/redirecciones"
+    };
+
+    private static string StatusClass(string status) => status == "Publicado"
+        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+        : "bg-amber-50 text-amber-800 border-amber-200";
+}

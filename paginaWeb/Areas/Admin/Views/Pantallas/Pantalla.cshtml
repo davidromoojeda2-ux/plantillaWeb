@@ -1,0 +1,25 @@
+@model AdminScreen
+
+@section HeaderActions {
+    @if (Model.Action is { } action && User.Can(action.Required))
+    {
+        <a href="@action.Url" class="admin-btn-yellow">
+            <partial name="_SvgIcon" model="@(new SvgIcon(action.Icon, "w-4 h-4"))" />
+            @action.Label
+        </a>
+    }
+}
+
+@* data-live-screen: admin-live-fallback.js solo recarga estas páginas, nunca un formulario (Live = false). *@
+@if (Model.Live)
+{
+    <div data-live-screen>
+        <component type="Model.Component" render-mode="Server" params="Model.Parameters" />
+    </div>
+}
+else
+{
+    <div>
+        <component type="Model.Component" render-mode="Server" params="Model.Parameters" />
+    </div>
+}

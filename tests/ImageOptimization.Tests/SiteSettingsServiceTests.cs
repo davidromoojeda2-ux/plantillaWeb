@@ -1,7 +1,8 @@
-using Aplication.DTOs;
-using Aplication.Interfaces;
-using Aplication.Services;
-using Domine.Entities;
+using Application.DTOs;
+using Application.Interfaces;
+using Application.Services;
+using Domain.Entities;
+using Domain.Exceptions;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace ImageOptimization.Tests;
@@ -42,7 +43,7 @@ public class SiteSettingsServiceTests
     {
         var (service, _, cache) = CreateService();
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<DomainValidationException>(
             () => service.SaveImageQualityAsync(new ImageQualitySettingsDto { Quality = quality }));
 
         Assert.Contains("entre 1 y 100", exception.Message);
@@ -54,7 +55,7 @@ public class SiteSettingsServiceTests
     {
         var (service, _, cache) = CreateService();
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+        var exception = await Assert.ThrowsAsync<DomainValidationException>(
             () => service.SaveImageQualityAsync(new ImageQualitySettingsDto
             {
                 Quality = 80,

@@ -1,172 +1,67 @@
-using Aplication.Configuration;
-using Aplication.DTOs;
-using Aplication.DTOs.ContentBlocks;
-using Aplication.Interfaces;
-using Aplication.Services;
-using Infrastructure.Storage;
+using Application.Common;
+using Application.DTOs;
+using Application.PublicSite;
+using Domain.Content;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using paginaWeb.Models;
+using paginaWeb.Models.Article;
 using paginaWeb.Models.Home;
+using paginaWeb.Models.Info;
+using paginaWeb.PublicSite;
 using System.Diagnostics;
 
 namespace paginaWeb.Controllers;
 
-public class HomeController : Controller
+/// <summary>
+/// Páginas públicas de contenido. Cada acción llama a un caso de uso y solo decide entre vista,
+/// 404 o redirección (plan, sección 4.1).
+/// </summary>
+public class HomeController(
+    IQueryHandler<GetHomePageQuery, HomePageData> homePage,
+    IQueryHandler<GetArticlePageQuery, ArticlePageData> articlePage,
+    IQueryHandler<GetInfoPageQuery, InfoPageData> infoPage,
+    ICommandHandler<SubmitCommentCommand, Unit> submitComment) : Controller
 {
-    private readonly IArticleService _articleService;
-    private readonly ICategoryService _categoryService;
-    private readonly ICommentService _commentService;
-    private readonly IPageService _pageService;
-    private readonly ImageService _imageService;
-    private readonly IDocumentService _documentService;
-
-    public HomeController(
-        IArticleService articleService,
-        ICategoryService categoryService,
-        ICommentService commentService,
-        IPageService pageService,
-        ImageService imageService,
-        IDocumentService documentService)
-    {
-        _articleService = articleService;
-        _categoryService = categoryService;
-        _commentService = commentService;
-        _pageService = pageService;
-        _imageService = imageService;
-        _documentService = documentService;
-    }
-
     [HttpGet("")]
-    public async Task<IActionResult> Index()
+    [OutputCache(PolicyName = PublicOutputCache.ListadoDeArticulos)]
+    public async Task<IActionResult> Index(CancellationToken ct = default)
     {
-        var featured = await _articleService.GetFeaturedAsync(ArticleDisplayLimits.HeroFeaturedLimit);
-        var mostRead = await _articleService.GetMostReadAsync(5);
-        var (recent, totalPublished) = await _articleService.GetPublishedAsync(1, 50);
-        var categories = await _categoryService.GetAllAsync();
-        var images = await _imageService.GetVariantsDictAsync(
-            recent.Concat(featured).Concat(mostRead).Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id))!);
+        var data = (await homePage.HandleAsync(new GetHomePageQuery(), ct)).Value;
 
         var model = HomePageViewModelFactory.Create(
-            recent,
-            featured,
-            categories,
-            images,
+            data.Recent,
+            data.Featured,
+            data.Categories,
+            data.Images,
             slug => Url.Action(nameof(Articulo), "Home", new { slug }) ?? "#",
             Url.Action("Index", "Publicaciones"),
-            mostRead: mostRead,
-            totalArticleCount: totalPublished);
+            mostRead: data.MostRead,
+            articleCounts: data.ArticleCounts);
 
         return View(model);
     }
 
-
+    /// <summary>Sin caché de salida: cada visita suma una lectura y el formulario lleva token antiforgery.</summary>
     [HttpGet("articulos/{slug}")]
-    public async Task<IActionResult> Articulo(string slug)
+    public async Task<IActionResult> Articulo(string slug, CancellationToken ct = default)
     {
-        var article = await _articleService.GetBySlugAsync(slug);
-        if (article is null || !string.Equals(article.Status, "Publicado", StringComparison.OrdinalIgnoreCase))
-            return NotFound();
-
-        await _articleService.IncrementViewCountAsync(article.Id);
-
-        var comments = await _commentService.GetApprovedByArticleAsync(article.Id);
-        var category = !string.IsNullOrEmpty(article.CategoryId)
-            ? await _categoryService.GetByIdAsync(article.CategoryId)
-            : null;
-
-        var subcategory = !string.IsNullOrEmpty(article.SubcategoryId)
-            ? await _categoryService.GetByIdAsync(article.SubcategoryId)
-            : null;
-
-        ImageMetadataResponseDto? coverImage = null;
-        if (!string.IsNullOrEmpty(article.CoverImageId))
-        {
-            coverImage = await _imageService.GetByIdAsync(article.CoverImageId);
-        }
-
-        // Artículos recomendados
-        var recommended = await _articleService.GetRecommendedAsync(article.Id, article.CategoryId, 3);
-
-        // Artículos adyacentes (Anterior / Siguiente) para la navegabilidad
-        var (prevArticle, nextArticle) = await _articleService.GetAdjacentArticlesAsync(article.Id, article.PublishedAt);
-
-        // Obtener variantes de imágenes para recomendados y artículos adyacentes en una sola llamada
-        var bodyImageIds = article.Blocks
-            .OfType<ContentImageBlockDto>()
-            .Select(b => b.ImageId)
-            .Where(id => !string.IsNullOrEmpty(id))!;
-
-        var imageIdsToFetch = recommended
-            .Select(a => a.CoverImageId)
-            .Concat(new[] { prevArticle?.CoverImageId, nextArticle?.CoverImageId })
-            .Concat(bodyImageIds)
-            .Where(id => !string.IsNullOrEmpty(id))
-            .Distinct()
-            .ToList();
-
-        var imagesDict = imageIdsToFetch.Count > 0
-            ? await _imageService.GetVariantsDictAsync(imageIdsToFetch!)
-            : new Dictionary<string, ImageMetadataResponseDto>();
-
-        var blockDocumentIds = article.Blocks
-            .OfType<ContentDocumentBlockDto>()
-            .Select(block => block.DocumentId)
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Select(id => id!)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var documentIdsToFetch = article.DocumentIds
-            .Concat(blockDocumentIds)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var articleDocuments = documentIdsToFetch.Count > 0
-            ? await _documentService.GetByIdsAsync(documentIdsToFetch)
-            : [];
-        var documentsById = articleDocuments.ToDictionary(document => document.Id, StringComparer.OrdinalIgnoreCase);
-        var blockDocumentIdSet = blockDocumentIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        ViewBag.Documents = article.DocumentIds
-            .Where(documentId => !blockDocumentIdSet.Contains(documentId))
-            .Select(documentId => documentsById.TryGetValue(documentId, out var document) ? document : null)
-            .Where(document => document is not null)
-            .Select(document => document!)
-            .ToList();
-        ViewBag.BodyDocuments = documentsById;
-
-        ViewBag.Comments = comments;
-        ViewBag.Category = category;
-        ViewBag.Subcategory = subcategory;
-        ViewBag.CoverImage = coverImage;
-        ViewBag.ReadingMinutes = article.ReadingTimeMinutes;
-        ViewBag.RecommendedArticles = recommended;
-        ViewBag.RecommendedImages = imagesDict;
-        ViewBag.BodyImages = imagesDict;
-        ViewBag.PreviousArticle = prevArticle;
-        ViewBag.NextArticle = nextArticle;
-        ViewBag.AdjacentImages = imagesDict;
-        ViewBag.RecommendedCategories = category is not null
-            ? new Dictionary<string, string> { { category.Id, category.Name } }
-            : new Dictionary<string, string>();
-
-        return View(article);
+        var result = await articlePage.HandleAsync(new GetArticlePageQuery(slug), ct);
+        return result.IsSuccess ? View(new ArticlePageViewModel(result.Value)) : NotFound();
     }
 
     [HttpPost("articulos/comentar")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Comentar(CommentSubmissionDto model, string articleSlug)
+    public async Task<IActionResult> Comentar(CommentSubmissionDto model, string articleSlug, CancellationToken ct = default)
     {
-        if (!ModelState.IsValid)
-        {
-            TempData["CommentError"] = "Por favor verifica los campos del comentario.";
-            return RedirectToAction(nameof(Articulo), new { slug = articleSlug });
-        }
-
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1";
-        await _commentService.SubmitAsync(model, ip);
+        var result = await submitComment.HandleAsync(new SubmitCommentCommand(model, ip), ct);
 
-        TempData["CommentSuccess"] = "¡Gracias por tu comentario! Se ha recibido con éxito y será visible tan pronto sea aprobado por nuestro equipo de moderación.";
+        if (result.IsSuccess)
+            TempData["CommentSuccess"] = "¡Gracias por tu comentario! Se ha recibido con éxito y será visible tan pronto sea aprobado por nuestro equipo de moderación.";
+        else
+            TempData["CommentError"] = "Por favor verifica los campos del comentario.";
+
         return RedirectToAction(nameof(Articulo), new { slug = articleSlug });
     }
 
@@ -175,32 +70,41 @@ public class HomeController : Controller
         => RedirectToAction("Index", "Publicaciones", new { q, page });
 
     [HttpGet("info/{slug}")]
-    public async Task<IActionResult> Info(string slug)
+    [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
+    public async Task<IActionResult> Info(string slug, CancellationToken ct = default)
     {
-        var page = await _pageService.GetBySlugAsync(slug);
-        if (page is null) return NotFound();
+        if (FixedPages.IsFixed(slug))
+            return RedirectPermanent(FixedPages.PublicPath(slug));
 
-        var allPages = await _pageService.GetFooterPagesAsync();
-        ViewBag.OtherPages = allPages;
+        var result = await infoPage.HandleAsync(new GetInfoPageQuery(slug), ct);
+        return result.IsSuccess ? View(InfoPageViewModel.From(result.Value)) : NotFound();
+    }
 
-        var bodyImageIds = page.Blocks
-            .OfType<ContentImageBlockDto>()
-            .Select(b => b.ImageId)
-            .Where(id => !string.IsNullOrEmpty(id))
-            .ToList();
+    /// <summary>Página «Quiénes somos»: propósito del portal, equipo editorial y financiación.</summary>
+    [HttpGet("quienes-somos")]
+    [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
+    public Task<IActionResult> QuienesSomos(CancellationToken ct = default) => PaginaFija(FixedPages.QuienesSomos, ct);
 
-        ViewBag.BodyImages = bodyImageIds.Count > 0
-            ? await _imageService.GetVariantsDictAsync(bodyImageIds!)
-            : new Dictionary<string, ImageMetadataResponseDto>();
+    /// <summary>Página de contacto con el correo del titular.</summary>
+    [HttpGet("contacto")]
+    [OutputCache(PolicyName = PublicOutputCache.PaginaPublica)]
+    public Task<IActionResult> Contacto(CancellationToken ct = default) => PaginaFija(FixedPages.Contacto, ct);
 
-        return View(page);
+    /// <summary>Página con dirección propia cuyo contenido se edita en el admin.</summary>
+    private async Task<IActionResult> PaginaFija(string slug, CancellationToken ct)
+    {
+        var result = await infoPage.HandleAsync(new GetInfoPageQuery(slug), ct);
+        return result.IsSuccess ? View(nameof(PaginaFija), InfoPageViewModel.From(result.Value)) : NotFound();
     }
 
     /// <summary>
     /// Página de error usada por <c>UseExceptionHandler("/Home/Error")</c>.
     /// Sin esta acción el manejador respondía 404 y ocultaba la excepción original.
+    /// El manejador repite la petición con su método original: sin restricción de método, un POST que falla
+    /// también acaba en 500 y no en 405. Sin antiforgery: es la respuesta a un fallo, no una acción.
     /// </summary>
-    [HttpGet]
+    [AcceptVerbs("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")]
+    [IgnoreAntiforgeryToken]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

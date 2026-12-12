@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
-using Aplication.Interfaces;
-using Domine.Entities;
+using Application.Interfaces;
+using Domain.Entities;
+using Domain.ValueObjects;
 using Infrastructure.Persistence;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -53,6 +54,9 @@ public class ImageMetadataRepository : IImageMetadataRepository
     public async Task<List<ImageMetadata>> GetAllAsync(int skip = 0, int take = 50) =>
         await _col.Find(_ => true).SortByDescending(i => i.UploadedAt).Skip(skip).Limit(take).ToListAsync();
 
+    public async Task<List<ImageMetadata>> ListAsync(CancellationToken ct = default) =>
+        await _col.Find(_ => true).SortByDescending(i => i.UploadedAt).ToListAsync(ct);
+
     public async Task<List<ImageMetadata>> GetByIdsAsync(IEnumerable<string> ids)
     {
         var idList = ids.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
@@ -101,13 +105,24 @@ public class ImageMetadataRepository : IImageMetadataRepository
 
     public async Task InsertAsync(ImageMetadata image) => await _col.InsertOneAsync(image);
 
-    public async Task UpdateAltAsync(string id, string alt) =>
+    public async Task UpdateDetailsAsync(
+        string id, string fileName, string alt, IReadOnlyList<string> tags, FocalPoint? focal, DateTime now, CancellationToken ct = default)
+    {
+        var update = Builders<ImageMetadata>.Update;
         await _col.UpdateOneAsync(i => i.Id == id,
-            Builders<ImageMetadata>.Update.Set(i => i.Alt, alt));
+            update.Combine(
+                update.Set(i => i.OriginalFileName, fileName),
+                update.Set(i => i.Alt, alt),
+                update.Set(i => i.Tags, tags.ToList()),
+                focal is null ? update.Unset(i => i.Focal) : update.Set(i => i.Focal, focal),
+                update.Set(i => i.UpdatedAt, now)),
+            cancellationToken: ct);
+    }
 
-    public async Task UpdateFileNameAsync(string id, string fileName) =>
+    public async Task UpdateTagsAsync(string id, IReadOnlyList<string> tags, DateTime now, CancellationToken ct = default) =>
         await _col.UpdateOneAsync(i => i.Id == id,
-            Builders<ImageMetadata>.Update.Set(i => i.OriginalFileName, fileName));
+            Builders<ImageMetadata>.Update.Set(i => i.Tags, tags.ToList()).Set(i => i.UpdatedAt, now),
+            cancellationToken: ct);
 
     public async Task DeleteAsync(string id) => await _col.DeleteOneAsync(i => i.Id == id);
 
@@ -138,17 +153,22 @@ public class ImageMetadataRepository : IImageMetadataRepository
 
         if (!string.IsNullOrWhiteSpace(articleId))
         {
+            // ArticleId se guarda como ObjectId: compararlo con una cadena vacía lanza FormatException.
             if (articleId.Equals("none", StringComparison.OrdinalIgnoreCase))
             {
-                filter &= (builder.Eq(i => i.ArticleId, null) | builder.Eq(i => i.ArticleId, ""));
+                filter &= builder.Eq(i => i.ArticleId, null);
             }
             else if (articleId.Equals("linked", StringComparison.OrdinalIgnoreCase))
             {
-                filter &= (builder.Ne(i => i.ArticleId, null) & builder.Ne(i => i.ArticleId, ""));
+                filter &= builder.Ne(i => i.ArticleId, null);
+            }
+            else if (ObjectId.TryParse(articleId, out _))
+            {
+                filter &= builder.Eq(i => i.ArticleId, articleId);
             }
             else
             {
-                filter &= builder.Eq(i => i.ArticleId, articleId);
+                filter &= builder.In(i => i.Id, Array.Empty<string>());
             }
         }
 
@@ -156,22 +176,3 @@ public class ImageMetadataRepository : IImageMetadataRepository
     }
 }
 
-
-public class AdminUserRepository : IAdminUserRepository
-{
-    private readonly IMongoCollection<AdminUser> _col;
-
-    public AdminUserRepository(MongoDbContext ctx) => _col = ctx.Users;
-
-    public async Task<AdminUser?> GetByUsernameAsync(string username) =>
-        await _col.Find(u => u.Username == username && u.IsActive).FirstOrDefaultAsync();
-
-    public async Task<AdminUser?> GetByIdAsync(string id) =>
-        await _col.Find(u => u.Id == id).FirstOrDefaultAsync();
-
-    public async Task InsertAsync(AdminUser user) => await _col.InsertOneAsync(user);
-
-    public async Task UpdateLastLoginAsync(string id) =>
-        await _col.UpdateOneAsync(u => u.Id == id,
-            Builders<AdminUser>.Update.Set(u => u.LastLoginAt, DateTime.UtcNow));
-}

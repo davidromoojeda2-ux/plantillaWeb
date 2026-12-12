@@ -105,29 +105,35 @@ public class PaginationViewModel
     }
 
     /// <summary>
-    /// Fábrica para la vista de publicaciones con soporte para búsqueda.
+    /// Fábrica para la vista de publicaciones con la búsqueda, la categoría y el orden elegidos.
     /// </summary>
-    public static PaginationViewModel ForPublicaciones(int currentPage, int totalPages, string? query = null)
+    public static PaginationViewModel ForPublicaciones(int currentPage, int totalPages, string? query = null, string? category = null, string? order = null)
     {
-        var routes = new Dictionary<string, string?>();
-        if (!string.IsNullOrWhiteSpace(query))
+        var routes = new Dictionary<string, string?>
         {
-            routes["q"] = query;
-        }
+            ["q"] = query,
+            [Publicaciones.PublicacionesPageViewModel.CategoryKey] = category,
+            [Category.ArticleListOrderQuery.Key] = order
+        };
         return new PaginationViewModel(currentPage, totalPages, "Index", "Publicaciones", routes);
     }
 
     /// <summary>
-    /// Fábrica para la vista de categorías con soporte para el slug.
+    /// Fábrica para la vista de categorías con su slug y el orden elegido.
     /// </summary>
-    public static PaginationViewModel ForCategory(int currentPage, int totalPages, string slug)
+    public static PaginationViewModel ForCategory(int currentPage, int totalPages, string slug, string? order = null)
     {
         var routes = new Dictionary<string, string?>
         {
-            ["slug"] = slug
+            ["slug"] = slug,
+            [Category.ArticleListOrderQuery.Key] = order
         };
         return new PaginationViewModel(currentPage, totalPages, "Categoria", "Category", routes);
     }
+
+    /// <summary>Paginación de los artículos de un autor.</summary>
+    public static PaginationViewModel ForAuthor(int currentPage, int totalPages, string slug) =>
+        new(currentPage, totalPages, "Autor", "Autores", new Dictionary<string, string?> { ["slug"] = slug });
 }
 
 /// <summary>

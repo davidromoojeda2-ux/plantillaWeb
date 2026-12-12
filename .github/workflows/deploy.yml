@@ -43,6 +43,13 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build:css
 
+      - name: Comprobar tipos, probar y compilar los scripts (TypeScript)
+        working-directory: ./paginaWeb
+        run: |
+          pnpm run check:js
+          pnpm run test:js
+          pnpm run build:js
+
       - name: Configurar .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
@@ -54,8 +61,8 @@ jobs:
       - name: Compilar solución (.NET 10)
         run: dotnet build paginaWeb.slnx -c Release --no-restore -p:SkipTailwind=true
 
-      - name: Probar procesamiento de imágenes (Magick.NET)
-        run: dotnet test tests/ImageOptimization.Tests/ImageOptimization.Tests.csproj -c Release --no-restore --nologo
+      - name: Ejecutar todas las pruebas (unitarias, integración, arquitectura e imágenes)
+        run: dotnet test paginaWeb.slnx -c Release --no-restore --no-build --nologo
 
   # ─── 2. Construcción y Publicación de Imagen Docker ─────────────────────────
   build-and-push:
@@ -102,6 +109,28 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Imagen del worker (ADR-004). Solo se usa con Worker:Mode=External; ver docs/operacion/worker.md.
+      - name: Extraer metadatos de la imagen del worker
+        id: meta-worker
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-worker
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Construir y publicar imagen del worker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: worker
+          push: true
+          tags: ${{ steps.meta-worker.outputs.tags }}
+          labels: ${{ steps.meta-worker.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   # ─── 3. Despliegue Automatizado con Smoke Test en VPS ───────────────────────
   deploy:
     name: Deploy & Healthcheck en VPS
@@ -110,6 +139,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     env:
       DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+      DOKPLOY_WORKER_WEBHOOK_URL: ${{ secrets.DOKPLOY_WORKER_WEBHOOK_URL }}
       SSH_HOST: ${{ secrets.SSH_HOST }}
       SSH_USER: ${{ secrets.SSH_USER }}
       SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -138,6 +168,17 @@ jobs:
               echo "==> [ERROR] No se pudo activar el Webhook de Dokploy. Codigo HTTP: $HTTP_STATUS_GET"
               exit 1
             fi
+          fi
+
+      # Worker (ADR-004): solo si el secreto existe, es decir, si el worker está desplegado en Dokploy.
+      - name: Disparar Despliegue del Worker en Dokploy vía Webhook
+        if: env.DOKPLOY_WORKER_WEBHOOK_URL != ''
+        run: |
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${DOKPLOY_WORKER_WEBHOOK_URL}" || true)
+          echo "Webhook del worker: HTTP $HTTP_STATUS"
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "==> [ERROR] No se pudo activar el webhook del worker."
+            exit 1
           fi
 
       # ─── Opción Tradicional: Conexión SSH directa al VPS (Fallback) ───────────
@@ -192,14 +233,14 @@ jobs:
             [ -z "$APP_PORT" ] && APP_PORT="5000"
 
             # 5. Smoke Test / Verificación de Salud Post-Despliegue
-            echo "==> Iniciando Smoke Test: verificando respuesta en http://127.0.0.1:$APP_PORT/ ..."
+            echo "==> Iniciando Smoke Test: verificando http://127.0.0.1:$APP_PORT/health/ready ..."
             HEALTHY=0
             for i in $(seq 1 15); do
-              HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 "http://127.0.0.1:$APP_PORT/" || true)
+              HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 "http://127.0.0.1:$APP_PORT/health/ready" || true)
               echo "Intento $i/15: Código de respuesta HTTP: [$HTTP_CODE]"
               
-              # Aceptamos 200 (OK), 301/302 (Redirección normal)
-              if [ "$HTTP_CODE" = "200" ] || [ "$HTTP_CODE" = "301" ] || [ "$HTTP_CODE" = "302" ]; then
+              # /health/ready devuelve 200 solo si la aplicación y MongoDB responden
+              if [ "$HTTP_CODE" = "200" ]; then
                 echo "==> [EXITO] La aplicacion web responde correctamente (HTTP $HTTP_CODE)."
                 HEALTHY=1
                 break

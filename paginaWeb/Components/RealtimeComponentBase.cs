@@ -1,4 +1,4 @@
-using Aplication.Realtime;
+using Application.Realtime;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
