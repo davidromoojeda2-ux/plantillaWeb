@@ -27,7 +27,9 @@ export const FIELD_STEPS: Readonly<Record<Field, number>> = {
   shadePercent: RESULT_STEP,
   panels: RESULT_STEP,
   quote: RESULT_STEP,
-  meetsAidRequirements: RESULT_STEP
+  meetsAidRequirements: RESULT_STEP,
+  batteryCost: RESULT_STEP,
+  batteryCapacityKwh: RESULT_STEP
 };
 
 export function advance({ current, reached }: Progress): Progress {

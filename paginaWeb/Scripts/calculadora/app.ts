@@ -141,7 +141,20 @@ export function startCalculator(root: HTMLElement, { fetcher, geolocator, copy, 
     fieldBox('monthlyBill').hidden = inKwh;
     fieldBox('annualKwh').hidden = !inKwh;
     fieldBox('orientation').hidden = checked('pitch')?.value === 'flat';
+
+    const battery = (checked('battery')?.value ?? 'without') !== 'without';
+    offer('batteryCost', battery);
+    offer('batteryCapacityKwh', battery);
+    const withAid = (fieldBox('meetsAidRequirements').dataset['aidProperties'] ?? '').split(' ');
+    offer('meetsAidRequirements', withAid.includes(checked('property')?.value ?? ''));
     refreshTrail();
+  }
+
+  /** Un dato que no sirve para estas respuestas no se ve ni se envía. */
+  function offer(field: Field, useful: boolean): void {
+    const box = fieldBox(field);
+    box.hidden = !useful;
+    for (const control of box.querySelectorAll<HTMLInputElement>('input')) control.disabled = !useful;
   }
 
   function refreshTrail(): void {

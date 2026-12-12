@@ -1,5 +1,5 @@
 import { balanceChart, monthsChart, table } from './charts.ts';
-import type { Aid, Assumption, EstimateResponse, Proposal } from './contract.ts';
+import type { Aid, Assumption, EstimateResponse, Proposal, Quote, Sensitivity, SensitivityCase, SensitivityRow } from './contract.ts';
 import { h } from './dom.ts';
 
 /** Pinta la estimación tal como llega: no redondea ni calcula nada. */
@@ -22,7 +22,7 @@ export function spokenSummary(estimate: EstimateResponse): string {
   return estimate.proposals.map(p => `${p.title}: ahorro al año, ${p.saving}; amortización, ${p.payback}.`).join(' ');
 }
 
-// Las cuatro cifras repiten Views/Calculadora/_Proposal.cshtml.
+// Las cuatro cifras y la explicación de la amortización repiten Views/Calculadora/_Proposal.cshtml.
 function proposal(data: Proposal): HTMLElement {
   return h('section', { class: 'calc-proposal', 'aria-label': data.title },
     h('h3', { class: 'calc-proposal__title' }, data.title),
@@ -31,11 +31,36 @@ function proposal(data: Proposal): HTMLElement {
       figure('Amortización', data.payback, data.paybackNote),
       figure('Inversión', data.investment, data.investmentNote),
       figure('Instalación', data.size, data.panels)),
+    data.paybackDelay ? h('p', { class: 'calc-delay' }, data.paybackDelay) : null,
+    data.quote ? quote(data.quote) : null,
     data.warnings.length > 0 ? h('ul', { class: 'calc-warnings', role: 'list' }, ...data.warnings.map(text => h('li', {}, text))) : null,
+    data.batteryBreakEven ? h('p', { class: 'calc-break-even' }, data.batteryBreakEven) : null,
     data.aid ? aid(data.aid) : null,
     h('p', { class: 'calc-coverage' }, `${data.coverage}.`),
+    data.sensitivity ? sensitivity(data.sensitivity, data.title) : null,
     monthsChart(data.months),
     balanceChart(data.years));
+}
+
+const quote = (data: Quote) =>
+  h('div', { class: 'calc-quote' },
+    h('p', {}, data.price, ' ', data.reference),
+    h('p', { class: 'calc-quote__verdict' }, data.verdict));
+
+function sensitivity(data: Sensitivity, title: string): HTMLElement {
+  const cell = (c: SensitivityCase) =>
+    h('span', {}, c.value, h('small', {}, c.payback), h('small', {}, `${c.benefit} a 25 años`));
+  const name = (row: SensitivityRow) => h('span', {}, row.name, h('small', {}, `Ahora: ${row.value}`));
+  return h('div', { class: 'calc-sensitivity' },
+    h('p', { class: 'calc-sensitivity__headline' }, data.headline),
+    h('details', { class: 'calc-details' },
+      h('summary', {}, 'Qué pesa más en el resultado'),
+      h('p', { class: 'calc-hint' }, data.explanation),
+      table(
+        `Qué pesa más: ${title.toLowerCase()}`,
+        ['Dato', 'Si empeora un 20 %', 'Si mejora un 20 %'],
+        data.rows.map(row => [name(row), cell(row.worse), cell(row.better)]),
+        'calc-table calc-table--sensitivity')));
 }
 
 const figure = (name: string, value: string, note: string) =>

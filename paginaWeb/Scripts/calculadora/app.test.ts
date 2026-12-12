@@ -119,6 +119,48 @@ describe('recorrido', () => {
     expect(sent()).toMatchObject({ annualKwh: 3500 });
   });
 
+  test('el precio y la capacidad de la batería solo se ven y se envían con batería', async () => {
+    const battery = () => $('[data-field="batteryCost"]');
+    start();
+    await reachResult();
+    expect(battery().hidden).toBe(true);
+    expect(sent()).not.toHaveProperty('batteryCost');
+
+    $('[data-go="4"]').click();
+    choose('battery', 'with');
+    $('[data-go="5"]').click();
+    expect(battery().hidden).toBe(false);
+    write('batteryCost', '3.500');
+    write('batteryCapacityKwh', '7,5');
+    await settle();
+    expect(sent()).toMatchObject({ battery: 'with', batteryCost: 3500, batteryCapacityKwh: 7.5 });
+
+    $('[data-go="4"]').click();
+    choose('battery', 'without');
+    $('[data-go="5"]').click();
+    await settle();
+    expect(battery().hidden).toBe(true);
+    expect(sent()).not.toHaveProperty('batteryCost');
+    expect(sent()).not.toHaveProperty('batteryCapacityKwh');
+  });
+
+  test('la casilla de las ayudas solo aparece para un inmueble con alguna ayuda', async () => {
+    const aid = () => $('[data-field="meetsAidRequirements"]');
+    start();
+    $<HTMLInputElement>('[name="meetsAidRequirements"]').checked = true;
+    choose('property', 'business');
+    expect(aid().hidden).toBe(true);
+    await reachResult();
+    expect(sent()).toMatchObject({ property: 'business', meetsAidRequirements: false });
+
+    $('[data-go="1"]').click();
+    choose('property', 'flat');
+    $('[data-go="5"]').click();
+    await settle();
+    expect(aid().hidden).toBe(false);
+    expect(sent()).toMatchObject({ property: 'flat', meetsAidRequirements: true });
+  });
+
   test('el deslizador y el campo de la factura van a la par', () => {
     start();
     const range = $<HTMLInputElement>('#calc-bill-range');

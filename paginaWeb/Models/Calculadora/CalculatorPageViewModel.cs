@@ -10,7 +10,8 @@ public sealed record CalculatorPageViewModel(
     IReadOnlyList<SolarLocation> Locations,
     EstimateSolarSavingsQuery Answers,
     SolarEstimateResponse Example,
-    IReadOnlyList<ArticleCardViewModel> RelatedArticles);
+    IReadOnlyList<ArticleCardViewModel> RelatedArticles,
+    IReadOnlyList<PropertyType> PropertiesWithAid);
 
 /// <summary>Grupo de opciones excluyentes: un <c>fieldset</c> con botones de radio nativos.</summary>
 /// <param name="Compact">Botones en línea en lugar de tarjetas.</param>
@@ -21,4 +22,5 @@ public sealed record CalculatorOptions(
 public sealed record CalculatorOption(string Value, string Title, string? Description = null, string? Tag = null, string? Icon = null);
 
 /// <summary>Campo numérico opcional de «Afinar el cálculo».</summary>
-public sealed record CalculatorNumberField(string Field, string Label, string Unit, string Hint);
+/// <param name="Hidden">Oculto y sin enviar hasta que una respuesta lo haga útil; el script lo muestra.</param>
+public sealed record CalculatorNumberField(string Field, string Label, string Unit, string Hint, bool Hidden = false);

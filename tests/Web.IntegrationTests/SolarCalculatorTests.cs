@@ -170,9 +170,28 @@ public sealed class SolarCalculatorTests(SiteFactory factory)
     }
 
     [Fact]
+    public async Task La_bateria_y_las_ayudas_solo_se_preguntan_cuando_sirven()
+    {
+        using var client = factory.WithSolarCalculator().WithFixedClock().CreatePublic();
+        var pagina = await Abrir(client);
+
+        // El ejemplo arranca sin batería: sus datos no se ven ni se envían hasta que se elija una.
+        foreach (var campo in new[] { "batteryCost", "batteryCapacityKwh" })
+        {
+            var caja = pagina.QuerySelector($"[data-field='{campo}']")!;
+            Assert.True(caja.HasAttribute("hidden"));
+            Assert.True(caja.QuerySelector("input")!.HasAttribute("disabled"));
+        }
+
+        var ayudas = pagina.QuerySelector("[data-field='meetsAidRequirements']")!;
+        Assert.Equal("house flat", ayudas.GetAttribute("data-aid-properties"));
+        Assert.False(ayudas.HasAttribute("hidden"));
+    }
+
+    [Fact]
     public async Task El_HTML_de_la_calculadora_no_cambia_sin_revisarlo()
     {
-        using var client = factory.WithSolarCalculator().CreatePublic();
+        using var client = factory.WithSolarCalculator().WithFixedClock().CreatePublic();
 
         var html = HtmlNormalizer.Normalize(await client.GetStringAsync(Ruta));
         // La versión solo aparece si el script está compilado, y las pruebas no lo necesitan.
