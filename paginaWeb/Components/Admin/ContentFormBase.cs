@@ -49,6 +49,9 @@ public abstract partial class ContentFormBase : AdminScreenBase
 
     private bool _overwrite;
 
+    // Se acaba de crear y la página va a cambiar a la dirección de edición: hasta entonces no se vuelve a guardar.
+    private bool _leaving;
+
     /// <summary>La versión que se manda al guardar. Tras «guardar encima» va vacía, y el caso de uso no la comprueba.</summary>
     protected DateTime? ExpectedVersion => _overwrite ? null : Version;
 
@@ -175,6 +178,9 @@ public abstract partial class ContentFormBase : AdminScreenBase
         Func<List<ContentBlockDto>, Task<Result<T>>> save, string success, Func<T, DateTime> updatedAt, Action<T>? onSaved = null,
         Func<T, Task<string>>? nextDraftKey = null)
     {
+        // Un segundo Ctrl+S mientras se guarda, o justo después de crear (la página va a cambiar a su dirección): no se hace
+        // nada. Ni se vuelve a crear ni se mueve el foco de donde se está escribiendo.
+        if (Busy || _leaving) return false;
         T? saved = default;
         Stale = false;
 
@@ -193,6 +199,7 @@ public abstract partial class ContentFormBase : AdminScreenBase
         if (ok)
         {
             Advance(updatedAt(saved!));
+            _leaving = nextDraftKey is not null;
             Dirty = await Editor!.MarkSavedAsync(VersionStamp, nextDraftKey is null ? null : await nextDraftKey(saved!));
             return true;
         }

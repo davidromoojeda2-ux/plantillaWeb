@@ -36,7 +36,7 @@ public class PageFormTests
     /// <summary>Abre el formulario (nuevo si no hay <paramref name="page"/>) con el editor ya montado.</summary>
     private static async Task<Setup> OpenAsync(
         PageResponseDto? page = null, bool isFixed = false, bool created = false, Func<SavePageCommand, Result<PageResponseDto>>? save = null,
-        BlockEditor.LocalDraft? draft = null)
+        BlockEditor.LocalDraft? draft = null, Action<IServiceCollection>? tools = null)
     {
         var command = new CommandDouble<SavePageCommand, PageResponseDto>(save ?? (c => new PageResponseDto
         {
@@ -51,6 +51,7 @@ public class PageFormTests
                 new QueryDouble<SearchImagesQuery, IReadOnlyList<ImageLibraryItem>>(_ => Result.Success<IReadOnlyList<ImageLibraryItem>>([])));
             services.AddSingleton<IQueryHandler<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>>(
                 new QueryDouble<SearchDocumentsQuery, IReadOnlyList<DocumentLibraryItem>>(_ => Result.Success<IReadOnlyList<DocumentLibraryItem>>([])));
+            tools?.Invoke(services);
         }, new() { ["Id"] = page?.Id, ["Created"] = created }, module =>
         {
             module.Results["readBody"] = Body;
@@ -59,6 +60,37 @@ public class PageFormTests
 
         await form.MountedAsync();
         return new Setup(form, command);
+    }
+
+    /// <summary>La sesión tarda en responder cuando la prueba lo pide: así se ve qué pasa en ese rato.</summary>
+    private sealed class SlowActor : Application.Security.ICurrentActor
+    {
+        public TaskCompletionSource? Gate { get; set; }
+
+        public async ValueTask<Application.Security.Actor> GetAsync(CancellationToken ct = default)
+        {
+            if (Gate is { } gate) await gate.Task;
+            return Application.Security.Actor.User("u1", "ana", Domain.Entities.AdminRole.Editor);
+        }
+    }
+
+    [Fact]
+    public async Task Guardar_otra_vez_justo_despues_de_crear_no_crea_otra_pagina()
+    {
+        var actor = new SlowActor();
+        var setup = await OpenAsync(tools: services => services.AddSingleton<Application.Security.ICurrentActor>(actor));
+        await setup.Form.ChangeAsync("title", "Página nueva");
+        actor.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var saving = setup.Form.ClickAsync("saveTop");
+        await setup.Form.UntilAsync(() => setup.Save.Received.Count == 1, "crea la página");
+        var again = setup.Form.RunAsync(() => Editor(setup).HandleSaveRequested()); // Ctrl+S antes de pasar a su dirección
+        await Task.WhenAny(again, Task.Delay(500));
+        actor.Gate.SetResult();
+        await Task.WhenAll(saving, again);
+
+        Assert.Single(setup.Save.Received);
+        Assert.Single(setup.Module.Of("readForSave"));
     }
 
     private static string FixedPages(string slug) => Domain.Content.FixedPages.PublicPath(slug);

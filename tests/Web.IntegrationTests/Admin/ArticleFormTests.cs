@@ -889,6 +889,34 @@ public partial class ArticleFormTests
     }
 
     [Fact]
+    public async Task Un_segundo_Ctrl_S_mientras_se_guarda_no_hace_nada_ni_mueve_el_foco()
+    {
+        var setup = await OpenAsync(Article(), created: true);
+        setup.Update.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var saving = setup.Form.ClickAsync("saveTop");
+        await setup.Form.UntilAsync(() => setup.Update.Received.Count == 1, "empieza a guardar");
+        await setup.Form.RunAsync(() => Editor(setup).HandleSaveRequested());
+
+        Assert.Empty(setup.Module.Of("focusField")); // el cursor sigue donde se escribe
+        setup.Update.Gate.SetResult();
+        await saving;
+        Assert.Single(setup.Update.Received);
+    }
+
+    [Fact]
+    public async Task Cambiar_la_categoria_avisa_al_editor_de_que_cambian_los_campos()
+    {
+        var setup = await OpenAsync(Article(a => { a.CategoryId = "c1"; a.SubcategoryId = "c1a"; }));
+        var before = setup.Module.Of("fieldsChanged").Count();
+
+        // La subcategoría se vacía sin que la persona la toque: el editor tiene que saber que ya no es la guardada.
+        await setup.Form.ChangeAsync("category", "c2");
+
+        await setup.Form.UntilAsync(() => setup.Module.Of("fieldsChanged").Count() > before, "avisa de los campos que cambian");
+    }
+
+    [Fact]
     public async Task Lo_que_se_cambia_mientras_se_guarda_se_queda_en_pantalla_sin_guardar()
     {
         var setup = await OpenAsync(Article(a => { a.CoverImageUrl = "https://fuera.example/portada.jpg"; a.DocumentIds = [DocA]; }),

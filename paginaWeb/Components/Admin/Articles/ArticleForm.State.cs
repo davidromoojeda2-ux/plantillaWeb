@@ -184,9 +184,19 @@ public partial class ArticleForm
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
-    private void CategoryChanged(string? id) => _categoryId = id;
+    // La subcategoría se vacía al cambiar la categoría sin que la persona la toque: el editor tiene que saberlo para no darla
+    // por guardada si eso pasa mientras se guarda.
+    private void CategoryChanged(string? id)
+    {
+        _categoryId = id;
+        MarkFieldsChanged();
+    }
 
-    private void SubcategoryChanged(string? id) => _subcategoryId = id;
+    private void SubcategoryChanged(string? id)
+    {
+        _subcategoryId = id;
+        MarkFieldsChanged();
+    }
 
     private void CoverChanged(ArticleCover cover)
     {
