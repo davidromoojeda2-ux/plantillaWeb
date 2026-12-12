@@ -13,9 +13,10 @@ decisiones y límites.
 | seo-technical: entrega Markdown y `llms.txt` | [technical-findings.md §4](technical-findings.md#4-entrega-markdown-y-llmstxt) | no aplicable (bloqueado por D6) | — | No existe ninguna ruta Markdown; contrato técnico mínimo listo por si se aprueba D6 |
 | seo-technical: verificación en vivo | [technical-findings.md §6](technical-findings.md#6-verificación-tras-cada-cambio) | línea base | Técnico (por designar) | Sin despliegue en esta lane: línea base del 12/12/2026 y comandos para repetir la captura tras cada cambio |
 | seo-schema: datos estructurados y paridad | [schema-review.md](schema-review.md) | provisional | Plantillas: `backend-implementer`; datos: dirección editorial | Solo JSON-LD, válido en las 88 URL; paridad 70/70 con lo visible (título, resumen, fechas, autor, imagen, sección y migas); `sameAs` y botones sociales apuntan a las portadas de Facebook y X (S1); la organización no se identifica más allá del nombre (S2); `NewsArticle` en guías (S3); entidades enlazadas por `@id` ya hechas en la rama y pendientes de despliegue (S4); FAQ retirada por Google en 2026, no se añade |
-| seo-images | — | pendiente | — | — |
+| seo-images: revisión | [image-review.md](image-review.md) | provisional | Contenido visual: dirección editorial; plantillas: `razor-blazor-implementer` | 72 archivos de imagen (70 portadas y 2 logotipos), WebP con 3 tamaños, caché de un año y portada del artículo bien priorizada; el `alt` de las 70 portadas es el nombre del archivo (I1); 2 de 4 portadas vistas no corresponden al tema ni al mercado español (I2); sin origen ni licencia en la biblioteca (I3); ninguna imagen dentro de los artículos (I4); tarjetas con el título repetido como `alt` (I5) |
+| seo-images: mapa de medios | [media-map.md](media-map.md) | provisional | Dirección editorial | Las 70 portadas con su archivo, `alt` actual, peso, estado de revisión y licencia; 4 revisadas, 66 pendientes |
 | seo-aeo / seo-geo | — | pendiente | — | — |
 
-- Fecha de la evidencia de seo-content, seo-technical y seo-schema: 12/12/2026.
+- Fecha de la evidencia de seo-content, seo-technical, seo-schema y seo-images: 12/12/2026.
 - Las capturas HTML usadas están fuera del repositorio. Sus huellas están en content-review.md §1.
 - Nada de esta auditoría se ha publicado ni cambiado en el sitio.
