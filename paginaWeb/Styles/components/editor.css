@@ -1489,3 +1489,9 @@
   /* Los estilos públicos de los bloques (código, callouts, créditos de imagen)
      viven en components/article-prose.css para tener una única fuente. */
 }
+
+/* «Ancho completo» del menú de bloque: solo en el lienzo del editor; no se guarda (cambio fase-7-rediseno-admin). */
+@media (min-width: 1024px) {
+  .cbe-block.is-wide { margin-inline: -3rem; }
+}
+.cbe-block.is-wide { outline: 1px dashed var(--color-brand-100); outline-offset: 4px; }
