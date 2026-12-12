@@ -1,5 +1,6 @@
 using Domain.ContentBlocks;
 using Domain.Entities;
+using Domain.Solar;
 using Domain.ValueObjects;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -214,6 +215,32 @@ public static class MongoClassMaps
             cm.AutoMap();
             cm.SetIgnoreExtraElements(true);
             SetStringRepresentation(cm.GetMemberMap(s => s.Consent));
+        });
+
+        // Cifras de la calculadora (ADR-013). Los registros se leen por su constructor.
+        RegisterSimpleEntity<SolarFigureVersion>();
+        BsonClassMap.RegisterClassMap<SolarFigureProposal>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+            MapObjectIdId(cm);
+            SetStringRepresentation(cm.GetMemberMap(p => p.Status));
+        });
+        BsonClassMap.RegisterClassMap<SolarFigureTarget>(cm =>
+        {
+            cm.AutoMap();
+            SetStringRepresentation(cm.GetMemberMap(t => t.Field));
+            cm.MapCreator(t => new SolarFigureTarget(t.Id, t.Field));
+        });
+        BsonClassMap.RegisterClassMap<SolarFigure>(cm =>
+        {
+            cm.AutoMap();
+            cm.MapCreator(f => new SolarFigure(f.Value, f.Source, f.Url, f.ConsultedOn));
+        });
+        BsonClassMap.RegisterClassMap<SolarAidFigure>(cm =>
+        {
+            cm.AutoMap();
+            cm.MapCreator(f => new SolarAidFigure(f.Percent, f.MaxBase, f.From, f.Until, f.Source, f.Url, f.ConsultedOn));
         });
 
         RegisterSimpleEntity<Redirect>();

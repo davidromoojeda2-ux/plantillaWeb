@@ -22,7 +22,16 @@ public enum Permission
     AutomationConfigure,
     ApiKeysManage,
     UsersManage,
-    AuditView
+    AuditView,
+
+    /// <summary>Ver las cifras de la calculadora, sus avisos y sus propuestas (ADR-013).</summary>
+    SolarFiguresView,
+
+    /// <summary>Proponer un cambio de cifra con su fuente. No cambia nada hasta que alguien lo aprueba.</summary>
+    SolarFiguresPropose,
+
+    /// <summary>Aprobar o rechazar propuestas y firmar las cifras. Ningún ámbito de clave lo concede.</summary>
+    SolarFiguresApprove
 }
 
 /// <summary>Permisos de cada rol y de cada ámbito de las claves de API.</summary>
@@ -50,7 +59,10 @@ public static class RolePermissions
         _ => new HashSet<Permission>()
     };
 
-    /// <summary>Un agente solo crea borradores e importa imágenes; sus herramientas ya limitan el resto (ADR-008).</summary>
+    /// <summary>
+    /// Un agente solo crea borradores, importa imágenes y propone cifras; sus herramientas ya limitan el resto
+    /// (ADR-008, ADR-013). Ningún ámbito aprueba ni firma.
+    /// </summary>
     public static IReadOnlySet<Permission> ForScopes(IEnumerable<string> scopes)
     {
         var granted = new HashSet<Permission>();
@@ -58,6 +70,8 @@ public static class RolePermissions
         {
             if (scope == ApiScopes.ContentWrite) granted.UnionWith([Permission.ArticlesWrite, Permission.MediaUpload]);
             if (scope == ApiScopes.AutomationRun) granted.Add(Permission.AutomationRun);
+            if (scope == ApiScopes.SolarRead) granted.Add(Permission.SolarFiguresView);
+            if (scope == ApiScopes.SolarPropose) granted.Add(Permission.SolarFiguresPropose);
         }
 
         return granted;

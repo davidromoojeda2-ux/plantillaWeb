@@ -91,7 +91,7 @@ var app = builder.Build();
 // Antes que nada que escriba en la base, incluido el almacenamiento de Hangfire.
 await app.Services.InitializeDatabaseAsync(app.Environment.IsProduction(), app.Logger);
 app.Logger.LogInformation("Trabajos en segundo plano: {WorkerMode}.", workerMode);
-app.WarnIfSolarCalculatorIsUnsigned();
+await app.WarnIfSolarCalculatorIsUnsignedAsync();
 
 // ─── Pipeline HTTP ────────────────────────────────────────────────────────────
 // El proxy de Dokploy termina el TLS y reenvía X-Forwarded-Proto/For. Sin esto,

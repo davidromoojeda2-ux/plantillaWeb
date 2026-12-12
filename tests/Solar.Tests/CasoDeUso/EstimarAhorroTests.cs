@@ -253,7 +253,7 @@ public class EstimarAhorroTests
                 new(SolarAssumptionIds.BatteryReplacementCost, "Cambio de batería", 3000m, "€", true, "Ejemplo", null, null)
             ]);
 
-        public SolarParameterSet Get() => conjunto ?? PorDefecto;
+        public ValueTask<SolarParameterSet> GetAsync(CancellationToken ct = default) => ValueTask.FromResult(conjunto ?? PorDefecto);
     }
 
     private sealed class RegistroDePrueba : ILoggerProvider, ILogger

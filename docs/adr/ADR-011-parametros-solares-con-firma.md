@@ -24,3 +24,6 @@ Los precios, costes y ayudas cambian y deciden el resultado. Las cifras de parti
 - Una ayuda deja de aplicarse sola al pasar su fecha, en hora peninsular.
 - El error de datos aparece en las pruebas y en la primera consulta, no al arrancar: el worker comparte el registro y no los necesita.
 - La edición desde el admin queda para la entrega 3, tras el mismo puerto `ISolarParametersSource`.
+
+## Ampliación
+El [ADR-013](ADR-013-cifras-solares-versionadas-con-propuestas.md) convierte el archivo en la versión de partida: las cifras se cambian con propuestas que una persona aprueba y firma en el admin.

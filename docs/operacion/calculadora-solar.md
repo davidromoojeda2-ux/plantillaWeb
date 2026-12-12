@@ -47,10 +47,37 @@ La calculadora usa dos archivos incrustados en `Infrastructure/Solar/Data/`:
 
 | Archivo | Qué contiene | Cómo se cambia |
 |---|---|---|
-| `parametros-solares.json` | Precios, costes, ayudas y curvas de consumo | A mano, en un PR |
+| `parametros-solares.json` | Precios, costes, ayudas y curvas de consumo. Es la versión 0 de las cifras | Las cifras, en `/admin/calculadora`; etiquetas, unidades, escenarios, curvas, nombres de las ayudas y qué inmuebles cubren, en un PR |
 | `produccion-solar.json` | Producción de PVGIS por localidad y superficie | Solo con `tools/solar/generar_produccion.py` (ver su [README](../../tools/solar/README.md)) |
 
-## Firmar las cifras
+## Cambiar y firmar las cifras
+
+Las cifras se cambian en **`/admin/calculadora`** (Administrador y Editor), sin desplegar (ADR-013):
+
+1. **Proponer.** En «Proponer un cambio», elige el dato, el valor o la fecha nueva, la fuente, su dirección `https`, el día
+   de la consulta y el motivo. Un agente propone lo mismo por MCP (`mcp.md`). La propuesta se valida igual que el
+   archivo, con los rangos de cada valor, y no cambia nada todavía.
+2. **Aprobar o rechazar.** Cada propuesta pendiente enseña el valor de ahora, el propuesto, la fuente y su efecto en el
+   ejemplo de la página. Al aprobar se crea una versión nueva y la calculadora la usa en menos de un minuto en todas las
+   réplicas. Las demás propuestas pendientes del mismo dato quedan sustituidas.
+3. **Firmar.** Marca «He contrastado cada cifra con su fuente» y pulsa «Firmar todas las cifras». La firma lleva tu
+   nombre visible y la fecha, y sale en la página pública. Al aprobar un cambio sobre cifras firmadas, la versión nueva la
+   firma quien aprueba; sobre cifras sin firmar, sigue sin firma.
+
+Mientras nadie apruebe nada, valen las cifras y la firma del archivo. Las versiones se guardan en `solar_figures` y las
+propuestas en `solar_figure_proposals`; aprobar, rechazar, proponer y firmar quedan en la auditoría. Para volver a un valor
+anterior, propónlo y apruébalo.
+
+La pantalla avisa de lo mismo que `solar_parameters_health`: cifras sin firmar, precios de la luz consultados hace más de
+60 días, el resto hace más de un año, y ayudas que vencen en 60 días o menos.
+
+Si MongoDB no responde, la calculadora sigue con las últimas cifras que leyó; al arrancar, con las del archivo. Si un PR
+cambia un rango del archivo y la última versión ya no cabe en él, la calculadora sigue con la anterior y lo registra como
+error.
+
+### Firmar en el archivo
+
+Para cambiar algo que no se edita en el admin, o firmar antes de tener versiones en MongoDB:
 
 1. Contrasta cada fila de las tablas siguientes con una fuente y anótala en `fuente`, `url` y `consultado`.
 2. Cambia `version` por la fecha del día.
@@ -58,7 +85,7 @@ La calculadora usa dos archivos incrustados en `Infrastructure/Solar/Data/`:
 4. Ejecuta `dotnet test tests/Solar.Tests -c Release`. Si un valor está incompleto o fuera de rango, el error dice cuál.
 5. Actualiza las tablas de esta página y abre un PR.
 
-Si cambias un valor más adelante, la firma anterior deja de servir: repite los pasos.
+En cuanto hay una versión aprobada en el admin, sus cifras y su firma mandan sobre las del archivo.
 
 ## Valores
 

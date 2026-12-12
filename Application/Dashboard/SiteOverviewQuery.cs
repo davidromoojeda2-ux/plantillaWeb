@@ -88,7 +88,7 @@ internal sealed class GetSiteOverviewHandler(
         var published = all.Count(a => string.Equals(a.Status, nameof(ArticleStatus.Publicado), StringComparison.OrdinalIgnoreCase));
         var withArticles = await articles.GetCategoriesWithPublishedArticlesAsync();
         var authors = (await publicContent.GetAuthorsWithPublishedArticlesAsync(ct)).Count(a => a.PublicPath is not null);
-        var calculatorListed = calculator.Current is { IsAvailable: true, IsPreview: false, ReviewedOn: not null } ? 1 : 0;
+        var calculatorListed = await calculator.GetCurrentAsync(ct) is { IsAvailable: true, IsPreview: false, ReviewedOn: not null } ? 1 : 0;
 
         return 2 + (await pages.GetAllAsync()).Count + authors + calculatorListed + published
             + allCategories.Count(c => c.IsActive && withArticles.Contains(c.Id));

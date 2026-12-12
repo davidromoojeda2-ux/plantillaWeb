@@ -32,3 +32,6 @@ Implementada en el cambio `fase-8-servidor-mcp`. Lo que se concretó o cambió r
 - **Peticiones salientes**: la importación de imágenes comprueba la IP al conectar; la auditoría SEO solo admite páginas del propio sitio.
 - **Sin estado**: no hay sesiones MCP en memoria, así que funciona con varias réplicas. El límite de peticiones sí se cuenta por réplica.
 - **Fuera de esta fase**: `ads_settings_get` (los ajustes de publicidad llegan en la fase 4) y `comments_moderate` (aprobar un comentario lo publica, y esta decisión empieza en lectura y borradores).
+
+## Ampliación
+El [ADR-013](ADR-013-cifras-solares-versionadas-con-propuestas.md) añade `solar:read` y `solar:propose`: un agente vigila y propone las cifras de la calculadora; ningún ámbito las aprueba ni las firma.

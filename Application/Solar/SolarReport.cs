@@ -51,7 +51,7 @@ public sealed class GenerateSolarReportHandler(
 
     public async Task<Result<SolarReportFile>> HandleAsync(GenerateSolarReportQuery query, CancellationToken ct = default)
     {
-        var status = availability.Current;
+        var status = await availability.GetCurrentAsync(ct);
         if (!status.IsAvailable)
             return Error.NotFound("La calculadora no está disponible.");
 

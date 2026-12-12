@@ -44,13 +44,13 @@ internal static class SolarCalculatorHost
     /// <summary>Las cifras reales con una firma de prueba, o sin ninguna.</summary>
     private sealed class Parameters(bool signed) : ISolarParametersSource
     {
-        private readonly SolarParameterSet _parameters = new EmbeddedSolarParametersSource().Get() with
+        private readonly SolarParameterSet _parameters = new EmbeddedSolarParametersFile().Get() with
         {
             ReviewedBy = signed ? "Persona de prueba" : null,
             ReviewedOn = signed ? new DateOnly(2025, 3, 10) : null
         };
 
-        public SolarParameterSet Get() => _parameters;
+        public ValueTask<SolarParameterSet> GetAsync(CancellationToken ct = default) => ValueTask.FromResult(_parameters);
     }
 }
 

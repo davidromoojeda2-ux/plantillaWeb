@@ -133,6 +133,15 @@ public static class MongoDbIndexer
                 Builders<Domain.Entities.AdvertisingVersion>.IndexKeys.Descending(v => v.Number),
                 new CreateIndexOptions { Unique = true, Name = "ux_ad_settings_number" }));
 
+        await context.SolarFigures.Indexes.CreateOneAsync(
+            new CreateIndexModel<Domain.Solar.SolarFigureVersion>(
+                Builders<Domain.Solar.SolarFigureVersion>.IndexKeys.Descending(v => v.Number),
+                new CreateIndexOptions { Unique = true, Name = "ux_solar_figures_number" }));
+        await context.SolarFigureProposals.Indexes.CreateOneAsync(
+            new CreateIndexModel<Domain.Solar.SolarFigureProposal>(
+                Builders<Domain.Solar.SolarFigureProposal>.IndexKeys.Ascending(p => p.Status).Descending(p => p.CreatedAt),
+                new CreateIndexOptions { Name = "ix_solar_figure_proposals_status_created" }));
+
         // ─── comments ─────────────────────────────────────────────────────────
         await context.Comments.Indexes.CreateManyAsync(
         [

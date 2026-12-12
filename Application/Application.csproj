@@ -23,6 +23,7 @@
     <InternalsVisibleTo Include="CasosDeUso.Tests" />
     <InternalsVisibleTo Include="ContenidoBloques.Tests" />
     <InternalsVisibleTo Include="ArticleAutomation.Tests" />
+    <InternalsVisibleTo Include="Solar.Tests" />
   </ItemGroup>
 
 </Project>

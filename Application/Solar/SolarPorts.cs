@@ -60,7 +60,22 @@ public interface ISolarProductionCatalog
 /// <summary>Precios, costes y curvas vigentes, con su fuente y su revisión.</summary>
 public interface ISolarParametersSource
 {
-    SolarParameterSet Get();
+    /// <summary>Responde siempre, también sin base de datos: entonces, con las últimas cifras conocidas.</summary>
+    ValueTask<SolarParameterSet> GetAsync(CancellationToken ct = default);
+}
+
+/// <summary>
+/// Archivo de parámetros del repositorio (ADR-013). Es la versión 0 de las cifras y aporta lo que no se edita:
+/// etiquetas, unidades, escenarios, curvas, nombres de las ayudas y a qué inmuebles se aplican.
+/// </summary>
+public interface ISolarParametersFile
+{
+    /// <summary>Las cifras editables del archivo, con su firma.</summary>
+    SolarFigureVersion Initial { get; }
+
+    /// <summary>Superpone la versión al archivo y valida el resultado como si fuera el archivo.</summary>
+    /// <exception cref="InvalidDataException">Si alguna cifra no es válida. El mensaje dice cuál y por qué.</exception>
+    SolarParameterSet Compose(SolarFigureVersion version);
 }
 
 public sealed record SolarParameterSet(

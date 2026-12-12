@@ -54,12 +54,13 @@ public sealed class EstimateSolarSavingsHandler(
     private const double MinAnnualKwh = 500;
     private const double MaxAnnualKwh = 50_000;
 
-    public Task<Result<SolarEstimateDto>> HandleAsync(EstimateSolarSavingsQuery query, CancellationToken ct = default) =>
-        Task.FromResult(Estimate(query));
+    public async Task<Result<SolarEstimateDto>> HandleAsync(EstimateSolarSavingsQuery query, CancellationToken ct = default) =>
+        Estimate(query, await parametersSource.GetAsync(ct), catalog, SolarCalendar.Today(clock));
 
-    private Result<SolarEstimateDto> Estimate(EstimateSolarSavingsQuery query)
+    /// <summary>Estimación con unas cifras concretas: las vigentes o las de una propuesta (ADR-013).</summary>
+    internal static Result<SolarEstimateDto> Estimate(
+        EstimateSolarSavingsQuery query, SolarParameterSet parameterSet, ISolarProductionCatalog catalog, DateOnly today)
     {
-        var parameterSet = parametersSource.Get();
         var parameters = parameterSet.Values;
 
         if (Validate(query, parameters) is { } error)
@@ -90,7 +91,7 @@ public sealed class EstimateSolarSavingsHandler(
                 Profile = parameterSet.Profiles[query.Pattern],
                 Production = production,
                 Battery = query.Battery,
-                Date = SolarCalendar.Today(clock),
+                Date = today,
                 ShadeLoss = query.ShadePercent / 100,
                 RoofAreaM2 = query.RoofAreaM2,
                 Panels = query.Panels,

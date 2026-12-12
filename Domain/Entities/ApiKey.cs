@@ -10,8 +10,10 @@ public static class ApiScopes
     public const string ContentWrite = "content:write";
     public const string AutomationRun = "automation:run";
     public const string SettingsRead = "settings:read";
+    public const string SolarRead = "solar:read";
+    public const string SolarPropose = "solar:propose";
 
-    public static readonly IReadOnlyList<string> All = [ContentRead, ContentWrite, SettingsRead, AutomationRun];
+    public static readonly IReadOnlyList<string> All = [ContentRead, ContentWrite, SettingsRead, AutomationRun, SolarRead, SolarPropose];
 }
 
 /// <summary>
