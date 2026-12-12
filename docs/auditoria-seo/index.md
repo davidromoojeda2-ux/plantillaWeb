@@ -12,10 +12,10 @@ decisiones y límites.
 | seo-technical: hallazgos | [technical-findings.md](technical-findings.md) | provisional | Técnico (por designar): `backend-implementer`, `devops-agent` | 88/88 URL de los sitemaps con 200 y canonical correcto; página 0 o negativa → error 500 (T1, corregido en la rama y pendiente de despliegue); paginación fuera de rango indexable y vacía (T2); el canonical copia mayúsculas y barra final (T3); 404 sin contenido (T4); artículos sin caché ni bfcache (T5); HEAD → 405, doble redirección desde `http://www` y sin HSTS; 7 acciones y 4 decisiones |
 | seo-technical: entrega Markdown y `llms.txt` | [technical-findings.md §4](technical-findings.md#4-entrega-markdown-y-llmstxt) | no aplicable (bloqueado por D6) | — | No existe ninguna ruta Markdown; contrato técnico mínimo listo por si se aprueba D6 |
 | seo-technical: verificación en vivo | [technical-findings.md §6](technical-findings.md#6-verificación-tras-cada-cambio) | línea base | Técnico (por designar) | Sin despliegue en esta lane: línea base del 12/12/2026 y comandos para repetir la captura tras cada cambio |
-| seo-schema | — | pendiente | — | — |
+| seo-schema: datos estructurados y paridad | [schema-review.md](schema-review.md) | provisional | Plantillas: `backend-implementer`; datos: dirección editorial | Solo JSON-LD, válido en las 88 URL; paridad 70/70 con lo visible (título, resumen, fechas, autor, imagen, sección y migas); `sameAs` y botones sociales apuntan a las portadas de Facebook y X (S1); la organización no se identifica más allá del nombre (S2); `NewsArticle` en guías (S3); entidades enlazadas por `@id` ya hechas en la rama y pendientes de despliegue (S4); FAQ retirada por Google en 2026, no se añade |
 | seo-images | — | pendiente | — | — |
 | seo-aeo / seo-geo | — | pendiente | — | — |
 
-- Fecha de la evidencia de seo-content y seo-technical: 12/12/2026.
+- Fecha de la evidencia de seo-content, seo-technical y seo-schema: 12/12/2026.
 - Las capturas HTML usadas están fuera del repositorio. Sus huellas están en content-review.md §1.
 - Nada de esta auditoría se ha publicado ni cambiado en el sitio.
