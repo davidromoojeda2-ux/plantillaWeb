@@ -5,13 +5,13 @@ import { ICONS } from './icons.ts';
 import { ALT, keyHint, SHORTCUTS } from './keys.ts';
 import { menuPanel } from './popover.ts';
 
-/** Menú «Añadir bloque»: por grupos, con buscador. */
+/** Menú «Añadir bloque» junto al «+»: por grupos, con filtro (prototipo Editor). */
 export function openInserter(editor: Editor, anchor: HTMLElement, onPick: (option: BlockOption) => void): void {
   const menu = menuPanel('Insertar bloque', 'cbe-inserter-menu-rich');
   const search = element('input');
   search.type = 'search';
-  search.placeholder = 'Buscar tipo de bloque...';
-  search.setAttribute('aria-label', 'Buscar tipo de bloque');
+  search.placeholder = 'Filtrar';
+  search.setAttribute('aria-label', 'Filtrar tipos de bloque');
   search.autocomplete = 'off';
   const searchWrap = element('label', 'cbe-inserter-search', ICONS.search);
   searchWrap.append(search);
@@ -64,9 +64,24 @@ export function openInserter(editor: Editor, anchor: HTMLElement, onPick: (optio
   editor.popover.open(anchor, menu, search);
 }
 
-/** Menú «Opciones del bloque»: convertir, mover, duplicar y eliminar. */
+/** Clase del bloque a ancho completo. Solo cambia la vista del editor: no entra en el JSON. */
+export const WIDE_CLASS = 'is-wide';
+
+/** Menú «Opciones del bloque»: ancho completo, convertir, mover, duplicar y eliminar. */
 export function openBlockMenu(editor: Editor, anchor: HTMLElement, block: EditorBlock): void {
   const menu = menuPanel('Opciones del bloque');
+
+  const wide = block.el.classList.contains(WIDE_CLASS);
+  const wideButton = actionButton(`cbe-inserter-item cbe-menu-action cbe-menu-wide${wide ? ' is-current' : ''}`,
+    `${ICONS.expand}<span>Ancho completo</span>`,
+    () => {
+      editor.popover.close();
+      block.el.classList.toggle(WIDE_CLASS);
+    });
+  wideButton.setAttribute('role', 'menuitemcheckbox');
+  wideButton.setAttribute('aria-checked', String(wide));
+  wideButton.title = 'Ensancha el bloque mientras editas; no cambia cómo se publica';
+  menu.append(wideButton, element('div', 'cbe-menu-separator'));
   menu.append(element('p', 'cbe-menu-heading', 'Convertir en'));
   const current = block.read();
 

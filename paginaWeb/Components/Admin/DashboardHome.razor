@@ -1,6 +1,9 @@
+@* Inicio del panel (prototipo docs/prototipos/rediseno-vistas/Main). Solo datos que el sistema conoce: lo que no se
+   mide (visitas, respuestas HTTP, monitor de disponibilidad) se queda en un estado vacío o no aparece. *@
 @using Application.Dashboard
 @inherits AdminScreenBase
 @inject IQueryHandler<GetDashboardQuery, DashboardDto> GetDashboard
+@inject IQueryHandler<GetSiteOverviewQuery, SiteOverview> GetOverview
 @inject ICurrentActor CurrentActor
 @inject ICommentService CommentService
 
@@ -9,22 +12,160 @@
 <div class="space-y-6">
     <ScreenMessage Text="@Message" IsError="IsError" />
 
-    @if (_data is { } data)
+    @if (_data is { } data && _overview is { } overview)
     {
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard Label="Artículos publicados" Value="@Number(data.PublishedArticles)" />
-            <StatCard Label="Categorías" Value="@data.Categories.ToString()" />
-            @if (data.PendingComments is { } pending)
+        var counts = overview.Articles;
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            @Kpi("Artículos publicados", Number(counts.Published), "file", "bg-brand-500 text-white",
+                 $"{Number(overview.ActiveCategories)} {(overview.ActiveCategories == 1 ? "categoría" : "categorías")}", "text-emerald-700",
+                 $"{Number(counts.Total)} en total", "/admin/articulos?estado=publicado")
+            @Kpi("Por revisar", Number(counts.InReview), "clock", "bg-accent text-brand-ink",
+                 "Automatización", "text-accent-ink", "esperan tu visto bueno", "/admin/articulos?estado=revision")
+            @if (overview.SitemapUrls is { } urls)
             {
-                <StatCard Label="Comentarios pendientes" Value="@pending.Count.ToString()" />
+                @Kpi("URL en el sitemap", Number(urls), "check", "bg-brand-ink text-white",
+                     $"{Number(counts.Published)} artículos", "text-emerald-700", "y páginas, autores y categorías", "/sitemap.xml")
             }
-            @if (_actor.Can(Permission.MediaManage))
+            @if (overview.AdSense is { } adsense)
             {
-                <nav aria-label="Accesos rápidos" class="bg-white p-5 rounded-2xl border border-slate-200/80 flex flex-col gap-2 text-sm font-semibold text-brand-500">
-                    <a href="/admin/imagenes" class="hover:underline">Subir imágenes</a>
-                    <a href="/admin/documentos" class="hover:underline">Gestionar documentos</a>
-                </nav>
+                var ready = adsense.Done == adsense.Steps.Count;
+                @Kpi("AdSense", $"{adsense.Done} / {adsense.Steps.Count}", ready ? "check" : "alert", ready ? "bg-emerald-600 text-white" : "bg-accent text-brand-ink",
+                     ready ? "Listo" : "Requiere atención", ready ? "text-emerald-700" : "text-accent-ink", "pasos completados", "/admin/publicidad")
             }
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-[1.45fr_1fr] gap-6 items-start">
+            @* Visitas: no hay datos de tráfico en el sistema. Nada de gráficas de ejemplo. *@
+            <section id="visitas" aria-labelledby="visitsTitle" class="rounded-lg bg-brand-ink text-white p-6 min-h-[22rem] flex flex-col scroll-mt-6">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] font-extrabold tracking-[0.12em] uppercase text-slate-300">Visión general</p>
+                        <h2 id="visitsTitle" class="text-xl font-extrabold text-white">Visitas al sitio</h2>
+                    </div>
+                    <span class="rounded-full border border-accent/60 bg-accent/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-accent">Sin datos</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center justify-center text-center py-8">
+                    <svg class="w-12 h-12 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 19h16M7 15l4-4 3 3 5-6"/></svg>
+                    <p class="mt-4 max-w-md text-sm text-slate-300">
+                        El panel todavía no lee las visitas de Google Analytics. Hasta entonces no se muestra ninguna cifra:
+                        mira el tráfico en GA4.
+                    </p>
+                    @if (_actor.Can(Permission.AdvertisingManage))
+                    {
+                        <a href="/admin/publicidad" class="admin-btn-yellow mt-5">Conectar GA4</a>
+                    }
+                </div>
+            </section>
+
+            @if (overview.AdSense is { } path)
+            {
+                <section aria-labelledby="adsenseTitle" class="admin-card p-6">
+                    <p class="admin-eyebrow">Monetización</p>
+                    <h2 id="adsenseTitle" class="text-xl font-extrabold text-brand-ink">Camino a AdSense</h2>
+                    <div class="mt-4 h-2.5 rounded-full bg-slate-200 overflow-hidden" role="progressbar" aria-label="Pasos de AdSense completados"
+                         aria-valuemin="0" aria-valuemax="@path.Steps.Count" aria-valuenow="@path.Done">
+                        <div class="h-full rounded-full bg-accent" style="width: @(path.Done * 100 / path.Steps.Count)%"></div>
+                    </div>
+                    <p class="mt-2 text-xs font-semibold text-slate-500">@path.Done de @path.Steps.Count pasos · según la configuración de publicidad</p>
+                    <ol class="mt-4 space-y-3">
+                        @for (var i = 0; i < path.Steps.Count; i++)
+                        {
+                            var step = path.Steps[i];
+                            <li class="flex items-start gap-3">
+                                @if (step.Done)
+                                {
+                                    <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-slate-300 text-[11px] font-bold text-slate-500" aria-hidden="true">@(i + 1)</span>
+                                }
+                                <span>
+                                    <span class="block text-sm text-slate-800">@step.Label<span class="sr-only">@(step.Done ? " (hecho)" : " (pendiente)")</span></span>
+                                    @if (!step.Done)
+                                    {
+                                        <span class="block text-xs text-slate-500">@step.Hint</span>
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ol>
+                    <a href="/admin/publicidad" class="mt-5 inline-block text-sm font-bold text-brand-500 hover:underline">Abrir publicidad</a>
+                </section>
+            }
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-[1.45fr_1fr] gap-6 items-start">
+            <section aria-labelledby="recentTitle" class="admin-card overflow-hidden">
+                <div class="p-6 flex items-center justify-between gap-3">
+                    <h2 id="recentTitle" class="font-extrabold text-brand-ink text-lg">Últimos artículos</h2>
+                    <a href="/admin/articulos" class="admin-btn-blue">Ver todos</a>
+                </div>
+                @if (data.RecentArticles.Count == 0)
+                {
+                    <p class="px-6 pb-8 text-center text-sm text-slate-600">
+                        Todavía no hay artículos.@(_actor.Can(Permission.ArticlesWrite) ? " Crea el primero con «Nuevo artículo»." : null)
+                    </p>
+                }
+                else
+                {
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-100 text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500">
+                            <tr><th class="px-6 py-3">Artículo</th><th class="px-4 py-3 hidden sm:table-cell">Categoría</th><th class="px-4 py-3">Estado</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var article in data.RecentArticles)
+                            {
+                                <tr @key="article.Id">
+                                    <td class="px-6 py-4">
+                                        @if (Application.Articles.ArticleAccess.CanEdit(_actor, article.Status, article.CreatedById, article.PublishedAt))
+                                        {
+                                            <a href="/admin/articulos/editar/@article.Id" class="font-bold text-brand-ink hover:text-brand-500 hover:underline">@article.Title</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="font-bold text-brand-ink">@article.Title</span>
+                                        }
+                                        <span class="block text-xs text-slate-500 mt-0.5">@Fecha(article.CreatedAt)</span>
+                                    </td>
+                                    <td class="px-4 py-4 text-slate-600 hidden sm:table-cell">@CategoryName(article)</td>
+                                    <td class="px-4 py-4"><ArticleStatusBadge Status="@article.Status" ScheduledAt="article.ScheduledAt" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+
+            <section aria-labelledby="healthTitle" class="admin-card p-6">
+                <h2 id="healthTitle" class="font-extrabold text-brand-ink text-lg">Salud del sitio</h2>
+                @if (overview.SitemapUrls is { } sitemap)
+                {
+                    @Meter("Sitemap", $"{Number(sitemap)} URL", 100, "bg-emerald-600", "text-emerald-700")
+                }
+                @if (overview.AdSense is { } steps)
+                {
+                    @Meter("Pasos de AdSense", $"{steps.Done} / {steps.Steps.Count}", steps.Done * 100 / steps.Steps.Count, "bg-accent", "text-accent-ink")
+                }
+                <dl class="mt-4 pt-3 border-t border-slate-100 space-y-2.5 text-sm">
+                    @if (overview.AdSense is { } ads)
+                    {
+                        @HealthRow("ads.txt", ads.AdsTxtReady ? "Correcto" : "Sin editor", ads.AdsTxtReady)
+                        @HealthRow("Publicidad", ads.AdsEnabled ? "Encendida" : "Apagada", ads.AdsEnabled)
+                    }
+                    @HealthRow("Consent Mode v2", "En código", true)
+                    @if (overview.Automation is { } automation)
+                    {
+                        @HealthRow("Worker de automatización", automation, automation is "En marcha" or "En reposo")
+                    }
+                    @if (data.PendingComments is { } pending)
+                    {
+                        @HealthRow("Comentarios por moderar", Number(pending.Count), pending.Count == 0)
+                    }
+                </dl>
+            </section>
         </div>
 
         @if (_actor.Can(Permission.ArticlesEditAll))
@@ -32,93 +173,107 @@
             <DashboardSeoHealth />
         }
 
-        <div class="grid grid-cols-1 @(data.PendingComments is null ? null : "xl:grid-cols-2") gap-6 items-start">
-            <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-                <div class="p-6 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <h3 class="font-bold text-slate-800 text-lg">Últimos artículos</h3>
-                    <a href="/admin/articulos" class="text-sm font-semibold text-brand-500 hover:underline">Ver todos</a>
-                </div>
-                @if (data.RecentArticles.Count == 0)
-                {
-                    <p class="p-8 text-center text-sm text-slate-600">
-                        Todavía no hay artículos.@(_actor.Can(Permission.ArticlesWrite) ? " Crea el primero con «Nuevo artículo»." : null)
-                    </p>
-                }
-                <ul class="divide-y divide-slate-100">
-                    @foreach (var article in data.RecentArticles)
-                    {
-                        <li @key="article.Id" class="p-5 flex items-center justify-between gap-4">
-                            <div class="min-w-0">
-                                @if (Application.Articles.ArticleAccess.CanEdit(_actor, article.Status, article.CreatedById, article.PublishedAt))
-                                {
-                                    <a href="/admin/articulos/editar/@article.Id" class="font-semibold text-slate-800 text-sm hover:text-brand-500 hover:underline">@article.Title</a>
-                                }
-                                else
-                                {
-                                    <span class="font-semibold text-slate-800 text-sm">@article.Title</span>
-                                }
-                                <p class="text-xs text-slate-600 mt-0.5">
-                                    @Fecha(article.CreatedAt) · @Number(article.ViewCount) @(article.ViewCount == 1 ? "vista" : "vistas")@(article.Featured ? " · Destacado en la portada" : null)
-                                </p>
-                            </div>
-                            <ArticleStatusBadge Status="@article.Status" ScheduledAt="article.ScheduledAt" />
-                        </li>
-                    }
-                </ul>
-            </section>
-
-            @if (data.PendingComments is { } comments)
-            {
-                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-                    <div class="p-6 border-b border-slate-100 flex items-center justify-between gap-3">
-                        <h3 class="font-bold text-slate-800 text-lg">Comentarios pendientes</h3>
-                        <a href="/admin/comentarios" class="text-sm font-semibold text-brand-500 hover:underline">Ir a moderación</a>
-                    </div>
-                    @if (comments.Count == 0)
-                    {
-                        <p class="p-8 text-center text-sm text-slate-600">No hay comentarios por moderar.</p>
-                    }
-                    <div class="divide-y divide-slate-100">
-                        @foreach (var comment in comments.Take(5))
-                        {
-                            <CommentCard @key="comment.Id" Comment="comment" Busy="Busy"
-                                         OnApprove="() => ApproveAsync(comment)" OnReject="() => RejectAsync(comment)" />
-                        }
-                    </div>
-                </section>
-            }
-        </div>
-
-        @if (_actor.Can(Permission.SettingsManage))
+        @if (data.PendingComments is { } comments)
         {
-            <div class="grid grid-cols-1 gap-4">
-                <WhatsAppGroupsEditor />
-                <SocialProfilesEditor />
-                <ShareNetworksEditor />
-            </div>
+            <section aria-labelledby="commentsTitle" class="admin-card overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex items-center justify-between gap-3">
+                    <h2 id="commentsTitle" class="font-extrabold text-brand-ink text-lg">Comentarios pendientes</h2>
+                    <a href="/admin/comentarios" class="admin-btn-blue">Ir a moderación</a>
+                </div>
+                @if (comments.Count == 0)
+                {
+                    <p class="p-8 text-center text-sm text-slate-600">No hay comentarios por moderar.</p>
+                }
+                <div class="divide-y divide-slate-100">
+                    @foreach (var comment in comments.Take(5))
+                    {
+                        <CommentCard @key="comment.Id" Comment="comment" Busy="Busy"
+                                     OnApprove="() => ApproveAsync(comment)" OnReject="() => RejectAsync(comment)" />
+                    }
+                </div>
+            </section>
         }
     }
     else if (Loading)
     {
-        <p class="text-sm text-slate-500">Cargando…</p>
+        <p class="text-sm text-white">Cargando…</p>
     }
 </div>
 
 @code {
     private DashboardDto? _data;
+    private SiteOverview? _overview;
+    private Dictionary<string, string> _categories = [];
     private Actor _actor = Actor.Anonymous;
+
+    [Inject] private ICategoryService Categories { get; set; } = default!;
 
     protected override async Task<Error?> LoadAsync()
     {
         _actor = await CurrentActor.GetAsync();
         var result = await GetDashboard.HandleAsync(new GetDashboardQuery());
-        if (result.IsSuccess) _data = result.Value;
-        return result.Error;
+        if (result.IsFailure) return result.Error;
+        var overview = await GetOverview.HandleAsync(new GetSiteOverviewQuery());
+        if (overview.IsFailure) return overview.Error;
+        _data = result.Value;
+        _overview = overview.Value;
+        _categories = (await Categories.GetAllAsync()).ToDictionary(c => c.Id, c => c.Name);
+        return null;
     }
+
+    private string CategoryName(ArticleResponseDto article) =>
+        article.SubcategoryId is { } sub && _categories.TryGetValue(sub, out var subName) ? subName
+        : article.CategoryId is { } id && _categories.TryGetValue(id, out var name) ? name
+        : "Sin categoría";
 
     private Task ApproveAsync(CommentResponseDto comment) =>
         SubmitAsync(() => CommentService.ApproveAsync(comment.Id), "Comentario aprobado: ya se ve en el sitio.");
 
     private Task RejectAsync(CommentResponseDto comment) =>
         SubmitAsync(() => CommentService.RejectAsync(comment.Id), "Comentario rechazado.");
+
+    private static readonly Dictionary<string, string> KpiIcons = new()
+    {
+        ["file"] = "M7 3h7l5 5v13H7zM14 3v5h5",
+        ["clock"] = "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
+        ["check"] = "M5 13l4 4L19 7",
+        ["alert"] = "M12 4l9 16H3zM12 10v4M12 17h.01"
+    };
+
+    private static RenderFragment Kpi(string label, string value, string icon, string iconClass,
+        string strong, string strongClass, string rest, string href) => __builder =>
+    {
+        <a href="@href" class="admin-card p-5 block no-underline hover:ring-2 hover:ring-brand-100 transition">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="admin-eyebrow">@label</p>
+                    <p class="mt-1 text-3xl font-extrabold text-brand-ink">@value</p>
+                </div>
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full @iconClass" aria-hidden="true">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="@KpiIcons[icon]"/></svg>
+                </span>
+            </div>
+            <p class="mt-3 text-sm text-slate-500"><span class="font-bold @strongClass">@strong</span> · @rest</p>
+        </a>
+    };
+
+    private static RenderFragment Meter(string label, string value, int percent, string bar, string text) => __builder =>
+    {
+        <div class="mt-4">
+            <div class="flex items-center justify-between text-sm font-bold">
+                <span class="text-brand-ink">@label</span><span class="@text">@value</span>
+            </div>
+            <div class="mt-1.5 h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+                <div class="h-full @bar" style="width: @Math.Clamp(percent, 0, 100)%"></div>
+            </div>
+        </div>
+    };
+
+    private static RenderFragment HealthRow(string label, string value, bool ok) => __builder =>
+    {
+        <div class="flex items-center justify-between gap-3">
+            <dt class="font-semibold text-brand-ink">@label</dt>
+            <dd class="font-bold @(ok ? "text-emerald-700" : "text-accent-ink")">@value</dd>
+        </div>
+    };
 }

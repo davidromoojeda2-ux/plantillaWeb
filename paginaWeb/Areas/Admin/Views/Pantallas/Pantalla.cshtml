@@ -3,7 +3,7 @@
 @section HeaderActions {
     @if (Model.Action is { } action && User.Can(action.Required))
     {
-        <a href="@action.Url" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent hover:bg-accent-light text-brand-900 font-semibold text-sm shadow-sm transition-all">
+        <a href="@action.Url" class="admin-btn-yellow">
             <partial name="_SvgIcon" model="@(new SvgIcon(action.Icon, "w-4 h-4"))" />
             @action.Label
         </a>

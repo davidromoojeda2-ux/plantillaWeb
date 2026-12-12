@@ -20,30 +20,58 @@
    Los selectores de medios van fuera del <form>: un <dialog> con buscador no debe poder guardar el artículo con Intro. *@
 <CmsChangeListener Modules="@([CmsModule.Categories])" OnChange="CategoriesChangedAsync" />
 
-<div class="space-y-6 max-w-7xl">
-    <header class="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Acciones del artículo" class="flex flex-wrap items-center gap-4 text-sm font-semibold text-brand-500">
-            <a href="/admin/articulos" class="inline-flex items-center gap-1 hover:underline"><Icon Name="arrow-left" /> Volver a artículos</a>
-            @if (Id is not null && _article is not null)
-            {
-                <a href="/admin/articulos/@Id/historial" class="inline-flex items-center gap-1 hover:underline"><Icon Name="clock" /> Historial</a>
-            }
-            @if (_savedStatus == nameof(ArticleStatus.Publicado))
-            {
-                <a href="@PublicPaths.Article(_savedSlug)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 hover:underline">
-                    <Icon Name="external" /> Ver página pública <span class="sr-only">(se abre en otra pestaña)</span>
+@* Editor según el prototipo (docs/prototipos/rediseno-vistas/Editor): barra azul con estado y acciones, lienzo blanco
+   y columna lateral. La pantalla va sin menú lateral (ViewData["Focus"]). *@
+<div class="min-h-screen">
+    <header class="sticky top-0 z-30 bg-brand-900 text-white shadow-md">
+        <div class="mx-auto flex min-h-17 max-w-[90rem] flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8">
+            <nav aria-label="Acciones del artículo" class="flex flex-wrap items-center gap-3 text-sm">
+                <a href="/admin/articulos" class="inline-flex items-center gap-1.5 text-[13px] font-extrabold uppercase tracking-[0.08em] text-white hover:underline">
+                    <Icon Name="arrow-left" /> Artículos
                 </a>
+                @if (_article is not null)
+                {
+                    <span id="statusPill" class="rounded bg-accent px-2 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-brand-ink">@StatusLabel</span>
+                    @if (Dirty)
+                    {
+                        @* Sobre la barra azul el ámbar no se lee: el aviso va en amarillo. *@
+                        <span class="[&>span]:text-accent!"><UnsavedBadge Dirty="Dirty" /></span>
+                    }
+                    else
+                    {
+                        <span class="text-blue-100">@(Id is null ? "Sin guardar todavía" : "Cambios guardados")</span>
+                        <UnsavedBadge Dirty="false" />
+                    }
+                }
+                @if (Id is not null && _article is not null)
+                {
+                    <a href="/admin/articulos/@Id/historial" class="inline-flex items-center gap-1 text-blue-100 hover:text-white hover:underline"><Icon Name="clock" /> Historial</a>
+                }
+            </nav>
+            @if (_article is not null && !_closed)
+            {
+                <div class="flex flex-wrap items-center gap-2.5">
+                    @if (_savedStatus == nameof(ArticleStatus.Publicado))
+                    {
+                        <a id="previewLink" href="@PublicPaths.Article(_savedSlug)" target="_blank" rel="noopener" class="admin-btn-ghost">
+                            Vista previa <span class="sr-only">(abre la página pública en otra pestaña)</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <span id="previewLink" role="link" aria-disabled="true" class="admin-btn-ghost" title="La página pública existe cuando el artículo se publica.">Vista previa</span>
+                    }
+                    <button type="button" id="saveTop" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="SaveClickedAsync" class="admin-btn-ghost">@SaveLabel</button>
+                    @if (PublishAction is { } publish)
+                    {
+                        <button type="button" id="publishTop" disabled="@Busy" @onclick="() => SaveAsAsync(publish.Status)" class="admin-btn-yellow">@publish.Label</button>
+                    }
+                </div>
             }
-        </nav>
-        @if (_article is not null && !_closed)
-        {
-            <div class="flex items-center gap-4">
-                <UnsavedBadge Dirty="Dirty" />
-                <button type="button" id="saveTop" disabled="@Busy" aria-busy="@(Busy ? "true" : null)" @onclick="SaveClickedAsync" class="@PrimaryButtonClass">@SaveLabel</button>
-            </div>
-        }
+        </div>
     </header>
 
+    <div class="mx-auto max-w-[90rem] space-y-6 px-4 py-6 lg:px-8 lg:py-8">
     <ScreenMessage Id="@MessageId" Text="@(Stale ? null : Message ?? (Created && _article is not null ? SavedMessage(_article, "guardado") : null))" IsError="IsError" Floating="@(!_closed)" />
 
     @if (Loading)
@@ -83,13 +111,13 @@
         }
 
         <form id="articleForm" novalidate @onsubmit:preventDefault>
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div class="lg:col-span-2 space-y-6">
-                    <div class="@($"{SectionClass} space-y-5")">
+            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+                <div class="admin-card px-5 py-8 sm:px-10 lg:px-16 space-y-8">
+                    <div class="space-y-5">
                         <AdminField For="title" Label="Título" Error="@ErrorFor("Title")" Help="Entre 5 y 250 caracteres.">
                             <textarea @ref="_titleInput" id="title" rows="1" value="@_title" @onchange="TitleChanged" @oninput="e => _typedTitle = e.Value?.ToString()" data-draft-field="title"
                                       placeholder="Escribe el titular" aria-invalid="@InvalidFor("Title")" aria-describedby="@DescribedByFor("title")"
-                                      class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-2xl font-serif font-bold text-slate-900 leading-tight resize-none overflow-hidden field-sizing-content"></textarea>
+                                      class="w-full px-1 py-1 rounded-md border border-transparent hover:border-slate-200 focus:border-slate-300 bg-white text-3xl lg:text-[2.6rem] font-extrabold tracking-tight text-brand-900 leading-tight resize-none overflow-hidden field-sizing-content"></textarea>
                         </AdminField>
 
                         <SlugField @ref="_slugField" Id="slug" Title="@_title" @bind-Value="_slug" Prefix="/articulos/" FollowTitle="@(_publishedAt is null)"
@@ -106,7 +134,7 @@
                         </AdminField>
                     </div>
 
-                    <div class="@SectionClass" role="group" aria-labelledby="bodyTitle" aria-describedby="@(BodyError is null ? null : "blocks-error")">
+                    <div role="group" aria-labelledby="bodyTitle" aria-describedby="@(BodyError is null ? null : "blocks-error")">
                         <h3 id="bodyTitle" class="@LabelClass">Cuerpo del artículo</h3>
                         <p class="text-xs text-slate-500 mb-2">Pulsa «/» en un párrafo vacío o usa «Añadir bloque».</p>
                         <BlockEditor @ref="Editor" ContentId="@Id" ArticleBlocks="true" BlocksJson="@_blocksJson" DraftKey="@_draftKey" VersionStamp="@VersionStamp"
@@ -126,9 +154,10 @@
                 </div>
 
                 @* Barra lateral: cada sección es un componente. Los paneles de revisión leen el editor, así que esperan a que esté montado. *@
-                <aside aria-label="Datos del artículo" class="space-y-6">
-                    <section aria-labelledby="publishTitle" class="@($"{SectionClass} space-y-4")">
-                        <h3 id="publishTitle" class="font-bold text-slate-800 text-sm pb-3 border-b border-slate-100">Publicación</h3>
+                <aside aria-label="Datos del artículo" class="space-y-5 lg:sticky lg:top-24">
+                    <section aria-labelledby="publishTitle" class="admin-card overflow-hidden">
+                        <h3 id="publishTitle" class="@SideHeading">Publicación</h3>
+                        <div class="p-5 space-y-4">
                         <ArticleStatusField @ref="_statusField" InReview="InReview" CanPublish="_options.Permissions.CanPublish" CanApprove="_options.Permissions.CanApprove"
                                             Value="@_status" ValueChanged="StatusChanged" @bind-ScheduledAt="_scheduled"
                                             StatusError="@ErrorFor("Status")" ScheduledError="@ErrorFor("ScheduledAt")" />
@@ -149,6 +178,7 @@
                                 }
                             </select>
                         </AdminField>
+                        </div>
                     </section>
 
                     <ArticleCategoryFields Categories="_options.Categories" CanManage="_options.Permissions.CanManageCategories"
@@ -163,17 +193,31 @@
 
                     @if (_ready)
                     {
-                        <div class="@SectionClass">
+                        <section aria-label="SEO" class="admin-card overflow-hidden">
+                            <div class="p-5">
                             <ArticleSeoPanel ArticleId="@Id" GetDraft="SeoDraftAsync" OnGoToIssue="GoToIssueAsync"
                                              Title="@PreviewTitle" Summary="@PreviewSummary" Slug="@_slug" />
-                        </div>
-                        <div class="@SectionClass">
+                            </div>
+                        </section>
+                        <section aria-labelledby="beforePublishTitle" class="admin-card overflow-hidden">
+                            <h3 id="beforePublishTitle" class="@SideHeading">Antes de publicar</h3>
+                            <dl class="px-5 pt-4 space-y-2 text-sm">
+                                @foreach (var check in BeforePublish)
+                                {
+                                    <div class="flex items-center justify-between gap-3">
+                                        <dt class="font-semibold text-brand-ink">@check.Label</dt>
+                                        <dd class="font-extrabold @(check.Ok ? "text-emerald-700" : "text-accent-ink")">@check.Value</dd>
+                                    </div>
+                                }
+                            </dl>
+                            <div class="p-5">
                             <ArticleValidationPanel @ref="_validation" ArticleId="@Id" Read="ReadSnapshotAsync" Editor="() => Editor" ApplyTexts="ApplyTextsAsync"
                                                     CanCorrect="_options.Permissions.CanWrite" />
-                        </div>
+                            </div>
+                        </section>
                         @if (Id is not null && _options.Permissions.CanWrite)
                         {
-                            <div class="@SectionClass">
+                            <div class="admin-card p-5">
                                 <ArticleRewritePanel ArticleId="@Id" Dirty="Dirty" />
                             </div>
                         }
@@ -189,4 +233,5 @@
 
         <MediaPicker @ref="_picker" />
     }
+</div>
 </div>

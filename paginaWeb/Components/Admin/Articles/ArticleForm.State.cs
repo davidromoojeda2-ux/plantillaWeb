@@ -59,6 +59,45 @@ public partial class ArticleForm
 
     private bool InReview => _savedStatus == nameof(ArticleStatus.EnRevision);
 
+    private string StatusLabel => Id is null ? "Nuevo" : _savedStatus switch
+    {
+        nameof(ArticleStatus.Publicado) => "Publicado",
+        nameof(ArticleStatus.Programado) => "Programado",
+        nameof(ArticleStatus.EnRevision) => "En revisión",
+        _ => "Borrador"
+    };
+
+    /// <summary>
+    /// Acción principal de la barra: publicar (o programar, si se eligió fecha) con permiso, o enviar a revisión sin él.
+    /// No aparece en un artículo ya publicado ni en revisión: ahí manda «Guardar cambios» o el panel de aprobación.
+    /// </summary>
+    private (string Label, string Status)? PublishAction =>
+        InReview || _savedStatus == nameof(ArticleStatus.Publicado) ? null
+        : _options.Permissions.CanPublish
+            ? _status == nameof(ArticleStatus.Programado) ? ("Programar", nameof(ArticleStatus.Programado)) : ("Publicar", nameof(ArticleStatus.Publicado))
+            : ("Enviar a revisión", nameof(ArticleStatus.EnRevision));
+
+    private Task SaveAsAsync(string status)
+    {
+        StatusChanged(status);
+        return SaveClickedAsync();
+    }
+
+    /// <summary>Comprobaciones rápidas de «Antes de publicar»; la revisión completa está debajo.</summary>
+    private IEnumerable<(string Label, string Value, bool Ok)> BeforePublish
+    {
+        get
+        {
+            var length = PreviewSummary.Trim().Length;
+            yield return ($"Resumen de {ContentLimits.ArticleSummaryMin} a {ContentLimits.ArticleSummaryMax}", SummaryInRange ? "Correcto" : $"{length}", SummaryInRange);
+            yield return ("Imagen de portada", _cover.Has || !string.IsNullOrWhiteSpace(_inheritedCover) ? "Correcto" : "Falta", _cover.Has || !string.IsNullOrWhiteSpace(_inheritedCover));
+            var hasCategory = !string.IsNullOrWhiteSpace(_categoryId) || !string.IsNullOrWhiteSpace(_subcategoryId);
+            yield return ("Categoría", hasCategory ? "Correcto" : "Falta", hasCategory);
+            var hasAuthor = !string.IsNullOrWhiteSpace(_authorId);
+            yield return ("Autoría", hasAuthor ? "Correcto" : "Falta", hasAuthor);
+        }
+    }
+
     private string SaveLabel => Id is null ? "Guardar artículo" : "Guardar cambios";
 
     private bool SummaryInRange => PreviewSummary.Trim().Length is >= ContentLimits.ArticleSummaryMin and <= ContentLimits.ArticleSummaryMax;

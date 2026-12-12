@@ -26,12 +26,13 @@ public sealed class PantallasController : Controller
         Screen("Inicio", typeof(DashboardHome), action: new("Nuevo artículo", "/admin/articulos/nuevo", Permission.ArticlesWrite));
 
     [HttpGet("admin/articulos")]
-    public IActionResult Articulos() =>
-        Screen("Artículos", typeof(ArticleList), action: new("Nuevo artículo", "/admin/articulos/nuevo", Permission.ArticlesWrite));
+    public IActionResult Articulos(string? estado) =>
+        Screen("Artículos", typeof(ArticleList), new() { [nameof(ArticleList.Estado)] = estado }, action: new("Nuevo artículo", "/admin/articulos/nuevo", Permission.ArticlesWrite),
+            subtitle: "Escritos a mano o por la automatización");
 
     [HttpGet("admin/articulos/nuevo")]
     [HasPermission(Permission.ArticlesWrite)]
-    public IActionResult NuevoArticulo() => Screen("Nuevo artículo", typeof(ArticleForm), live: false);
+    public IActionResult NuevoArticulo() => Screen("Nuevo artículo", typeof(ArticleForm), live: false, focus: true);
 
     [HttpGet("admin/articulos/editar/{id}")]
     public async Task<IActionResult> EditarArticulo(
@@ -48,7 +49,7 @@ public sealed class PantallasController : Controller
         {
             [nameof(ArticleForm.Id)] = id,
             [nameof(ArticleForm.Created)] = creada
-        }, live: false);
+        }, live: false, focus: true);
     }
 
     [HttpGet("admin/seo")]
@@ -117,6 +118,10 @@ public sealed class PantallasController : Controller
     public IActionResult DetalleAutomatizacion(string id) =>
         Screen("Detalle de la corrida", typeof(AutomationRunDetail), new() { [nameof(AutomationRunDetail.RunId)] = id });
 
+    [HttpGet("admin/ajustes")]
+    [HasPermission(Permission.SettingsManage)]
+    public IActionResult Ajustes() => Screen("Ajustes del sitio", typeof(SiteSettingsScreen));
+
     [HttpGet("admin/usuarios")]
     [HasPermission(Permission.UsersManage)]
     public IActionResult Usuarios() => Screen("Usuarios", typeof(UserList));
@@ -177,9 +182,12 @@ public sealed class PantallasController : Controller
 
     private ViewResult Screen(
         string title, Type component, Dictionary<string, object?>? parameters = null, ScreenAction? action = null,
-        bool live = true)
+        bool live = true, bool focus = false, string? subtitle = null)
     {
         ViewData["Title"] = title;
+        // Focus: el editor ocupa toda la ventana con su propia barra, como en el prototipo.
+        if (focus) ViewData["Focus"] = true;
+        if (subtitle is not null) ViewData["Subtitle"] = subtitle;
         return View("Pantalla", new AdminScreen(component, parameters ?? [], action, live));
     }
 }
