@@ -1,0 +1,128 @@
+/*
+   Desplegables: una regla para todos los <select> del sitio y del admin.
+
+   Sigue siendo el <select> nativo (teclado, lectores de pantalla, formularios y Blazor), con el menú
+   dibujado por nosotros gracias a `appearance: base-select`. El navegador que no lo admite muestra
+   su menú de siempre. Cada pantalla decide solo el tamaño y el borde del campo cerrado.
+*/
+@layer base {
+  @supports (appearance: base-select) {
+    select:not([multiple], [size]),
+    select:not([multiple], [size])::picker(select) {
+      appearance: base-select;
+    }
+
+    select:not([multiple], [size]) {
+      position: relative;
+      align-items: center;
+      /* Una opción larga se corta bajo la flecha en lugar de agrandar el campo. `!important`: las
+         clases px-* de las vistas no pueden quitarle el hueco a la flecha. */
+      overflow: hidden;
+      padding-inline-end: 2.5rem !important;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+
+      &::picker-icon {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        width: 2.5rem;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 0.75rem center / 1rem no-repeat;
+        background-color: inherit;
+        mask: linear-gradient(to right, transparent, #000 0.75rem);
+        transition: scale 0.2s ease;
+      }
+
+      &:open::picker-icon {
+        scale: 1 -1;
+      }
+
+      &::picker(select) {
+        min-width: anchor-size(self-inline);
+        max-width: min(32rem, calc(100vw - 2rem));
+        /* Se abre hacia abajo y solo sube si no cabe: con menos de media pantalla, cabe en un lado. */
+        max-height: min(22rem, 45vh);
+        position-try-order: normal;
+        margin-block: 0.375rem;
+        padding: 0.375rem;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        border: 1px solid var(--color-line);
+        border-radius: 0.875rem;
+        background: #fff;
+        color: var(--color-ink);
+        box-shadow: 0 16px 40px -8px color-mix(in srgb, var(--color-brand-900) 28%, transparent);
+        opacity: 0;
+        translate: 0 -0.25rem;
+        transition: opacity 0.15s ease, translate 0.15s ease, display 0.15s allow-discrete, overlay 0.15s allow-discrete;
+      }
+
+      &:open::picker(select) {
+        opacity: 1;
+        translate: 0 0;
+
+        @starting-style {
+          opacity: 0;
+          translate: 0 -0.25rem;
+        }
+      }
+
+      & option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 2.5rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        line-height: 1.35;
+        white-space: normal;
+        cursor: pointer;
+      }
+
+      & option:is(:hover, :focus-visible) {
+        outline: none;
+        background: var(--color-brand-50);
+        color: var(--color-brand-900);
+      }
+
+      & option:checked {
+        font-weight: 700;
+        color: var(--color-brand-900);
+      }
+
+      & option:disabled {
+        background: none;
+        color: var(--color-ink-muted);
+        cursor: not-allowed;
+      }
+
+      & option::checkmark {
+        content: "";
+        order: 1;
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        background: var(--color-brand-500);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 13 4 4L19 7'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      select:not([multiple], [size]),
+      select:not([multiple], [size])::picker(select),
+      select:not([multiple], [size])::picker-icon {
+        transition: none;
+      }
+    }
+  }
+}
