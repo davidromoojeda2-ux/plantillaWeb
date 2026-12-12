@@ -52,6 +52,7 @@ public static class SolarTexts
         SolarWarning.SharedInstallation => "En un piso, la instalación suele ser compartida: necesitas el acuerdo de la comunidad y un reparto entre vecinos.",
         SolarWarning.BatteryNotWorthwhile => "Con estos datos la batería no compensa: a 25 años ganas más sin ella.",
         SolarWarning.NotRecovered => "Con estos datos, lo que ahorras no llega a pagar la instalación en 25 años.",
+        SolarWarning.NoAidAvailable => "Hoy no hay ninguna ayuda vigente que podamos calcular para tu tipo de inmueble.",
         _ => throw new ArgumentOutOfRangeException(nameof(warning), warning, "Aviso sin texto.")
     };
 

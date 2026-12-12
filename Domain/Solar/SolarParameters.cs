@@ -8,10 +8,17 @@ public enum PropertyType
     Business
 }
 
-/// <summary>Factores de un escenario sobre el caso central.</summary>
+/// <summary>
+/// Factores de un escenario sobre el caso central. <see cref="Price"/> mueve la energía y los excedentes a la
+/// vez; <see cref="EnergyPrice"/> y <see cref="SurplusPrice"/> mueven solo uno, para ver qué pesa más.
+/// </summary>
 public sealed record ScenarioFactors(double Production, decimal Price, decimal Cost)
 {
     public static readonly ScenarioFactors Central = new(1, 1m, 1m);
+
+    public decimal EnergyPrice { get; init; } = 1m;
+
+    public decimal SurplusPrice { get; init; } = 1m;
 }
 
 /// <summary>Ayuda con vigencia: porcentaje de la inversión hasta una base máxima.</summary>
@@ -32,6 +39,9 @@ public sealed record SolarParameters
     public const int HorizonYears = 25;
 
     public const int MinPanels = 2;
+
+    /// <summary>Presupuesto más bajo que tiene sentido para una instalación.</summary>
+    public const decimal MinimumQuote = 500m;
 
     public required decimal EnergyPrice { get; init; }
     public required decimal SurplusPrice { get; init; }
