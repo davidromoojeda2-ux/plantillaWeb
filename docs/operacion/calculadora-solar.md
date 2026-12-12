@@ -89,7 +89,7 @@ En cuanto hay una versión aprobada en el admin, sus cifras y su firma mandan so
 
 ## Valores
 
-Contrastados el 12 de diciembre de 2026, **sin firmar**. Todos los importes llevan IVA. La columna «Fuente» del JSON lleva un resumen corto, porque se imprime en el PDF; el detalle está aquí.
+Contrastados y firmados el 12 de diciembre de 2026 por el Equipo de redacción de unautonomo. Todos los importes llevan IVA. La columna «Fuente» del JSON lleva un resumen corto, porque se imprime en el PDF; el detalle está aquí.
 
 | Parámetro | Valor | Antes | Fuente y cálculo | Qué falta confirmar |
 |---|---|---|---|---|
