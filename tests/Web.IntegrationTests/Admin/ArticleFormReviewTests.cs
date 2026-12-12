@@ -175,6 +175,22 @@ public partial class ArticleFormTests
     }
 
     [Fact]
+    public async Task Un_enlace_de_otra_web_con_articulos_en_la_ruta_si_sale_y_se_puede_quitar()
+    {
+        const string url = "https://www.otraweb.example/articulos/guia-solar";
+        var setup = await OpenReviewAsync(Article(), Report(
+            [Issue("link", $"Enlace caído: {url} (404).", url: url, blocks: [0])],
+            links: [new ArticleLinkCheckResult(url, 404, "caido", null)]));
+
+        await setup.Form.ClickAsync("validate");
+
+        var text = setup.Form.Text("[data-validation-result]");
+        Assert.Contains($"Enlace caído: {url} (404).", text);
+        Assert.Contains("Quitar enlace", text);
+        Assert.DoesNotContain("enlaces a otros artículos que no funcionan", text);
+    }
+
+    [Fact]
     public async Task Un_enlace_interno_que_no_es_de_un_articulo_si_sale_y_ni_se_quita_solo_ni_lo_corrige_la_IA()
     {
         var setup = await OpenReviewAsync(Article(), Report(

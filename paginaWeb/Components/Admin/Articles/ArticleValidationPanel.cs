@@ -52,11 +52,12 @@ public partial class ArticleValidationPanel
         return InvokeAsync(StateHasChanged);
     }
 
-    // Lo que ya dice la revisión SEO (categoría, imágenes, título y resumen, enlaces a otros artículos) sale solo allí.
+    // Lo que ya dice la revisión SEO (categoría, imágenes, título y resumen, enlaces a otros artículos del sitio) sale solo allí.
+    // Un enlace de otra web con «/articulos/» en la ruta no es de este sitio: SEO no lo mira, así que sale aquí.
     private bool Shown(ArticleValidationIssue issue) =>
         issue.Code is not ("category" or "cover")
         && !(issue.Code == "length" && issue.Field is "titleInput" or "Summary")
-        && !(issue is { Code: "link", Url: { } url } && ArticleFormValidator.ExtractArticleSlug(url, BaseUri) is not null);
+        && !(issue is { Code: "link", Url: { } url } && Internal(issue) && ArticleFormValidator.ExtractArticleSlug(url, BaseUri) is not null);
 
     // Solo se quitan los enlaces externos que seguro que ya no existen (404 o 410): un sitio que no responde puede volver, y en un
     // enlace interno lo normal es corregir la dirección.
