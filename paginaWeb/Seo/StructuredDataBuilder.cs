@@ -36,14 +36,14 @@ public static partial class StructuredDataBuilder
         var organization = new Dictionary<string, object?>
         {
             ["@type"] = "Organization",
+            ["@id"] = OrganizationId(baseUrl),
             ["name"] = siteName,
             ["url"] = baseUrl
         };
 
         if (!string.IsNullOrWhiteSpace(logoUrl))
         {
-            // Nota: Google recomienda un logotipo raster (PNG/JPEG ≥ 112×112).
-            // Se usa el SVG del sitio; si se añade un PNG, basta con cambiar SiteBrand.LogoPath.
+            // Google pide un logotipo raster (PNG/JPEG ≥ 112×112): SiteBrand.LogoPath apunta a logo.png.
             organization["logo"] = new Dictionary<string, object?>
             {
                 ["@type"] = "ImageObject",
@@ -70,9 +70,11 @@ public static partial class StructuredDataBuilder
         var website = new Dictionary<string, object?>
         {
             ["@type"] = "WebSite",
+            ["@id"] = WebSiteId(baseUrl),
             ["name"] = siteName,
             ["url"] = baseUrl,
             ["inLanguage"] = Language,
+            ["publisher"] = Reference(OrganizationId(baseUrl)),
             ["potentialAction"] = new Dictionary<string, object?>
             {
                 ["@type"] = "SearchAction",
@@ -119,7 +121,8 @@ public static partial class StructuredDataBuilder
             ["inLanguage"] = Language,
             ["isAccessibleForFree"] = true,
             ["author"] = BuildAuthor(author, siteName, baseUrl),
-            ["publisher"] = BuildPublisher(siteName, baseUrl, logoUrl, logoWidth, logoHeight)
+            ["publisher"] = BuildPublisher(siteName, baseUrl, logoUrl, logoWidth, logoHeight),
+            ["isPartOf"] = Reference(WebSiteId(baseUrl))
         };
 
         if (!string.IsNullOrWhiteSpace(article.Summary))
@@ -178,6 +181,7 @@ public static partial class StructuredDataBuilder
             ["url"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, author.PublicPath ?? "/"),
             ["dateModified"] = FormatIso8601(author.UpdatedAt),
             ["inLanguage"] = Language,
+            ["isPartOf"] = Reference(WebSiteId(baseUrl)),
             ["mainEntity"] = entity
         });
     }
@@ -237,6 +241,7 @@ public static partial class StructuredDataBuilder
             ["name"] = name,
             ["url"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, url),
             ["inLanguage"] = Language,
+            ["isPartOf"] = Reference(WebSiteId(baseUrl)),
             ["mainEntity"] = new Dictionary<string, object?>
             {
                 ["@type"] = "ItemList",
@@ -264,7 +269,8 @@ public static partial class StructuredDataBuilder
             ["@type"] = type,
             ["name"] = name,
             ["url"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, url),
-            ["inLanguage"] = Language
+            ["inLanguage"] = Language,
+            ["isPartOf"] = Reference(WebSiteId(baseUrl))
         };
 
         if (!string.IsNullOrWhiteSpace(description))
@@ -288,6 +294,7 @@ public static partial class StructuredDataBuilder
             return new Dictionary<string, object?>
             {
                 ["@type"] = "Organization",
+                ["@id"] = OrganizationId(baseUrl),
                 ["name"] = siteName,
                 ["url"] = baseUrl
             };
@@ -295,12 +302,21 @@ public static partial class StructuredDataBuilder
 
         var author = new Dictionary<string, object?>
         {
-            ["@type"] = profile.Kind == AuthorKind.Equipo ? "Organization" : "Person",
-            ["name"] = profile.Name
+            ["@type"] = profile.Kind == AuthorKind.Equipo ? "Organization" : "Person"
         };
 
-        if (profile.PublicPath is not null)
-            author["url"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, profile.PublicPath);
+        // Mismo @id en sus artículos y en su ProfilePage; sin página pública no hay URL estable.
+        var profileUrl = profile.PublicPath is null
+            ? null
+            : SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, profile.PublicPath);
+
+        if (profileUrl is not null)
+            author["@id"] = profileUrl + "#autor";
+
+        author["name"] = profile.Name;
+
+        if (profileUrl is not null)
+            author["url"] = profileUrl;
 
         if (!string.IsNullOrWhiteSpace(profile.PhotoUrl))
             author["image"] = SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, profile.PhotoUrl);
@@ -325,6 +341,7 @@ public static partial class StructuredDataBuilder
         var publisher = new Dictionary<string, object?>
         {
             ["@type"] = "Organization",
+            ["@id"] = OrganizationId(baseUrl),
             ["name"] = siteName,
             ["url"] = baseUrl
         };
@@ -409,6 +426,14 @@ public static partial class StructuredDataBuilder
 
     [GeneratedRegex("<[^>]+>")] private static partial Regex TagPattern();
     [GeneratedRegex(@"\s*<br\s*/?>\s*", RegexOptions.IgnoreCase)] private static partial Regex BreakPattern();
+
+    /// <summary>Identificador de la organización: el mismo en todas las páginas y bloques.</summary>
+    private static string OrganizationId(string baseUrl) => SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, "/#organization");
+
+    /// <summary>Identificador del sitio web, al que pertenece cada página.</summary>
+    private static string WebSiteId(string baseUrl) => SitemapDocumentBuilder.ToAbsoluteUrl(baseUrl, "/#website");
+
+    private static Dictionary<string, object?> Reference(string id) => new() { ["@id"] = id };
 
     private static Dictionary<string, object?> Wrap(Dictionary<string, object?> graph)
     {

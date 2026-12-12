@@ -131,6 +131,91 @@ public class StructuredDataBuilderTests
         Assert.Equal("unautonomo", author["name"]);
     }
 
+    // ── Entidades enlazadas (json-ld-entidades-enlazadas) ────────────────────
+
+    private const string OrganizationId = "https://unautonomo.com/#organization";
+    private const string WebSiteId = "https://unautonomo.com/#website";
+
+    private static string? IdOf(object? node) =>
+        Assert.IsType<Dictionary<string, object?>>(node)["@id"]?.ToString();
+
+    [Theory]
+    [InlineData("https://unautonomo.com")]
+    [InlineData("https://unautonomo.com/")]
+    public void La_organizacion_y_el_sitio_llevan_identificadores_estables(string baseUrl)
+    {
+        var organization = StructuredDataBuilder.BuildOrganization(baseUrl, "unautonomo", "/img/logos/logo.png", 512, 512);
+        var webSite = StructuredDataBuilder.BuildWebSite(baseUrl, "unautonomo");
+
+        Assert.Equal(OrganizationId, organization["@id"]);
+        Assert.Equal(WebSiteId, webSite["@id"]);
+        Assert.Equal(OrganizationId, IdOf(webSite["publisher"]));
+    }
+
+    [Fact]
+    public void El_editor_del_articulo_lleva_el_id_de_la_organizacion_y_sus_datos()
+    {
+        var graph = StructuredDataBuilder.BuildNewsArticle(
+            CreateArticle(), Author, null, null, null, BaseUrl, "unautonomo", "/img/logos/logo.png", 512, 512);
+
+        var publisher = Assert.IsType<Dictionary<string, object?>>(graph["publisher"]);
+        Assert.Equal(OrganizationId, publisher["@id"]);
+        Assert.Equal("unautonomo", publisher["name"]);
+        Assert.Equal(BaseUrl, publisher["url"]);
+        Assert.NotNull(publisher["logo"]);
+    }
+
+    [Fact]
+    public void Un_articulo_sin_autor_con_nombre_lo_firma_la_organizacion_con_su_id()
+    {
+        var graph = StructuredDataBuilder.BuildNewsArticle(
+            CreateArticle(), new AuthorDto(), null, null, null, BaseUrl, "unautonomo", null, 0, 0);
+
+        Assert.Equal(OrganizationId, IdOf(graph["author"]));
+    }
+
+    [Fact]
+    public void El_mismo_autor_tiene_el_mismo_id_en_el_articulo_y_en_su_perfil()
+    {
+        var article = StructuredDataBuilder.BuildNewsArticle(
+            CreateArticle(), Author, null, null, null, BaseUrl, "unautonomo", null, 0, 0);
+        var profile = StructuredDataBuilder.BuildProfilePage(Author, "unautonomo", BaseUrl);
+
+        const string expected = "https://unautonomo.com/autores/ana-perez#autor";
+        Assert.Equal(expected, IdOf(article["author"]));
+        Assert.Equal(expected, IdOf(profile["mainEntity"]));
+    }
+
+    [Fact]
+    public void Un_autor_sin_pagina_publica_no_lleva_id()
+    {
+        var withoutPage = new AuthorDto { Name = "Luis Gil" };
+
+        var graph = StructuredDataBuilder.BuildNewsArticle(
+            CreateArticle(), withoutPage, null, null, null, BaseUrl, "unautonomo", null, 0, 0);
+
+        var author = Assert.IsType<Dictionary<string, object?>>(graph["author"]);
+        Assert.False(author.ContainsKey("@id"));
+        Assert.Equal("Luis Gil", author["name"]);
+    }
+
+    public static TheoryData<string, Dictionary<string, object?>> PaginasDelSitio => new()
+    {
+        { "NewsArticle", StructuredDataBuilder.BuildNewsArticle(CreateArticle(), Author, null, null, null, BaseUrl, "unautonomo", null, 0, 0) },
+        { "ProfilePage", StructuredDataBuilder.BuildProfilePage(Author, "unautonomo", BaseUrl) },
+        { "CollectionPage", StructuredDataBuilder.BuildCollectionPage("Energía", null, "/categoria/energia", [], BaseUrl) },
+        { "WebPage", StructuredDataBuilder.BuildWebPage("Calculadora", null, "/calculadora-solar", null, BaseUrl) },
+        { "ContactPage", StructuredDataBuilder.BuildWebPage("Contacto", null, "/contacto", null, BaseUrl, "ContactPage") }
+    };
+
+    [Theory]
+    [MemberData(nameof(PaginasDelSitio))]
+    public void Cada_pagina_declara_que_pertenece_al_sitio(string type, Dictionary<string, object?> graph)
+    {
+        Assert.Equal(type, graph["@type"]);
+        Assert.Equal(WebSiteId, IdOf(graph["isPartOf"]));
+    }
+
     [Fact]
     public void La_pagina_de_autor_declara_ProfilePage_con_la_persona()
     {

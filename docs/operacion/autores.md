@@ -21,7 +21,7 @@ formación inventada perjudica al sitio y engaña a quien lee.
 ## Cambios
 
 - **Nombre**: se actualiza en todos sus artículos sin cambiar su fecha de actualización.
-- **Dirección**: la antigua redirige a la nueva con un 301 (ver `redirecciones.md`).
+- **Dirección**: la antigua redirige a la nueva con un 301 (ver `redirecciones.md`). También cambia el `@id` del autor en el JSON-LD (ver `panel-seo.md`).
 - **Desactivar**: deja de ofrecerse para artículos nuevos. Los que ya firmó y su página se mantienen.
 - **Borrar**: solo si no firma ningún artículo.
 - La imagen que usa como foto no se puede borrar de la biblioteca: cambia antes la foto del autor.

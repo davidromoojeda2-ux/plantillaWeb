@@ -42,3 +42,15 @@ El título y el resumen se muestran con los recortes habituales. Google puede en
 1. «Con errores»: enlaces rotos y artículos sin resumen.
 2. «Nadie lo enlaza»: añade un enlace desde un artículo relacionado.
 3. «Desactualizado»: revisa cifras, ayudas y normativa antes de volver a guardar.
+
+## Datos estructurados (JSON-LD)
+
+Cada página pública lleva sus bloques `application/ld+json`, generados por `paginaWeb/Seo/StructuredDataBuilder.cs`. No se escriben a mano en las vistas. Sus entidades se enlazan con identificadores fijos, para que Google y los buscadores con IA reconozcan que son la misma en todas las páginas:
+
+| Entidad | `@id` | Dónde aparece |
+|---|---|---|
+| Organización | `{base}/#organization` | `Organization`, el `publisher` del sitio y de cada artículo, y el `author` de un artículo sin autor con nombre |
+| Sitio | `{base}/#website` | `WebSite` y el `isPartOf` de cada página |
+| Autor con página pública | `{url del autor}#autor` | El `author` de sus artículos y la `mainEntity` de su página |
+
+Cambiar la dirección de un autor cambia su `@id`. La antigua redirige con un 301 y Google vuelve a enlazar la entidad. Cualquier cambio del JSON-LD necesita un cambio de OpenSpec y modifica las instantáneas HTML.
