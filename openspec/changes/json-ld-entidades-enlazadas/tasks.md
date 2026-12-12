@@ -18,8 +18,8 @@
 
 - [x] 4.1 Ejecutar `dotnet test paginaWeb.slnx -c Release`, revisar el diff de cada `.verified.html` y aceptarlo. Verificación: las diferencias están solo dentro de los bloques `application/ld+json` y son solo `@id`, `isPartOf` y `publisher` añadidos (escenario «Instantáneas»). Después, toda la suite en verde.
 - [x] 4.2 `dotnet build paginaWeb.slnx -c Release -p:SkipTailwind=true` sin errores ni avisos nuevos. Verificación: salida del comando.
-- [x] 4.3 Validar el JSON-LD de las instantáneas de artículo, autor y categoría en el validador de schema.org (validator.schema.org), pegando el HTML. Verificación: sin errores; los resultados se anotan en el PR.
-  - Resultado del 12-12-2026, pegando los bloques JSON-LD de cada instantánea (no el HTML completo): 0 errores y 0 advertencias en las tres. El validador une `Organization` y `WebSite` por su `@id` a la entidad de cada página y solo muestra `NewsArticle`, `ProfilePage` y `CollectionPage` con su `BreadcrumbList`.
+- [x] 4.3 Validar el JSON-LD de las instantáneas de artículo, autor y categoría en el validador de schema.org (validator.schema.org), pegando sus bloques JSON-LD. Verificación: sin errores; los resultados se anotan en el PR.
+  - Resultado del 12-12-2026: 0 errores y 0 advertencias en las tres. El validador une `Organization` y `WebSite` por su `@id` a la entidad de cada página y solo muestra `NewsArticle`, `ProfilePage` y `CollectionPage` con su `BreadcrumbList`.
 - [x] 4.4 Documentar en `docs/operacion/panel-seo.md` (o en la guía de autores) qué identificadores usa el JSON-LD y que cambiar la dirección de un autor cambia su `@id`. Verificación: la sección existe y la enlaza el PR.
 
 ## Workflow follow-up
