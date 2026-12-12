@@ -50,7 +50,7 @@ internal static class SolarCalculatorHost
             ReviewedOn = signed ? new DateOnly(2025, 3, 10) : null
         };
 
-        public SolarParameterSet Get() => _parameters;
+        public ValueTask<SolarParameterSet> GetAsync(CancellationToken ct = default) => ValueTask.FromResult(_parameters);
     }
 }
 

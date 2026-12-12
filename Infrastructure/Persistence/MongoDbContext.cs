@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Solar;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
@@ -90,6 +91,14 @@ public class MongoDbContext
     /// <summary>Versiones de la publicidad y las etiquetas (ADR-007).</summary>
     public IMongoCollection<AdvertisingVersion> Advertising =>
         _database.GetCollection<AdvertisingVersion>("ad_settings");
+
+    /// <summary>Versiones aprobadas de las cifras de la calculadora (ADR-013).</summary>
+    public IMongoCollection<SolarFigureVersion> SolarFigures =>
+        _database.GetCollection<SolarFigureVersion>("solar_figures");
+
+    /// <summary>Cambios de cifras propuestos por personas o agentes, pendientes o resueltos (ADR-013).</summary>
+    public IMongoCollection<SolarFigureProposal> SolarFigureProposals =>
+        _database.GetCollection<SolarFigureProposal>("solar_figure_proposals");
 
     public IMongoCollection<SiteSettings> SiteSettings =>
         _database.GetCollection<SiteSettings>("site_settings");

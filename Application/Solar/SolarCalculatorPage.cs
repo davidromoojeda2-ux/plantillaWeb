@@ -15,18 +15,15 @@ public sealed class SolarCalculatorAvailability(IOptions<SolarCalculatorOptions>
 {
     private static readonly SolarCalculatorStatus Unavailable = new(false, false, null, null);
 
-    public SolarCalculatorStatus Current
+    public async ValueTask<SolarCalculatorStatus> GetCurrentAsync(CancellationToken ct = default)
     {
-        get
-        {
-            if (!options.Value.Enabled)
-                return Unavailable;
+        if (!options.Value.Enabled)
+            return Unavailable;
 
-            var parameters = parametersSource.Get();
-            return parameters.IsReviewed || !options.Value.RequireReview
-                ? new SolarCalculatorStatus(true, !parameters.IsReviewed, parameters.ReviewedBy, parameters.ReviewedOn)
-                : Unavailable;
-        }
+        var parameters = await parametersSource.GetAsync(ct);
+        return parameters.IsReviewed || !options.Value.RequireReview
+            ? new SolarCalculatorStatus(true, !parameters.IsReviewed, parameters.ReviewedBy, parameters.ReviewedOn)
+            : Unavailable;
     }
 }
 
@@ -35,8 +32,8 @@ public sealed record GetSolarCalculatorStatusQuery : IQuery<SolarCalculatorStatu
 public sealed class GetSolarCalculatorStatusHandler(SolarCalculatorAvailability availability)
     : IQueryHandler<GetSolarCalculatorStatusQuery, SolarCalculatorStatus>
 {
-    public Task<Result<SolarCalculatorStatus>> HandleAsync(GetSolarCalculatorStatusQuery query, CancellationToken ct = default) =>
-        Task.FromResult<Result<SolarCalculatorStatus>>(availability.Current);
+    public async Task<Result<SolarCalculatorStatus>> HandleAsync(GetSolarCalculatorStatusQuery query, CancellationToken ct = default) =>
+        await availability.GetCurrentAsync(ct);
 }
 
 /// <summary>Lo que enseña la página antes de calcular nada, también sin JavaScript.</summary>
@@ -54,6 +51,25 @@ public sealed record SolarRelatedArticles(
 
 public sealed record GetSolarCalculatorPageQuery : IQuery<SolarCalculatorPageData>;
 
+/// <summary>El ejemplo de la página. También mide el efecto de una propuesta de cifras (ADR-013).</summary>
+public static class SolarCalculatorExample
+{
+    /// <summary>El ejemplo en palabras, para explicar el efecto de una propuesta.</summary>
+    public const string Description = "casa en Madrid, factura de 80 € al mes, consumo repartido, tejado inclinado al sur y sin batería";
+
+    /// <summary>Una casa corriente: también son las respuestas con las que arranca la herramienta.</summary>
+    public static readonly EstimateSolarSavingsQuery Answers = new()
+    {
+        Property = PropertyType.House,
+        MonthlyBill = 80,
+        Pattern = ConsumptionPattern.Spread,
+        LocationId = "madrid",
+        Pitch = RoofPitch.Normal,
+        Orientation = RoofOrientation.South,
+        Battery = BatteryChoice.Without
+    };
+}
+
 public sealed class GetSolarCalculatorPageHandler(
     SolarCalculatorAvailability availability,
     ISolarProductionCatalog catalog,
@@ -67,41 +83,29 @@ public sealed class GetSolarCalculatorPageHandler(
 
     private static readonly StringComparer SpanishOrder = StringComparer.Create(CultureInfo.GetCultureInfo("es-ES"), ignoreCase: true);
 
-    /// <summary>Una casa corriente: también son las respuestas con las que arranca la herramienta.</summary>
-    private static readonly EstimateSolarSavingsQuery Example = new()
-    {
-        Property = PropertyType.House,
-        MonthlyBill = 80,
-        Pattern = ConsumptionPattern.Spread,
-        LocationId = "madrid",
-        Pitch = RoofPitch.Normal,
-        Orientation = RoofOrientation.South,
-        Battery = BatteryChoice.Without
-    };
-
     public async Task<Result<SolarCalculatorPageData>> HandleAsync(GetSolarCalculatorPageQuery query, CancellationToken ct = default)
     {
-        var status = availability.Current;
+        var status = await availability.GetCurrentAsync(ct);
         if (!status.IsAvailable)
             return Error.NotFound("La calculadora no está disponible.");
 
-        var example = await estimate.HandleAsync(Example, ct);
+        var example = await estimate.HandleAsync(SolarCalculatorExample.Answers, ct);
         if (example.IsFailure)
             return example.Error!;
 
         return new SolarCalculatorPageData(
             status,
             catalog.Locations.OrderBy(l => l.Province, SpanishOrder).ToList(),
-            Example,
+            SolarCalculatorExample.Answers,
             example.Value,
             await GetRelatedArticlesAsync(ct),
-            PropertiesWithAid());
+            await PropertiesWithAidAsync(ct));
     }
 
-    private IReadOnlyList<PropertyType> PropertiesWithAid()
+    private async Task<IReadOnlyList<PropertyType>> PropertiesWithAidAsync(CancellationToken ct)
     {
         var today = SolarCalendar.Today(clock);
-        var aids = parametersSource.Get().Values.Aids;
+        var aids = (await parametersSource.GetAsync(ct)).Values.Aids;
         return Enum.GetValues<PropertyType>().Where(p => aids.Any(a => a.AppliesTo(p, today))).ToList();
     }
 

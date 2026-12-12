@@ -26,10 +26,10 @@ public static class SolarCalculatorRegistration
     }
 
     /// <summary>Deja escrito por qué la página da 404 si está encendida y nadie ha firmado las cifras.</summary>
-    public static void WarnIfSolarCalculatorIsUnsigned(this WebApplication app)
+    public static async Task WarnIfSolarCalculatorIsUnsignedAsync(this WebApplication app)
     {
         var options = app.Services.GetRequiredService<IOptions<SolarCalculatorOptions>>().Value;
-        if (options.Enabled && !app.Services.GetRequiredService<SolarCalculatorAvailability>().Current.IsAvailable)
+        if (options.Enabled && !(await app.Services.GetRequiredService<SolarCalculatorAvailability>().GetCurrentAsync()).IsAvailable)
             app.Logger.LogWarning("La calculadora solar está encendida, pero nadie ha firmado sus cifras: responde 404.");
     }
 }

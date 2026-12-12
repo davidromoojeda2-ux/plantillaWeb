@@ -29,5 +29,5 @@ public sealed class GetSiteChromeHandler(IPublicContentReader reader, SolarCalcu
     : IQueryHandler<GetSiteChromeQuery, SiteChromeData>
 {
     public async Task<Result<SiteChromeData>> HandleAsync(GetSiteChromeQuery query, CancellationToken ct = default) =>
-        await reader.GetSiteChromeAsync(ct) with { HasSolarCalculator = solarCalculator.Current.IsAvailable };
+        await reader.GetSiteChromeAsync(ct) with { HasSolarCalculator = (await solarCalculator.GetCurrentAsync(ct)).IsAvailable };
 }

@@ -57,6 +57,9 @@ public static class DependencyInjection
         services.AddScoped<Application.History.VersionedContentAccess>();
         services.AddScoped<Application.Authors.EditorialSignature>();
         services.AddSingleton<Application.Solar.SolarCalculatorAvailability>();
+        services.AddSingleton<Application.Solar.SolarFiguresReader>();
+        services.AddSingleton<Application.Solar.ISolarFiguresReader>(sp => sp.GetRequiredService<Application.Solar.SolarFiguresReader>());
+        services.AddSingleton<Application.Solar.ISolarParametersSource>(sp => sp.GetRequiredService<Application.Solar.SolarFiguresReader>());
         services.AddUseCases(typeof(DependencyInjection).Assembly);
         services.AddDomainEventHandlers(typeof(DependencyInjection).Assembly);
 

@@ -51,7 +51,7 @@ internal static class InformeDePrueba
             ReviewedBy = firmadas ? "Persona de prueba" : null,
             ReviewedOn = firmadas ? new DateOnly(2026, 12, 1) : null
         };
-        var fuente = Mock.Of<ISolarParametersSource>(s => s.Get() == cifras);
+        var fuente = new CifrasFijas(cifras);
         var reloj = new Reloj(ahora);
         var opciones = Options.Create(new SolarCalculatorOptions { Enabled = true, RequireReview = exigeFirma });
         return new GenerateSolarReportHandler(

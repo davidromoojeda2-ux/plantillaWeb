@@ -5,10 +5,11 @@ using Domain.Solar;
 namespace Infrastructure.Solar;
 
 /// <summary>
-/// Precios, costes, curvas y ayudas incrustados en el ensamblado. Cambiar un valor exige un commit, y con
-/// él una revisión. La lectura falla si falta un dato o no es creíble, y dice cuál.
+/// Precios, costes, curvas y ayudas incrustados en el ensamblado: la versión 0 de las cifras (ADR-011, ADR-013).
+/// Las versiones aprobadas en el admin se superponen a este archivo y se validan igual. La lectura falla si
+/// falta un dato o no es creíble, y dice cuál.
 /// </summary>
-public sealed class EmbeddedSolarParametersFile : ISolarParametersSource
+public sealed class EmbeddedSolarParametersFile : ISolarParametersFile
 {
     private const string ResourceName = "Infrastructure.Solar.Data.parametros-solares.json";
 
@@ -26,20 +27,79 @@ public sealed class EmbeddedSolarParametersFile : ISolarParametersSource
         ["negocio"] = PropertyType.Business
     };
 
-    private readonly Lazy<SolarParameterSet> _parameters = new(() =>
+    private readonly Lazy<ParametersFile> _file = new(() =>
     {
         using var stream = OpenData();
-        return Parse(stream);
+        return Deserialize(stream);
     });
 
+    private readonly Lazy<SolarParameterSet> _parameters;
+    private readonly Lazy<SolarFigureVersion> _initial;
+
+    public EmbeddedSolarParametersFile()
+    {
+        _parameters = new(() => Build(_file.Value));
+        _initial = new(() =>
+        {
+            _ = _parameters.Value; // solo un archivo válido da una versión 0
+            return InitialOf(_file.Value);
+        });
+    }
+
+    /// <summary>Las cifras del archivo, sin ninguna versión encima.</summary>
     public SolarParameterSet Get() => _parameters.Value;
+
+    public SolarFigureVersion Initial => _initial.Value;
+
+    /// <summary>
+    /// Toma del archivo todo lo que la versión no cambia. Lo que la versión trae y el archivo ya no tiene se
+    /// ignora; lo que el archivo trae nuevo vale lo del archivo.
+    /// </summary>
+    public SolarParameterSet Compose(SolarFigureVersion version)
+    {
+        var file = _file.Value;
+        var values = file.Valores?.ToDictionary(v => v.Key, v => version.Values.TryGetValue(v.Key, out var figure)
+            ? v.Value with { Valor = figure.Value, Fuente = figure.Source, Url = figure.Url, Consultado = figure.ConsultedOn }
+            : v.Value);
+        var aids = file.Ayudas?.Select(a => a.Id is not null && version.Aids.TryGetValue(a.Id, out var figure)
+                ? a with
+                {
+                    Porcentaje = figure.Percent, BaseMaxima = figure.MaxBase, Desde = figure.From, Hasta = figure.Until,
+                    Fuente = figure.Source, Url = figure.Url, Consultado = figure.ConsultedOn
+                }
+                : a)
+            .ToList();
+
+        return Build(file with
+        {
+            Version = version.Number == 0 ? file.Version : $"{file.Version}-v{version.Number}",
+            RevisadoPor = version.ReviewedBy,
+            FechaRevision = version.ReviewedOn,
+            Valores = values,
+            Ayudas = aids
+        });
+    }
 
     internal static Stream OpenData() => EmbeddedData.Open(ResourceName);
 
-    internal static SolarParameterSet Parse(Stream json)
+    internal static SolarParameterSet Parse(Stream json) => Build(Deserialize(json));
+
+    private static ParametersFile Deserialize(Stream json) =>
+        JsonSerializer.Deserialize<ParametersFile>(json, EmbeddedData.Json)
+        ?? throw new InvalidDataException("Los parámetros solares están vacíos.");
+
+    /// <summary>Las cifras editables de un archivo ya validado.</summary>
+    private static SolarFigureVersion InitialOf(ParametersFile file) => SolarFigureVersion.FromFile(
+        file.Valores!.ToDictionary(
+            v => v.Key, v => new SolarFigure(v.Value.Valor!.Value, v.Value.Fuente!, v.Value.Url, v.Value.Consultado!.Value)),
+        file.Ayudas!.ToDictionary(
+            a => a.Id!,
+            a => new SolarAidFigure(a.Porcentaje!.Value, a.BaseMaxima!.Value, a.Desde!.Value, a.Hasta!.Value, a.Fuente!, a.Url!, a.Consultado!.Value)),
+        file.RevisadoPor,
+        file.FechaRevision);
+
+    private static SolarParameterSet Build(ParametersFile file)
     {
-        var file = JsonSerializer.Deserialize<ParametersFile>(json, EmbeddedData.Json)
-            ?? throw new InvalidDataException("Los parámetros solares están vacíos.");
         Require(file.Version, "version", "version");
 
         var reader = new ValueReader(file.Valores ?? throw Missing("valores", "valores"));

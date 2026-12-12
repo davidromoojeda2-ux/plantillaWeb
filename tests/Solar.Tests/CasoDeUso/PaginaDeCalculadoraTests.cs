@@ -18,7 +18,7 @@ public class PaginaDeCalculadoraTests
     private readonly Mock<IPublicContentReader> _reader = new();
 
     private static SolarCalculatorAvailability Disponibilidad(SolarParameterSet cifras, SolarCalculatorOptions opciones) =>
-        new(Options.Create(opciones), Mock.Of<ISolarParametersSource>(s => s.Get() == cifras));
+        new(Options.Create(opciones), new CifrasFijas(cifras));
 
     private static async Task<SolarCalculatorStatus> Estado(SolarParameterSet cifras, SolarCalculatorOptions opciones) =>
         (await new GetSolarCalculatorStatusHandler(Disponibilidad(cifras, opciones)).HandleAsync(new())).Value;
@@ -26,7 +26,7 @@ public class PaginaDeCalculadoraTests
     private Task<Result<SolarCalculatorPageData>> Pagina(
         SolarParameterSet cifras, SolarCalculatorOptions opciones, string ahora = "2026-12-10T10:00:00Z")
     {
-        var fuente = Mock.Of<ISolarParametersSource>(s => s.Get() == cifras);
+        var fuente = new CifrasFijas(cifras);
         var catalogo = new EmbeddedSolarProductionCatalog();
         var reloj = new Reloj(ahora);
         return new GetSolarCalculatorPageHandler(
@@ -56,10 +56,10 @@ public class PaginaDeCalculadoraTests
     }
 
     [Fact]
-    public void Apagada_no_lee_las_cifras()
+    public async Task Apagada_no_lee_las_cifras()
     {
         var fuente = new Mock<ISolarParametersSource>(MockBehavior.Strict);
-        Assert.False(new SolarCalculatorAvailability(Options.Create(new SolarCalculatorOptions()), fuente.Object).Current.IsAvailable);
+        Assert.False((await new SolarCalculatorAvailability(Options.Create(new SolarCalculatorOptions()), fuente.Object).GetCurrentAsync()).IsAvailable);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class PaginaDeCalculadoraTests
         Assert.True(provincias.IndexOf("Ávila") < provincias.IndexOf("Barcelona"));
 
         var directa = await new EstimateSolarSavingsHandler(
-                new EmbeddedSolarProductionCatalog(), new EmbeddedSolarParametersFile(), TimeProvider.System)
+                new EmbeddedSolarProductionCatalog(), new CifrasFijas(new EmbeddedSolarParametersFile().Get()), TimeProvider.System)
             .HandleAsync(pagina.ExampleAnswers);
         Assert.Equal(directa.Value.Proposals[0].Central, pagina.Example.Proposals[0].Central);
         Assert.Null(pagina.Related);
