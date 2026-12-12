@@ -53,4 +53,4 @@ Cada página pública lleva sus bloques `application/ld+json`, generados por `pa
 | Sitio | `{base}/#website` | `WebSite` y el `isPartOf` de cada página |
 | Autor con página pública | `{url del autor}#autor` | El `author` de sus artículos y la `mainEntity` de su página |
 
-Cambiar la dirección de un autor cambia su `@id`. La antigua redirige con un 301 y Google vuelve a enlazar la entidad. Cualquier cambio del JSON-LD necesita un cambio de OpenSpec y modifica las instantáneas HTML.
+Cambiar la dirección de un autor cambia su `@id`. La antigua redirige con un 301, y la entidad del autor pasa a identificarse con la dirección nueva. Cualquier cambio del JSON-LD necesita un cambio de OpenSpec y modifica las instantáneas HTML.
