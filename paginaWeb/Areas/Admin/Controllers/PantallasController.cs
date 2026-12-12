@@ -138,6 +138,12 @@ public sealed class PantallasController : Controller
     [HasPermission(Permission.RedirectsManage)]
     public IActionResult Redirecciones() => Screen("Redirecciones", typeof(RedirectList));
 
+    [HttpGet("admin/calculadora")]
+    [HasPermission(Permission.SolarFiguresView)]
+    public IActionResult Calculadora() => Screen(
+        "Cifras de la calculadora", typeof(SolarFiguresManager),
+        subtitle: "Precios, costes y ayudas con su fuente. Los agentes proponen; una persona aprueba y firma.");
+
     [HttpGet("admin/publicidad")]
     [HasPermission(Permission.AdvertisingManage)]
     public IActionResult Publicidad() => Screen("Publicidad y scripts", typeof(AdvertisingManager));

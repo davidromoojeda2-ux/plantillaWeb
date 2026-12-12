@@ -1,0 +1,374 @@
+@using System.Globalization
+@using Application.Solar
+@using Domain.Solar
+@inherits AdminScreenBase
+@inject IQueryHandler<GetSolarFiguresQuery, SolarFiguresOverview> GetFigures
+@inject ICommandHandler<ProposeSolarFigureCommand, SolarProposalView> ProposeFigure
+@inject ICommandHandler<ApproveSolarProposalCommand, int> ApproveProposal
+@inject ICommandHandler<RejectSolarProposalCommand, Unit> RejectProposal
+@inject ICommandHandler<SignSolarFiguresCommand, int> SignFigures
+@inject ICurrentActor CurrentActor
+
+@* Cifras de la calculadora (ADR-013): los agentes y las personas proponen; solo una persona aprueba y firma. *@
+<div class="space-y-6">
+    <ScreenMessage Text="@Message" IsError="IsError" />
+
+    @if (Loading)
+    {
+        <p class="text-sm text-slate-500">Cargando…</p>
+    }
+    else if (_overview is { } o)
+    {
+        <section class="@SectionClass" aria-labelledby="solarStatusTitle">
+            <h3 id="solarStatusTitle" class="font-bold text-slate-800 text-lg">Estado de las cifras</h3>
+            <p class="text-sm text-slate-600 mt-2" data-testid="solar-signature">
+                Versión @o.Version (@o.ParametersVersion).
+                @if (o.IsReviewed)
+                {
+                    <span>Firmadas por <strong>@o.ReviewedBy</strong> el @Day(o.ReviewedOn!.Value).</span>
+                }
+                else
+                {
+                    <strong class="text-rose-700">Sin firmar.</strong>
+                }
+            </p>
+
+            @if (o.Warnings.Count > 0)
+            {
+                <ul class="mt-4 space-y-2" aria-label="Avisos de las cifras">
+                    @foreach (var warning in o.Warnings)
+                    {
+                        <li class="text-sm rounded-lg border border-amber-200 bg-amber-50 text-amber-900 px-3 py-2">@warning.Message</li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="text-sm text-emerald-700 mt-4">Sin avisos: todas las cifras están al día.</p>
+            }
+
+            @if (_canDecide)
+            {
+                <div class="mt-5 border-t border-slate-100 pt-5 space-y-3">
+                    <p class="text-sm text-slate-600">
+                        Firmar dice que has contrastado cada cifra de esta versión con su fuente. Al aprobar un cambio sobre cifras
+                        firmadas, la versión nueva la firma quien aprueba.
+                    </p>
+                    <AdminCheck Label="He contrastado cada cifra con su fuente" @bind-Value="_confirmed" id="solarConfirm" />
+                    <button id="signFigures" type="button" disabled="@(Busy || !_confirmed)" @onclick="SignAsync" class="@PrimaryButtonClass">
+                        Firmar todas las cifras
+                    </button>
+                </div>
+            }
+        </section>
+
+        <section class="@SectionClass" aria-labelledby="solarPendingTitle">
+            <h3 id="solarPendingTitle" class="font-bold text-slate-800 text-lg">Propuestas pendientes (@o.Pending.Count)</h3>
+            <p class="text-sm text-slate-600 mt-2">
+                El efecto se mide con el ejemplo de la página: @SolarCalculatorExample.Description.
+            </p>
+            @if (o.Pending.Count == 0)
+            {
+                <p class="text-center py-8 text-slate-500 text-sm">No hay propuestas pendientes.</p>
+            }
+            <div class="mt-4 space-y-4">
+                @foreach (var p in o.Pending)
+                {
+                    <article @key="p.Id" data-testid="@($"proposal-{p.Id}")" class="rounded-xl border border-slate-200 p-4">
+                        <h4 class="font-semibold text-slate-800">@p.TargetLabel</h4>
+                        <p class="text-sm text-slate-700 mt-1">
+                            <span class="text-slate-500">@Shown(p.CurrentNumber, p.CurrentDate, p.Unit)</span>
+                            → <strong>@Shown(p.Number, p.Date, p.Unit)</strong>
+                        </p>
+                        <dl class="text-sm text-slate-600 mt-3 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+                            <div><dt class="inline font-semibold">Fuente:</dt> <dd class="inline"><a href="@p.Url" target="_blank" rel="noopener noreferrer" class="text-brand-500 hover:underline break-all">@p.Source</a>, consultada el @Day(p.ConsultedOn)</dd></div>
+                            <div><dt class="inline font-semibold">Propuesta por:</dt> <dd class="inline">@p.ProposedBy@(p.ProposedByAgent ? " (agente)" : null), @Fecha(p.CreatedAt)</dd></div>
+                            <div class="md:col-span-2"><dt class="inline font-semibold">Motivo:</dt> <dd class="inline">@p.Reason</dd></div>
+                            <div class="md:col-span-2">
+                                <dt class="inline font-semibold">Efecto:</dt>
+                                <dd class="inline">
+                                    @if (p.Impact is { } impact)
+                                    {
+                                        <span>ahorro al año @Money(impact.CurrentAnnualSaving) → @Money(impact.ProposedAnnualSaving); se recupera en @Payback(impact.CurrentPaybackYears) → @Payback(impact.ProposedPaybackYears).</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-rose-700">@(p.ImpactError ?? "no se puede calcular.")</span>
+                                    }
+                                </dd>
+                            </div>
+                        </dl>
+                        @if (_canDecide)
+                        {
+                            <div class="mt-4 flex flex-col sm:flex-row sm:items-end gap-3">
+                                <div class="flex-1">
+                                    <label for="@($"note-{p.Id}")" class="@LabelClass">Motivo del rechazo (opcional)</label>
+                                    <input id="@($"note-{p.Id}")" value="@_notes.GetValueOrDefault(p.Id)" maxlength="@SolarFigureProposal.MaxNoteLength"
+                                           @onchange="e => _notes[p.Id] = e.Value?.ToString()" class="@FieldClass" />
+                                </div>
+                                <button type="button" disabled="@Busy" @onclick="() => ApproveAsync(p)" class="@PrimaryButtonClass">Aprobar</button>
+                                <button type="button" disabled="@Busy" @onclick="() => RejectAsync(p)" class="@SecondaryButtonClass">Rechazar</button>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs" aria-labelledby="solarValuesTitle">
+            <h3 id="solarValuesTitle" class="font-bold text-slate-800 text-lg p-6 pb-0">Cifras vigentes</h3>
+            <div class="relative overflow-x-auto p-6">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-100">
+                        <tr class="@HeadRowClass">
+                            <th class="py-3.5 pr-4">Dato</th>
+                            <th class="py-3.5 pr-4">Valor</th>
+                            <th class="py-3.5 pr-4">Fuente</th>
+                            <th class="py-3.5">Consultado</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var v in o.Values)
+                        {
+                            <tr @key="v.Id">
+                                <td class="py-3 pr-4 text-slate-800">@v.Label<br /><span class="font-mono text-xs text-slate-500">@v.Id</span></td>
+                                <td class="py-3 pr-4 whitespace-nowrap">@Shown(v.Value, null, v.Unit)@(v.VatIncluded == true ? " con IVA" : null)</td>
+                                <td class="py-3 pr-4 text-slate-600">
+                                    @if (v.Url is { Length: > 0 } url)
+                                    {
+                                        <a href="@url" target="_blank" rel="noopener noreferrer" class="text-brand-500 hover:underline">@v.Source</a>
+                                    }
+                                    else
+                                    {
+                                        @v.Source
+                                    }
+                                </td>
+                                <td class="py-3 whitespace-nowrap @(v.IsStale ? "text-rose-700 font-semibold" : "text-slate-600")">
+                                    @Day(v.ConsultedOn)@(v.IsStale ? $" (revisar cada {v.ReviewEveryDays} días)" : null)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="font-bold text-slate-800 text-lg px-6">Ayudas</h3>
+            <div class="relative overflow-x-auto p-6">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 border-b border-slate-100">
+                        <tr class="@HeadRowClass">
+                            <th class="py-3.5 pr-4">Ayuda</th>
+                            <th class="py-3.5 pr-4">Porcentaje y base máxima</th>
+                            <th class="py-3.5 pr-4">Vigencia</th>
+                            <th class="py-3.5">Fuente</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var a in o.Aids)
+                        {
+                            <tr @key="a.Id">
+                                <td class="py-3 pr-4 text-slate-800">@a.Name<br /><span class="font-mono text-xs text-slate-500">@a.Id</span></td>
+                                <td class="py-3 pr-4 whitespace-nowrap">@Shown(a.Percent, null, "%") hasta @Shown(a.MaxBase, null, "€")</td>
+                                <td class="py-3 pr-4 whitespace-nowrap">@Day(a.From) a @Day(a.Until)</td>
+                                <td class="py-3 text-slate-600"><a href="@a.Url" target="_blank" rel="noopener noreferrer" class="text-brand-500 hover:underline">@a.Source</a>, @Day(a.ConsultedOn)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        @if (_canPropose)
+        {
+            <section class="@SectionClass" aria-labelledby="solarProposeTitle">
+                <h3 id="solarProposeTitle" class="font-bold text-slate-800 text-lg">Proponer un cambio</h3>
+                <p class="text-sm text-slate-600 mt-2">
+                    Queda pendiente hasta que alguien lo apruebe. Para poner al día solo la fuente, propón el mismo valor con una consulta más reciente.
+                </p>
+                <form @onsubmit="ProposeAsync" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4" novalidate>
+                    <AdminField For="solarTarget" Label="Dato" Class="md:col-span-2" Error="@ErrorFor("Id")">
+                        <select id="solarTarget" value="@_target" @onchange="e => _target = e.Value?.ToString() ?? string.Empty" class="@FieldClass">
+                            <optgroup label="Valores">
+                                @foreach (var v in o.Values)
+                                {
+                                    <option value="@Key(SolarFigureField.Value, v.Id)">@v.Label (@v.Unit)</option>
+                                }
+                            </optgroup>
+                            @foreach (var a in o.Aids)
+                            {
+                                <optgroup label="@a.Name">
+                                    <option value="@Key(SolarFigureField.AidPercent, a.Id)">Porcentaje (%)</option>
+                                    <option value="@Key(SolarFigureField.AidMaxBase, a.Id)">Base máxima (€)</option>
+                                    <option value="@Key(SolarFigureField.AidFrom, a.Id)">Desde</option>
+                                    <option value="@Key(SolarFigureField.AidUntil, a.Id)">Hasta</option>
+                                </optgroup>
+                            }
+                        </select>
+                    </AdminField>
+                    @if (Target().Field is SolarFigureField.AidFrom or SolarFigureField.AidUntil)
+                    {
+                        <AdminField For="solarDate" Label="Fecha nueva" Error="@ErrorFor("Date")">
+                            <input id="solarDate" type="date" @bind="_date" aria-invalid="@InvalidFor("Date")" class="@FieldClass" />
+                        </AdminField>
+                    }
+                    else
+                    {
+                        <AdminField For="solarNumber" Label="Valor nuevo" Help="@UnitHelp(o)" Error="@ErrorFor("Number")">
+                            <input id="solarNumber" type="number" step="any" @bind="_number" aria-invalid="@InvalidFor("Number")" class="@FieldClass" />
+                        </AdminField>
+                    }
+                    <AdminField For="solarConsulted" Label="Consultada el" Error="@ErrorFor("ConsultedOn")">
+                        <input id="solarConsulted" type="date" @bind="_consultedOn" aria-invalid="@InvalidFor("ConsultedOn")" class="@FieldClass" />
+                    </AdminField>
+                    <AdminField For="solarSource" Label="Fuente" Help="Organismo y documento, en pocas palabras." Error="@ErrorFor("Source")">
+                        <input id="solarSource" @bind="_source" maxlength="@SolarFigureProposal.MaxSourceLength" aria-invalid="@InvalidFor("Source")" class="@FieldClass" />
+                    </AdminField>
+                    <AdminField For="solarUrl" Label="Dirección de la fuente" Help="Debe empezar por https://." Error="@ErrorFor("Url")">
+                        <input id="solarUrl" type="url" @bind="_url" maxlength="@SolarFigureProposal.MaxUrlLength" aria-invalid="@InvalidFor("Url")" class="@($"{FieldClass} font-mono")" />
+                    </AdminField>
+                    <AdminField For="solarReason" Label="Motivo" Class="md:col-span-2" Error="@ErrorFor("Reason")">
+                        <textarea id="solarReason" rows="2" @bind="_reason" maxlength="@SolarFigureProposal.MaxReasonLength" aria-invalid="@InvalidFor("Reason")" class="@FieldClass"></textarea>
+                    </AdminField>
+                    <div class="md:col-span-2">
+                        <button type="submit" disabled="@Busy" class="@PrimaryButtonClass">Proponer</button>
+                    </div>
+                </form>
+            </section>
+        }
+
+        <section class="@SectionClass" aria-labelledby="solarHistoryTitle">
+            <h3 id="solarHistoryTitle" class="font-bold text-slate-800 text-lg">Historial</h3>
+            <ol class="mt-4 space-y-2 text-sm text-slate-700">
+                @foreach (var h in o.History)
+                {
+                    <li @key="h.Number">
+                        <strong>Versión @h.Number</strong> · @(h.CreatedAt is { } at ? Fecha(at) : "archivo del repositorio") · @h.CreatedBy · @h.Change
+                        @if (h.ReviewedBy is not null)
+                        {
+                            <span class="text-emerald-700"> · firmada por @h.ReviewedBy</span>
+                        }
+                    </li>
+                }
+            </ol>
+            @if (o.Decided.Count > 0)
+            {
+                <h4 class="font-semibold text-slate-800 mt-6">Propuestas resueltas</h4>
+                <ul class="mt-2 space-y-2 text-sm text-slate-700">
+                    @foreach (var p in o.Decided)
+                    {
+                        <li @key="p.Id">
+                            @p.TargetLabel: @Shown(p.Number, p.Date, p.Unit) · <strong>@Status(p.Status)</strong>
+                            @(p.DecidedBy is null ? null : $" por {p.DecidedBy}"), @Fecha(p.DecidedAt)@(p.DecisionNote is null ? null : $". {p.DecisionNote}")
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-ES");
+
+    private SolarFiguresOverview? _overview;
+    private bool _canPropose;
+    private bool _canDecide;
+    private bool _confirmed;
+    private readonly Dictionary<string, string?> _notes = [];
+
+    private string _target = string.Empty;
+    private decimal? _number;
+    private DateOnly? _date;
+    private DateOnly? _consultedOn;
+    private string? _source;
+    private string? _url;
+    private string? _reason;
+
+    protected override async Task<Error?> LoadAsync()
+    {
+        var actor = await CurrentActor.GetAsync();
+        _canPropose = actor.Can(Permission.SolarFiguresPropose);
+        _canDecide = actor.Kind == ActorKind.User && actor.Can(Permission.SolarFiguresApprove);
+
+        var result = await GetFigures.HandleAsync(new GetSolarFiguresQuery());
+        if (result.IsFailure) return result.Error;
+        _overview = result.Value;
+        if (_target.Length == 0 && _overview.Values.Count > 0)
+            _target = Key(SolarFigureField.Value, _overview.Values[0].Id);
+        _consultedOn ??= _overview.Today;
+        return null;
+    }
+
+    private static string Key(SolarFigureField field, string id) => $"{field}|{id}";
+
+    private (SolarFigureField Field, string Id) Target()
+    {
+        var parts = _target.Split('|', 2);
+        return parts.Length == 2 && Enum.TryParse<SolarFigureField>(parts[0], out var field) ? (field, parts[1]) : (SolarFigureField.Value, string.Empty);
+    }
+
+    /// <summary>Unidad del dato elegido, para no escribir un valor en otra escala.</summary>
+    private string UnitHelp(SolarFiguresOverview overview) => Target() switch
+    {
+        (SolarFigureField.AidPercent, _) => "En %.",
+        (SolarFigureField.AidMaxBase, _) => "En €.",
+        var (_, id) when overview.Values.FirstOrDefault(v => v.Id == id) is { } value =>
+            $"En {value.Unit}{(value.VatIncluded == true ? ", con IVA" : null)}.",
+        _ => string.Empty
+    };
+
+    private async Task ProposeAsync()
+    {
+        var (field, id) = Target();
+        var takesDate = field is SolarFigureField.AidFrom or SolarFigureField.AidUntil;
+        var command = new ProposeSolarFigureCommand(
+            id, field, takesDate ? null : _number, takesDate ? _date : null, _source, _url, _consultedOn, _reason);
+        if (await SubmitAsync(() => ProposeFigure.HandleAsync(command), "Propuesta guardada. Queda pendiente de revisión."))
+            (_number, _date, _source, _url, _reason) = (null, null, null, null, null);
+    }
+
+    private async Task ApproveAsync(SolarProposalView proposal)
+    {
+        var question = $"¿Aprobar «{proposal.TargetLabel}»: {Shown(proposal.Number, proposal.Date, proposal.Unit)}? La calculadora lo usará en menos de un minuto.";
+        if (await ConfirmAsync(question, "Aprobar"))
+            await SubmitAsync(() => ApproveProposal.HandleAsync(new ApproveSolarProposalCommand(proposal.Id)),
+                "Aprobada. La calculadora ya usa la cifra nueva.");
+    }
+
+    private async Task RejectAsync(SolarProposalView proposal)
+    {
+        if (await ConfirmAsync($"¿Rechazar la propuesta de «{proposal.TargetLabel}»?", "Rechazar", "danger"))
+            await SubmitAsync(() => RejectProposal.HandleAsync(new RejectSolarProposalCommand(proposal.Id, _notes.GetValueOrDefault(proposal.Id))),
+                "Propuesta rechazada.");
+    }
+
+    private async Task SignAsync()
+    {
+        var version = _overview!.Version;
+        if (await ConfirmAsync($"¿Firmar las cifras de la versión {version}? Firmas que has contrastado cada una con su fuente.", "Firmar"))
+        {
+            if (await SubmitAsync(() => SignFigures.HandleAsync(new SignSolarFiguresCommand(version, _confirmed)), "Cifras firmadas."))
+                _confirmed = false;
+        }
+    }
+
+    private static string Day(DateOnly date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+
+    private static string Money(decimal value) => $"{value.ToString("N0", Spanish)} €";
+
+    private static string Payback(double? years) =>
+        years is { } value ? $"{value.ToString("0.#", Spanish)} años" : "más de 25 años";
+
+    private static string Shown(decimal? number, DateOnly? date, string unit) =>
+        date is { } day ? Day(day)
+        : number is { } value ? $"{value.ToString("#,0.####", Spanish)}{(unit.Length == 0 ? null : $" {unit}")}"
+        : "—";
+
+    private static string Status(SolarProposalStatus status) => status switch
+    {
+        SolarProposalStatus.Approved => "aprobada",
+        SolarProposalStatus.Rejected => "rechazada",
+        SolarProposalStatus.Superseded => "sustituida",
+        _ => "pendiente"
+    };
+}
