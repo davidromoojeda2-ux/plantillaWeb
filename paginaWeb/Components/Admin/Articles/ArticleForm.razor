@@ -34,7 +34,8 @@
                     <span id="statusPill" class="rounded bg-accent px-2 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-brand-ink">@StatusLabel</span>
                     @if (Dirty)
                     {
-                        <UnsavedBadge Dirty="Dirty" />
+                        @* Sobre la barra azul el ámbar no se lee: el aviso va en amarillo. *@
+                        <span class="[&>span]:text-accent!"><UnsavedBadge Dirty="Dirty" /></span>
                     }
                     else
                     {
@@ -193,7 +194,6 @@
                     @if (_ready)
                     {
                         <section aria-label="SEO" class="admin-card overflow-hidden">
-                            <h3 class="@SideHeading" aria-hidden="true">SEO</h3>
                             <div class="p-5">
                             <ArticleSeoPanel ArticleId="@Id" GetDraft="SeoDraftAsync" OnGoToIssue="GoToIssueAsync"
                                              Title="@PreviewTitle" Summary="@PreviewSummary" Slug="@_slug" />

@@ -35,7 +35,7 @@
         : !url.Contains('#') && (path == url || path.StartsWith(url + "/", StringComparison.Ordinal));
     var active = groups.SelectMany(g => g.Items).FirstOrDefault(i => IsActive(i.Url));
     const string site = "unautonomo.com"; // un solo sitio (decisión del cambio fase-7-rediseno-admin)
-    var crumb = active.Url is null or "/admin" ? site : active.Label;
+    var crumb = active.Url == "/admin" ? site : active.Url is null ? ViewData["Title"]?.ToString() ?? site : active.Label;
     var isHome = active.Url == "/admin";
     var focus = ViewData["Focus"] is true;
     var initial = (User.DisplayName() is { Length: > 0 } name ? name[..1] : "A").ToUpperInvariant();

@@ -22,7 +22,7 @@
 
     <div class="admin-card overflow-hidden">
         @* Pestañas por estado (prototipo Articulos): cada una con su recuento. *@
-        <div role="tablist" aria-label="Estado de los artículos" class="flex items-end gap-1 overflow-x-auto border-b border-slate-200 px-4">
+        <div role="tablist" aria-label="Estado de los artículos" class="flex items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 px-4">
             @foreach (var (key, label) in Tabs)
             {
                 var selected = _filter == key;
