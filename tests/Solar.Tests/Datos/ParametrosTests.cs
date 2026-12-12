@@ -9,12 +9,12 @@ public class ParametrosTests
 {
     private static JsonNode Archivo()
     {
-        using var datos = EmbeddedSolarParametersSource.OpenData();
+        using var datos = EmbeddedSolarParametersFile.OpenData();
         return JsonNode.Parse(datos)!;
     }
 
     private static SolarParameterSet Leer(JsonNode json) =>
-        EmbeddedSolarParametersSource.Parse(new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString())));
+        EmbeddedSolarParametersFile.Parse(new MemoryStream(Encoding.UTF8.GetBytes(json.ToJsonString())));
 
     private static string ErrorAlLeer(Action<JsonNode> cambio)
     {
@@ -26,7 +26,7 @@ public class ParametrosTests
     [Fact]
     public void El_archivo_del_repositorio_es_valido()
     {
-        var conjunto = new EmbeddedSolarParametersSource().Get();
+        var conjunto = new EmbeddedSolarParametersFile().Get();
 
         Assert.Equal(3, conjunto.Profiles.Count);
         Assert.NotEmpty(conjunto.Values.Aids);

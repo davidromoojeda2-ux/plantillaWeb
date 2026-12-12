@@ -122,7 +122,7 @@ public static class DependencyInjection
 
         // Calculadora solar: datos incrustados que se leen en la primera consulta (ADR-010 y ADR-011)
         services.AddSingleton<ISolarProductionCatalog, EmbeddedSolarProductionCatalog>();
-        services.AddSingleton<ISolarParametersSource, EmbeddedSolarParametersSource>();
+        services.AddSingleton<ISolarParametersSource, EmbeddedSolarParametersFile>();
         services.AddSingleton<ISolarReportRenderer, SolarReportRenderer>();
 
         return services;

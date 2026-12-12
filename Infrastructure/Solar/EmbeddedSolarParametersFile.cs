@@ -8,7 +8,7 @@ namespace Infrastructure.Solar;
 /// Precios, costes, curvas y ayudas incrustados en el ensamblado. Cambiar un valor exige un commit, y con
 /// él una revisión. La lectura falla si falta un dato o no es creíble, y dice cuál.
 /// </summary>
-public sealed class EmbeddedSolarParametersSource : ISolarParametersSource
+public sealed class EmbeddedSolarParametersFile : ISolarParametersSource
 {
     private const string ResourceName = "Infrastructure.Solar.Data.parametros-solares.json";
 

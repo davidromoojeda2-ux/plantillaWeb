@@ -25,7 +25,7 @@ public class ContenidoDelInformeTests
         var contenido = await Contenido(PeorCaso);
 
         var estimacion = await new EstimateSolarSavingsHandler(
-            new EmbeddedSolarProductionCatalog(), new EmbeddedSolarParametersSource(), new Reloj("2026-12-10T10:00:00Z")).HandleAsync(PeorCaso);
+            new EmbeddedSolarProductionCatalog(), new EmbeddedSolarParametersFile(), new Reloj("2026-12-10T10:00:00Z")).HandleAsync(PeorCaso);
         var pagina = SolarEstimateResponse.From(estimacion.Value, PeorCaso);
         Assert.Equivalent(pagina, contenido.Estimate, strict: true);
         Assert.Equal(2, contenido.Estimate.Proposals.Count);
@@ -61,7 +61,7 @@ public class ContenidoDelInformeTests
         Assert.Equal([1, 2, 3], archivo.Content);
         Assert.Equal("11 de diciembre de 2026", espia.Contenido!.IssuedOn);
         Assert.Equal(Direccion, espia.Contenido.CalculatorUrl);
-        Assert.Equal(new EmbeddedSolarParametersSource().Get().Version, espia.Contenido.ParametersVersion);
+        Assert.Equal(new EmbeddedSolarParametersFile().Get().Version, espia.Contenido.ParametersVersion);
     }
 
     [Fact]

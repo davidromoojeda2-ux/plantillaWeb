@@ -12,7 +12,7 @@ namespace Solar.Tests.CasoDeUso;
 /// <summary>Cuándo existe la calculadora y qué enseña su página (cambio calculadora-solar-pagina).</summary>
 public class PaginaDeCalculadoraTests
 {
-    private static readonly SolarParameterSet SinFirmar = new EmbeddedSolarParametersSource().Get() with { ReviewedBy = null, ReviewedOn = null };
+    private static readonly SolarParameterSet SinFirmar = new EmbeddedSolarParametersFile().Get() with { ReviewedBy = null, ReviewedOn = null };
     private static readonly SolarParameterSet Firmadas = SinFirmar with { ReviewedBy = "Nombre Apellido", ReviewedOn = new DateOnly(2026, 12, 1) };
 
     private readonly Mock<IPublicContentReader> _reader = new();
@@ -78,7 +78,7 @@ public class PaginaDeCalculadoraTests
         Assert.True(provincias.IndexOf("Ávila") < provincias.IndexOf("Barcelona"));
 
         var directa = await new EstimateSolarSavingsHandler(
-                new EmbeddedSolarProductionCatalog(), new EmbeddedSolarParametersSource(), TimeProvider.System)
+                new EmbeddedSolarProductionCatalog(), new EmbeddedSolarParametersFile(), TimeProvider.System)
             .HandleAsync(pagina.ExampleAnswers);
         Assert.Equal(directa.Value.Proposals[0].Central, pagina.Example.Proposals[0].Central);
         Assert.Null(pagina.Related);
