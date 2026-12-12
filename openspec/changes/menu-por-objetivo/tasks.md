@@ -20,6 +20,6 @@
 
 ## 4. Verificación y entrega
 
-- [ ] 4.1 Compilación en Release y `dotnet test paginaWeb.slnx -c Release` en verde.
-- [ ] 4.2 Comprobación en navegador: escritorio, 900 px y móvil; teclado, sin JavaScript y con movimiento reducido; contraste AA.
-- [ ] 4.3 Contenido inicial cargado en la base de desarrollo y pasos para producción en `docs/operacion/`.
+- [x] 4.1 Compilación en Release y `dotnet test paginaWeb.slnx -c Release` en verde.
+- [x] 4.2 Comprobación en navegador: escritorio, 900 px y móvil; teclado, sin JavaScript y con movimiento reducido; contraste AA.
+- [x] 4.3 Contenido inicial cargado en la base de desarrollo y pasos para producción en `docs/operacion/`.
