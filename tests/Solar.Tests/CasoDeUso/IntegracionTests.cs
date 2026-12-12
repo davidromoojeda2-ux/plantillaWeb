@@ -41,7 +41,7 @@ public class IntegracionTests(ITestOutputHelper salida)
         var resultado = await caso.HandleAsync(MasCostosa);
 
         Assert.Equal([33, 33], resultado.Value.Proposals.Select(p => p.Panels));
-        Assert.False(resultado.Value.ParametersReviewed);
+        Assert.True(resultado.Value.ParametersReviewed);
     }
 
     [Fact]

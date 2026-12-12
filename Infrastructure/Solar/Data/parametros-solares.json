@@ -1,7 +1,7 @@
 {
   "version": "2026-12-12",
-  "revisadoPor": null,
-  "fechaRevision": null,
+  "revisadoPor": "Equipo de redacción de unautonomo",
+  "fechaRevision": "2026-12-12",
   "valores": {
     "precioEnergia": {
       "etiqueta": "Precio de la energía",
