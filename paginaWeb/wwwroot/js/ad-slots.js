@@ -47,7 +47,18 @@
         });
     }
 
+    // Con AdSense bloqueado (extensión, red) ningún hueco se llenará: se quitan para no dejar cajas vacías.
+    // Los scripts async retrasan el evento load, así que aquí AdSense ya cargó o ya falló.
+    function removeSlotsIfAdSenseMissing() {
+        if (window.adsbygoogle && window.adsbygoogle.loaded) return;
+        document.querySelectorAll('.ad-slot').forEach(function (slot) {
+            if (slot.querySelector('.ad-slot__unit')) slot.remove();
+        });
+    }
+
     requestVisibleAds();
+    if (document.readyState === 'complete') removeSlotsIfAdSenseMissing();
+    else window.addEventListener('load', removeSlotsIfAdSenseMissing);
     // Al girar una tableta puede aparecer un hueco que estaba oculto.
     window.matchMedia('(min-width: 1024px)').addEventListener('change', requestVisibleAds);
     waitForAdsConsent();

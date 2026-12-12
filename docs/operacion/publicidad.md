@@ -29,7 +29,10 @@ páginas».
 - **Bloque «Anuncio»**: la unidad sale donde quien edita puso ese bloque, y ese artículo deja de llevar las del cuerpo.
   Se pintan tres como máximo, nunca al principio, al final ni dos seguidos. Sin unidad activa en esa ubicación, el
   bloque no pinta nada y el artículo lleva las del cuerpo, como siempre.
-- Si Google no tiene anuncio, el hueco desaparece.
+- Una ubicación sin unidad activa no pinta nada: ni caja ni etiqueta «Publicidad».
+- Si Google no tiene anuncio, o AdSense no carga (bloqueador, red), el hueco desaparece.
+- En desarrollo (`appsettings.Development.json`, `AdSlots:ShowReserved`) las ubicaciones vacías muestran una caja
+  «Hueco reservado» para ver dónde caerá cada anuncio. En producción ese ajuste no existe y vale `false`.
 - Fuera de producción los anuncios se piden en modo de prueba y no cuentan como impresiones.
 
 ## Scripts de Google
