@@ -10,12 +10,6 @@
                     @SiteBrand.Name
                 </a>
                 <p>Noticias y guías de energía solar, baterías y autoconsumo.</p>
-                <nav aria-label="Sobre @SiteBrand.Name">
-                    <ul class="site-footer__about" role="list">
-                        <li><a asp-controller="Home" asp-action="QuienesSomos">Quiénes somos</a></li>
-                        <li><a asp-controller="Home" asp-action="Contacto">Contacto</a></li>
-                    </ul>
-                </nav>
                 @if (Model.HasCommunity)
                 {
                     <button type="button" class="site-footer__cta" data-open-whatsapp-groups aria-haspopup="dialog"
@@ -49,14 +43,11 @@
                 </nav>
             }
 
-            <nav aria-labelledby="footer-proyecto">
-                <h2 id="footer-proyecto" class="site-footer__title">El proyecto</h2>
+            <nav aria-labelledby="footer-contacto">
+                <h2 id="footer-contacto" class="site-footer__title">Contacto</h2>
                 <ul role="list">
-                    @if (ViewData.Site().HasSolarCalculator)
-                    {
-                        <li><a asp-controller="Calculadora" asp-action="Index">Calculadora solar</a></li>
-                    }
-                    <li><a asp-controller="Publicaciones" asp-action="Index">Publicaciones</a></li>
+                    <li><a asp-controller="Home" asp-action="QuienesSomos">Quiénes somos</a></li>
+                    <li><a asp-controller="Home" asp-action="Contacto">Contacto</a></li>
                 </ul>
             </nav>
 

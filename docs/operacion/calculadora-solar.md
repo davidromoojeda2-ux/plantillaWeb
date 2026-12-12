@@ -4,7 +4,7 @@
 
 ## Encender y apagar la página
 
-La página es `/calculadora-solar`. Apagada, no existe, no se enlaza y no sale en el sitemap. Encendida, aparece en el menú, la portada, las categorías, los artículos y el pie.
+La página es `/calculadora-solar`. Apagada, no existe, no se enlaza y no sale en el sitemap. Encendida, aparece en el menú, la portada, las categorías y los artículos (el pie no la enlaza desde el 12 de diciembre de 2026: no repite el menú).
 
 Antes de encenderla, una persona tiene que:
 

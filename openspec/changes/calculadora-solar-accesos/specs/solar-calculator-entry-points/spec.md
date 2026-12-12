@@ -38,12 +38,3 @@ Cada artículo SHALL mostrar una sola tarjeta de la calculadora visible: en la c
 
 - **WHEN** el lector baja por un artículo largo
 - **THEN** el índice y la tarjeta quedan fijos sin taparse ni tapar un anuncio
-
-### Requirement: Enlace en el pie
-
-El pie de todas las páginas públicas SHALL enlazar la calculadora en «El proyecto».
-
-#### Scenario: Disponible
-
-- **WHEN** se abre cualquier página pública
-- **THEN** el pie contiene «Calculadora solar» con su dirección

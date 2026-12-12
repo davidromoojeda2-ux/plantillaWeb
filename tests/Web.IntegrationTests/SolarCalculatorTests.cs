@@ -58,11 +58,15 @@ public sealed class SolarCalculatorTests(SiteFactory factory)
     [InlineData(Articulo)]
     [InlineData("/contacto")]
     [InlineData(Ruta)]
-    public async Task Disponible_se_enlaza_en_el_pie(string ruta)
+    public async Task Disponible_la_enlaza_el_menu_y_no_el_pie(string ruta)
     {
         using var client = factory.WithSolarCalculator().CreatePublic();
 
-        Assert.Equal("Calculadora solar", (await Abrir(client, ruta)).QuerySelector($".site-footer a[href='{Ruta}']")?.TextContent);
+        var pagina = await Abrir(client, ruta);
+
+        // El pie no repite el menú (cambio filtros-listados-y-pie, 12 de diciembre de 2026).
+        Assert.NotNull(pagina.QuerySelector($"#site-nav-menu a[href='{Ruta}']"));
+        Assert.Null(pagina.QuerySelector($".site-footer a[href='{Ruta}']"));
     }
 
     [Fact]

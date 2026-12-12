@@ -1524,12 +1524,6 @@
         padding-block: 0.5rem;
     }
 
-    .site-footer .site-footer__about {
-        display: flex;
-        flex-wrap: wrap;
-        column-gap: 1.5rem;
-    }
-
     .site-footer li a:hover {
         color: #fff;
         text-decoration: underline;

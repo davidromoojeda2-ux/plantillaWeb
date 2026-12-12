@@ -2,15 +2,24 @@
 
 ## Purpose
 
-Dar a conocer el proyecto y la forma de contacto desde el bloque de marca del pie.
+Qué enlaza el pie de las páginas públicas.
 
 ## ADDED Requirements
 
-### Requirement: Enlaces del proyecto junto a la marca
+### Requirement: Columna «Contacto» en el pie
 
-El pie SHALL mostrar «Quiénes somos» y «Contacto» una sola vez, debajo de una descripción del sitio de una frase.
+El pie SHALL enlazar «Quiénes somos» y «Contacto» una sola vez, en una columna «Contacto», y SHALL mostrar bajo la marca una descripción del sitio de una frase. El pie no SHALL tener columna «El proyecto».
 
 #### Scenario: Pie de cualquier página pública
 
 - **WHEN** se abre una página pública
-- **THEN** los dos enlaces están bajo la descripción y no en la columna «El proyecto»
+- **THEN** «Quiénes somos» y «Contacto» están en la columna «Contacto» y no bajo la descripción
+
+### Requirement: El pie no repite el menú
+
+El pie no SHALL enlazar «Publicaciones» ni la calculadora solar: el menú principal las enlaza en todas las páginas.
+
+#### Scenario: Calculadora disponible
+
+- **WHEN** la calculadora está disponible y se abre una página pública
+- **THEN** el menú la enlaza y el pie no

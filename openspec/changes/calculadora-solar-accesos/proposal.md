@@ -13,7 +13,7 @@ La fase 6 (D8) dejó fuera los paneles, la tarjeta y el enlace de la calculadora
 | Portada | Panel blanco junto a «Más leídos» | `Portada`, `MovilPortada` |
 | Categoría | El mismo panel, en la primera página | `Categoria`, `MovilCategoria` |
 | Artículo | Tarjeta amarilla: bajo el índice en escritorio, al final del texto en móvil | `Articulo`, `MovilArticulo` |
-| Pie | «Calculadora solar» en «El proyecto» | `SiteFooter`, `SiteFooterMovil` |
+| Pie | Retirado el 12 de diciembre de 2026: el pie nuevo de `filtros-listados-y-pie` no repite el menú, que ya la enlaza | — |
 
 **Diferencia con la maqueta**: el panel prometía «Capacidad de batería recomendada» y los años para amortizar la batería. La calculadora no recomienda capacidad (usa una batería fija) y da la amortización de la instalación completa. El texto dice lo que sí se obtiene.
 

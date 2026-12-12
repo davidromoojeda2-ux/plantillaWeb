@@ -116,14 +116,19 @@ public sealed class ListingFilterTests(SiteFactory factory)
     }
 
     [Fact]
-    public async Task Quienes_somos_y_Contacto_van_bajo_la_descripcion_del_pie()
+    public async Task Quienes_somos_y_Contacto_van_en_la_columna_Contacto_del_pie_que_no_repite_el_menu()
     {
         using var client = factory.CreatePublicClient();
 
         var documento = await AbrirAsync(client, "/");
 
+        var contacto = documento.QuerySelector(".site-footer nav[aria-labelledby='footer-contacto']");
+        Assert.Equal("Contacto", contacto?.QuerySelector("h2")?.TextContent);
         foreach (var ruta in new[] { "/quienes-somos", "/contacto" })
-            Assert.NotNull(Assert.Single(documento.QuerySelectorAll($".site-footer a[href='{ruta}']")).Closest(".site-footer__brand"));
+            Assert.Same(contacto, Assert.Single(documento.QuerySelectorAll($".site-footer a[href='{ruta}']")).Closest("nav"));
+        Assert.Null(documento.QuerySelector("#footer-proyecto"));
+        Assert.Null(documento.QuerySelector(".site-footer a[href='/publicaciones']"));
+        Assert.NotNull(documento.QuerySelector("#site-nav-menu a[href='/publicaciones']"));
     }
 
     private static async Task<AngleSharp.Html.Dom.IHtmlDocument> AbrirAsync(HttpClient client, string ruta) =>
