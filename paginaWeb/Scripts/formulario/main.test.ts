@@ -338,6 +338,30 @@ describe('recuperar la copia', () => {
     expect(field(cards()[0]!, 'text').innerHTML).toBe('cuerpo sin guardar');
   });
 
+  test('tras guardar sin decidir, lo que se escribe después vuelve a tener copia y la anterior se sigue pudiendo recuperar', async () => {
+    await leaveDraft();
+    const { title, cards } = await open([paragraph('uno')]);
+    findDraft();
+    type(title, 'Versión 1');
+    readForSave();
+    markSaved('v2');
+    type(title, 'Versión 2 sin guardar');
+    vi.advanceTimersByTime(DELAY_MS);
+    expect(JSON.parse(stored()!).fields.title).toBe('Versión 2 sin guardar');
+    expect(restoreDraftBody()).toBe(true);
+    expect(field(cards()[0]!, 'text').innerHTML).toBe('cuerpo sin guardar');
+  });
+
+  test('descartar guarda en la copia lo que se escribió mientras se decidía', async () => {
+    await leaveDraft();
+    const { title } = await open([paragraph('uno')]);
+    findDraft();
+    type(title, 'Escrito mientras se decide');
+    discardDraft();
+    vi.advanceTimersByTime(DELAY_MS);
+    expect(JSON.parse(stored()!).fields.title).toBe('Escrito mientras se decide');
+  });
+
   test('descartar la borra y vuelve a guardar lo que se escriba', async () => {
     await leaveDraft();
     const { title } = await open([paragraph('uno')]);

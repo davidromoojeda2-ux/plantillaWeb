@@ -2,7 +2,7 @@ import { readConfig } from '../editor/config.ts';
 import type { ValidationIssue } from '../editor/issues.ts';
 import type { PickedDocument, PickedImage } from '../editor/libraries.ts';
 import { mount, type EditorHandle } from '../editor/mount.ts';
-import { LocalCopy, sweepExpired, type Content, type Fields } from './copia-local.ts';
+import { LocalCopy, sweepExpired, type Content, type Draft, type Fields } from './copia-local.ts';
 
 // Punto de entrada de los formularios de Blazor (BlockEditor.razor): monta el editor, lleva la copia local
 // y avisa al salir. Hay un formulario por página; montar otro desmonta el anterior.
@@ -50,8 +50,10 @@ interface Form {
   touched: Set<string>;
   /** Se avisará a .NET de la próxima edición (una sola vez). */
   watching: boolean;
-  /** Hay una copia pendiente de recuperar o descartar: no se pisa. */
+  /** Hay una copia pendiente de recuperar o descartar: no se pisa hasta el primer guardado. */
   holdCopy: boolean;
+  /** Esa copia, mientras se ofrece: después de guardar, lo nuevo vuelve a tener copia y ella se sigue pudiendo recuperar. */
+  pending: Draft | null;
   stop: AbortController;
 }
 
@@ -84,6 +86,7 @@ export async function mountForm(
     touched: new Set(),
     watching: false,
     holdCopy: false,
+    pending: null,
     stop
   };
   current = form;
@@ -172,7 +175,8 @@ export async function replaceBody(stream: StreamRef): Promise<boolean> {
 /**
  * El servidor guardó lo que leyó `readForSave`. Lo escrito después sigue sin guardar, con su copia local. Devuelve si queda algo.
  * Con `nextKey` (se acaba de crear y la página va a cambiar a su dirección), lo que quede pasa a la copia de esa dirección.
- * Una copia anterior que aún se ofrece recuperar no se toca: se decide con su aviso.
+ * Una copia anterior que aún se ofrece recuperar se sigue pudiendo recuperar: queda en memoria, y guardada hasta que haya algo
+ * más nuevo que guardar.
  */
 export function markSaved(version: string | null, nextKey: string | null = null): boolean {
   const f = form();
@@ -182,11 +186,13 @@ export function markSaved(version: string | null, nextKey: string | null = null)
     f.sent = null;
     f.editor.markSaved(f.savedBody);
   }
+  // Con lo guardado ya en el servidor, lo que se escriba desde ahora necesita su copia más que la anterior, que sigue en memoria.
+  f.holdCopy = false;
   const pending = settle(version);
   if (nextKey === null) return pending;
 
-  if (!f.holdCopy) f.copy?.clear();
-  f.holdCopy = false;
+  if (!f.pending) f.copy?.clear();
+  f.pending = null;
   f.copy = new LocalCopy(nextKey);
   if (pending) {
     const content: Content = { fields: readFields(f.host), body: f.editor.json(), version };
@@ -217,7 +223,7 @@ export function settle(version: string | null): boolean {
   f.dirty = isDirty(f);
   if (!f.holdCopy) {
     if (f.dirty) scheduleCopy(f);
-    else f.copy?.clear();
+    else if (!f.pending) f.copy?.clear(); // la que se ofrece sigue ahí hasta que haya algo más nuevo que guardar
   }
   return f.dirty;
 }
@@ -268,14 +274,16 @@ export function findDraft(): DraftInfo | null {
     return null;
   }
   f.holdCopy = true;
+  f.pending = draft;
   return { fields: draft.fields, savedAt: new Date(draft.savedAt).toISOString(), serverChanged: draft.version !== f.version };
 }
 
 /** Pone el cuerpo de la copia en el editor. Los campos los recupera quien los pintó. */
 export function restoreDraftBody(): boolean {
   const f = form();
-  const draft = f.copy?.read();
+  const draft = f.pending ?? f.copy?.read();
   f.holdCopy = false;
+  f.pending = null;
   if (!draft) return false;
   return f.editor.replaceBlocks(draft.body);
 }
@@ -283,7 +291,10 @@ export function restoreDraftBody(): boolean {
 export function discardDraft(): void {
   const f = form();
   f.holdCopy = false;
+  f.pending = null;
   f.copy?.clear();
+  // Lo escrito mientras se decidía no tenía copia: ahora sí.
+  if (isDirty(f)) scheduleCopy(f);
 }
 
 function form(): Form {
