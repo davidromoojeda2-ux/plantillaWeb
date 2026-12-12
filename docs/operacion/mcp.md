@@ -22,8 +22,23 @@ Usa una clave distinta por persona y equipo: así puedes revocar una sin cortar 
 | `content:write` | `articles_create_draft`, `articles_update_draft`, `media_import_from_url` |
 | `settings:read` | `automation_status` |
 | `automation:run` | `automation_run` (consume créditos de IA y de búsqueda) |
+| `solar:read` | `solar_parameters_get`, `solar_parameters_health` |
+| `solar:propose` | `solar_parameters_propose` |
 
 Ninguna herramienta publica, programa, aprueba ni borra. `comments_list` no devuelve datos de quien comenta.
+
+### Cifras de la calculadora
+
+Un agente con `solar:read` y `solar:propose` puede vigilar las cifras de la calculadora y proponer cambios (ADR-013):
+
+1. `solar_parameters_health` dice qué revisar: cifras sin firmar, precios de la luz consultados hace más de 60 días,
+   el resto hace más de un año, ayudas que vencen en 60 días o menos y propuestas pendientes.
+2. `solar_parameters_get` da cada cifra con su unidad, fuente y fecha de consulta, y las ayudas con su vigencia.
+3. `solar_parameters_propose` guarda un dato nuevo (`valor`; o `porcentaje`, `baseMaxima`, `desde` o `hasta` de una ayuda)
+   con su fuente `https`, el día de la consulta y el motivo. Queda pendiente, con su efecto en el ejemplo de la página, y
+   la calculadora no cambia. Si la fuente confirma el mismo valor, se propone igual con la consulta nueva.
+
+Solo una persona aprueba, rechaza o firma, en `/admin/calculadora`. Ningún ámbito lo permite.
 
 `content_health` da los mismos avisos que `/admin/seo`, incluidos los enlaces internos rotos y los artículos que nadie enlaza
 (`panel-seo.md`).

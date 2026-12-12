@@ -24,7 +24,9 @@ Las cifras vigentes salen de superponer la última versión al archivo y validar
 
 `ISolarParametersSource.GetAsync` sustituye a `Get()`. `SolarParametersReader` guarda la versión vigente 30 segundos por proceso, lee con un límite de 3 segundos y, si falla, sigue con la última conocida (al arrancar, la del archivo). Tras aprobar o firmar, `Use()` la aplica al momento en ese proceso; las demás réplicas tardan como mucho 30 segundos. El conjunto compuesto se guarda por número de versión para no validar en cada visita.
 
-`SolarCalculatorAvailability.Current` pasa a `GetCurrentAsync`. La comprobación de arranque (aviso si está encendida sin firma) mira solo el archivo: no debe esperar a MongoDB.
+`SolarCalculatorAvailability.Current` pasa a `GetCurrentAsync`. La comprobación de arranque (aviso si está encendida sin firma) lee las cifras vigentes como cualquier petición: espera como mucho 3 segundos y, si MongoDB no responde, mira las del archivo.
+
+La firma y el historial llevan el nombre visible de la persona, nunca su usuario de acceso: la firma sale en la página pública.
 
 ### D3. Una propuesta cambia un dato
 

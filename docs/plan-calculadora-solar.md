@@ -161,7 +161,8 @@ Madrid y Bilbao, con curvas de consumo de prueba). El límite aceptado es el 5 %
 ### 6.2 Precios, ayudas y normativa
 Cada parámetro lleva **valor, unidad, si incluye IVA, fuente, fecha de revisión, persona que lo revisó y
 vigencia**. En la primera versión viven en un JSON del repositorio: cambiarlos exige un PR, que ya pide
-aprobación humana.
+aprobación humana. Desde la entrega 3 (ADR-013), el JSON es la versión de partida: las cifras se cambian en
+`/admin/calculadora`, un agente puede proponerlas por MCP y solo una persona las aprueba y las firma.
 
 | Parámetro | Punto de partida | Qué debe revisar una persona |
 |---|---|---|
@@ -264,7 +265,7 @@ Cada una es un cambio de OpenSpec con su PR.
 | **2a. Base de TypeScript** | esbuild, `tsc` y Vitest en local, CI y Docker, con un módulo mínimo. Sin nada visible | S | La imagen de Docker contiene el módulo compilado y el CI falla con un error de tipos |
 | **2b. Página pública** | Vista, interfaz en TypeScript, ubicación opcional, gráficos, endpoint, SEO y enlace en el menú, tras el interruptor | M | Funciona en móvil y teclado. Se integra apagada; para encenderla, una persona debe firmar cifras y textos |
 | **2c. Informe en PDF** | Caso de uso, generador, fuentes, endpoint y botón de descarga | S–M | El PDF coincide con la pantalla, se genera en el contenedor Linux y se lee bien en móvil e impreso |
-| **3. Admin de parámetros** | Pantalla Blazor con historial, aviso de vigencia próxima y auditoría | S–M | Se cambia un precio sin desplegar |
+| **3. Admin de parámetros** | Pantalla Blazor con historial, aviso de vigencia próxima y auditoría; propuestas por MCP con firma humana (`calculadora-cifras-mcp`, ADR-013) | S–M | Se cambia un precio sin desplegar |
 | **4. Bloque para artículos** | Bloque «calculadora» en versión corta: factura y provincia, con enlace a la completa | S–M | Se inserta desde el editor y no mueve el contenido |
 | **5. Ampliaciones** | «¿Me compensa una batería?», «Compara dos presupuestos» y herramienta MCP `solar_estimate` | S cada una | Reutilizan el motor sin duplicar fórmulas |
 | **6. Mejoras de la revisión** | Retraso de la amortización explicado, «qué pesa más», batería del visitante con su precio límite, valoración del presupuesto, ayudas solo cuando sirven y aviso del piso (`calculadora-solar-mejoras`) | S–M | Las frases salen en la página y en el PDF, que sigue en dos páginas |
