@@ -220,7 +220,7 @@ public partial class ArticleFormTests
 
         var link = published.Form.Html().QuerySelector("a[href='/articulos/baterias-para-autoconsumo']")!;
         Assert.Equal("_blank", link.GetAttribute("target"));
-        Assert.Contains("Ver página pública", link.TextContent);
+        Assert.Contains("Vista previa", link.TextContent);
         Assert.False(draft.Form.Has("a[href='/articulos/baterias-para-autoconsumo']"));
     }
 

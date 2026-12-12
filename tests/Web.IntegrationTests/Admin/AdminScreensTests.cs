@@ -76,13 +76,24 @@ public class AdminScreensTests(SiteFactory factory)
     {
         using var admin = await RenderAsync<DashboardHome>(AdminRole.Administrador);
         Assert.Contains("Comentarios pendientes", admin.Body!.TextContent);
-        Assert.Contains("Guardar grupos", Buttons(admin));
-        Assert.Contains("Guardar redes", Buttons(admin));
+        Assert.Contains("Camino a AdSense", admin.Body.TextContent);
+        Assert.Contains("URL en el sitemap", admin.Body.TextContent);
+        // Visitas: sin datos de GA4 no hay cifras ni gráfica, solo el estado vacío.
+        Assert.NotNull(admin.QuerySelector("#visitas a[href='/admin/publicidad']"));
+        Assert.Null(admin.QuerySelector("#visitas svg polyline, #visitas canvas"));
+        // Los ajustes del sitio tienen su pantalla.
+        Assert.DoesNotContain("Guardar grupos", Buttons(admin));
         Assert.NotNull(admin.QuerySelector("a[href^='/admin/articulos/editar/']"));
+
+        using var settings = await RenderAsync<SiteSettingsScreen>(AdminRole.Administrador);
+        Assert.Contains("Guardar grupos", Buttons(settings));
+        Assert.Contains("Guardar redes", Buttons(settings));
 
         using var author = await RenderAsync<DashboardHome>(AdminRole.Autor);
         Assert.Contains("Artículos publicados", author.Body!.TextContent);
         Assert.DoesNotContain("Comentarios pendientes", author.Body.TextContent);
+        Assert.DoesNotContain("Camino a AdSense", author.Body.TextContent);
+        Assert.DoesNotContain("URL en el sitemap", author.Body.TextContent);
         Assert.Empty(Buttons(author));
         Assert.Null(author.QuerySelector("a[href^='/admin/articulos/editar/']")); // los artículos son de otra persona
     }

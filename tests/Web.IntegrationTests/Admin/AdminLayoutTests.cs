@@ -37,6 +37,33 @@ public class AdminLayoutTests(SiteFactory factory)
         Assert.Contains("md:min-h-screen", sidebar.ClassList);
     }
 
+    [Fact]
+    public async Task El_menu_agrupa_las_pantallas_y_marca_la_actual_con_sus_migas()
+    {
+        using var admin = await AdminClient.SignInAsync(factory, AdminRole.Administrador);
+        using var page = new HtmlParser().ParseDocument(await admin.GetStringAsync("/admin/articulos"));
+
+        var headings = page.QuerySelectorAll("nav[aria-label='Menú del panel'] .admin-nav-heading").Select(h => h.TextContent.Trim());
+        Assert.Equal(["General", "Contenido", "Operación", "Sitio público"], headings);
+        foreach (var url in new[] { "/admin/secciones", "/admin/imagenes", "/admin/documentos", "/admin/autores", "/admin/redirecciones",
+                     "/admin/publicidad", "/admin/claves-api", "/admin/usuarios", "/admin/auditoria", "/admin/trabajos", "/admin/ajustes", "/admin/seo" })
+            Assert.NotNull(page.QuerySelector($"nav a[href='{url}']"));
+
+        Assert.Equal("/admin/articulos", page.QuerySelector("nav a[aria-current='page']")?.GetAttribute("href"));
+        Assert.Equal("Panel/Artículos", string.Concat(page.QuerySelectorAll("nav[aria-label='Migas'] li").Select(li => li.TextContent.Trim())));
+        Assert.Null(page.QuerySelector("aside select")); // «Sitio activo» es un texto fijo
+    }
+
+    [Fact]
+    public async Task El_editor_va_a_pantalla_completa_con_el_token_para_subir_imagenes()
+    {
+        using var admin = await AdminClient.SignInAsync(factory, AdminRole.Administrador);
+        using var page = new HtmlParser().ParseDocument(await admin.GetStringAsync("/admin/articulos/nuevo"));
+
+        Assert.Null(page.QuerySelector("aside nav"));
+        Assert.NotNull(page.QuerySelector("input[name='__RequestVerificationToken']"));
+    }
+
     [Theory]
     [InlineData(AdminRole.Editor, true)]
     [InlineData(AdminRole.Autor, false)]
