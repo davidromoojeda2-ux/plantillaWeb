@@ -28,5 +28,5 @@ Ninguna.
 ## Impact
 
 - **Fuera de alcance**: cambiar `NewsArticle` por `Article` o `BlogPosting` (exigiría distinguir noticia de guía en el dominio); `WebApplication` para la calculadora (Google pide valoraciones o reseñas para ese tipo y Search Console marcaría avisos); quitar el `SearchAction` (Google retiró el cuadro de búsqueda en 2024, pero la marca sigue siendo válida); `HowTo` (Google lo retiró en 2023); imágenes en varias proporciones; datos nuevos de autor (`knowsAbout`, `alumniOf`).
-- **Archivos**: `paginaWeb/Seo/StructuredDataBuilder.cs`, `tests/Seo.Tests/StructuredDataBuilderTests.cs` y las instantáneas `tests/Web.IntegrationTests/Instantaneas/*.verified.html` que contienen JSON-LD. Las vistas no cambian: siguen llamando a los mismos métodos.
-- **Riesgo**: bajo. Las propiedades nuevas son válidas en schema.org. Hay que comprobar el resultado con la prueba de resultados enriquecidos de Google antes de fusionar.
+- **Archivos**: `paginaWeb/Seo/StructuredDataBuilder.cs`, `tests/Seo.Tests/StructuredDataBuilderTests.cs` y las instantáneas `tests/Web.IntegrationTests/Instantaneas/*.verified.html` que contienen JSON-LD, y las guías `docs/operacion/panel-seo.md` y `docs/operacion/autores.md`. Las vistas no cambian: siguen llamando a los mismos métodos.
+- **Riesgo**: bajo. Las propiedades nuevas son válidas en schema.org. Antes de fusionar se valida con el validador de schema.org (tarea 4.3); la prueba de resultados enriquecidos de Google se pasa sobre el sitio desplegado (`design.md`, «Migration Plan»).
