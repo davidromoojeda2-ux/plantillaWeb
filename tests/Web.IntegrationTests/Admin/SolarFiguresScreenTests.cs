@@ -43,8 +43,8 @@ public class SolarFiguresScreenTests(SiteFactory factory)
         var price = file.Values[SolarAssumptionIds.EnergyPrice];
         var surplus = file.Values[SolarAssumptionIds.SurplusPrice];
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var approve = await ProposeAsync(SolarAssumptionIds.EnergyPrice, price.Value, today, "OMIE, media de prueba");
-        var reject = await ProposeAsync(SolarAssumptionIds.SurplusPrice, surplus.Value, today, "Excedentes de prueba");
+        var approve = await ProposeAsync(SolarAssumptionIds.EnergyPrice, price.Value + 0.01m, today, "OMIE, media de prueba");
+        var reject = await ProposeAsync(SolarAssumptionIds.SurplusPrice, surplus.Value + 0.01m, today, "Excedentes de prueba");
         try
         {
             var user = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
@@ -59,7 +59,7 @@ public class SolarFiguresScreenTests(SiteFactory factory)
             Assert.Contains("OMIE, media de prueba", card);
             Assert.Contains("(agente)", card);
             Assert.Contains("ahorro al año", card);
-            Assert.Contains("Sin firmar", screen.Text("[data-testid='solar-signature']"));
+            Assert.Contains("Versión 0", screen.Text("[data-testid='solar-signature']"));
             Assert.True(screen.Has("#signFigures[disabled]"));
 
             screen.Js.Confirm = true;
@@ -86,6 +86,10 @@ public class SolarFiguresScreenTests(SiteFactory factory)
         {
             await Db.SolarFigureProposals.DeleteManyAsync(p => p.Id == approve || p.Id == reject);
             await Db.SolarFigures.DeleteManyAsync(_ => true);
+            // Sin esperar a la caché: las pruebas siguientes deben ver las cifras del archivo.
+            var parametersFile = factory.Services.GetRequiredService<ISolarParametersFile>();
+            factory.Services.GetRequiredService<ISolarFiguresReader>().Use(
+                new SolarFiguresSnapshot(parametersFile.Initial, parametersFile.Compose(parametersFile.Initial)));
         }
     }
 
@@ -106,13 +110,16 @@ public class SolarFiguresScreenTests(SiteFactory factory)
         Assert.False(screen.Has("#solarTarget"));
     }
 
-    /// <summary>Una propuesta que no cambia las cuentas: el mismo valor con una consulta más reciente.</summary>
+    /// <summary>
+    /// Un céntimo más que el archivo. No sirve proponer el mismo valor con la consulta de hoy: el archivo puede
+    /// estar consultado hoy mismo.
+    /// </summary>
     private async Task<string> ProposeAsync(string id, decimal value, DateOnly consultedOn, string source)
     {
         using var scope = factory.CreateSystemScope();
         var propose = scope.ServiceProvider.GetRequiredService<ICommandHandler<ProposeSolarFigureCommand, SolarProposalView>>();
         var result = await propose.HandleAsync(new ProposeSolarFigureCommand(
-            id, SolarFigureField.Value, value, null, source, "https://www.omie.es/prueba", consultedOn, "Puesta al día de la fuente"));
+            id, SolarFigureField.Value, value, null, source, "https://www.omie.es/prueba", consultedOn, "Subida de prueba"));
         Assert.True(result.IsSuccess, result.Error?.Message);
         await Db.SolarFigureProposals.UpdateOneAsync(
             p => p.Id == result.Value.Id, Builders<SolarFigureProposal>.Update.Set(p => p.ProposedByAgent, true));

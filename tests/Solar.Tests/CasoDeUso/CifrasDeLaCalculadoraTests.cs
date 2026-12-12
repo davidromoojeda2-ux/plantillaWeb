@@ -15,6 +15,7 @@ namespace Solar.Tests.CasoDeUso;
 public class CifrasDeLaCalculadoraTests
 {
     private static readonly EmbeddedSolarParametersFile Archivo = new();
+    private static readonly ArchivoDePrueba Base = new(Archivo);
     private static readonly EmbeddedSolarProductionCatalog Catalogo = new();
     private const string Fuente = "https://www.omie.es/es/market-results";
 
@@ -29,7 +30,7 @@ public class CifrasDeLaCalculadoraTests
             .AddLogging()
             .AddApplication()
             .AddSingleton<ISolarProductionCatalog>(Catalogo)
-            .AddSingleton<ISolarParametersFile>(Archivo)
+            .AddSingleton<ISolarParametersFile>(Base)
             .AddSingleton<ISolarFigureRepository>(_repositorio)
             .AddSingleton<IAuditTrail>(_auditoria)
             .AddSingleton<ICurrentActor>(_actor)
@@ -110,8 +111,10 @@ public class CifrasDeLaCalculadoraTests
     [Fact]
     public async Task El_mismo_valor_solo_se_propone_para_poner_al_dia_la_fuente()
     {
-        Assert.Equal(ErrorType.Validation, (await Ejecutar(Precio(0.20m, new DateOnly(2026, 12, 10)))).Error!.Type);
-        Assert.True((await Ejecutar(Precio(0.20m, new DateOnly(2026, 12, 12)))).IsSuccess);
+        var precio = Archivo.Get().Values.EnergyPrice;
+
+        Assert.Equal(ErrorType.Validation, (await Ejecutar(Precio(precio, ArchivoDePrueba.Consultado))).Error!.Type);
+        Assert.True((await Ejecutar(Precio(precio, ArchivoDePrueba.Consultado.AddDays(2)))).IsSuccess);
     }
 
     [Fact]
@@ -257,7 +260,7 @@ public class CifrasDeLaCalculadoraTests
     public async Task Una_version_que_ya_no_encaja_con_el_archivo_no_se_usa()
     {
         var hoy = new DateOnly(2026, 12, 12);
-        _repositorio.Versiones.Add(Archivo.Initial.Apply(
+        _repositorio.Versiones.Add(Base.Initial.Apply(
             new SolarFigureChange(new SolarFigureTarget(SolarAssumptionIds.EnergyPrice, SolarFigureField.Value), 2m, null, "X", Fuente, hoy),
             "Ana", DateTime.UtcNow, hoy, null));
 
