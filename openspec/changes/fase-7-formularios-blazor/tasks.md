@@ -7,4 +7,4 @@
 - [x] 5. Formulario de artículo: campos, portada, documentos, estado y aprobación.
 - [x] 6. Validación, corrección y reescritura con IA, y revisión SEO.
 - [x] 7. Retirar vistas, scripts, ventanas y endpoints sin uso, y migrar sus pruebas.
-- [ ] 8. Pruebas, comprobación en el navegador y documentación.
+- [x] 8. Pruebas, comprobación en el navegador y documentación.

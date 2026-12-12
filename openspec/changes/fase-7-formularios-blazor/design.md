@@ -11,7 +11,8 @@
 ## Copia local
 
 - `localStorage`, una por contenido y persona (`articulo:{id|nuevo}:{usuario}`), con los campos, el cuerpo, la fecha y la versión sobre la que se escribió. Se guarda un segundo después de dejar de escribir, se borra al guardar bien y caduca a los 7 días. No sale del navegador.
-- Al abrir, si hay copia y es distinta de lo guardado, se ofrece «Recuperar» o «Descartar». Si el contenido cambió en el servidor después de la copia, se dice.
+- Al abrir, si hay copia y es distinta de lo guardado, se ofrece «Recuperar» o «Descartar». Si el contenido cambió en el servidor después de la copia, se dice, y al recuperarla el estado y la fecha siguen siendo los del servidor.
+- Se puede escribir mientras se guarda: `readForSave()` anota lo enviado y `markSaved()` compara con eso, no con lo que haya en pantalla al terminar.
 
 ## Formularios
 
@@ -21,7 +22,9 @@
 - La marca de versión es `UpdatedAt`. `UpdateArticleCommand` y `SavePageCommand` la aceptan como `ExpectedUpdatedAt`, opcional: sin ella (MCP, worker, restaurar) el comportamiento es el de hoy. Si no coincide, devuelven `Conflict` y la pantalla deja elegir entre ver lo nuevo o guardar encima.
 - Guardado en el caso de uso, no en la pantalla: longitudes (`ContentLimits` en el dominio), formato de la dirección (`SlugGenerator.IsValid`) **solo si cambia**, para no bloquear contenido antiguo, `ImageIds` derivado del cuerpo y de la portada, y `CoverImageId` vacío si la URL de portada no es de esa imagen.
 - `SavePageCommand` con `PagesManage` sustituye al servicio en la pantalla y conserva sus reglas.
-- La persona que aprueba sale de la sesión. Sin decisión elegida no se publica: se pide.
+- La persona que aprueba sale de la sesión. Sin decisión elegida no se publica: se pide, y ninguna viene marcada.
+- «Guardar encima» toma el estado actual del servidor si quien guarda no lo ha tocado. «Aprobar de todas formas» guarda primero la versión de la pantalla y aprueba esa.
+- `ArticleDto.Featured` sin valor conserva el que haya: el formulario no lo enseña y no lo envía.
 - Páginas: se añade `CmsModule.Pages`, que vacía la caché pública al guardar.
 
 ## Pantallas

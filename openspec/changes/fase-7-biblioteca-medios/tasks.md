@@ -8,4 +8,4 @@
 - [x] 6. Pantallas de imágenes y documentos, y selector reutilizable en Autores.
 - [x] 7. Sitio público: texto alternativo del bloque y punto focal, con pruebas propias e instantáneas intactas.
 - [x] 8. Retirar vistas, acciones y modelos sin uso.
-- [ ] 9. Pruebas, comprobación en el navegador y documentación.
+- [x] 9. Pruebas, comprobación en el navegador y documentación.

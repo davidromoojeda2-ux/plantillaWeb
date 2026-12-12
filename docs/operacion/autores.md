@@ -24,7 +24,7 @@ formación inventada perjudica al sitio y engaña a quien lee.
 - **Dirección**: la antigua redirige a la nueva con un 301 (ver `redirecciones.md`).
 - **Desactivar**: deja de ofrecerse para artículos nuevos. Los que ya firmó y su página se mantienen.
 - **Borrar**: solo si no firma ningún artículo.
-- Si borras de la biblioteca la imagen que usa como foto, se queda sin ella: elige otra.
+- La imagen que usa como foto no se puede borrar de la biblioteca: cambia antes la foto del autor.
 
 ## Firmas de la automatización
 

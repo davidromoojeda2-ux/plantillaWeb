@@ -37,8 +37,27 @@ La imagen de Docker lo compila siempre, y la compilación falla si no encuentra 
 - `dispose()` cancela un `AbortController` con todos los oyentes de `window` y `document`, y quita lo que cuelga de `body` (aviso flotante, menús). Un oyente global nuevo debe usar `{ signal }`; la prueba `mount.test.ts` falla si no lo hace.
 - El cuerpo viaja como flujo (`DotNetStreamReference` hacia el navegador, `IJSStreamReference` de vuelta), con el máximo de `ContentSecurity:MaxJsonBytes`. Un mensaje normal del circuito se corta a los 32 KB.
 - El aviso de «hay cambios» llega a .NET solo al pasar de un estado al otro, no en cada tecla. Cuenta también los controles con `data-draft-field` del formulario.
-- La copia local está en `localStorage` (`borrador:{clave}`), se guarda un segundo después de dejar de escribir, caduca a los 7 días y se borra al guardar. Lee los campos del documento, no de .NET, así que recoge lo escrito aunque el circuito esté caído.
+- La copia local está en `localStorage` (`borrador:{clave}`), se guarda un segundo después de dejar de escribir, caduca a los 7 días y se borra al guardar. Una copia que se ofrece recuperar no se pisa hasta el primer guardado; después, lo nuevo se copia encima y ella sigue en memoria hasta que se recupera o se descarta. Lee los campos del documento, no de .NET, así que recoge lo escrito aunque el circuito esté caído.
+- Guardar son dos pasos: `ReadForSaveAsync` anota lo que se envía y `MarkSavedAsync` da por guardado solo eso. Devuelve `false` si se siguió escribiendo, y entonces el aviso y la copia local siguen. `SettleAsync` lo repite cuando Blazor ya ha pintado lo que cambió el servidor.
+- Para el formulario: `OnMounted` (ya se puede leer el cuerpo), `OnSaveRequested` (Ctrl+S), `WatchEditAsync` con `OnEdited` (avisa una sola vez de la siguiente edición, para decir que una validación se quedó vieja) y `FocusFieldAsync(id)` (lleva el foco a un control o al aviso que se acaba de pintar).
 - Las ventanas de imágenes y documentos son el `MediaPicker` de Blazor. El formulario las registra en `window.openMediaLibraryModalForInline` y `window.openDocumentPicker`; sin ellas, el bloque avisa de que el selector no está disponible.
+
+## Los formularios de artículo y de página
+
+`ArticleForm` y `PageForm` heredan de `ContentFormBase`, que pone lo común: leer y guardar el cuerpo, copia local, cambios sin guardar, edición simultánea y errores junto a cada campo.
+
+- Guardar no sale del formulario. Al crear, pasa a la dirección de edición.
+- Se puede seguir escribiendo mientras guarda: solo se da por guardado lo que se envió.
+- **Copia local.** Si se corta la conexión o se cierra la pestaña, al volver se ofrece recuperar lo escrito. Es por persona y por contenido, y solo está en ese navegador. Guardar sin decidir no la borra, y lo que se escribe después vuelve a tener copia. Si el artículo se guardó después, recuperarla no cambia su estado.
+- **Edición simultánea.** Si otra persona guardó después de abrir, no se pisa: se puede ver lo nuevo o guardar encima. Guardar encima cambia el texto, no el estado que haya puesto la otra persona. Aprobar comprueba lo mismo, y «Aprobar de todas formas» aprueba el texto que se ve en pantalla. La comprobación se hace al leer, justo antes de guardar, así que dos guardados en el mismo instante no se detectan.
+- **Validar** revisa dirección, autor, estructura, párrafos y enlaces. **SEO** revisa título, resumen, categoría, portada, imágenes y enlaces internos (guía `panel-seo.md`). Ninguno guarda.
+- **Corregir con IA** deja el resultado en pantalla, sin guardar, y se puede deshacer. **Reescribir con IA** parte de lo guardado y crea otro artículo en revisión.
+- Un artículo en revisión no se publica al guardar: alguien con permiso elige publicar, programar o dejar como borrador al aprobarlo. Ninguna opción viene marcada.
+- Un documento que solo estaba en el cuerpo deja de estar adjunto al quitar su bloque, y se dice al guardar. Los adjuntados a mano se quedan, también si se ponen en el cuerpo, mientras el formulario siga abierto. Al volver a abrirlo, uno que esté en los dos sitios cuenta como del cuerpo: el servidor guarda una sola lista. Para conservarlo, márcalo en «Elegir documentos».
+- Las páginas Quiénes somos, Contacto, privacidad y cookies no cambian de dirección ni se eliminan: el sitio las enlaza siempre.
+- Un campo nuevo necesita `data-draft-field` (cuenta como cambio y entra en la copia local), su caso en `ApplyDraftFields` y, si el servidor puede rechazarlo, en `FocusFirstErrorAsync`.
+
+Las redes de la barra «Compartir» se eligen en Inicio, porque valen para todo el sitio.
 
 ## Bloques con reglas propias
 
