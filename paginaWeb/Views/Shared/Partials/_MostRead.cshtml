@@ -13,7 +13,7 @@
                         @item.Category
                         @if (item.ViewCount > 0)
                         {
-                            <text>· @item.ViewCount.ToString("N0") lecturas</text>
+                            <text>· @item.ViewCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-ES")) lecturas</text>
                         }
                     </p>
                 </div>
