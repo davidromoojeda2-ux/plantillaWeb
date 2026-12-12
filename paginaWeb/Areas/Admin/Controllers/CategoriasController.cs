@@ -39,6 +39,8 @@ public class CategoriasController : Controller
             Name = request.Name ?? string.Empty,
             ParentId = request.ParentId,
             Description = request.Description,
+            MenuGroup = request.MenuGroup,
+            MenuText = request.MenuText,
             Order = request.Order,
             ShowInMenu = request.ShowInMenu,
             IsActive = request.IsActive
@@ -68,6 +70,8 @@ public class CategoriasController : Controller
         name = category.Name,
         slug = category.Slug,
         description = category.Description,
+        menuGroup = category.MenuGroup,
+        menuText = category.MenuText,
         order = category.Order,
         showInMenu = category.ShowInMenu,
         isActive = category.IsActive
@@ -80,6 +84,8 @@ public class CategorySaveRequest
     public string? Name { get; set; }
     public string? ParentId { get; set; }
     public string? Description { get; set; }
+    public string? MenuGroup { get; set; }
+    public string? MenuText { get; set; }
     public int Order { get; set; }
     public bool ShowInMenu { get; set; } = true;
     public bool IsActive { get; set; } = true;

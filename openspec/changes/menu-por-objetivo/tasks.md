@@ -2,14 +2,14 @@
 
 ## 1. Datos y casos de uso
 
-- [ ] 1.1 `MenuGroup` y `MenuText` en `Category`, DTO, `CategoryMapper` y `MongoClassMaps`, con prueba de lectura de un documento sin los campos.
-- [ ] 1.2 `SaveCategoryCommand`: límite de 70 caracteres, grupo válido y campos vacíos en las subcategorías, con pruebas.
-- [ ] 1.3 `MenuService` entrega grupo, texto y subcategorías; agrupación con «Más temas» y sin títulos, con pruebas.
+- [x] 1.1 `MenuGroup` y `MenuText` en `Category`, DTO, `CategoryMapper` y `MongoClassMaps`, con prueba de lectura de un documento sin los campos.
+- [x] 1.2 `SaveCategoryCommand`: límite de 70 caracteres, grupo válido y campos vacíos en las subcategorías, con pruebas.
+- [x] 1.3 `MenuService` entrega grupo, texto y subcategorías; agrupación con «Más temas» y sin títulos, con pruebas.
 
 ## 2. Admin
 
-- [ ] 2.1 Los dos campos en `CategoryTree.razor`, solo para categorías principales.
-- [ ] 2.2 Los dos campos en `_CategoryManagerModal.cshtml` y en `CategoriasController`, con prueba de que guardar desde la ventana los conserva.
+- [x] 2.1 Los dos campos en `CategoryTree.razor`, solo para categorías principales.
+- [x] 2.2 Los dos campos en `_CategoryManagerModal.cshtml` y en `CategoriasController`, con prueba de que guardar desde la ventana los conserva.
 
 ## 3. Cabecera pública
 

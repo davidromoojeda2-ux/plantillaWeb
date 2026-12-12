@@ -1,4 +1,5 @@
 using Application.Interfaces;
+using Domain.Entities;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
@@ -11,6 +12,10 @@ public class MenuCategory
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
+    public CategoryMenuGroup? Group { get; set; }
+
+    /// <summary>Frase corta que explica qué hay en la categoría.</summary>
+    public string? Text { get; set; }
     public List<MenuCategory> Children { get; set; } = [];
 }
 
@@ -55,6 +60,8 @@ public class MenuService : IMenuService
                     Id = r.Id,
                     Name = r.Name,
                     Slug = r.Slug,
+                    Group = r.MenuGroup,
+                    Text = r.MenuText,
                     Children = all
                         .Where(c => c.ParentId == r.Id && c.IsActive)
                         .OrderBy(c => c.Order)

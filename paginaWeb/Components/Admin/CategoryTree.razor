@@ -38,6 +38,21 @@
                 <AdminField For="categoryDescription" Label="Descripción" Class="md:col-span-2">
                     <textarea id="categoryDescription" rows="2" maxlength="500" @bind="form.Description" class="@FieldClass"></textarea>
                 </AdminField>
+                @if (string.IsNullOrEmpty(form.ParentId))
+                {
+                    <AdminField For="categoryMenuGroup" Label="Grupo del menú" Help="Lo que el lector quiere hacer. Sin grupo, sale en «Más temas».">
+                        <select id="categoryMenuGroup" @bind="form.MenuGroup" class="@FieldClass">
+                            <option value="">Sin grupo</option>
+                            @foreach (var group in CategoryMenu.Groups)
+                            {
+                                <option value="@group">@CategoryMenu.Title(group)</option>
+                            }
+                        </select>
+                    </AdminField>
+                    <AdminField For="categoryMenuText" Label="Texto del menú" Help="@($"Explica en una frase qué hay dentro. Hasta {CategoryMenu.MaxText} caracteres.")">
+                        <input id="categoryMenuText" @bind="form.MenuText" maxlength="@CategoryMenu.MaxText" autocomplete="off" class="@FieldClass" />
+                    </AdminField>
+                }
                 <AdminCheck Label="Mostrar en el menú" @bind-Value="form.ShowInMenu" />
                 <AdminCheck Label="Activa" @bind-Value="form.IsActive" />
                 <div class="md:col-span-2 flex gap-3">
@@ -193,6 +208,8 @@
                 Slug = category.Slug,
                 ParentId = category.ParentId,
                 Description = category.Description,
+                MenuGroup = category.MenuGroup,
+                MenuText = category.MenuText,
                 Order = category.Order,
                 ShowInMenu = category.ShowInMenu,
                 IsActive = category.IsActive

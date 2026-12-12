@@ -1,3 +1,4 @@
+@using Application.Categories
 <!-- ─── Modal reutilizable: Gestión de Categorías y Subcategorías ─────────────── -->
 <div id="categoryManagerModal"
      class="fixed inset-0 z-[70] hidden bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4"
@@ -89,6 +90,24 @@
                         </label>
                     </div>
 
+                    <div class="md:col-span-4" data-category-menu-field>
+                        <label for="categoryManagerMenuGroup" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Grupo del menú</label>
+                        <select id="categoryManagerMenuGroup"
+                                class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            <option value="">Sin grupo («Más temas»)</option>
+                            @foreach (var group in CategoryMenu.Groups)
+                            {
+                                <option value="@group">@CategoryMenu.Title(group)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-8" data-category-menu-field>
+                        <label for="categoryManagerMenuText" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Texto del menú (opcional)</label>
+                        <input type="text" id="categoryManagerMenuText" maxlength="@CategoryMenu.MaxText" placeholder="Qué encontrará el lector, en una frase"
+                               class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none" />
+                    </div>
+
                     <div class="md:col-span-12">
                         <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Descripción (opcional)</label>
                         <textarea id="categoryManagerDescription" rows="2" maxlength="500"
@@ -162,6 +181,9 @@
             showInMenu: document.getElementById('categoryManagerShowInMenu'),
             isActive: document.getElementById('categoryManagerIsActive'),
             description: document.getElementById('categoryManagerDescription'),
+            menuGroup: document.getElementById('categoryManagerMenuGroup'),
+            menuText: document.getElementById('categoryManagerMenuText'),
+            menuFields: modal.querySelectorAll('[data-category-menu-field]'),
             save: document.getElementById('categoryManagerSave'),
             saveSpinner: document.getElementById('categoryManagerSaveSpinner'),
             tree: document.getElementById('categoryManagerTree'),
@@ -390,6 +412,8 @@
                 if (els.showInMenu) els.showInMenu.checked = !!category.showInMenu;
                 if (els.isActive) els.isActive.checked = !!category.isActive;
                 if (els.description) els.description.value = category.description || '';
+                if (els.menuGroup) els.menuGroup.value = category.menuGroup || '';
+                if (els.menuText) els.menuText.value = category.menuText || '';
                 buildParentOptions(category.parentId || '', category.id);
 
                 if (els.editorTitle) {
@@ -410,6 +434,8 @@
                 if (els.showInMenu) els.showInMenu.checked = true;
                 if (els.isActive) els.isActive.checked = true;
                 if (els.description) els.description.value = '';
+                if (els.menuGroup) els.menuGroup.value = '';
+                if (els.menuText) els.menuText.value = '';
                 buildParentOptions(parentId || '', null);
 
                 if (els.editorTitle) {
@@ -423,8 +449,15 @@
                 }
             }
 
+            toggleMenuFields();
             els.editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             window.setTimeout(function () { els.name?.focus(); }, 60);
+        }
+
+        // Las subcategorías salen dentro de su categoría principal: no tienen grupo ni texto propios.
+        function toggleMenuFields() {
+            var isChild = !!els.parent?.value;
+            els.menuFields.forEach(function (field) { field.classList.toggle('hidden', isChild); });
         }
 
         function nextOrder(parentId) {
@@ -474,6 +507,8 @@
                 name: name,
                 parentId: parentId || null,
                 description: els.description?.value || null,
+                menuGroup: els.menuGroup?.value || null,
+                menuText: els.menuText?.value || null,
                 order: parseInt(els.order?.value || '0', 10) || 0,
                 showInMenu: !!els.showInMenu?.checked,
                 isActive: !!els.isActive?.checked
@@ -573,6 +608,7 @@
         els.editorCancel?.addEventListener('click', closeEditor);
         els.editorCancel2?.addEventListener('click', closeEditor);
         els.form?.addEventListener('submit', saveCategory);
+        els.parent?.addEventListener('change', toggleMenuFields);
         els.search?.addEventListener('input', render);
         els.close?.addEventListener('click', close);
         els.done?.addEventListener('click', close);

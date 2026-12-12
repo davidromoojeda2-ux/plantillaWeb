@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Application.Exceptions;
@@ -220,6 +221,46 @@ public class AdminScreensTests(SiteFactory factory)
         using var page = new HtmlParser().ParseDocument(await http.GetStringAsync("/admin/automatizacion"));
 
         Assert.Equal(visible, page.QuerySelector("main header a[href='/admin/automatizacion/configuracion']") is not null);
+    }
+
+    [Fact]
+    public async Task La_ventana_de_categorias_del_editor_recibe_y_guarda_los_datos_del_menu()
+    {
+        using var http = await AdminClient.SignInAsync(factory, AdminRole.Editor);
+        using var form = new HtmlParser().ParseDocument(await http.GetStringAsync("/admin/articulos/nuevo"));
+        http.DefaultRequestHeaders.Add("RequestVerificationToken",
+            form.QuerySelector("input[name='__RequestVerificationToken']")!.GetAttribute("value"));
+        Assert.Equal(["", "Instalacion", "Ahorro", "Ubicacion"],
+            form.QuerySelectorAll("#categoryManagerMenuGroup option").Select(o => o.GetAttribute("value")));
+        Assert.Equal("70", form.QuerySelector("#categoryManagerMenuText")!.GetAttribute("maxlength"));
+
+        var category = new Category
+        {
+            Name = "Categoría con menú", Slug = "categoria-con-menu", Description = "La de los buscadores",
+            MenuGroup = CategoryMenuGroup.Ahorro, MenuText = "Frase del menú", ShowInMenu = false
+        };
+        await Db.Categories.InsertOneAsync(category);
+        try
+        {
+            var listed = (await http.GetFromJsonAsync<JsonElement>("/admin/categorias/listado")).EnumerateArray()
+                .Single(c => c.GetProperty("id").GetString() == category.Id);
+            Assert.Equal("Ahorro", listed.GetProperty("menuGroup").GetString());
+            Assert.Equal("Frase del menú", listed.GetProperty("menuText").GetString());
+
+            using var saved = await http.PostAsJsonAsync("/admin/categorias/guardar", new
+            {
+                id = category.Id, name = category.Name, description = category.Description,
+                menuGroup = "Ubicacion", menuText = "Otra frase", showInMenu = false, isActive = true
+            });
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+            var stored = await Db.Categories.Find(c => c.Id == category.Id).SingleAsync();
+            Assert.Equal((CategoryMenuGroup.Ubicacion, "Otra frase", "La de los buscadores"),
+                (stored.MenuGroup, stored.MenuText, stored.Description));
+        }
+        finally
+        {
+            await Db.Categories.DeleteOneAsync(c => c.Id == category.Id);
+        }
     }
 
     [Fact]
