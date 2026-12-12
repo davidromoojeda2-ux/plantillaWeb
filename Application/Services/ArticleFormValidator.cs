@@ -622,11 +622,52 @@ public static class ArticleFormValidator
         }
 
         if (uri.Scheme is not ("http" or "https")) return true;
+        // Un servidor local nunca es una web externa: es un enlace propio escrito desde otro entorno.
+        if (IsLocalHost(uri)) return true;
         if (baseUri is null) return false;
 
         return string.Equals(NormalizeHost(uri.Host), NormalizeHost(baseUri.Host),
                    StringComparison.OrdinalIgnoreCase)
                && (uri.Port == baseUri.Port || (uri.IsDefaultPort && baseUri.IsDefaultPort));
+    }
+
+    /// <summary>
+    /// Servidor local: <c>localhost</c>, <c>*.localhost</c>, <c>127.0.0.0/8</c>, <c>0.0.0.0</c> o <c>::1</c>.
+    /// Ningún visitante puede abrir un enlace así.
+    /// </summary>
+    public static bool IsLocalHost(Uri uri)
+    {
+        if (uri.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6)
+        {
+            return IPAddress.TryParse(uri.Host.Trim('[', ']'), out var ip)
+                   && (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any));
+        }
+
+        var host = uri.Host;
+        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+               || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Enlace absoluto http o https a un servidor local (<see cref="IsLocalHost"/>).</summary>
+    public static bool IsLocalLink(string? link) =>
+        TryParseWebLink(link, out var uri) && IsLocalHost(uri);
+
+    /// <summary>
+    /// Enlace externo que lleva a la portada de un dominio (sin ruta ni consulta): como fuente no respalda ningún dato
+    /// concreto.
+    /// </summary>
+    public static bool IsDomainRootLink(string? link, Uri? baseUri = null) =>
+        TryParseWebLink(link, out var uri)
+        && !IsInternalLink(link, baseUri)
+        && uri.AbsolutePath == "/"
+        && uri.Query.Length == 0;
+
+    private static bool TryParseWebLink(string? link, out Uri uri)
+    {
+        uri = null!;
+        if (string.IsNullOrWhiteSpace(link)) return false;
+        return WebUri.TryCreateAbsolute(WebUtility.HtmlDecode(link.Trim()), out uri!)
+               && uri.Scheme is "http" or "https";
     }
 
     /// <summary>

@@ -275,4 +275,76 @@ public class ContentBodySanitizerTests
         Assert.Equal(4, edit.Blocks.Count);
         Assert.IsType<ContentParagraphBlockDto>(edit.Blocks[1]);
     }
+
+    [Fact]
+    public void Guarda_como_ruta_relativa_un_enlace_a_localhost()
+    {
+        var sanitizer = CreateSanitizer();
+
+        var blocks = sanitizer.Sanitize(
+        [
+            new ContentParagraphBlockDto { Text = "Lee <a href=\"http://localhost:5034/articulos/x?ref=1#a\" target=\"_blank\">la guía</a>." }
+        ]);
+
+        var paragraph = Assert.IsType<ContentParagraphBlock>(Assert.Single(blocks));
+        Assert.Contains("href=\"/articulos/x?ref=1#a\"", paragraph.Text.Html);
+        Assert.DoesNotContain("localhost", paragraph.Text.Html);
+        Assert.DoesNotContain("_blank", paragraph.Text.Html);
+    }
+
+    [Theory]
+    [InlineData("https://unautonomo.com/articulos/x")]
+    [InlineData("https://www.unautonomo.com/articulos/x")]
+    [InlineData("http://unautonomo.com/articulos/x")]
+    public void Guarda_como_ruta_relativa_un_enlace_al_propio_dominio(string href)
+    {
+        var sanitizer = CreateSanitizer(o => o.SiteBaseUrl = "https://unautonomo.com");
+
+        var blocks = sanitizer.Sanitize([new ContentParagraphBlockDto { Text = $"<a href=\"{href}\">guía</a>" }]);
+
+        var paragraph = Assert.IsType<ContentParagraphBlock>(Assert.Single(blocks));
+        Assert.Contains("href=\"/articulos/x\"", paragraph.Text.Html);
+    }
+
+    [Fact]
+    public void Sin_la_direccion_del_sitio_conserva_los_enlaces_absolutos_propios()
+    {
+        var sanitizer = CreateSanitizer();
+
+        var blocks = sanitizer.Sanitize([new ContentParagraphBlockDto { Text = "<a href=\"https://unautonomo.com/articulos/x\">guía</a>" }]);
+
+        var paragraph = Assert.IsType<ContentParagraphBlock>(Assert.Single(blocks));
+        Assert.Contains("https://unautonomo.com/articulos/x", paragraph.Text.Html);
+    }
+
+    [Fact]
+    public void No_toca_los_enlaces_externos()
+    {
+        var sanitizer = CreateSanitizer(o => o.SiteBaseUrl = "https://unautonomo.com");
+
+        var blocks = sanitizer.Sanitize(
+            [new ContentParagraphBlockDto { Text = "<a href=\"https://www.idae.es/ayudas-y-financiacion\">IDAE</a> y <a href=\"mailto:hola@unautonomo.com\">correo</a>" }]);
+
+        var paragraph = Assert.IsType<ContentParagraphBlock>(Assert.Single(blocks));
+        Assert.Contains("href=\"https://www.idae.es/ayudas-y-financiacion\"", paragraph.Text.Html);
+        Assert.Contains("mailto:hola@unautonomo.com", paragraph.Text.Html);
+    }
+
+    [Theory]
+    [InlineData("https://www.unautonomo.com/calculadora-solar", "/calculadora-solar")]
+    [InlineData("http://localhost:5034/calculadora-solar?x=1", "/calculadora-solar?x=1")]
+    [InlineData("https://www.idae.es/", "https://www.idae.es/")]
+    public void Normaliza_las_direcciones_de_botones_y_citas(string url, string expected)
+    {
+        var sanitizer = CreateSanitizer(o => o.SiteBaseUrl = "https://unautonomo.com");
+
+        var blocks = sanitizer.Sanitize(
+        [
+            new ContentCtaBlockDto { ButtonText = "Abrir", Url = url },
+            new ContentQuoteBlockDto { Text = "Cita", SourceUrl = url }
+        ]);
+
+        Assert.Equal(expected, Assert.IsType<ContentCtaBlock>(blocks[0]).Url.Value);
+        Assert.Equal(expected, Assert.IsType<ContentQuoteBlock>(blocks[1]).SourceUrl!.Value);
+    }
 }

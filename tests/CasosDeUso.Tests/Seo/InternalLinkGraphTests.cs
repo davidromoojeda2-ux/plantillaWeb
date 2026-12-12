@@ -34,6 +34,29 @@ public class InternalLinkGraphTests
     }
 
     [Fact]
+    public void Un_enlace_a_localhost_lleva_al_articulo_y_queda_anotado_como_local()
+    {
+        const string href = "http://localhost:5034/articulos/destino";
+
+        var links = LinksOf(Published("origen", Link(href)), [Published("destino")]);
+
+        Assert.Equal(["destino"], links.Outgoing);
+        Assert.Empty(links.Broken);
+        Assert.Equal([href], links.Local);
+    }
+
+    [Fact]
+    public void Anota_las_fuentes_que_llevan_a_la_portada_de_un_dominio()
+    {
+        var html = Link("https://www.idae.es/") + Link("https://cnmc.es") + Link("https://www.boe.es/buscar/act.php?id=BOE-A-2019-5089")
+            + Link("https://www.idae.es/?q=ayudas") + Link("https://unautonomo.com/") + Link("/");
+
+        var links = LinksOf(Published("origen", html), []);
+
+        Assert.Equal(["https://www.idae.es/", "https://cnmc.es"], links.SourceRoots);
+    }
+
+    [Fact]
     public void Un_enlace_absoluto_de_otro_dominio_no_es_interno()
     {
         var links = LinksOf(Published("origen", Link("https://otro.example/articulos/destino")), [Published("destino")]);

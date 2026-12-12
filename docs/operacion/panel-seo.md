@@ -20,6 +20,8 @@ Ningún aviso impide guardar ni publicar.
 | Texto corto | Menos de 300 palabras | Aviso |
 | Desactualizado | Más de 12 meses sin editar | Aviso |
 | Enlace interno roto | Lleva a un artículo que no está publicado y no tiene redirección | Error |
+| Enlace a un servidor local | Algún enlace va a `localhost`, `*.localhost`, `127.x.x.x`, `0.0.0.0` o `::1`: ningún visitante lo puede abrir | Error |
+| Fuente sin página concreta | Algún enlace externo lleva a la portada de un dominio (por ejemplo, `https://www.idae.es/`) en lugar de a la página del dato | Información |
 | Sin enlaces internos | No enlaza a ningún artículo | Aviso |
 | Nadie lo enlaza | Ningún artículo publicado lo enlaza | Información |
 
@@ -29,6 +31,14 @@ Las medidas son recomendaciones propias, no límites de Google.
 
 Solo se siguen los enlaces escritos en el cuerpo. No cuentan el menú, las categorías ni «Artículos relacionados». Un
 enlace a una dirección antigua con redirección 301 no es un enlace roto.
+
+Un enlace a `localhost` (o a otro servidor local) se resuelve como interno: si el artículo existe no sale «Enlace interno
+roto», pero sí «Enlace a un servidor local», porque el visitante no puede abrirlo. Al guardar, el editor, el MCP y la
+automatización convierten en ruta relativa (`/articulos/…`) los enlaces absolutos a un servidor local o al propio dominio
+(`Site:BaseUrl`, con o sin `www`). Lo ya guardado no cambia hasta que se vuelve a guardar.
+
+La automatización quita, antes de dejar el artículo en revisión, los enlaces a `/articulos/…` que no llevan a ningún
+publicado ni tienen redirección. El texto del enlace se queda, y el detalle de la corrida dice cuáles se quitaron.
 
 En el formulario, «Enlaces internos que puedes añadir» propone publicados de la misma categoría o con etiquetas y palabras en
 común, y dice por qué. Copia el enlace y pégalo donde encaje: el panel no toca tu texto.

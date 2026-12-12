@@ -54,7 +54,12 @@ public sealed class InternalLinkGraph
     {
         var resolved = Resolve(links, articleId, slug);
         int? incoming = articleId is not null && _linkedFrom.TryGetValue(articleId, out var sources) ? sources.Count : null;
-        return new InternalLinks(resolved.Targets.Select(t => t.Slug).ToList(), resolved.Broken, incoming);
+        return new InternalLinks(
+            resolved.Targets.Select(t => t.Slug).ToList(),
+            resolved.Broken,
+            incoming,
+            links.Where(ArticleFormValidator.IsLocalLink).ToList(),
+            links.Where(link => ArticleFormValidator.IsDomainRootLink(link, _baseUri)).ToList());
     }
 
     private (List<Article> Targets, List<string> Broken) Resolve(IReadOnlyList<string> links, string? selfId, string? selfSlug)

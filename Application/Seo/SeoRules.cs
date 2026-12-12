@@ -1,3 +1,5 @@
+using Domain.ValueObjects;
+
 namespace Application.Seo;
 
 /// <summary>
@@ -29,6 +31,8 @@ public static class SeoRules
     public const string ShortText = "text-short";
     public const string Stale = "stale";
     public const string BrokenLink = "link-broken";
+    public const string LocalLink = "link-local";
+    public const string SourceRoot = "link-source-root";
     public const string NoInternalLinks = "links-none";
     public const string NotLinked = "not-linked";
 
@@ -48,6 +52,8 @@ public static class SeoRules
         new(ShortText, "Texto corto"),
         new(Stale, "Desactualizado"),
         new(BrokenLink, "Enlace interno roto"),
+        new(LocalLink, "Enlace a un servidor local"),
+        new(SourceRoot, "Fuente sin página concreta"),
         new(NoInternalLinks, "Sin enlaces internos"),
         new(NotLinked, "Nadie lo enlaza")
     ];
@@ -97,6 +103,14 @@ public static class SeoRules
         foreach (var link in content.Links.Broken)
             issues.Add(new(BrokenLink, SeoSeverity.Error,
                 $"Enlace interno roto: «{link}» no lleva a ningún artículo publicado ni tiene redirección.", Body));
+        if (content.Links.Local is [var local, ..] locals)
+            issues.Add(new(LocalLink, SeoSeverity.Error,
+                $"Enlace a un servidor local: «{local}» no lo puede abrir ningún visitante. Cámbialo por la ruta del artículo"
+                + (locals.Count > 1 ? $" (hay {locals.Count} enlaces así)." : "."), Body));
+        if (content.Links.SourceRoots is [var root, ..] roots)
+            issues.Add(new(SourceRoot, SeoSeverity.Info,
+                $"Fuente sin página concreta: «{root}» lleva a la portada de {HostOf(root)}. Enlaza la página del dato"
+                + (roots.Count > 1 ? $" (hay {roots.Count} enlaces así)." : "."), Body));
         if (content.Links.Outgoing.Count == 0 && content.Links.Broken.Count == 0)
             issues.Add(new(NoInternalLinks, SeoSeverity.Warning, "Sin enlaces internos: enlaza algún artículo relacionado.", Body));
         if (content.Links.Incoming == 0)
@@ -104,4 +118,7 @@ public static class SeoRules
 
         return issues;
     }
+
+    private static string HostOf(string link) =>
+        WebUri.TryCreateAbsolute(link.Trim(), out var uri) ? uri.Host : link;
 }

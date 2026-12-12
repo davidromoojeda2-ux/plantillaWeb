@@ -81,6 +81,12 @@ public class GeneratedArticleInfo
 
     /// <summary>"Publicado", "Programado" o "Borrador".</summary>
     public string Status { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Enlaces internos que escribió la IA hacia artículos que no existen y que se quitaron antes de guardar (el
+    /// texto del enlace se conserva). Quien revisa el artículo los ve en el detalle de la corrida.
+    /// </summary>
+    public List<string> RemovedInternalLinks { get; set; } = [];
 }
 
 /// <summary>Tema descartado porque la IA determinó que no corresponde al país configurado.</summary>

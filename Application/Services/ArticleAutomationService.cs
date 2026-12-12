@@ -9,6 +9,9 @@ using Application.DTOs.Automation;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Realtime;
+using Application.Seo;
+using Application.Configuration;
+using Microsoft.Extensions.Options;
 using Domain.Common;
 using Domain.Entities;
 using Domain.Events;
@@ -48,6 +51,8 @@ public sealed class ArticleAutomationService : IAutomationService
     private readonly IDomainEventPublisher _events;
     private readonly ILogger<ArticleAutomationService> _logger;
     private readonly AutomationLiveState? _live;
+    private readonly IRedirectRepository? _redirects;
+    private readonly Uri? _site;
 
     public ArticleAutomationService(
         ITopicDiscoveryService discovery,
@@ -62,8 +67,12 @@ public sealed class ArticleAutomationService : IAutomationService
         IAutomationRunLock runLock,
         IDomainEventPublisher events,
         ILogger<ArticleAutomationService> logger,
-        AutomationLiveState? live = null)
+        AutomationLiveState? live = null,
+        IRedirectRepository? redirects = null,
+        IOptions<ContentSecurityOptions>? contentSecurity = null)
     {
+        _redirects = redirects;
+        _site = LinkNormalizer.ParseSite(contentSecurity?.Value.SiteBaseUrl);
         _discovery = discovery;
         _ai = ai;
         _countryValidator = countryValidator;
@@ -414,7 +423,9 @@ public sealed class ArticleAutomationService : IAutomationService
     {
         var plan = ArticleGenerationPlanner.FromSettings(settings);
         var internalLinks = await _articleService.GetInternalLinkCandidatesAsync(topic.Title) ?? [];
-        var (generated, validationErrors, totalTokens) = await GenerateWithValidationAsync(topic, settings, plan, internalLinks, ct);
+        var graph = await BuildLinkGraphAsync(ct);
+        var (generated, validationErrors, totalTokens, removedLinks) =
+            await GenerateWithValidationAsync(topic, settings, plan, internalLinks, graph, ct);
 
         if (validationErrors.Count > 0)
         {
@@ -429,7 +440,34 @@ public sealed class ArticleAutomationService : IAutomationService
         }
 
         var info = await CreateArticleAsync(generated, settings, scheduledAt);
+        if (info is not null && removedLinks.Count > 0)
+        {
+            info.RemovedInternalLinks = [.. removedLinks];
+            _logger.LogWarning(
+                "Se quitaron {Count} enlaces internos a artículos que no existen en '{Title}': {Links}",
+                removedLinks.Count, info.Title, string.Join(", ", removedLinks));
+        }
+
         return (info, null, totalTokens);
+    }
+
+    /// <summary>Los artículos publicados y las redirecciones, para saber a dónde lleva cada enlace interno.</summary>
+    private async Task<InternalLinkGraph> BuildLinkGraphAsync(CancellationToken ct)
+    {
+        var published = await _articleRepository.GetAllPublishedAsync() ?? [];
+        var redirects = _redirects is null ? [] : await _redirects.GetAllAsync(ct) ?? [];
+        return new InternalLinkGraph(published, redirects, _site);
+    }
+
+    /// <summary>
+    /// Quita los enlaces a /articulos/… que no llevan a ningún artículo publicado ni tienen redirección. El texto del
+    /// enlace se queda. Devuelve los enlaces quitados, tal como los escribió la IA.
+    /// </summary>
+    private IReadOnlyList<string> RemoveUnknownInternalLinks(GeneratedArticle generated, InternalLinkGraph graph)
+    {
+        var broken = graph.Of(generated.Blocks, articleId: null, slug: null).Broken;
+        if (broken.Count > 0) ArticleFormValidator.RemoveLinks(generated.Blocks, broken, _site);
+        return broken;
     }
 
     /// <summary>
@@ -438,9 +476,9 @@ public sealed class ArticleAutomationService : IAutomationService
     /// Si se agotan los intentos, devuelve el último artículo y sus incumplimientos para
     /// que el usuario decida si desea guardarlo de todos modos.
     /// </summary>
-    private async Task<(GeneratedArticle Generated, IReadOnlyList<string> Errors, int TotalTokens)> GenerateWithValidationAsync(
+    private async Task<(GeneratedArticle Generated, IReadOnlyList<string> Errors, int TotalTokens, IReadOnlyList<string> RemovedLinks)> GenerateWithValidationAsync(
         DiscoveredTopic topic, AutomationSettings settings, ArticleGenerationPlan plan,
-        IReadOnlyList<InternalLinkCandidate> internalLinks, CancellationToken ct)
+        IReadOnlyList<InternalLinkCandidate> internalLinks, InternalLinkGraph graph, CancellationToken ct)
     {
         var totalTokens = 0;
         string? correctionHint = null;
@@ -482,6 +520,9 @@ public sealed class ArticleAutomationService : IAutomationService
             // El pipeline, además, normaliza los párrafos y analiza su estilo.
             var draftStyle = ArticleDraftPipeline.Process(generated, plan);
 
+            // Antes de validar: si la IA solo puso enlaces inventados, la validación pide enlaces y se reintenta.
+            var removedLinks = RemoveUnknownInternalLinks(generated, graph);
+
             if (generated.TotalTokens is not null)
                 totalTokens += generated.TotalTokens.Value;
 
@@ -490,12 +531,12 @@ public sealed class ArticleAutomationService : IAutomationService
             // El estilo nunca bloquea por sí solo: solo fuerza un reintento mientras
             // queden intentos. Al agotarlos, el artículo se guarda y se registra el aviso.
             if (validation.IsValid && !draftStyle.HasHardIssues)
-                return (generated, [], totalTokens);
+                return (generated, [], totalTokens, removedLinks);
 
             correctionHint = validation.ToCorrectionHint();
 
             if (attempt >= plan.MaxGenerationAttempts)
-                return (generated, validation.Errors, totalTokens);
+                return (generated, validation.Errors, totalTokens, removedLinks);
 
             _logger.LogWarning(
                 "El artículo generado para '{Topic}' no cumple la estructura o el estilo de párrafo (intento {Attempt}/{Attempts}): {Errors}",

@@ -33,7 +33,11 @@ public static class DependencyInjection
     {
         // Opciones leídas de la configuración
         services.Configure<MongoDbSettings>(configuration.GetSection("MongoDB"));
-        services.Configure<ContentSecurityOptions>(configuration.GetSection(ContentSecurityOptions.SectionName));
+        services.Configure<ContentSecurityOptions>(options =>
+        {
+            configuration.GetSection(ContentSecurityOptions.SectionName).Bind(options);
+            options.SiteBaseUrl ??= configuration["Site:BaseUrl"];
+        });
         services.Configure<DocumentsOptions>(configuration.GetSection(DocumentsOptions.SectionName));
         services.Configure<ImagesOptions>(configuration.GetSection(ImagesOptions.SectionName));
 
