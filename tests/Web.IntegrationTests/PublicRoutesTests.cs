@@ -44,6 +44,46 @@ public sealed class PublicRoutesTests(SiteFactory factory)
         Assert.Equal(mediaType, response.Content.Headers.ContentType?.MediaType);
     }
 
+    // Verificadores de enlaces, monitores y vistas previas de redes piden HEAD: no deben ver un 405.
+    [Theory]
+    [InlineData("/", "text/html")]
+    [InlineData("/articulos/" + TestData.ArticuloSlug, "text/html")]
+    [InlineData("/categoria/" + TestData.CategoriaSlug, "text/html")]
+    [InlineData("/publicaciones", "text/html")]
+    [InlineData("/info/aviso-legal", "text/html")]
+    [InlineData("/quienes-somos", "text/html")]
+    [InlineData("/robots.txt", "text/plain")]
+    [InlineData("/sitemap.xml", "application/xml")]
+    public async Task Las_rutas_publicas_aceptan_HEAD(string path, string mediaType)
+    {
+        using var client = factory.CreatePublicClient();
+
+        var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, path));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(mediaType, response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task La_calculadora_acepta_HEAD()
+    {
+        using var client = factory.WithSolarCalculator().CreatePublic();
+
+        var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/calculadora-solar"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task HEAD_no_ejecuta_las_acciones_que_solo_aceptan_POST()
+    {
+        using var client = factory.CreatePublicClient();
+
+        var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Head, "/calculadora-solar/estimacion"));
+
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("/articulos/no-existe")]
     [InlineData("/articulos/" + TestData.BorradorSlug)]
