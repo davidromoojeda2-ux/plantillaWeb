@@ -129,6 +129,16 @@ internal sealed class FormHarness<T> : Renderer where T : IComponent
         return Dispatch(button, "onclick", new MouseEventArgs());
     }
 
+    /// <summary>Pulsa el botón con ese nombre accesible (<c>aria-label</c>): los que solo llevan un icono.</summary>
+    public Task ClickLabelAsync(string label) =>
+        Dispatch(Find(Tree(_rootId), n => n.Tag == "button" && n.Attrs.GetValueOrDefault("aria-label") == label)
+            ?? throw new InvalidOperationException($"No hay un botón «{label}»."), "onclick", new MouseEventArgs());
+
+    /// <summary>Envía el formulario que lo escucha, como al pulsar su botón de enviar.</summary>
+    public Task SubmitAsync() =>
+        Dispatch(Find(Tree(_rootId), n => n.Tag == "form" && n.Events.ContainsKey("onsubmit"))
+            ?? throw new InvalidOperationException("No hay un formulario que se envíe."), "onsubmit", EventArgs.Empty);
+
     private Task Dispatch(string id, string eventName, EventArgs args) =>
         Dispatch(Find(Tree(_rootId), n => n.Attrs.GetValueOrDefault("id") == id) ?? throw new InvalidOperationException($"No hay #{id}."), eventName, args);
 

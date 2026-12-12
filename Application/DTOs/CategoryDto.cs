@@ -14,6 +14,8 @@ public class CategoryDto
 
     public string? ParentId { get; set; }
     public string? Description { get; set; }
+    public string? MenuGroup { get; set; }
+    public string? MenuText { get; set; }
     public int Order { get; set; } = 0;
     public bool ShowInMenu { get; set; } = true;
     public bool IsActive { get; set; } = true;

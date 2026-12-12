@@ -144,6 +144,7 @@ public static class MongoClassMaps
             cm.SetIgnoreExtraElements(true);
             MapObjectIdId(cm);
             SetObjectIdRepresentation(cm.GetMemberMap(c => c.ParentId));
+            SetStringRepresentation(cm.GetMemberMap(c => c.MenuGroup));
         });
 
         BsonClassMap.RegisterClassMap<Comment>(cm =>

@@ -39,6 +39,19 @@ public class BsonMappingTests
     }
 
     [Fact]
+    public void Category_MenuGroupIsString_AndOldDocumentsHaveNone()
+    {
+        var bson = new Category { Name = "n", Slug = "s", MenuGroup = CategoryMenuGroup.Ahorro, MenuText = "t" }.ToBsonDocument();
+        Assert.Equal("Ahorro", bson["MenuGroup"].AsString);
+
+        bson.Remove("MenuGroup");
+        bson.Remove("MenuText");
+        var old = BsonSerializer.Deserialize<Category>(bson);
+        Assert.Null(old.MenuGroup);
+        Assert.Null(old.MenuText);
+    }
+
+    [Fact]
     public void Article_NullForeignKeyIsNull()
     {
         var bson = new Article().ToBsonDocument();

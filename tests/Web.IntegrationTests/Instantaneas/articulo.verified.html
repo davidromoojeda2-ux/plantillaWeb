@@ -103,44 +103,40 @@
             <ul class="site-nav__links" role="list">
                 <li><a class="site-nav__link" id="nav-inicio" href="/">Inicio</a></li>
                 <li><a class="site-nav__link" id="nav-publicaciones" href="/publicaciones">Publicaciones</a></li>
-                        <li class="site-nav__dropdown site-nav__dropdown--mega" data-dropdown>
-                            <button type="button" class="site-nav__link site-nav__dropdown-btn" id="nav-categorias-btn"
-                                    aria-expanded="false" aria-controls="nav-categorias">
-                                <span>Categorías</span>
-                                <svg class="site-nav__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                                     stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                                </svg>
-                            </button>
+                    <li class="site-nav__dropdown" data-dropdown>
+                        <button type="button" class="site-nav__link site-nav__dropdown-btn" id="nav-categorias-btn"
+                                aria-expanded="false" aria-controls="nav-categorias">
+                            <span>Categorías</span>
+                            <svg class="site-nav__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
 
-                            <!-- Mega Menú Horizontal -->
-                            <div class="dropdown mega-menu" id="nav-categorias" role="region" aria-label="Explorar Categorías">
-                                <div class="mega-menu__container">
-                                    <!-- Grid de Columnas Horizontales -->
-                                    <div class="mega-menu__grid">
-                                            <div class="mega-menu__column">
-                                                <a class="mega-menu__header" href="/categoria/energia-solar">
-                                                    <span>Energ&#xED;a solar</span>
-                                                    <svg class="mega-menu__arrow" width="12" height="12" viewBox="0 0 24 24"
-                                                         fill="none" stroke="currentColor" stroke-width="2.5">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                                                    </svg>
-                                                </a>
-                                                    <ul class="mega-menu__sublist" role="list">
-                                                            <li>
-                                                                <a class="mega-menu__sublink" href="/categoria/autoconsumo">
-                                                                    <span class="mega-menu__bullet" aria-hidden="true"></span>
-                                                                    <span>Autoconsumo</span>
-                                                                </a>
-                                                            </li>
-                                                    </ul>
-                                            </div>
-                                    </div>
+                        <!-- Categorías según lo que el lector quiere hacer -->
+                        <div class="category-menu" id="nav-categorias">
+                            <div class="category-menu__panel">
+                                <div class="category-menu__groups">
+                                        <div class="category-menu__group">
+                                                <p class="category-menu__title" id="nav-grupo-1">Instalar y cuidar mis placas</p>
+                                            <ul class="category-menu__list" role="list" aria-labelledby="nav-grupo-1">
+                                                    <li class="category-menu__item">
+                                                        <svg class="category-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M6 5h15l-3 10H3L6 5zm-1.5 5h15M11 5l-3 10m8-10l-3 10M10.5 15v4m-3 0h6" /></svg>
+
+                                                        <a class="category-menu__link" aria-describedby="nav-texto-energia-solar" href="/categoria/energia-solar">Energ&#xED;a solar</a>
+                                                            <p class="category-menu__text" id="nav-texto-energia-solar">Qu&#xE9; placas elegir y cu&#xE1;nto producen</p>
+                                                            <ul class="category-menu__sublist" role="list" aria-label="Dentro de Energ&#xED;a solar">
+                                                                    <li><a class="category-menu__sublink" href="/categoria/autoconsumo">Autoconsumo</a></li>
+                                                            </ul>
+                                                    </li>
+                                            </ul>
+                                        </div>
                                 </div>
                             </div>
-                        </li>
-                </ul>
-            </nav>
+                        </div>
+                    </li>
+            </ul>
+        </nav>
 
             <!-- ─── Acciones a la Derecha ──────────────────────────────────────────── -->
             <div class="site-nav__actions">

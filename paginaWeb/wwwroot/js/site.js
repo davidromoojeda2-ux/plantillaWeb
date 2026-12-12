@@ -51,7 +51,12 @@
             });
         }
 
-        // Control de menús desplegables
+        // Control de menús desplegables. Con JavaScript solo manda is-open: así aria-expanded dice siempre lo que se ve.
+        var desktop = window.matchMedia('(min-width: 900px)');
+        var OPEN_DELAY = 140;   // cruzar el botón con el ratón no abre el menú
+        var CLOSE_DELAY = 280;  // da tiempo a llegar al panel
+        var CLICK_GUARD = 300;  // el clic que llega justo tras abrirlo con el ratón no lo cierra
+
         function setDropdown(dropdown, open) {
             dropdown.classList.toggle('is-open', open);
             var btn = dropdown.querySelector('[aria-expanded]');
@@ -67,11 +72,34 @@
         dropdowns.forEach(function (dropdown) {
             var btn = dropdown.querySelector('button');
             if (!btn) return;
+            var timer = null;
+            var openedByMouse = 0;
+
             btn.addEventListener('click', function (event) {
                 event.stopPropagation();
+                window.clearTimeout(timer);
+                if (Date.now() - openedByMouse < CLICK_GUARD) return;
                 var willOpen = !dropdown.classList.contains('is-open');
                 closeDropdowns(dropdown);
                 setDropdown(dropdown, willOpen);
+            });
+            dropdown.addEventListener('pointerenter', function (event) {
+                if (event.pointerType !== 'mouse' || !desktop.matches) return;
+                window.clearTimeout(timer);
+                timer = window.setTimeout(function () {
+                    if (dropdown.classList.contains('is-open')) return;
+                    closeDropdowns(dropdown);
+                    setDropdown(dropdown, true);
+                    openedByMouse = Date.now();
+                }, OPEN_DELAY);
+            });
+            dropdown.addEventListener('pointerleave', function (event) {
+                if (event.pointerType !== 'mouse') return;
+                window.clearTimeout(timer);
+                timer = window.setTimeout(function () { setDropdown(dropdown, false); }, CLOSE_DELAY);
+            });
+            dropdown.addEventListener('focusout', function (event) {
+                if (event.relatedTarget && !dropdown.contains(event.relatedTarget)) setDropdown(dropdown, false);
             });
         });
 
@@ -111,9 +139,8 @@
             });
         });
 
-        // Reset al cambiar a pantalla de escritorio
-        var desktop = window.matchMedia('(min-width: 900px)');
-        var onChange = function (mq) { if (mq.matches) setMenu(false); };
+        // Reset al cambiar entre móvil y escritorio
+        var onChange = function () { setMenu(false); closeDropdowns(); };
         if (desktop.addEventListener) desktop.addEventListener('change', onChange);
         else if (desktop.addListener) desktop.addListener(onChange);
     }

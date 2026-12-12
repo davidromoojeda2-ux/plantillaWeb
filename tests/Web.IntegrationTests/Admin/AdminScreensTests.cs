@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Application.Categories;
@@ -263,6 +264,47 @@ public class AdminScreensTests(SiteFactory factory)
         using var page = new HtmlParser().ParseDocument(await http.GetStringAsync("/admin/automatizacion"));
 
         Assert.Equal(visible, page.QuerySelector("main header a[href='/admin/automatizacion/configuracion']") is not null);
+    }
+
+    [Fact]
+    public async Task La_pantalla_de_categorias_ensena_y_guarda_el_grupo_y_el_texto_del_menu()
+    {
+        var category = new Category
+        {
+            Name = "Categoría con menú", Slug = "categoria-con-menu", Description = "La de los buscadores",
+            MenuGroup = CategoryMenuGroup.Ahorro, MenuText = "Frase del menú", ShowInMenu = false
+        };
+        await Db.Categories.InsertOneAsync(category);
+        try
+        {
+            var user = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
+            var scope = factory.Services.CreateScope();
+            var accessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+            var principal = new AdminSession(user.Id, user.Username, user.DisplayName, user.Role, "sello", false).ToPrincipal();
+            var screen = await FormHarness<CategoryTree>.StartWithAsync(scope.ServiceProvider,
+                before: () => accessor.HttpContext = new DefaultHttpContext { User = principal });
+            await screen.UntilAsync(() => screen.Has($"button[aria-label='Editar {category.Name}']"), "sale la categoría");
+
+            await screen.ClickLabelAsync($"Editar {category.Name}");
+            var html = screen.Html();
+            Assert.Equal(["", "Instalacion", "Ahorro", "Ubicacion"],
+                html.QuerySelectorAll("#categoryMenuGroup option").Select(o => o.GetAttribute("value")));
+            Assert.Equal("Ahorro", html.QuerySelector("select#categoryMenuGroup")!.GetAttribute("value"));
+            Assert.Equal(("Frase del menú", "70"),
+                (html.QuerySelector("#categoryMenuText")!.GetAttribute("value"), html.QuerySelector("#categoryMenuText")!.GetAttribute("maxlength")));
+
+            await screen.ChangeAsync("categoryMenuGroup", "Ubicacion");
+            await screen.ChangeAsync("categoryMenuText", "Otra frase");
+            await screen.SubmitAsync();
+
+            var stored = await Db.Categories.Find(c => c.Id == category.Id).SingleAsync();
+            Assert.Equal((CategoryMenuGroup.Ubicacion, "Otra frase", "La de los buscadores", "categoria-con-menu"),
+                (stored.MenuGroup, stored.MenuText, stored.Description, stored.Slug));
+        }
+        finally
+        {
+            await Db.Categories.DeleteOneAsync(c => c.Id == category.Id);
+        }
     }
 
     [Fact]

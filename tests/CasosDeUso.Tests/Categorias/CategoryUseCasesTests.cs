@@ -73,6 +73,52 @@ public class CategoryUseCasesTests
     }
 
     [Fact]
+    public async Task El_grupo_y_el_texto_del_menu_se_guardan_sin_espacios_sobrantes()
+    {
+        var result = await SaveAsync(Solar, new CategoryDto { Name = "Energía solar", MenuGroup = "Ahorro", MenuText = "  Cuánto baja tu factura  " });
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(("Ahorro", "Cuánto baja tu factura"), (_saved!.MenuGroup, _saved.MenuText));
+    }
+
+    [Fact]
+    public async Task Los_campos_del_menu_en_blanco_se_guardan_vacios()
+    {
+        await SaveAsync(Solar, new CategoryDto { Name = "Energía solar", MenuGroup = "", MenuText = "  " });
+
+        Assert.Equal((null, null), (_saved!.MenuGroup, _saved.MenuText));
+    }
+
+    [Theory]
+    [InlineData("Inventado")]
+    [InlineData("0")]
+    public async Task Un_grupo_del_menu_desconocido_no_se_guarda(string group)
+    {
+        var result = await SaveAsync(Solar, new CategoryDto { Name = "Energía solar", MenuGroup = group });
+
+        Assert.Equal((ErrorType.Validation, nameof(CategoryDto.MenuGroup)), (result.Error!.Type, result.Error.Field));
+        Assert.Null(_saved);
+    }
+
+    [Fact]
+    public async Task El_texto_del_menu_admite_70_caracteres()
+    {
+        Assert.True((await SaveAsync(Solar, new CategoryDto { Name = "Energía solar", MenuText = new string('a', 70) })).IsSuccess);
+
+        var result = await SaveAsync(Solar, new CategoryDto { Name = "Energía solar", MenuText = new string('a', 71) });
+
+        Assert.Contains("70", result.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Una_subcategoria_se_guarda_sin_datos_del_menu()
+    {
+        await SaveAsync(Baterias, new CategoryDto { Name = "Baterías", ParentId = Solar, MenuGroup = "Ahorro", MenuText = "Algo" });
+
+        Assert.Equal((null, null), (_saved!.MenuGroup, _saved.MenuText));
+    }
+
+    [Fact]
     public async Task Borrar_una_principal_borra_sus_subcategorias()
     {
         var delete = new DeleteCategoryHandler(_categories.Object, _menu.Object);

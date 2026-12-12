@@ -1,3 +1,4 @@
+using Application.Categories;
 using Application.DTOs;
 using Domain.Entities;
 
@@ -11,6 +12,8 @@ public static class CategoryMapper
         Slug = dto.Slug.Trim().ToLowerInvariant(),
         ParentId = NullIfEmpty(dto.ParentId),
         Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim(),
+        MenuGroup = CategoryMenu.Parse(dto.MenuGroup),
+        MenuText = NullIfEmpty(dto.MenuText),
         Order = dto.Order,
         ShowInMenu = dto.ShowInMenu,
         IsActive = dto.IsActive
@@ -22,6 +25,8 @@ public static class CategoryMapper
         existing.Slug = dto.Slug.Trim().ToLowerInvariant();
         existing.ParentId = NullIfEmpty(dto.ParentId);
         existing.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
+        existing.MenuGroup = CategoryMenu.Parse(dto.MenuGroup);
+        existing.MenuText = NullIfEmpty(dto.MenuText);
         existing.Order = dto.Order;
         existing.ShowInMenu = dto.ShowInMenu;
         existing.IsActive = dto.IsActive;
@@ -36,6 +41,8 @@ public static class CategoryMapper
         Name = cat.Name,
         Slug = cat.Slug,
         Description = cat.Description,
+        MenuGroup = cat.MenuGroup?.ToString(),
+        MenuText = cat.MenuText,
         Order = cat.Order,
         ShowInMenu = cat.ShowInMenu,
         IsActive = cat.IsActive,

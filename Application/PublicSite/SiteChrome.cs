@@ -1,3 +1,4 @@
+using Application.Categories;
 using Application.Common;
 using Application.DTOs;
 using Application.Services;
@@ -16,6 +17,9 @@ public sealed record SiteChromeData(
 {
     /// <summary>Si la calculadora solar está disponible y se enlaza en el menú.</summary>
     public bool HasSolarCalculator { get; init; }
+
+    /// <summary>Categorías del menú agrupadas por lo que el lector quiere hacer.</summary>
+    public IReadOnlyList<MenuSection> MenuSections => CategoryMenu.Sections(Menu);
 }
 
 /// <summary>Marco del sitio para la cabecera, el pie y los datos estructurados.</summary>

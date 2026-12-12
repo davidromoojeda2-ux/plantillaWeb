@@ -31,12 +31,19 @@ internal sealed class SaveCategoryHandler(ICategoryService categories, IMenuServ
         if (values.Description?.Trim().Length > MaxDescription)
             return Error.Validation($"La descripción admite hasta {MaxDescription} caracteres.", nameof(values.Description));
 
+        var menuGroup = NullIfBlank(values.MenuGroup);
+        if (menuGroup is not null && CategoryMenu.Parse(menuGroup) is null)
+            return Error.Validation("Elige un grupo del menú de la lista.", nameof(values.MenuGroup));
+        var menuText = NullIfBlank(values.MenuText);
+        if (menuText?.Length > CategoryMenu.MaxText)
+            return Error.Validation($"El texto del menú admite hasta {CategoryMenu.MaxText} caracteres.", nameof(values.MenuText));
+
         var all = await categories.GetAllAsync();
         var current = command.Id is null ? null : all.FirstOrDefault(c => c.Id == command.Id);
         if (command.Id is not null && current is null)
             return Error.NotFound("La categoría no existe.");
 
-        var parentId = string.IsNullOrWhiteSpace(values.ParentId) ? null : values.ParentId.Trim();
+        var parentId = NullIfBlank(values.ParentId);
         if (ParentError(parentId, current, all) is { } parentError)
             return parentError;
 
@@ -46,6 +53,9 @@ internal sealed class SaveCategoryHandler(ICategoryService categories, IMenuServ
             Slug = await ResolveSlugAsync(values.Slug, name, current),
             ParentId = parentId,
             Description = values.Description,
+            // Las subcategorías salen dentro de su categoría principal: no tienen sitio propio en el menú.
+            MenuGroup = parentId is null ? menuGroup : null,
+            MenuText = parentId is null ? menuText : null,
             Order = values.Order,
             ShowInMenu = values.ShowInMenu,
             IsActive = values.IsActive
@@ -57,6 +67,8 @@ internal sealed class SaveCategoryHandler(ICategoryService categories, IMenuServ
         menu.InvalidateMenu();
         return result;
     }
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static Error? ParentError(string? parentId, CategoryResponseDto? current, List<CategoryResponseDto> all)
     {

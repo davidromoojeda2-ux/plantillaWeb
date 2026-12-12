@@ -24,6 +24,12 @@ public class Category
     /// <summary>Orden de aparición en el menú (ascendente).</summary>
     public int Order { get; set; } = 0;
 
+    /// <summary>Objetivo del lector bajo el que sale en el menú; null la deja en «Más temas». Solo en categorías raíz.</summary>
+    public CategoryMenuGroup? MenuGroup { get; set; }
+
+    /// <summary>Frase corta del menú. No es <see cref="Description"/>, que también se publica en los metadatos.</summary>
+    public string? MenuText { get; set; }
+
     /// <summary>Si es true, aparece en el menú de navegación.</summary>
     public bool ShowInMenu { get; set; } = true;
 
