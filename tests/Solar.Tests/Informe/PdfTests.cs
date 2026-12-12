@@ -71,6 +71,8 @@ public class PdfTests
             .. estimacion.Proposals.SelectMany(p => (string[])
             [
                 p.Title, p.Saving, p.SavingNote, p.Payback, p.PaybackNote, p.Investment, p.InvestmentNote, p.Size, p.Panels, p.Coverage, .. p.Warnings,
+                p.PaybackDelay ?? "", p.Sensitivity?.Headline ?? "", p.BatteryBreakEven ?? "",
+                p.Quote?.Price ?? "", p.Quote?.Reference ?? "", p.Quote?.Verdict ?? "",
                 .. p.Months.SelectMany(m => new[] { m.Name, m.ProductionText, m.ConsumptionText }),
                 .. p.Years.Select(y => y.BalanceText),
                 p.Aid?.Name ?? "", p.Aid?.Amount ?? "", p.Aid?.Payback ?? "", p.Aid?.Validity ?? ""

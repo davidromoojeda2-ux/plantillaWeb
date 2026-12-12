@@ -276,7 +276,72 @@
             "balanceText": "4.991\u00A0€",
             "note": null
           }
-        ]
+        ],
+        "paybackDelay": null,
+        "sensitivity": {
+          "headline": "Lo que más pesa es el precio de la luz: si baja un 20\u00A0% (a 0,144\u00A0€/kWh), la amortización pasa de 9 a 11\u00A0años.",
+          "explanation": "Cada fila cambia un solo dato un 20 % a peor y a mejor, con la misma instalación y el resto como en el caso central. Están ordenados de más a menos efecto.",
+          "rows": [
+            {
+              "name": "Precio de la luz",
+              "value": "0,18\u00A0€/kWh",
+              "worse": {
+                "value": "0,144\u00A0€/kWh",
+                "payback": "Se recupera en 11\u00A0años",
+                "benefit": "3.480\u00A0€"
+              },
+              "better": {
+                "value": "0,216\u00A0€/kWh",
+                "payback": "Se recupera en 7,5\u00A0años",
+                "benefit": "6.500\u00A0€"
+              }
+            },
+            {
+              "name": "Producción de las placas",
+              "value": "3.623\u00A0kWh al año",
+              "worse": {
+                "value": "2.898\u00A0kWh al año",
+                "payback": "Se recupera en 10,5\u00A0años",
+                "benefit": "3.740\u00A0€"
+              },
+              "better": {
+                "value": "4.348\u00A0kWh al año",
+                "payback": "Se recupera en 8\u00A0años",
+                "benefit": "6.190\u00A0€"
+              }
+            },
+            {
+              "name": "Precio de la instalación",
+              "value": "3.363\u00A0€",
+              "worse": {
+                "value": "4.035\u00A0€",
+                "payback": "Se recupera en 11\u00A0años",
+                "benefit": "4.320\u00A0€"
+              },
+              "better": {
+                "value": "2.690\u00A0€",
+                "payback": "Se recupera en 7\u00A0años",
+                "benefit": "5.660\u00A0€"
+              }
+            },
+            {
+              "name": "Pago por excedentes",
+              "value": "0,06\u00A0€/kWh",
+              "worse": {
+                "value": "0,048\u00A0€/kWh",
+                "payback": "Se recupera en 9,5\u00A0años",
+                "benefit": "4.470\u00A0€"
+              },
+              "better": {
+                "value": "0,072\u00A0€/kWh",
+                "payback": "Se recupera en 8,5\u00A0años",
+                "benefit": "5.510\u00A0€"
+              }
+            }
+          ]
+        },
+        "batteryBreakEven": null,
+        "quote": null
       },
       {
         "title": "Con batería",
@@ -543,7 +608,72 @@
             "balanceText": "1.541\u00A0€",
             "note": null
           }
-        ]
+        ],
+        "paybackDelay": "En el caso favorable recuperarías la inversión a los 11\u00A0años, pero el cambio de inversor y batería del año 13 te vuelve a dejar en negativo: la recuperas del todo a los 17,5\u00A0años.",
+        "sensitivity": {
+          "headline": "Lo que más pesa es el precio de la luz: si baja un 20\u00A0% (a 0,144\u00A0€/kWh), ya no recuperas la inversión en 25\u00A0años.",
+          "explanation": "Cada fila cambia un solo dato un 20 % a peor y a mejor, con la misma instalación y el resto como en el caso central. Están ordenados de más a menos efecto.",
+          "rows": [
+            {
+              "name": "Precio de la luz",
+              "value": "0,18\u00A0€/kWh",
+              "worse": {
+                "value": "0,144\u00A0€/kWh",
+                "payback": "No se recupera",
+                "benefit": "-1.140\u00A0€"
+              },
+              "better": {
+                "value": "0,216\u00A0€/kWh",
+                "payback": "Se recupera en 17,5\u00A0años",
+                "benefit": "4.220\u00A0€"
+              }
+            },
+            {
+              "name": "Producción de las placas",
+              "value": "3.623\u00A0kWh al año",
+              "worse": {
+                "value": "2.898\u00A0kWh al año",
+                "payback": "No se recupera",
+                "benefit": "-450\u00A0€"
+              },
+              "better": {
+                "value": "4.348\u00A0kWh al año",
+                "payback": "Se recupera en 20\u00A0años",
+                "benefit": "2.620\u00A0€"
+              }
+            },
+            {
+              "name": "Precio de la instalación",
+              "value": "7.363\u00A0€",
+              "worse": {
+                "value": "8.835\u00A0€",
+                "payback": "Se recupera en 25\u00A0años",
+                "benefit": "70\u00A0€"
+              },
+              "better": {
+                "value": "5.890\u00A0€",
+                "payback": "Se recupera en 18,5\u00A0años",
+                "benefit": "3.010\u00A0€"
+              }
+            },
+            {
+              "name": "Pago por excedentes",
+              "value": "0,06\u00A0€/kWh",
+              "worse": {
+                "value": "0,048\u00A0€/kWh",
+                "payback": "Se recupera en 22\u00A0años",
+                "benefit": "1.480\u00A0€"
+              },
+              "better": {
+                "value": "0,072\u00A0€/kWh",
+                "payback": "Se recupera en 21,5\u00A0años",
+                "benefit": "1.600\u00A0€"
+              }
+            }
+          ]
+        },
+        "batteryBreakEven": "A 25 años, la batería compensa si cuesta menos de 2.020\u00A0€ instalada, IVA incluido; la que hemos supuesto cuesta 4.000\u00A0€.",
+        "quote": null
       }
     ],
     "assumptions": [

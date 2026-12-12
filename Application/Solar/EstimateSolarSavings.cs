@@ -30,6 +30,12 @@ public sealed record EstimateSolarSavingsQuery : IQuery<SolarEstimateDto>
     public int? Panels { get; init; }
     public decimal? Quote { get; init; }
     public bool MeetsAidRequirements { get; init; }
+
+    /// <summary>Precio de la batería instalada, con IVA. Solo cuenta si hay batería.</summary>
+    public decimal? BatteryCost { get; init; }
+
+    /// <summary>Capacidad útil de la batería. Exige su precio.</summary>
+    public double? BatteryCapacityKwh { get; init; }
 }
 
 /// <summary>El día en la península: decide qué ayudas siguen vigentes y fecha el informe.</summary>
@@ -91,15 +97,17 @@ public sealed class EstimateSolarSavingsHandler(
                 Quote = query.Quote,
                 EnergyPrice = query.EnergyPrice,
                 SurplusPrice = query.SurplusPrice,
-                ClaimsAids = query.MeetsAidRequirements
+                ClaimsAids = query.MeetsAidRequirements,
+                BatteryCost = HasBattery(query) ? query.BatteryCost : null,
+                BatteryCapacityKwh = HasBattery(query) ? query.BatteryCapacityKwh : null
             },
             parameters);
 
         return new SolarEstimateDto(
             SolarRounding.Kwh(annualKwh),
             location,
-            proposals.Select(ToDto).ToList(),
-            parameterSet.Assumptions.Select(a => WithVisitorValue(a, query)).ToList(),
+            proposals.Select(p => ToDto(p, query, parameters)).ToList(),
+            parameterSet.Assumptions.Select(a => WithVisitorValue(a, query, parameters)).ToList(),
             catalog.Source,
             parameterSet.Version,
             parameterSet.IsReviewed);
@@ -160,8 +168,22 @@ public sealed class EstimateSolarSavingsHandler(
                 return Invalid("Indica cuántas placas incluye tu presupuesto.", nameof(query.Panels));
         }
 
+        if (!HasBattery(query))
+            return null;
+        if (query.BatteryCost is < 500 or > 20_000)
+            return Invalid("El precio de la batería debe estar entre 500 € y 20.000 €.", nameof(query.BatteryCost));
+        if (OutOfRange(query.BatteryCapacityKwh, 1, 30))
+            return Invalid("La capacidad útil debe estar entre 1 y 30 kWh.", nameof(query.BatteryCapacityKwh));
+        if (query.BatteryCapacityKwh is not null && query.BatteryCost is null)
+            return Invalid("Indica también cuánto cuesta esa batería.", nameof(query.BatteryCost));
+        if (query.BatteryCost >= query.Quote)
+            return Invalid("La batería no puede costar lo mismo o más que todo el presupuesto.", nameof(query.BatteryCost));
+
         return null;
     }
+
+    /// <summary>Con «Sin batería», el precio y la capacidad de la batería no se usan ni se validan.</summary>
+    private static bool HasBattery(EstimateSolarSavingsQuery query) => query.Battery != BatteryChoice.Without;
 
     /// <summary>También rechaza NaN, que no cumple ninguna comparación.</summary>
     private static bool OutOfRange(double? value, double min, double max) =>
@@ -169,13 +191,26 @@ public sealed class EstimateSolarSavingsHandler(
 
     private static Error Invalid(string message, string field) => Error.Validation(message, field);
 
-    private static SolarAssumption WithVisitorValue(SolarAssumption assumption, EstimateSolarSavingsQuery query)
+    private static SolarAssumption WithVisitorValue(
+        SolarAssumption assumption, EstimateSolarSavingsQuery query, SolarParameters parameters)
     {
+        var battery = HasBattery(query);
+        if (assumption.Id == SolarAssumptionIds.BatteryReplacementCost && battery && query.BatteryCost is { } cost)
+            return assumption with
+            {
+                Value = Math.Round(parameters.BatteryReplacementCost * cost / parameters.BatteryCost, MidpointRounding.AwayFromZero),
+                SourceName = "Proporcional al precio de la batería que has indicado",
+                SourceUrl = null,
+                CheckedOn = null
+            };
+
         var value = assumption.Id switch
         {
             SolarAssumptionIds.EnergyPrice => query.EnergyPrice,
             SolarAssumptionIds.SurplusPrice => query.SurplusPrice,
             SolarAssumptionIds.ContractedKw => query.ContractedKw,
+            SolarAssumptionIds.BatteryCost when battery => query.BatteryCost,
+            SolarAssumptionIds.BatteryCapacity when battery => (decimal?)query.BatteryCapacityKwh,
             _ => null
         };
         return value is { } provided
@@ -183,7 +218,7 @@ public sealed class EstimateSolarSavingsHandler(
             : assumption;
     }
 
-    private static SolarProposalDto ToDto(SolarProposal proposal) => new(
+    private static SolarProposalDto ToDto(SolarProposal proposal, EstimateSolarSavingsQuery query, SolarParameters parameters) => new(
         proposal.HasBattery,
         proposal.Panels,
         Math.Round(proposal.Kwp, 2),
@@ -208,7 +243,40 @@ public sealed class EstimateSolarSavingsHandler(
                 aid.Aids.Select(a => a.Name).ToList(), SolarRounding.Money(aid.Amount),
                 SolarRounding.Years(aid.PaybackYears), aid.Aids.Min(a => a.ValidUntil))
             : null,
-        proposal.Warnings.Order().ToList());
+        proposal.Warnings.Order().ToList(),
+        proposal.Sensitivity.Select(s => ToDto(s, LeverValue(s.Lever, proposal, query, parameters))).ToList(),
+        proposal.QuoteReference is { } reference
+            ? new SolarQuoteReferenceDto(
+                SolarRounding.Saving(reference.Low), SolarRounding.Saving(reference.High), SolarRounding.Money(reference.WithoutBattery))
+            : null,
+        proposal.HasBattery ? query.BatteryCost ?? parameters.BatteryCost : null,
+        proposal.BatteryBreakEven);
+
+    private static SolarSensitivityDto ToDto(SolarSensitivity sensitivity, decimal value)
+    {
+        var (down, up) = (1 - SolarSensitivity.Change, 1 + SolarSensitivity.Change);
+        var (worse, better) = sensitivity.Lever == SolarLever.Investment ? (up, down) : (down, up);
+        return new SolarSensitivityDto(
+            sensitivity.Lever, value, Round(value * worse), Round(value * better), ToDto(sensitivity.Worse), ToDto(sensitivity.Better));
+
+        decimal Round(decimal amount) => sensitivity.Lever switch
+        {
+            SolarLever.Production => Math.Round(amount, MidpointRounding.AwayFromZero),
+            SolarLever.Investment => SolarRounding.Money(amount),
+            _ => Math.Round(amount, 4, MidpointRounding.AwayFromZero)
+        };
+    }
+
+    /// <summary>Valor del caso central del dato que se mueve, en sus unidades: €/kWh, kWh al año o euros.</summary>
+    private static decimal LeverValue(
+        SolarLever lever, SolarProposal proposal, EstimateSolarSavingsQuery query, SolarParameters parameters) => lever switch
+    {
+        SolarLever.EnergyPrice => query.EnergyPrice ?? parameters.EnergyPrice,
+        SolarLever.SurplusPrice => query.SurplusPrice ?? parameters.SurplusPrice,
+        SolarLever.Production => (decimal)SolarRounding.Kwh(proposal.Central.ProductionKwh),
+        SolarLever.Investment => SolarRounding.Money(proposal.Central.Investment),
+        _ => throw new ArgumentOutOfRangeException(nameof(lever), lever, "Dato sin valor.")
+    };
 
     private static SolarScenarioDto ToDto(SolarScenario scenario) => new(
         SolarRounding.Kwh(scenario.ProductionKwh),
@@ -216,5 +284,7 @@ public sealed class EstimateSolarSavingsHandler(
         SolarRounding.Money(scenario.Investment),
         SolarRounding.Saving(scenario.AnnualSaving),
         SolarRounding.Years(scenario.PaybackYears),
-        SolarRounding.Saving(scenario.NetBenefit));
+        SolarRounding.Saving(scenario.NetBenefit),
+        SolarRounding.Years(scenario.FirstPaybackYears),
+        scenario.SetbackYear);
 }

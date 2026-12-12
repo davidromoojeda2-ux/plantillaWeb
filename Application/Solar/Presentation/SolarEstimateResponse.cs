@@ -58,12 +58,17 @@ public sealed record SolarProposalResponse(
     SolarAidResponse? Aid,
     IReadOnlyList<string> Warnings,
     IReadOnlyList<SolarMonthResponse> Months,
-    IReadOnlyList<SolarYearResponse> Years)
+    IReadOnlyList<SolarYearResponse> Years,
+    string? PaybackDelay,
+    SolarSensitivityResponse? Sensitivity,
+    string? BatteryBreakEven,
+    SolarQuoteResponse? Quote)
 {
     public static SolarProposalResponse From(SolarProposalDto proposal, SolarEstimateDto estimate, EstimateSolarSavingsQuery answers)
     {
         var (payback, paybackNote) = SolarTexts.Payback(proposal.Prudent, proposal.Central, proposal.Favorable);
         var coverage = (int)Math.Round(proposal.Central.SelfConsumptionKwh / estimate.AnnualKwh * 100);
+        var changes = SolarYearResponse.Changes(proposal, estimate.Assumptions);
 
         return new SolarProposalResponse(
             proposal.HasBattery ? "Con batería" : "Sin batería",
@@ -81,7 +86,63 @@ public sealed record SolarProposalResponse(
             proposal.Aid is { } aid ? SolarAidResponse.From(aid) : null,
             proposal.Warnings.Select(SolarTexts.Warning).ToList(),
             proposal.Months.Select(SolarMonthResponse.From).ToList(),
-            SolarYearResponse.From(proposal, estimate.Assumptions));
+            SolarYearResponse.From(proposal, estimate.Assumptions),
+            SolarTexts.PaybackDelay(
+                proposal.Prudent, proposal.Central, proposal.Favorable,
+                year => changes(year) is { } change ? $"el {char.ToLowerInvariant(change[0])}{change[1..]}" : null),
+            SolarSensitivityResponse.From(proposal),
+            proposal is { BatteryBreakEven: { } breakEven, BatteryCost: { } batteryCost }
+                ? SolarTexts.BatteryBreakEven(breakEven, batteryCost, answers.BatteryCost is not null)
+                : null,
+            answers.Quote is { } quote && proposal.QuoteReference is { } reference
+                ? SolarQuoteResponse.From(quote, proposal, reference)
+                : null);
+    }
+}
+
+/// <summary>Qué dato mueve más el resultado: una frase con el primero y una tabla con todos.</summary>
+public sealed record SolarSensitivityResponse(string Headline, string Explanation, IReadOnlyList<SolarSensitivityRowResponse> Rows)
+{
+    public static SolarSensitivityResponse? From(SolarProposalDto proposal)
+    {
+        if (proposal.Sensitivity is not [var first, ..])
+            return null;
+
+        return new SolarSensitivityResponse(
+            SolarTexts.Sensitivity(first.Lever, first.WorseValue, proposal.Central, first.Worse),
+            SolarTexts.SensitivityExplanation,
+            proposal.Sensitivity.Select(s => new SolarSensitivityRowResponse(
+                SolarTexts.LeverName(s.Lever),
+                SolarTexts.LeverValue(s.Lever, s.Value),
+                Case(s.WorseValue, s),
+                Case(s.BetterValue, s, better: true))).ToList());
+
+        static SolarSensitivityCaseResponse Case(decimal value, SolarSensitivityDto sensitivity, bool better = false)
+        {
+            var scenario = better ? sensitivity.Better : sensitivity.Worse;
+            return new SolarSensitivityCaseResponse(
+                SolarTexts.LeverValue(sensitivity.Lever, value),
+                SolarTexts.PaybackShort(scenario.PaybackYears),
+                SolarTexts.Euros(scenario.NetBenefit));
+        }
+    }
+}
+
+/// <param name="Value">El dato de esa fila, ya cambiado.</param>
+/// <param name="Benefit">Lo que se gana a 25 años.</param>
+public sealed record SolarSensitivityCaseResponse(string Value, string Payback, string Benefit);
+
+/// <param name="Value">El dato del caso central.</param>
+public sealed record SolarSensitivityRowResponse(
+    string Name, string Value, SolarSensitivityCaseResponse Worse, SolarSensitivityCaseResponse Better);
+
+/// <summary>El presupuesto del visitante frente a nuestra referencia para la misma instalación.</summary>
+public sealed record SolarQuoteResponse(string Price, string Reference, string Verdict)
+{
+    public static SolarQuoteResponse From(decimal quote, SolarProposalDto proposal, SolarQuoteReferenceDto reference)
+    {
+        var (price, text, verdict) = SolarTexts.Quote(quote, proposal.Kwp, proposal.HasBattery, reference);
+        return new SolarQuoteResponse(price, text, verdict);
     }
 }
 
@@ -112,26 +173,31 @@ public sealed record SolarYearResponse(int Year, decimal Balance, string Balance
     /// <summary>Empieza en el año 0, recién pagada la instalación.</summary>
     public static IReadOnlyList<SolarYearResponse> From(SolarProposalDto proposal, IReadOnlyList<SolarAssumption> assumptions)
     {
-        var inverter = YearOf(SolarAssumptionIds.InverterReplacementYear);
-        var battery = proposal.HasBattery ? YearOf(SolarAssumptionIds.BatteryReplacementYear) : null;
-
+        var noteOf = Changes(proposal, assumptions);
         return
         [
             At(0, -proposal.Central.Investment, "Pagas la instalación"),
-            .. proposal.Years.Select(y => At(y.Year, y.Balance, NoteOf(y.Year)))
+            .. proposal.Years.Select(y => At(y.Year, y.Balance, noteOf(y.Year)))
         ];
 
         static SolarYearResponse At(int year, decimal balance, string? note) => new(year, balance, SolarTexts.Euros(balance), note);
+    }
 
-        int? YearOf(string id) => (int?)assumptions.FirstOrDefault(a => a.Id == id)?.Value;
+    /// <summary>Cambio de equipo que se paga cada año, si lo hay.</summary>
+    public static Func<int, string?> Changes(SolarProposalDto proposal, IReadOnlyList<SolarAssumption> assumptions)
+    {
+        var inverter = YearOf(SolarAssumptionIds.InverterReplacementYear);
+        var battery = proposal.HasBattery ? YearOf(SolarAssumptionIds.BatteryReplacementYear) : null;
 
-        string? NoteOf(int year) => (year == inverter, year == battery) switch
+        return year => (year == inverter, year == battery) switch
         {
             (true, true) => "Cambio de inversor y batería",
             (true, false) => "Cambio de inversor",
             (false, true) => "Cambio de batería",
             _ => null
         };
+
+        int? YearOf(string id) => (int?)assumptions.FirstOrDefault(a => a.Id == id)?.Value;
     }
 }
 

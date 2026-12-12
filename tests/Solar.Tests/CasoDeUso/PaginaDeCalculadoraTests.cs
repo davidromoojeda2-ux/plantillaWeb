@@ -2,6 +2,7 @@ using Application.Common;
 using Application.DTOs;
 using Application.PublicSite;
 using Application.Solar;
+using Domain.Solar;
 using Infrastructure.Solar;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -22,13 +23,15 @@ public class PaginaDeCalculadoraTests
     private static async Task<SolarCalculatorStatus> Estado(SolarParameterSet cifras, SolarCalculatorOptions opciones) =>
         (await new GetSolarCalculatorStatusHandler(Disponibilidad(cifras, opciones)).HandleAsync(new())).Value;
 
-    private Task<Result<SolarCalculatorPageData>> Pagina(SolarParameterSet cifras, SolarCalculatorOptions opciones)
+    private Task<Result<SolarCalculatorPageData>> Pagina(
+        SolarParameterSet cifras, SolarCalculatorOptions opciones, string ahora = "2026-12-10T10:00:00Z")
     {
         var fuente = Mock.Of<ISolarParametersSource>(s => s.Get() == cifras);
         var catalogo = new EmbeddedSolarProductionCatalog();
+        var reloj = new Reloj(ahora);
         return new GetSolarCalculatorPageHandler(
                 Disponibilidad(cifras, opciones), catalogo,
-                new EstimateSolarSavingsHandler(catalogo, fuente, TimeProvider.System), _reader.Object, Options.Create(opciones))
+                new EstimateSolarSavingsHandler(catalogo, fuente, reloj), _reader.Object, Options.Create(opciones), fuente, reloj)
             .HandleAsync(new GetSolarCalculatorPageQuery());
     }
 
@@ -79,6 +82,16 @@ public class PaginaDeCalculadoraTests
             .HandleAsync(pagina.ExampleAnswers);
         Assert.Equal(directa.Value.Proposals[0].Central, pagina.Example.Proposals[0].Central);
         Assert.Null(pagina.Related);
+    }
+
+    [Theory]
+    [InlineData("2026-12-31T22:30:00Z", true)] // todavía 31 de diciembre en Madrid
+    [InlineData("2026-12-31T23:30:00Z", false)]
+    public async Task La_pagina_dice_que_inmuebles_tienen_alguna_ayuda_hoy(string ahora, bool vigentes)
+    {
+        var pagina = (await Pagina(Firmadas, new() { Enabled = true }, ahora)).Value;
+
+        Assert.Equal(vigentes ? [PropertyType.House, PropertyType.Flat] : [], pagina.PropertiesWithAid);
     }
 
     [Fact]

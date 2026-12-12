@@ -40,12 +40,14 @@ public sealed class GetSolarCalculatorStatusHandler(SolarCalculatorAvailability 
 }
 
 /// <summary>Lo que enseña la página antes de calcular nada, también sin JavaScript.</summary>
+/// <param name="PropertiesWithAid">Tipos de inmueble con alguna ayuda vigente hoy: solo a ellos se les pregunta por las ayudas.</param>
 public sealed record SolarCalculatorPageData(
     SolarCalculatorStatus Status,
     IReadOnlyList<SolarLocation> Locations,
     EstimateSolarSavingsQuery ExampleAnswers,
     SolarEstimateDto Example,
-    SolarRelatedArticles? Related);
+    SolarRelatedArticles? Related,
+    IReadOnlyList<PropertyType> PropertiesWithAid);
 
 public sealed record SolarRelatedArticles(
     string CategoryName, IReadOnlyList<ArticleResponseDto> Articles, IReadOnlyDictionary<string, ImageMetadataResponseDto> Images);
@@ -57,7 +59,9 @@ public sealed class GetSolarCalculatorPageHandler(
     ISolarProductionCatalog catalog,
     IQueryHandler<EstimateSolarSavingsQuery, SolarEstimateDto> estimate,
     IPublicContentReader reader,
-    IOptions<SolarCalculatorOptions> options) : IQueryHandler<GetSolarCalculatorPageQuery, SolarCalculatorPageData>
+    IOptions<SolarCalculatorOptions> options,
+    ISolarParametersSource parametersSource,
+    TimeProvider clock) : IQueryHandler<GetSolarCalculatorPageQuery, SolarCalculatorPageData>
 {
     public const int RelatedArticles = 3;
 
@@ -90,7 +94,15 @@ public sealed class GetSolarCalculatorPageHandler(
             catalog.Locations.OrderBy(l => l.Province, SpanishOrder).ToList(),
             Example,
             example.Value,
-            await GetRelatedArticlesAsync(ct));
+            await GetRelatedArticlesAsync(ct),
+            PropertiesWithAid());
+    }
+
+    private IReadOnlyList<PropertyType> PropertiesWithAid()
+    {
+        var today = SolarCalendar.Today(clock);
+        var aids = parametersSource.Get().Values.Aids;
+        return Enum.GetValues<PropertyType>().Where(p => aids.Any(a => a.AppliesTo(p, today))).ToList();
     }
 
     private async Task<SolarRelatedArticles?> GetRelatedArticlesAsync(CancellationToken ct)
