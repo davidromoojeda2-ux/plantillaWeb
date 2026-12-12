@@ -9,8 +9,12 @@ public sealed record CashFlowAssumptions(
 /// <summary>Movimiento neto de un año y saldo acumulado al acabarlo.</summary>
 public sealed record CashFlowYear(int Year, decimal Net, decimal Balance);
 
-/// <summary>Flujo de la inversión. <see cref="PaybackYears"/> es nulo si no se recupera en el periodo.</summary>
-public sealed record CashFlow(IReadOnlyList<CashFlowYear> Years, double? PaybackYears)
+/// <summary>
+/// Flujo de la inversión. <see cref="PaybackYears"/> es nulo si no se recupera en el periodo.
+/// <see cref="FirstPaybackYears"/> es la primera vez que el saldo deja de ser negativo y
+/// <see cref="SetbackYear"/>, el primer año en que un gasto lo vuelve a dejar en negativo después.
+/// </summary>
+public sealed record CashFlow(IReadOnlyList<CashFlowYear> Years, double? PaybackYears, double? FirstPaybackYears, int? SetbackYear)
 {
     public decimal NetBenefit => Years[^1].Balance;
 
@@ -21,6 +25,8 @@ public sealed record CashFlow(IReadOnlyList<CashFlowYear> Years, double? Payback
         var balance = -investment;
         var saving = firstYearSaving;
         double? payback = balance < 0 ? null : 0;
+        var first = payback;
+        int? setback = null;
 
         for (var year = 1; year <= assumptions.Years; year++)
         {
@@ -30,16 +36,23 @@ public sealed record CashFlow(IReadOnlyList<CashFlowYear> Years, double? Payback
             balance += net;
 
             // Solo cuenta la recuperación definitiva: si un cambio de equipo vuelve a dejar el saldo en
-            // negativo, se descarta la anterior.
+            // negativo, se descarta la anterior. Se guarda la primera para poder explicarlo.
             if (balance < 0)
+            {
+                if (payback is not null)
+                    setback ??= year;
                 payback = null;
+            }
             else if (payback is null)
+            {
                 payback = year - 1 + (double)(-previous / net);
+                first ??= payback;
+            }
 
             years.Add(new CashFlowYear(year, net, balance));
             saving *= 1 - assumptions.Degradation;
         }
 
-        return new CashFlow(years, payback);
+        return new CashFlow(years, payback, first, setback);
     }
 }

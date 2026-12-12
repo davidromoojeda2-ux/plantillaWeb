@@ -43,6 +43,26 @@ public class DineroTests
         var flujo = CashFlow.Project(4000m, 500m, SinGastos with { Replacements = [new Replacement(10, 3000m)] });
 
         Assert.Equal(14, flujo.PaybackYears!.Value, 9);
+        Assert.Equal(8, flujo.FirstPaybackYears!.Value, 9);
+        Assert.Equal(10, flujo.SetbackYear);
+    }
+
+    [Fact]
+    public void Sin_retroceso_la_primera_recuperacion_es_la_definitiva()
+    {
+        var flujo = CashFlow.Project(4000m, 500m, SinGastos);
+
+        Assert.Equal(flujo.PaybackYears, flujo.FirstPaybackYears);
+        Assert.Null(flujo.SetbackYear);
+    }
+
+    [Fact]
+    public void Si_nunca_se_recupera_no_hay_primera_recuperacion_ni_retroceso()
+    {
+        var flujo = CashFlow.Project(4000m, 100m, SinGastos);
+
+        Assert.Null(flujo.FirstPaybackYears);
+        Assert.Null(flujo.SetbackYear);
     }
 
     [Fact]

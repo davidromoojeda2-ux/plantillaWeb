@@ -141,8 +141,27 @@ public class EstimacionTests
     }
 
     [Fact]
-    public void Una_ayuda_caducada_no_aparece() =>
-        Assert.Null(Unica(Ejemplos.Peticion() with { ClaimsAids = true, Date = new DateOnly(2027, 1, 1) }).Aid);
+    public void Una_ayuda_caducada_no_aparece_y_se_avisa()
+    {
+        var propuesta = Unica(Ejemplos.Peticion() with { ClaimsAids = true, Date = new DateOnly(2027, 1, 1) });
+
+        Assert.Null(propuesta.Aid);
+        Assert.Contains(SolarWarning.NoAidAvailable, propuesta.Warnings);
+    }
+
+    [Theory]
+    [InlineData(false, PropertyType.Business)]
+    [InlineData(true, PropertyType.House)]
+    public void Sin_pedir_ayudas_o_con_ayuda_no_hay_aviso_de_ayuda(bool pide, PropertyType inmueble) =>
+        Assert.DoesNotContain(
+            SolarWarning.NoAidAvailable,
+            Unica(Ejemplos.Peticion() with { ClaimsAids = pide, Property = inmueble }).Warnings);
+
+    [Fact]
+    public void Para_un_negocio_sin_ayudas_se_avisa() =>
+        Assert.Contains(
+            SolarWarning.NoAidAvailable,
+            Unica(Ejemplos.Peticion() with { ClaimsAids = true, Property = PropertyType.Business }).Warnings);
 
     [Fact]
     public void Las_sombras_reducen_la_produccion()

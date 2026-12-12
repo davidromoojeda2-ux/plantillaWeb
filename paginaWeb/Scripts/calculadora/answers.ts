@@ -6,8 +6,10 @@ export interface AnswerProblem {
   message: string;
 }
 
+/** Un campo oculto va desactivado y no llega aquí: el formulario no envía lo que no se ve. */
 const OPTIONAL_NUMBERS = [
-  'contractedKw', 'energyPrice', 'surplusPrice', 'roofAreaM2', 'shadePercent', 'panels', 'quote'
+  'contractedKw', 'energyPrice', 'surplusPrice', 'roofAreaM2', 'shadePercent', 'panels', 'quote',
+  'batteryCost', 'batteryCapacityKwh'
 ] as const satisfies readonly Field[];
 
 /**

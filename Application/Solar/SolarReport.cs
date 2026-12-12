@@ -62,12 +62,17 @@ public sealed class GenerateSolarReportHandler(
         var estimate = result.Value;
         var today = SolarCalendar.Today(clock);
         var page = SolarEstimateResponse.From(estimate, query.Answers);
+        // El informe es de un resultado concreto: sin batería, sus supuestos sobran.
+        var battery = estimate.Proposals.Any(p => p.HasBattery);
         var content = new SolarReportContent(
             page,
             AnswersOf(query.Answers, estimate.Location),
-            estimate.Assumptions.Zip(page.Assumptions, (a, shown) => new SolarReportAssumption(
-                shown.Label, shown.Value, a.ProvidedByVisitor ? shown.Source : a.SourceName ?? string.Empty, a.SourceUrl,
-                a.CheckedOn is { } checkedOn ? SolarTexts.ShortDate(checkedOn) : null)).ToList(),
+            estimate.Assumptions.Zip(page.Assumptions, (a, shown) => (a.Id, Shown: new SolarReportAssumption(
+                    shown.Label, shown.Value, a.ProvidedByVisitor ? shown.Source : a.SourceName ?? string.Empty, a.SourceUrl,
+                    a.CheckedOn is { } checkedOn ? SolarTexts.ShortDate(checkedOn) : null)))
+                .Where(a => battery || !SolarAssumptionIds.BatteryOnly.Contains(a.Id))
+                .Select(a => a.Shown)
+                .ToList(),
             InstallerQuestions,
             SolarTexts.Date(today),
             estimate.ParametersVersion,
@@ -97,6 +102,9 @@ public sealed class GenerateSolarReportHandler(
         Add("Sombras", answers.ShadePercent > 0 ? SolarTexts.Number(answers.ShadePercent, "%") : null);
         Add("Número de placas", answers.Panels is { } panels ? SolarTexts.Number(panels, "placas") : null);
         Add("Presupuesto recibido", answers.Quote is { } quote ? SolarTexts.Amount(quote) : null);
+        var battery = answers.Battery != BatteryChoice.Without;
+        Add("Precio de la batería", battery && answers.BatteryCost is { } cost ? SolarTexts.Amount(cost) : null);
+        Add("Capacidad útil de la batería", battery && answers.BatteryCapacityKwh is { } capacity ? SolarTexts.Number(capacity, "kWh") : null);
         Add("Requisitos de las ayudas", answers.MeetsAidRequirements ? "Los cumples" : null);
         return list;
 

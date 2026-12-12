@@ -1,10 +1,10 @@
 @using paginaWeb.Models.Calculadora
 @model CalculatorNumberField
-<div class="calc-field" data-field="@Model.Field">
+<div class="calc-field" data-field="@Model.Field" hidden="@Model.Hidden">
     <label class="calc-label" for="calc-@Model.Field">@Model.Label</label>
     <div class="calc-input">
         <input id="calc-@Model.Field" name="@Model.Field" type="text" inputmode="decimal" autocomplete="off"
-               aria-describedby="hint-@Model.Field error-@Model.Field" />
+               aria-describedby="hint-@Model.Field error-@Model.Field" disabled="@Model.Hidden" />
         <span class="calc-input__unit">@Model.Unit</span>
     </div>
     <p class="calc-hint" id="hint-@Model.Field">@Model.Hint</p>

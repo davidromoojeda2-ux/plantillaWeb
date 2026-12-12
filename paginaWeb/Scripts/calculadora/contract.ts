@@ -20,6 +20,8 @@ export interface EstimateRequest {
   panels?: number;
   quote?: number;
   meetsAidRequirements: boolean;
+  batteryCost?: number;
+  batteryCapacityKwh?: number;
 }
 
 export type Field = keyof EstimateRequest;
@@ -52,6 +54,37 @@ export interface Proposal {
   warnings: string[];
   months: Month[];
   years: Year[];
+  paybackDelay: string | null;
+  sensitivity: Sensitivity | null;
+  batteryBreakEven: string | null;
+  quote: Quote | null;
+}
+
+/** Qué dato mueve más el resultado: una frase y una tabla con todos, de más a menos efecto. */
+export interface Sensitivity {
+  headline: string;
+  explanation: string;
+  rows: SensitivityRow[];
+}
+
+export interface SensitivityRow {
+  name: string;
+  value: string;
+  worse: SensitivityCase;
+  better: SensitivityCase;
+}
+
+export interface SensitivityCase {
+  value: string;
+  payback: string;
+  benefit: string;
+}
+
+/** El presupuesto del visitante frente a la referencia. */
+export interface Quote {
+  price: string;
+  reference: string;
+  verdict: string;
 }
 
 export interface Aid {

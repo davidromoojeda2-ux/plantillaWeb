@@ -16,6 +16,8 @@
 
     string[] steps = ["Inmueble", "Consumo", "Tejado", "Batería", "Resultado"];
     var proposal = Model.Example.Proposals[0];
+    var withoutBattery = Model.Answers.Battery == Domain.Solar.BatteryChoice.Without;
+    var aidShown = Model.PropertiesWithAid.Contains(Model.Answers.Property);
 
     static string Value(Enum option) => System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(option.ToString());
     static string Coordinate(double value) => value.ToString(CultureInfo.InvariantCulture);
@@ -174,8 +176,10 @@
                         <partial name="_NumberField" model="@(new CalculatorNumberField("shadePercent", "Sombras", "%", "Producción que pierdes por sombras. De 0 a 50."))" />
                         <partial name="_NumberField" model="@(new CalculatorNumberField("panels", "Número de placas", "placas", "Si ya sabes cuántas quieres."))" />
                         <partial name="_NumberField" model="@(new CalculatorNumberField("quote", "Presupuesto recibido", "€", "Total con IVA. Indica también el número de placas."))" />
-                        <div class="calc-field calc-field--check" data-field="meetsAidRequirements">
-                            <label class="calc-check"><input type="checkbox" name="meetsAidRequirements" aria-describedby="hint-meetsAidRequirements" /> Cumplo los requisitos de las ayudas</label>
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("batteryCost", "Precio de la batería", "€", "Instalada, con IVA. De 500 a 20.000.", withoutBattery))" />
+                        <partial name="_NumberField" model="@(new CalculatorNumberField("batteryCapacityKwh", "Capacidad útil de la batería", "kWh", "La que puedes usar, no la nominal. De 1 a 30. Indica también su precio.", withoutBattery))" />
+                        <div class="calc-field calc-field--check" data-field="meetsAidRequirements" data-aid-properties="@string.Join(' ', Model.PropertiesWithAid.Select(p => Value(p)))" hidden="@(!aidShown)">
+                            <label class="calc-check"><input type="checkbox" name="meetsAidRequirements" aria-describedby="hint-meetsAidRequirements" disabled="@(!aidShown)" /> Cumplo los requisitos de las ayudas</label>
                             <p class="calc-hint" id="hint-meetsAidRequirements">Las enseñamos aparte: no cambian el rango principal.</p>
                             <p class="calc-error" id="error-meetsAidRequirements" hidden></p>
                         </div>

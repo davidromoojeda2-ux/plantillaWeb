@@ -80,7 +80,7 @@ public sealed record SolarAssumption(
     string Id, string Label, decimal Value, string Unit, bool? VatIncluded,
     string? SourceName, string? SourceUrl, DateOnly? CheckedOn, bool ProvidedByVisitor = false);
 
-/// <summary>Supuestos que el visitante puede sustituir y años de cambio que explican el saldo.</summary>
+/// <summary>Supuestos que el visitante puede sustituir o que dependen de sus datos, y años de cambio que explican el saldo.</summary>
 public static class SolarAssumptionIds
 {
     public const string EnergyPrice = "precioEnergia";
@@ -88,4 +88,15 @@ public static class SolarAssumptionIds
     public const string ContractedKw = "potenciaContratada";
     public const string InverterReplacementYear = "anoCambioInversor";
     public const string BatteryReplacementYear = "anoCambioBateria";
+    public const string BatteryCost = "costeBateria";
+    public const string BatteryCapacity = "capacidadBateria";
+    public const string BatteryPower = "potenciaBateria";
+    public const string BatteryEfficiency = "rendimientoBateria";
+    public const string BatteryReplacementCost = "costeCambioBateria";
+
+    /// <summary>Supuestos que solo cuentan si hay batería.</summary>
+    public static readonly IReadOnlySet<string> BatteryOnly = new HashSet<string>
+    {
+        BatteryCost, BatteryCapacity, BatteryPower, BatteryEfficiency, BatteryReplacementYear, BatteryReplacementCost
+    };
 }

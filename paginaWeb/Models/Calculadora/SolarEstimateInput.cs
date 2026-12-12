@@ -25,6 +25,8 @@ public sealed record SolarEstimateInput
     public int? Panels { get; init; }
     public decimal? Quote { get; init; }
     public bool MeetsAidRequirements { get; init; }
+    public decimal? BatteryCost { get; init; }
+    public double? BatteryCapacityKwh { get; init; }
 
     public EstimateSolarSavingsQuery ToQuery() => new()
     {
@@ -43,7 +45,9 @@ public sealed record SolarEstimateInput
         ShadePercent = ShadePercent ?? 0,
         Panels = Panels,
         Quote = Quote,
-        MeetsAidRequirements = MeetsAidRequirements
+        MeetsAidRequirements = MeetsAidRequirements,
+        BatteryCost = BatteryCost,
+        BatteryCapacityKwh = BatteryCapacityKwh
     };
 
     /// <summary>Por nombre y nunca por número: «0» no es una opción.</summary>

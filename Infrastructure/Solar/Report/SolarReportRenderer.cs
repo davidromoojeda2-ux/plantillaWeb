@@ -115,7 +115,7 @@ public sealed class SolarReportRenderer : ISolarReportRenderer
                 styles.Note, Rule);
 
         canvas.Space(6);
-        canvas.List(proposals.SelectMany(p => p.Warnings.Prepend($"{p.Coverage}.").Select(text => Named(p, text))).Distinct().ToList(), styles.Body);
+        canvas.List(proposals.SelectMany(p => Notes(p).Select(text => Named(p, text))).Distinct().ToList(), styles.Body);
 
         foreach (var (proposal, aid) in proposals.Where(p => p.Aid is not null).Select(p => (p, p.Aid!)))
         {
@@ -124,6 +124,16 @@ public sealed class SolarReportRenderer : ISolarReportRenderer
         }
 
         string Named(SolarProposalResponse proposal, string text) => proposals.Count > 1 ? $"{proposal.Title}: {text}" : text;
+
+        // Las mismas frases que la página; la tabla de qué pesa más no cabe y queda solo su frase.
+        static IEnumerable<string> Notes(SolarProposalResponse proposal) => new[]
+        {
+            $"{proposal.Coverage}.",
+            proposal.PaybackDelay,
+            proposal.Sensitivity?.Headline,
+            proposal.Quote is { } quote ? $"{quote.Price} {quote.Reference} {quote.Verdict}" : null,
+            proposal.BatteryBreakEven
+        }.OfType<string>().Concat(proposal.Warnings);
     }
 
     private static void Months(SolarReportCanvas canvas, Styles styles, IReadOnlyList<SolarProposalResponse> proposals)

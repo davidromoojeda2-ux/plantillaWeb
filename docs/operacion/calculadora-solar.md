@@ -34,6 +34,7 @@ Es una propuesta sin revisión jurídica. Se publica desde el panel, en las pág
 ## Informe en PDF
 
 «Descargar PDF» vuelve a calcular con las mismas respuestas y entrega el archivo sin guardarlo. Ocupa dos páginas; tres si se comparan baterías o hay muchos datos.
+Repite las frases del resultado, salvo la tabla de «qué pesa más», y sin batería omite los supuestos de la batería.
 
 - **Cada página** lleva fecha, versión de los parámetros y dirección de la calculadora. Sin firma, también «Cifras sin revisar».
 - **No subas la versión de PDFsharp**: desde la 6.5.0 cambia de licencia ([ADR-012](../adr/ADR-012-informe-solar-pdfsharp.md)).
@@ -93,7 +94,16 @@ Todos los importes llevan IVA.
 | Prudente | −8 % | −10 % | +15 % |
 | Favorable | +5 % | +10 % | −10 % |
 
-Supuesto editorial. El presupuesto que aporte el visitante no varía entre escenarios.
+Supuesto editorial. El presupuesto y el precio de la batería que aporte el visitante no varían entre escenarios.
+
+Los factores de inversión también dan la **referencia del presupuesto**: con un presupuesto, el resultado dice si queda por debajo, dentro o por encima de lo que costaría esa instalación del caso favorable al prudente. Si se cambian, cambia también esa valoración.
+
+## Qué explica el resultado
+
+- **Retraso de la amortización**: si un cambio de equipo vuelve a dejar el saldo en negativo, una frase dice cuándo se recuperaba y cuándo se recupera del todo. La amortización que se muestra sigue siendo la definitiva.
+- **Qué pesa más**: cada propuesta cambia de uno en uno el precio de la luz, la producción, el precio de la instalación (salvo con presupuesto) y el pago por excedentes, un 20 % a peor y a mejor. El 20 % está en el código (`SolarSensitivity.Change`), no en los parámetros.
+- **Batería**: el visitante puede dar su precio y su capacidad útil. El cambio de batería cuesta la misma proporción del precio que en los parámetros (hoy, 3.000 de 4.000 €). Con batería, el resultado da el precio a partir del cual compensa frente a no ponerla.
+- **Presupuesto con batería**: la comparación sin batería usa el presupuesto menos el precio de la batería; si quedan menos de 500 €, no se compara.
 
 ## Curvas de consumo
 
@@ -113,12 +123,12 @@ Salen del [Real Decreto-ley 7/2026](https://www.boe.es/eli/es/rdl/2026/03/20/7/c
 - si un piso con autoconsumo compartido entra en la deducción de edificios;
 - si incluye las baterías.
 
-Desde el 1 de enero de 2027 la calculadora deja de mostrarlas sola.
+Desde el 1 de enero de 2027 la calculadora deja de mostrarlas sola: la casilla «Cumplo los requisitos de las ayudas» solo aparece para los tipos de inmueble con alguna ayuda vigente ese día. Si la página está en caché y alguien la marca sin ayuda aplicable, el resultado lo dice.
 
 ## Reglas del cálculo que también hay que confirmar
 
 - **Compensación**: los excedentes de un mes no pueden valer más que la energía tomada de la red ese mes, ni reducir la parte fija. Procede del artículo 14 del [RD 244/2019](https://www.boe.es/buscar/act.php?id=BOE-A-2019-5089), leído en resumen.
 - **Precio único**: no distingue punta, llano y valle.
 - **Precio de la luz constante** durante 25 años y sin descuento financiero.
-- **Piso**: se calcula tu parte de las placas, sin el reparto horario con los vecinos.
+- **Piso**: se calcula tu parte de las placas como si fuera solo tuya, sin el reparto horario con los vecinos; el aviso lo dice.
 - **Tres días tipo por mes**: suele exagerar algo el ahorro. Una prueba limita la desviación al 5 %.

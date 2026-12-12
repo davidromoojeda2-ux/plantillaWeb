@@ -647,7 +647,29 @@
     <p class="calc-error" id="error-quote" hidden></p>
 </div>
 
-                        <div class="calc-field calc-field--check" data-field="meetsAidRequirements">
+                        <div class="calc-field" data-field="batteryCost" hidden="hidden">
+    <label class="calc-label" for="calc-batteryCost">Precio de la bater&#xED;a</label>
+    <div class="calc-input">
+        <input id="calc-batteryCost" name="batteryCost" type="text" inputmode="decimal" autocomplete="off"
+               aria-describedby="hint-batteryCost error-batteryCost" disabled="disabled" />
+        <span class="calc-input__unit">&#x20AC;</span>
+    </div>
+    <p class="calc-hint" id="hint-batteryCost">Instalada, con IVA. De 500 a 20.000.</p>
+    <p class="calc-error" id="error-batteryCost" hidden></p>
+</div>
+
+                        <div class="calc-field" data-field="batteryCapacityKwh" hidden="hidden">
+    <label class="calc-label" for="calc-batteryCapacityKwh">Capacidad &#xFA;til de la bater&#xED;a</label>
+    <div class="calc-input">
+        <input id="calc-batteryCapacityKwh" name="batteryCapacityKwh" type="text" inputmode="decimal" autocomplete="off"
+               aria-describedby="hint-batteryCapacityKwh error-batteryCapacityKwh" disabled="disabled" />
+        <span class="calc-input__unit">kWh</span>
+    </div>
+    <p class="calc-hint" id="hint-batteryCapacityKwh">La que puedes usar, no la nominal. De 1 a 30. Indica tambi&#xE9;n su precio.</p>
+    <p class="calc-error" id="error-batteryCapacityKwh" hidden></p>
+</div>
+
+                        <div class="calc-field calc-field--check" data-field="meetsAidRequirements" data-aid-properties="house flat">
                             <label class="calc-check"><input type="checkbox" name="meetsAidRequirements" aria-describedby="hint-meetsAidRequirements" /> Cumplo los requisitos de las ayudas</label>
                             <p class="calc-hint" id="hint-meetsAidRequirements">Las enseñamos aparte: no cambian el rango principal.</p>
                             <p class="calc-error" id="error-meetsAidRequirements" hidden></p>
@@ -715,6 +737,7 @@
     <div><dt>Inversión</dt><dd>2.890&#xA0;&#x20AC;<small>IVA incluido, antes de ayudas</small></dd></div>
     <div><dt>Instalación</dt><dd>1,8&#xA0;kWp<small>4&#xA0;placas</small></dd></div>
 </dl>
+    <p class="calc-delay">En el caso prudente recuperar&#xED;as la inversi&#xF3;n a los 12&#xA0;a&#xF1;os, pero el cambio de inversor del a&#xF1;o 13 te vuelve a dejar en negativo: la recuperas del todo a los 13,5&#xA0;a&#xF1;os.</p>
 
             <p class="calc-note">Es una estimaci&#xF3;n, no un presupuesto ni asesoramiento financiero. Antes de decidir, pide a un instalador un estudio de tu tejado.</p>
         </div>

@@ -79,7 +79,7 @@ public class ContenidoDelInformeTests
     [Fact]
     public async Task Los_supuestos_llevan_su_fuente_y_su_fecha_salvo_los_del_visitante()
     {
-        var contenido = await Contenido(Corriente with { EnergyPrice = 0.15m });
+        var contenido = await Contenido(Corriente with { EnergyPrice = 0.15m, Battery = BatteryChoice.With });
 
         Assert.Equal(contenido.Estimate.Assumptions.Select(a => (a.Label, a.Value)), contenido.Assumptions.Select(a => (a.Label, a.Value)));
         var precio = contenido.Assumptions.Single(a => a.Label == "Precio de la energía");
@@ -89,6 +89,29 @@ public class ContenidoDelInformeTests
             Assert.NotEmpty(a.Source);
             Assert.Matches(@"^\d{2}/\d{2}/\d{4}$", a.CheckedOn);
         });
+    }
+
+    [Fact]
+    public async Task Sin_bateria_no_lista_los_supuestos_de_la_bateria()
+    {
+        var sin = await Contenido(Corriente);
+        var con = await Contenido(Corriente with { Battery = BatteryChoice.With });
+
+        Assert.Equal(con.Assumptions.Count - SolarAssumptionIds.BatteryOnly.Count, sin.Assumptions.Count);
+        Assert.DoesNotContain(sin.Assumptions, a => a.Label.Contains("batería", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(con.Assumptions, a => a.Label.Contains("batería", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Repite_la_bateria_del_visitante_y_su_cambio_proporcional()
+    {
+        var contenido = await Contenido(Corriente with { Battery = BatteryChoice.With, BatteryCost = 3_500m, BatteryCapacityKwh = 7.5 });
+
+        var respuestas = contenido.Answers.ToDictionary(a => a.Label, a => a.Value.Replace('\u00A0', ' '));
+        Assert.Equal("3.500 €", respuestas["Precio de la batería"]);
+        Assert.Equal("7,5 kWh", respuestas["Capacidad útil de la batería"]);
+        Assert.Contains(contenido.Assumptions, a => a.Source.StartsWith("Proporcional", StringComparison.Ordinal));
+        Assert.EndsWith("la tuya cuesta 3.500 €.", contenido.Estimate.Proposals[0].BatteryBreakEven!.Replace('\u00A0', ' '));
     }
 
     [Fact]

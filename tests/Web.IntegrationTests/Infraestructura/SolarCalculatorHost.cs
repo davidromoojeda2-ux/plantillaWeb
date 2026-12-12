@@ -26,8 +26,20 @@ internal static class SolarCalculatorHost
             builder.ConfigureTestServices(services => services.AddSingleton<ISolarParametersSource>(new Parameters(signed)));
         });
 
+    /// <summary>
+    /// El 10 de diciembre de 2026 a mediodía: las ayudas vigentes, y con ellas la página y el resultado, no
+    /// cambian con el día en que se pasan las pruebas.
+    /// </summary>
+    public static WebApplicationFactory<Program> WithFixedClock(this WebApplicationFactory<Program> factory) =>
+        factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(new FixedClock())));
+
     public static HttpClient CreatePublic(this WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(SiteFactory.BaseUrl), AllowAutoRedirect = false });
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+    }
 
     /// <summary>Las cifras reales con una firma de prueba, o sin ninguna.</summary>
     private sealed class Parameters(bool signed) : ISolarParametersSource

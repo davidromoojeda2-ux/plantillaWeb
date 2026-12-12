@@ -66,7 +66,14 @@ public class EstimarAhorroTests
         { nameof(EstimateSolarSavingsQuery.Panels), Respuestas with { Quote = 6000m } },
         { nameof(EstimateSolarSavingsQuery.Quote), Respuestas with { Quote = 6000m, Panels = 6, Battery = BatteryChoice.Compare } },
         { nameof(EstimateSolarSavingsQuery.Quote), Respuestas with { Quote = 10m, Panels = 6 } },
+        { nameof(EstimateSolarSavingsQuery.BatteryCost), ConBateria with { BatteryCost = 100m } },
+        { nameof(EstimateSolarSavingsQuery.BatteryCost), ConBateria with { BatteryCapacityKwh = 10 } },
+        { nameof(EstimateSolarSavingsQuery.BatteryCapacityKwh), ConBateria with { BatteryCost = 3000m, BatteryCapacityKwh = 50 } },
+        { nameof(EstimateSolarSavingsQuery.BatteryCapacityKwh), ConBateria with { BatteryCost = 3000m, BatteryCapacityKwh = double.NaN } },
+        { nameof(EstimateSolarSavingsQuery.BatteryCost), ConBateria with { Quote = 6000m, Panels = 6, BatteryCost = 6000m } },
     };
+
+    private static readonly EstimateSolarSavingsQuery ConBateria = Respuestas with { Battery = BatteryChoice.With };
 
     [Theory]
     [MemberData(nameof(RespuestasInvalidas))]
@@ -144,6 +151,56 @@ public class EstimarAhorroTests
     }
 
     [Fact]
+    public async Task Sin_bateria_su_precio_y_su_capacidad_no_cuentan()
+    {
+        var resultado = await Estimar(Respuestas with { BatteryCost = 100m, BatteryCapacityKwh = 99 });
+
+        Assert.True(resultado.IsSuccess);
+        Assert.All(resultado.Value.Assumptions, s => Assert.False(s.ProvidedByVisitor));
+        Assert.Null(Assert.Single(resultado.Value.Proposals).BatteryCost);
+    }
+
+    [Fact]
+    public async Task La_bateria_del_visitante_figura_como_suya_y_su_cambio_en_proporcion()
+    {
+        var resultado = await Valida(ConBateria with { BatteryCost = 2000m, BatteryCapacityKwh = 8 });
+
+        var precio = resultado.Assumptions.Single(s => s.Id == SolarAssumptionIds.BatteryCost);
+        var capacidad = resultado.Assumptions.Single(s => s.Id == SolarAssumptionIds.BatteryCapacity);
+        var cambio = resultado.Assumptions.Single(s => s.Id == SolarAssumptionIds.BatteryReplacementCost);
+        Assert.Equal((2000m, true), (precio.Value, precio.ProvidedByVisitor));
+        Assert.Equal((8m, true), (capacidad.Value, capacidad.ProvidedByVisitor));
+        Assert.Equal((1500m, false), (cambio.Value, cambio.ProvidedByVisitor));
+        Assert.StartsWith("Proporcional", cambio.SourceName);
+        Assert.Equal(2000m, resultado.Proposals[0].BatteryCost);
+    }
+
+    [Fact]
+    public async Task Cada_propuesta_dice_que_pesa_mas_y_cuanto_vale_cada_dato()
+    {
+        var propuesta = (await Valida(Respuestas)).Proposals[0];
+
+        Assert.Equal(4, propuesta.Sensitivity.Count);
+        var luz = propuesta.Sensitivity.Single(s => s.Lever == SolarLever.EnergyPrice);
+        Assert.Equal((0.20m, 0.16m, 0.24m), (luz.Value, luz.WorseValue, luz.BetterValue));
+        var coste = propuesta.Sensitivity.Single(s => s.Lever == SolarLever.Investment);
+        Assert.Equal(propuesta.Central.Investment, coste.Value);
+        Assert.True(coste.WorseValue > coste.Value, "El coste empeora al subir.");
+        var produccion = propuesta.Sensitivity.Single(s => s.Lever == SolarLever.Production);
+        Assert.Equal(decimal.Round(produccion.WorseValue), produccion.WorseValue);
+        Assert.Null(propuesta.QuoteReference);
+        Assert.Null(propuesta.BatteryBreakEven);
+    }
+
+    [Fact]
+    public async Task Con_presupuesto_lleva_la_referencia_a_decenas()
+    {
+        var propuesta = (await Valida(Respuestas with { Quote = 5000m, Panels = 4 })).Proposals[0];
+
+        Assert.Equal(new SolarQuoteReferenceDto(2520m, 3220m, 5000m), propuesta.QuoteReference);
+    }
+
+    [Fact]
     public async Task El_resultado_lleva_versiones_y_localidad()
     {
         var resultado = await Valida(Respuestas);
@@ -190,7 +247,10 @@ public class EstimarAhorroTests
             Enum.GetValues<ConsumptionPattern>().ToDictionary(p => p, _ => Ejemplos.CurvaPlana),
             [
                 new(SolarAssumptionIds.EnergyPrice, "Precio de la energía", 0.20m, "€/kWh", true, "Ejemplo", null, null),
-                new(SolarAssumptionIds.SurplusPrice, "Pago por excedentes", 0.06m, "€/kWh", true, "Ejemplo", null, null)
+                new(SolarAssumptionIds.SurplusPrice, "Pago por excedentes", 0.06m, "€/kWh", true, "Ejemplo", null, null),
+                new(SolarAssumptionIds.BatteryCost, "Batería instalada", 4000m, "€", true, "Ejemplo", null, null),
+                new(SolarAssumptionIds.BatteryCapacity, "Capacidad útil de la batería", 5m, "kWh", null, "Ejemplo", null, null),
+                new(SolarAssumptionIds.BatteryReplacementCost, "Cambio de batería", 3000m, "€", true, "Ejemplo", null, null)
             ]);
 
         public SolarParameterSet Get() => conjunto ?? PorDefecto;

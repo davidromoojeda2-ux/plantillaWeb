@@ -135,6 +135,10 @@ Energía en `double`; importes en `decimal`.
    neto, sin producir más de lo que se consume al año. El visitante puede cambiarla.
 9. **Escenarios**: prudente, central y favorable varían a la vez producción, precio y coste. La página muestra
    el rango, redondeado a decenas de euros y medios años.
+10. **Qué pesa más**: con la misma instalación y en el caso central, cada dato se mueve un 20 % a peor y a mejor,
+    de uno en uno, y se ordenan por su efecto en el beneficio a 25 años.
+11. **Precio límite de la batería**: el beneficio baja una vez y la parte del cambio por cada euro que sube la
+    batería, así que el precio con el que empata con no ponerla se despeja directamente.
 
 **Precisión comprobada**: un solo día tipo por mes esconde los nublados e infla el ahorro hasta un 12 % en Bilbao.
 Con tres, la desviación máxima frente a la serie horaria de 2019 a 2023 fue del 4,3 % (ensayo del 10-12-2026 en
@@ -263,6 +267,7 @@ Cada una es un cambio de OpenSpec con su PR.
 | **3. Admin de parámetros** | Pantalla Blazor con historial, aviso de vigencia próxima y auditoría | S–M | Se cambia un precio sin desplegar |
 | **4. Bloque para artículos** | Bloque «calculadora» en versión corta: factura y provincia, con enlace a la completa | S–M | Se inserta desde el editor y no mueve el contenido |
 | **5. Ampliaciones** | «¿Me compensa una batería?», «Compara dos presupuestos» y herramienta MCP `solar_estimate` | S cada una | Reutilizan el motor sin duplicar fórmulas |
+| **6. Mejoras de la revisión** | Retraso de la amortización explicado, «qué pesa más», batería del visitante con su precio límite, valoración del presupuesto, ayudas solo cuando sirven y aviso del piso (`calculadora-solar-mejoras`) | S–M | Las frases salen en la página y en el PDF, que sigue en dos páginas |
 
 La 1, la 2a y la 2b forman la primera versión útil; la 2c se añade justo después, sin retrasarla. La 2a puede ir en paralelo con la 1 y la aprovecha el editor
 de bloques de la fase 7: se acuerda con esa rama para no montar dos compilaciones.

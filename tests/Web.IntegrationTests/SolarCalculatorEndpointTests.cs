@@ -70,6 +70,33 @@ public sealed class SolarCalculatorEndpointTests(SiteFactory factory)
         Assert.Equal("Caso central: 8,5 años", Texto(propuesta["paybackNote"]));
         Assert.Equal(12, propuesta["months"]!.AsArray().Count);
         Assert.Equal(26, propuesta["years"]!.AsArray().Count);
+        Assert.Contains("el cambio de inversor del año 13", Texto(propuesta["paybackDelay"]));
+        Assert.StartsWith("Lo que más pesa es ", Texto(propuesta["sensitivity"]!["headline"]));
+        Assert.Equal(4, propuesta["sensitivity"]!["rows"]!.AsArray().Count);
+        Assert.Null(propuesta["quote"]);
+        Assert.Null(propuesta["batteryBreakEven"]);
+    }
+
+    [Fact]
+    public async Task Con_presupuesto_y_bateria_valora_el_presupuesto_y_dice_cuando_compensa_la_bateria()
+    {
+        using var client = Cliente();
+        var respuesta = await client.PostAsJsonAsync(Ruta, Respuestas(
+            ("battery", "with"), ("panels", 4), ("quote", 9000), ("batteryCost", 4000), ("batteryCapacityKwh", 5)));
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var propuesta = (await respuesta.Content.ReadFromJsonAsync<JsonObject>())!["proposals"]!.AsArray().Single()!;
+        Assert.StartsWith("Tu presupuesto: 9.000 € por 1,8 kWp", Texto(propuesta["quote"]!["price"]));
+        Assert.StartsWith("Está ", Texto(propuesta["quote"]!["verdict"]));
+        Assert.EndsWith("la tuya cuesta 4.000 €.", Texto(propuesta["batteryBreakEven"]));
+    }
+
+    [Fact]
+    public async Task La_capacidad_de_la_bateria_sin_su_precio_senala_el_precio()
+    {
+        using var client = Cliente();
+        var respuesta = await client.PostAsJsonAsync(Ruta, Respuestas(("battery", "with"), ("batteryCapacityKwh", 10)));
+        Assert.Equal("batteryCost", await CampoConError(respuesta));
     }
 
     [Fact]
@@ -160,7 +187,7 @@ public sealed class SolarCalculatorEndpointTests(SiteFactory factory)
         var peticion = JsonNode.Parse(guardado)!["request"]!;
 
         using var client = factory.WithSolarCalculator()
-            .WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(new FixedClock())))
+            .WithFixedClock()
             .CreatePublic();
         var respuesta = await client.PostAsJsonAsync(Ruta, peticion);
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
@@ -172,11 +199,6 @@ public sealed class SolarCalculatorEndpointTests(SiteFactory factory)
             await File.WriteAllTextAsync(archivo, actual);
             Assert.Fail("La respuesta ha cambiado: se ha reescrito estimate.sample.json.");
         }
-    }
-
-    private sealed class FixedClock : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
     }
 
     private static string RaizDelRepositorio()

@@ -59,7 +59,8 @@ public static class PublicPageMappings
             SolarEstimateResponse.From(data.Example, data.ExampleAnswers),
             data.Related is { } related
                 ? related.Articles.Select(a => Card(a, related.Images, related.CategoryName)).ToList()
-                : []);
+                : [],
+            data.PropertiesWithAid);
 
     private static List<ArticleCardViewModel> Cards(
         IEnumerable<ArticleResponseDto> articles,

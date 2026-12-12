@@ -35,6 +35,36 @@ test('la ayuda va aparte y con su vigencia', () => {
   expect(render(alone).querySelector('.calc-aid, .calc-warnings')).toBeNull();
 });
 
+test('explica el retraso de la amortización y el precio a partir del cual compensa la batería', () => {
+  const [first, second] = [...render().querySelectorAll('.calc-proposal')];
+
+  expect(first!.querySelector('.calc-delay')).toBeNull();
+  expect(second!.querySelector('.calc-delay')!.textContent).toBe(withBattery!.paybackDelay);
+  expect(first!.querySelector('.calc-break-even')).toBeNull();
+  expect(second!.querySelector('.calc-break-even')!.textContent).toBe(withBattery!.batteryBreakEven);
+});
+
+test('qué pesa más: la frase a la vista y la tabla plegada, con un dato por fila', () => {
+  const block = render().querySelector('.calc-sensitivity')!;
+
+  expect(block.querySelector('.calc-sensitivity__headline')!.textContent).toBe(without!.sensitivity!.headline);
+  expect(block.querySelector('details')!.open).toBe(false);
+  const rows = [...block.querySelectorAll('tbody tr')];
+  expect(rows.map(r => r.querySelector('th span')!.firstChild!.textContent)).toEqual(without!.sensitivity!.rows.map(r => r.name));
+  expect(rows[0]!.querySelector('th')!.textContent).toContain(without!.sensitivity!.rows[0]!.value);
+  expect(rows[0]!.textContent).toContain(without!.sensitivity!.rows[0]!.worse.payback);
+  expect(block.querySelectorAll('thead th').length).toBe(3);
+});
+
+test('el presupuesto se valora junto a las cifras', () => {
+  const quote = { price: 'Tu presupuesto: 9.000 €.', reference: 'Nuestra referencia va de 6.120 € a 7.820 €.', verdict: 'Está por encima.' };
+  const root = render({ ...ESTIMATE, proposals: [{ ...without!, quote }] });
+
+  expect(root.querySelector('.calc-quote')!.textContent).toContain(quote.reference);
+  expect(root.querySelector('.calc-quote__verdict')!.textContent).toBe(quote.verdict);
+  expect(render().querySelector('.calc-quote')).toBeNull();
+});
+
 test('los supuestos dicen cuáles son del visitante, y el aviso y PVGIS van junto al resultado', () => {
   const root = render();
   expect(root.querySelector('.calc-table--assumptions')!.textContent).toContain('Dato tuyo');
