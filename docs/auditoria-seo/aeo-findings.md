@@ -160,7 +160,7 @@ Para que no se cuelen en el plan:
 | AA3 | Año o «a fecha de» en las respuestas cortas con cifras que cambian | A3 | Dirección editorial | Ninguno (contenido) | Muestreo de 20 respuestas |
 | AA4 | Corregir los 2 enlaces a `localhost` | A4 | Editor | Ninguno (contenido) | 0 `localhost` en el HTML en vivo |
 | AA5 | Corregir la errata del título y decidir el slug | A5 | Dirección editorial | 301 en el admin si cambia el slug | Título, H1 y redirección |
-| AA6 | Ampliar C12: avisos de enlaces a `localhost` o dominios no públicos y de enlaces externos a la raíz de un dominio | A2, A4 | `backend-implementer` vía `spec-writer` | OpenSpec (C12) | Pruebas del saneador o del worker |
+| AA6 | Ampliar C12: avisos de enlaces a `localhost` o dominios no públicos y de enlaces externos a la raíz de un dominio (propuesto en [`enlaces-fiables-en-articulos`](../../openspec/changes/enlaces-fiables-en-articulos/proposal.md)) | A2, A4 | `backend-implementer` vía `spec-writer` | OpenSpec (C12) | Pruebas del saneador o del worker |
 | AA7 | Antes de medir citas en motores de IA, preparar un Research Pack con 10 a 20 preguntas reales por región | §1 | Por designar | Ninguno | Research Pack validado por `ai-search-research` |
 
 Decisiones pendientes:
