@@ -13,6 +13,7 @@ namespace Web.IntegrationTests.Infraestructura;
 public static class TestData
 {
     public const string CategoriaSlug = "energia-solar";
+    public const string CategoriaTextoMenu = "Qué placas elegir y cuánto producen";
     public const string SubcategoriaSlug = "autoconsumo";
     public const string ArticuloSlug = "como-calcular-paneles-solares";
     public const string ArticuloDestacadoSlug = "ayudas-autoconsumo-2025";
@@ -44,6 +45,7 @@ public static class TestData
             {
                 Id = CategoriaId, Name = "Energía solar", Slug = CategoriaSlug,
                 Description = "Guías prácticas sobre energía solar para hogares y autónomos.",
+                MenuGroup = CategoryMenuGroup.Instalacion, MenuText = CategoriaTextoMenu,
                 Order = 1, CreatedAt = Base, UpdatedAt = Base
             },
             new Category

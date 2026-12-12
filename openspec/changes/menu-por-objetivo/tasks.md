@@ -13,10 +13,10 @@
 
 ## 3. Cabecera pública
 
-- [ ] 3.1 Vista del menú: grupos, icono, nombre, texto, subcategorías y franja de la calculadora.
-- [ ] 3.2 Estilos de escritorio y móvil en `navbar.css`; se borran los del panel amarillo. `pnpm run build:css`.
-- [ ] 3.3 `site.js`: estado único, esperas del ratón, `Esc`, clic fuera y fondo; apertura por CSS solo sin JavaScript.
-- [ ] 3.4 Datos de prueba con categorías con grupo y sin él. Instantáneas revisadas: solo cambia la cabecera.
+- [x] 3.1 Vista del menú: grupos, icono, nombre, texto, subcategorías y franja de la calculadora.
+- [x] 3.2 Estilos de escritorio y móvil en `navbar.css`; se borran los del panel amarillo. `pnpm run build:css`.
+- [x] 3.3 `site.js`: estado único, esperas del ratón, `Esc`, clic fuera y fondo; apertura por CSS solo sin JavaScript.
+- [x] 3.4 Datos de prueba con categorías con grupo y sin él. Instantáneas revisadas: solo cambia la cabecera.
 
 ## 4. Verificación y entrega
 

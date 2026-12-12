@@ -47,7 +47,7 @@ Salen al final, en «Más temas», para que ninguna desaparezca. Si ninguna tien
 El nombre de la categoría es el único texto del enlace; la frase va fuera, asociada con `aria-describedby`. Toda la casilla se puede pulsar con un pseudoelemento. Así no cambia el texto de los enlaces internos que leen los buscadores. Los títulos de grupo son párrafos que nombran su lista con `aria-labelledby`, no encabezados, para no alterar el esquema de cada página.
 
 ### D7. Un solo dueño del estado abierto
-- Con JavaScript, `site.js` marca la cabecera y solo cuenta `is-open`: clic inmediato, 140 ms de espera al entrar con el ratón y 280 ms al salir. `Esc`, un clic fuera o un clic en el fondo lo cierran.
+- Con JavaScript (`html.js`) solo cuenta `is-open`: clic inmediato, 140 ms de espera al entrar con el ratón y 280 ms al salir. Un clic en los 300 ms siguientes a abrirlo con el ratón no lo cierra. `Esc`, un clic fuera o en el fondo y salir con el tabulador lo cierran.
 - Sin JavaScript sigue la apertura por CSS.
 - La lógica se queda en `site.js`, que ya controla la cabecera: no es un script nuevo.
 
