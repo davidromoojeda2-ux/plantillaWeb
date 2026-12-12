@@ -8,7 +8,7 @@ La maqueta de la categoría tiene un selector «Ordenar» y, en móvil, una fila
 
 **Cambia a propósito el HTML público.**
 
-- **Categoría**: una barra de filtros bajo el hero, en todos los tamaños de pantalla, sustituye al panel «Especialidades y subcategorías». Ofrece «Todas» y las subcategorías; si la categoría no tiene, las categorías principales.
+- **Categoría**: una barra de filtros bajo el hero, en todos los tamaños de pantalla, sustituye al panel «Especialidades y subcategorías». Ofrece «Todas» y las subcategorías; si la categoría no tiene, la barra no aparece.
 - **Publicaciones**: la misma barra filtra por categoría principal sin salir de la página.
 - **Las dos**: selector «Ordenar por» («Más recientes» y «Más leídos») si hay más de un artículo.
 - **Pie, en todas las páginas**: «Quiénes somos» y «Contacto» pasan de la columna «El proyecto» a debajo de la descripción del sitio, y la descripción queda en una frase: «Noticias y guías de energía solar, baterías y autoconsumo».

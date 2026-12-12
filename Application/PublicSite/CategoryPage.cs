@@ -15,9 +15,7 @@ public sealed record CategoryPageData(
     Dictionary<string, ImageMetadataResponseDto> Images,
     /// <summary>Más leídos de la categoría; solo en la primera página.</summary>
     List<ArticleResponseDto> MostRead,
-    ArticleListOrder Order,
-    /// <summary>Categorías principales: son el filtro cuando la categoría no tiene subcategorías.</summary>
-    List<CategoryResponseDto> MainCategories)
+    ArticleListOrder Order)
 {
     public int TotalPages => (int)Math.Ceiling((double)TotalCount / PageSize);
 }
@@ -53,10 +51,6 @@ public sealed class GetCategoryPageHandler(IPublicContentReader reader) : IQuery
             .OrderBy(c => c.Order)
             .ToList();
 
-        var mainCategories = subcategories.Count == 0
-            ? await reader.GetMainCategoriesAsync(allCategories, category.Id, ct)
-            : [];
-
         var (articles, total) = await reader.GetArticlesByCategoryAsync(category.Id, query.Page, PageSize, query.Order, ct);
         var mostRead = query.Page <= 1
             ? await reader.GetMostReadArticlesByCategoryAsync(category.Id, MostReadCount, ct)
@@ -64,6 +58,6 @@ public sealed class GetCategoryPageHandler(IPublicContentReader reader) : IQuery
         var images = await reader.GetImagesAsync(
             articles.Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id))!, ct);
 
-        return new CategoryPageData(category, parentCategory, subcategories, articles, total, query.Page, PageSize, images, mostRead, query.Order, mainCategories);
+        return new CategoryPageData(category, parentCategory, subcategories, articles, total, query.Page, PageSize, images, mostRead, query.Order);
     }
 }
