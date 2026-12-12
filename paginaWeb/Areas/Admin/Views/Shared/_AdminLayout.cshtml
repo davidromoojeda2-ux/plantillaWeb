@@ -119,6 +119,19 @@
                 </a>
             </div>
         </nav>
+
+        <div class="px-5 py-4 border-t border-slate-200 flex items-center justify-between gap-3">
+            <a href="/admin/mi-cuenta" class="min-w-0 text-brand-ink no-underline hover:underline" title="Mi cuenta">
+                <span class="block text-xs font-bold truncate">@User.DisplayName()</span>
+                <span class="block text-[11px] text-slate-500">@User.RoleLabel() · Mi cuenta</span>
+            </a>
+            <form method="post" asp-area="Admin" asp-controller="Auth" asp-action="Logout">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="p-2 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors" title="Cerrar sesión" aria-label="Cerrar sesión">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </button>
+            </form>
+        </div>
         </div>
     </aside>
     }
@@ -128,6 +141,8 @@
         @if (focus)
         {
             IgnoreSection("HeaderActions");
+            @* Sin menú no hay formulario de salida: la subida de imágenes del editor lee el token de aquí. *@
+            @Html.AntiForgeryToken()
             <div class="flex-1">@RenderBody()</div>
         }
         else
@@ -144,21 +159,10 @@
             </nav>
             <div class="flex flex-wrap md:flex-nowrap items-center gap-3">
                 @await RenderSectionAsync("HeaderActions", required: false)
-                <details class="admin-account relative">
-                    <summary class="list-none cursor-pointer w-11 h-11 rounded-full bg-white border-4 border-white/30 bg-clip-padding flex items-center justify-center text-base font-extrabold text-brand-900"
-                             title="@User.DisplayName()">
-                        <span aria-hidden="true">@initial</span><span class="sr-only">Cuenta de @User.DisplayName()</span>
-                    </summary>
-                    <div class="absolute right-0 z-50 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-                        <p class="px-3 pt-2 text-sm font-bold text-slate-800 truncate">@User.DisplayName()</p>
-                        <p class="px-3 pb-2 text-xs text-slate-500">@User.RoleLabel()</p>
-                        <a href="/admin/mi-cuenta" class="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Mi cuenta</a>
-                        <form method="post" asp-area="Admin" asp-controller="Auth" asp-action="Logout">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="w-full text-left rounded-lg px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Cerrar sesión</button>
-                        </form>
-                    </div>
-                </details>
+                <a href="/admin/mi-cuenta" title="Mi cuenta · @User.DisplayName()"
+                   class="w-11 h-11 rounded-full bg-white ring-4 ring-white/30 flex items-center justify-center text-base font-extrabold text-brand-900 no-underline">
+                    <span aria-hidden="true">@initial</span><span class="sr-only">Mi cuenta (@User.DisplayName())</span>
+                </a>
             </div>
         </header>
 

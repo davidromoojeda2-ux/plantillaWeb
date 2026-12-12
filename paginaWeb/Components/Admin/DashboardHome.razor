@@ -160,7 +160,10 @@
                     {
                         @HealthRow("Worker de automatización", automation, automation is "En marcha" or "En reposo")
                     }
-                    @HealthRow("Comentarios pendientes", data.PendingComments is { } pending ? Number(pending.Count) : "—", data.PendingComments is not { Count: > 0 })
+                    @if (data.PendingComments is { } pending)
+                    {
+                        @HealthRow("Comentarios por moderar", Number(pending.Count), pending.Count == 0)
+                    }
                 </dl>
             </section>
         </div>
@@ -170,13 +173,17 @@
             <DashboardSeoHealth />
         }
 
-        @if (data.PendingComments is { Count: > 0 } comments)
+        @if (data.PendingComments is { } comments)
         {
             <section aria-labelledby="commentsTitle" class="admin-card overflow-hidden">
                 <div class="p-6 border-b border-slate-100 flex items-center justify-between gap-3">
                     <h2 id="commentsTitle" class="font-extrabold text-brand-ink text-lg">Comentarios pendientes</h2>
                     <a href="/admin/comentarios" class="admin-btn-blue">Ir a moderación</a>
                 </div>
+                @if (comments.Count == 0)
+                {
+                    <p class="p-8 text-center text-sm text-slate-600">No hay comentarios por moderar.</p>
+                }
                 <div class="divide-y divide-slate-100">
                     @foreach (var comment in comments.Take(5))
                     {
