@@ -98,14 +98,14 @@ ImageMapper.GetBestUrl(coverImage);
                     <p class="post-meta">
                         @if (Model.Article.PublishedAt is { } date)
                         {
-                            <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</time>
+                            <time datetime="@date.ToString("yyyy-MM-dd")">@SpanishFormat.ShortDate(date)</time>
                         }
                         @if (updatedAt is { } updated)
                         {
-                            <span>Actualizado el <time datetime="@updated.ToString("yyyy-MM-dd")">@updated.ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</time></span>
+                            <span>Actualizado el <time datetime="@updated.ToString("yyyy-MM-dd")">@SpanishFormat.ShortDate(updated)</time></span>
                         }
                         <span>@Model.Article.ReadingTimeMinutes min de lectura</span>
-                        <span>@Model.Article.ViewCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-ES")) lecturas</span>
+                        <span>@SpanishFormat.Count(Model.Article.ViewCount) lecturas</span>
                     </p>
                 </div>
             </div>

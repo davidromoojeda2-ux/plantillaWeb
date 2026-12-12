@@ -3,10 +3,10 @@
 <p class="post-meta">
     @if (Model.PublishedAt is DateTime date)
     {
-        <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</time>
+        <time datetime="@date.ToString("yyyy-MM-dd")">@SpanishFormat.ShortDate(date)</time>
     }
     @if (Model.ViewCount > 0)
     {
-        <span>@Model.ViewCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-ES")) lecturas</span>
+        <span>@SpanishFormat.Count(Model.ViewCount) lecturas</span>
     }
 </p>

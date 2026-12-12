@@ -12,7 +12,7 @@ else
             <li class="comment">
                 <p class="comment__head">
                     <span class="comment__name">@c.Name</span>
-                    <time class="post-meta" datetime="@c.CreatedAt.ToString("yyyy-MM-ddTHH:mm")">@c.CreatedAt.ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</time>
+                    <time class="post-meta" datetime="@c.CreatedAt.ToString("yyyy-MM-ddTHH:mm")">@SpanishFormat.ShortDateTime(c.CreatedAt)</time>
                 </p>
                 <p class="comment__text">@c.Content</p>
             </li>
