@@ -2,6 +2,7 @@ using Application.Articles;
 using Application.Common;
 using Application.DTOs;
 using Application.DTOs.ContentBlocks;
+using Application.Services;
 using Domain.Entities;
 using Microsoft.AspNetCore.Components;
 using paginaWeb.Helpers;
@@ -20,6 +21,11 @@ public partial class ArticleForm
 
     // Lo que el servidor puede devolver cambiado, tal como estaba al enviarlo: si la persona lo cambia mientras tanto, manda lo suyo.
     private (string Status, string Scheduled, ArticleCover Cover, List<string> Documents)? _sent;
+
+    // Documentos que dejan de estar adjuntos porque se quitó su bloque: se dice al guardar.
+    private List<string> _droppedDocuments = [];
+
+    private const string AlreadyReviewed = "Otra persona ya revisó este artículo.";
 
     private Task SaveClickedAsync() => SaveFormAsync();
 
@@ -53,7 +59,7 @@ public partial class ArticleForm
             created ? article => DraftKeyAsync("articulo", article.Id) : null);
         if (!saved) return false;
 
-        Message = SavedMessage(_article!, created ? "guardado" : "actualizado");
+        Message = SavedMessage(_article!, created ? "guardado" : "actualizado") + DroppedNote();
         if (created) Navigation.NavigateTo($"/admin/articulos/editar/{_article!.Id}?creada=true", forceLoad: true);
         else _resync = true;
         return true;
@@ -63,7 +69,10 @@ public partial class ArticleForm
     {
         _sent = (_status, _scheduled, _cover, _documentIds);
         // Un documento que solo estaba en el cuerpo se va con su bloque: si no, quedaría como adjunto público sin que nadie lo pida.
+        // Los adjuntados a mano se quedan.
         var inBody = DocumentsIn(blocks);
+        var kept = _documentIds.Where(id => _handDocumentIds.Contains(id) || !_bodyDocumentIds.Contains(id) || inBody.Contains(id)).ToList();
+        _droppedDocuments = [.. _documentIds.Except(kept)];
         return new()
         {
             Title = _title,
@@ -77,10 +86,20 @@ public partial class ArticleForm
             Tags = [.. _tags],
             CoverImageId = _cover.ImageId,
             CoverImageUrl = _cover.Url,
-            DocumentIds = [.. _documentIds.Where(id => !_bodyDocumentIds.Contains(id) || inBody.Contains(id))],
+            DocumentIds = kept,
             Status = _status,
             ScheduledAt = ScheduledUtc()
         };
+    }
+
+    private string DroppedNote()
+    {
+        if (_droppedDocuments.Count == 0) return string.Empty;
+        var names = _droppedDocuments.Select(id => $"«{_documentsField?.NameOf(id) ?? "Documento"}»").ToList();
+        var list = names.Count == 1 ? names[0] : $"{string.Join(", ", names[..^1])} y {names[^1]}";
+        return names.Count == 1
+            ? $" {list} ya no está en el cuerpo y deja de estar adjunto: si lo quieres al final del artículo, márcalo en «Elegir documentos»."
+            : $" {list} ya no están en el cuerpo y dejan de estar adjuntos: si los quieres al final del artículo, márcalos en «Elegir documentos».";
     }
 
     private DateTime? ScheduledUtc()
@@ -112,16 +131,24 @@ public partial class ArticleForm
     /// ahora, no los de cuando se abrió. Así, guardar encima cambia el texto sin despublicar ni devolver a revisión. Si la persona
     /// eligió otro estado a propósito, se respeta, salvo que el artículo haya pasado a revisión.
     /// </summary>
-    private async Task<bool> AdoptServerStateAsync()
+    private async Task<bool> AdoptServerStateAsync(bool approving = false)
     {
         Stale = false;
+        var forbidden = false;
         var adopted = await PerformAsync(async () =>
         {
             var result = await GetArticle.HandleAsync(new GetArticleForEditQuery(Id!));
-            if (result.IsFailure) return result.Error;
+            if (result.IsFailure)
+            {
+                // Al aprobar, que ya no se pueda abrir quiere decir que otra persona lo revisó: un revisor solo edita lo que está en revisión.
+                forbidden = result.Error.Type == ErrorType.Forbidden;
+                return approving && forbidden ? Error.Conflict($"{AlreadyReviewed} Ya no puedes editarlo.") : result.Error;
+            }
 
             var now = result.Value.Article;
             var (choseStatus, choseDate) = (_status != _savedStatus, _scheduled != PortalTime.ToInput(_scheduledStored));
+            // Una dirección que seguía al título no se cambia en algo que otra persona acaba de publicar: ya es pública.
+            if (_publishedAt is null && now.PublishedAt is not null && _slug == SlugGenerator.Slugify(_title)) _slug = now.Slug;
             (_article, _review) = (now, result.Value.Review);
             (_savedStatus, _savedSlug, _publishedAt) = (now.Status, now.Slug, now.PublishedAt);
             (_featured, _tags, _scheduledStored) = (now.Featured, [.. now.Tags], now.ScheduledAt);
@@ -129,6 +156,11 @@ public partial class ArticleForm
             if (!choseDate) _scheduled = PortalTime.ToInput(now.ScheduledAt);
             return null;
         });
+        if (!adopted && approving && forbidden)
+        {
+            _closed = true;
+            SetDirty(false);
+        }
         if (!adopted) FocusAfterRender(MessageId);
         return adopted;
     }
@@ -150,11 +182,11 @@ public partial class ArticleForm
         // otra persona cambió el artículo, se guarda siempre: si no, se publicaría un texto que quien aprueba no ha visto.
         if (overwrite)
         {
-            if (!await AdoptServerStateAsync()) return;
+            if (!await AdoptServerStateAsync(approving: true)) return;
             if (!InReview)
             {
                 await PerformAsync(() => Task.FromResult<Error?>(Error.Conflict(
-                    "Otra persona ya revisó este artículo. Mira cómo ha quedado en otra pestaña y, si hace falta, guarda tu versión.")));
+                    $"{AlreadyReviewed} Mira cómo ha quedado en otra pestaña y, si hace falta, guarda tu versión.")));
                 FocusAfterRender(MessageId);
                 return;
             }

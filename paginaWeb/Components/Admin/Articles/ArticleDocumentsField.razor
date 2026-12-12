@@ -66,8 +66,11 @@
     /// <summary>Documentos de los que ya se conoce el nombre. Los demás se buscan.</summary>
     [Parameter] public IReadOnlyList<DocumentResponseDto> Known { get; set; } = [];
 
-    /// <summary>Documentos que vienen de un bloque del cuerpo: no se quitan desde aquí.</summary>
+    /// <summary>Documentos que solo vienen de un bloque del cuerpo: no se quitan desde aquí ni salen marcados al elegir.</summary>
     [Parameter] public IReadOnlyCollection<string> BodyIds { get; set; } = [];
+
+    /// <summary>Lo que se marcó en la biblioteca, justo antes de <see cref="IdsChanged"/>: eso es lo adjuntado a mano.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> Picked { get; set; }
 
     [Parameter] public int Max { get; set; }
 
@@ -89,7 +92,8 @@
         foreach (var document in await Documents.GetByIdsAsync(unknown)) _known[document.Id] = document;
     }
 
-    private string NameOf(string id) => _known.TryGetValue(id, out var document) ? document.DisplayName : "Documento sin nombre";
+    /// <summary>El nombre que se enseña del documento.</summary>
+    public string NameOf(string id) => _known.TryGetValue(id, out var document) ? document.DisplayName : "Documento sin nombre";
 
     private Task RemoveAsync(string id)
     {
@@ -101,7 +105,7 @@
     {
         if (Pick is null) return;
         _error = null;
-        var chosen = await Pick(Ids);
+        var chosen = await Pick([.. Ids.Where(id => !BodyIds.Contains(id))]);
         if (chosen is null) return;
 
         foreach (var document in chosen) _known[document.Id] = document;
@@ -114,6 +118,7 @@
             return;
         }
 
+        await Picked.InvokeAsync(picked);
         await IdsChanged.InvokeAsync(ids);
     }
 }

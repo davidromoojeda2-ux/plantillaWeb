@@ -105,10 +105,12 @@
 
     private void Choose(ApprovalDecision decision) => _decision = decision;
 
-    /// <summary>Escribir una fecha es querer programarlo.</summary>
+    /// <summary>Escribir una fecha es querer programarlo. Ctrl+S avisa del campo con el foco aunque no cambie: eso no elige nada.</summary>
     private void ScheduledChanged(ChangeEventArgs e)
     {
-        _scheduled = e.Value?.ToString() ?? string.Empty;
+        var value = e.Value?.ToString() ?? string.Empty;
+        if (value == _scheduled) return;
+        _scheduled = value;
         Choose(ApprovalDecision.Schedule);
     }
 

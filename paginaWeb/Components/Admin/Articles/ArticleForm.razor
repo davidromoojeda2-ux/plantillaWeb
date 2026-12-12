@@ -155,7 +155,7 @@
                                            CategoryId="@_categoryId" CategoryIdChanged="CategoryChanged"
                                            SubcategoryId="@_subcategoryId" SubcategoryIdChanged="SubcategoryChanged" />
 
-                    <ArticleDocumentsField @ref="_documentsField" Ids="_documentIds" IdsChanged="DocumentsChanged" Known="_knownDocuments" BodyIds="_bodyDocumentIds"
+                    <ArticleDocumentsField @ref="_documentsField" Ids="_documentIds" IdsChanged="DocumentsChanged" Picked="DocumentsPicked" Known="_knownDocuments" BodyIds="BodyOnlyDocuments"
                                            Max="_options.MaxDocuments" Pick="PickDocumentsAsync" Error="@ErrorFor("DocumentIds")" />
 
                     <ArticleCoverField Value="_cover" ValueChanged="CoverChanged" ArticleId="@Id" InheritedUrl="@_inheritedCover"

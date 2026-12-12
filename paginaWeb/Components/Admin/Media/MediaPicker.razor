@@ -87,7 +87,7 @@
                     var selected = _selected.Contains(document.Id);
                     <li @key="document.Id" class="@(selected ? "bg-brand-50/60" : null)" @ondblclick="() => ConfirmDocumentsAsync(document.Id)">
                         <label class="flex items-start gap-3 px-3 py-2 cursor-pointer">
-                            <input type="@(_multiple ? "checkbox" : "radio")" name="pickerDocument" checked="@selected" @onchange="e => SelectDocument(document.Id, e.Value is true || !_multiple)"
+                            <input type="@(_multiple ? "checkbox" : "radio")" id="@($"pickerDocument-{document.Id}")" name="pickerDocument" checked="@selected" @onchange="e => SelectDocument(document.Id, e.Value is true || !_multiple)"
                                    class="mt-1 h-4 w-4 border-slate-300 text-brand-500" />
                             <span class="min-w-0 flex-1">
                                 <span class="block text-sm font-semibold text-slate-800 break-words">@document.DisplayName</span>

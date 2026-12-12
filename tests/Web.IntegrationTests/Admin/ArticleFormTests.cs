@@ -393,6 +393,18 @@ public partial class ArticleFormTests
     }
 
     [Fact]
+    public async Task Guardar_con_el_foco_en_la_fecha_sin_cambiarla_no_cambia_la_decision()
+    {
+        var setup = await OpenAsync(InReview());
+        await setup.Form.ChangeAsync("decisionPublish", "on");
+
+        // Ctrl+S avisa del campo con el foco aunque no se haya escrito nada.
+        await setup.Form.ChangeAsync("approvalScheduledAt", setup.Form.Html().QuerySelector("#approvalScheduledAt")!.GetAttribute("value")!);
+
+        Assert.True(setup.Form.Html().QuerySelector("#decisionPublish")!.HasAttribute("checked"));
+    }
+
+    [Fact]
     public async Task Aprobar_como_borrador_manda_la_decision_con_la_version_y_el_formulario_refleja_el_estado_nuevo()
     {
         var setup = await OpenAsync(InReview(), AdminRole.Editor);
@@ -913,6 +925,42 @@ public partial class ArticleFormTests
         await setup.Form.ClickAsync("saveTop"); // el cuerpo que se lee ya no trae el bloque del documento
 
         Assert.Equal([DocB], Assert.Single(setup.Update.Received).Article.DocumentIds);
+        Assert.Contains("«Guía de ayudas» ya no está en el cuerpo y deja de estar adjunto", setup.Form.Text("div[role=status]"));
+    }
+
+    [Fact]
+    public async Task Elegir_a_mano_un_documento_cuyo_bloque_se_quito_lo_deja_adjunto()
+    {
+        var setup = await OpenAsync(Article(a =>
+        {
+            a.Blocks = [new ContentParagraphBlockDto { Text = "Hola" }, new ContentDocumentBlockDto { DocumentId = DocA }];
+            a.DocumentIds = [DocA];
+        }), documents: [Document(DocA, "Guía de ayudas")]);
+
+        var picking = setup.Form.ClickAsync("addDocuments");
+        await setup.Form.UntilAsync(() => setup.Form.Has($"#pickerDocument-{DocA}"), "se abre la biblioteca");
+        Assert.False(setup.Form.Html().QuerySelector($"#pickerDocument-{DocA}")!.HasAttribute("checked")); // el del cuerpo no viene marcado
+        await setup.Form.CheckAsync($"pickerDocument-{DocA}", true);
+        await setup.Form.ClickTextAsync("Usar la selección");
+        await picking;
+        await setup.Form.ClickAsync("saveTop"); // el cuerpo que se lee ya no trae el bloque
+
+        Assert.Equal([DocA], Assert.Single(setup.Update.Received).Article.DocumentIds);
+        Assert.DoesNotContain("ya no está en el cuerpo", setup.Form.Text("div[role=status]"));
+    }
+
+    [Fact]
+    public async Task Un_adjunto_que_ademas_se_pone_en_el_cuerpo_se_queda_al_quitar_el_bloque()
+    {
+        var setup = await OpenAsync(Article(a => a.DocumentIds = [DocA]), documents: [Document(DocA, "Guía de ayudas")]);
+
+        setup.Module.Results["readBody"] = Application.Serialization.ContentBlockJson.Serialize(
+            [new ContentParagraphBlockDto { Text = "Hola" }, new ContentDocumentBlockDto { DocumentId = DocA, Title = "Guía" }]);
+        await setup.Form.ClickAsync("saveTop");
+        setup.Module.Results["readBody"] = Body;
+        await setup.Form.ClickAsync("saveTop");
+
+        Assert.Equal([DocA], setup.Update.Received[1].Article.DocumentIds);
     }
 
     [Fact]

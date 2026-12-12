@@ -228,6 +228,68 @@ public class SaveRulesTests(SiteFactory factory)
     }
 
     [Fact]
+    public async Task Guardar_encima_no_cambia_la_direccion_de_un_articulo_que_otra_persona_acaba_de_publicar()
+    {
+        var title = $"Guía de placas {Guid.NewGuid():N}";
+        var slug = Application.Services.SlugGenerator.Slugify(title); // sale del título: lo sigue mientras no se publique
+        var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
+        var creating = await factory.OpenAsync<ArticleForm>(editor);
+        creating.Js.Module.Results["readBody"] = """[{"type":"paragraph","text":"Texto."}]""";
+        await creating.FillAndSaveAsync(title, slug);
+        var article = await Db.Articles.Find(a => a.Slug == slug).SingleAsync();
+        try
+        {
+            var form = await factory.OpenAsync<ArticleForm>(editor, new() { ["Id"] = article.Id });
+            form.Js.Module.Results["readBody"] = """[{"type":"paragraph","text":"Texto."}]""";
+            await Db.Articles.UpdateOneAsync(a => a.Id == article.Id, Builders<Article>.Update
+                .Set(a => a.Status, ArticleStatus.Publicado).Set(a => a.PublishedAt, DateTime.UtcNow)
+                .Set(a => a.UpdatedAt, DateTime.UtcNow.AddMinutes(1)));
+            await form.ChangeAsync("title", "Nuevo titular para la guía");
+            Assert.StartsWith("nuevo-titular", form.Html().QuerySelector("#slug")!.GetAttribute("value")); // aún sigue al título
+
+            await form.ClickAsync("saveTop");
+            await form.ClickTextAsync("Guardar encima");
+
+            var stored = await Db.Articles.Find(a => a.Id == article.Id).SingleAsync();
+            Assert.Equal((slug, ArticleStatus.Publicado, "Nuevo titular para la guía"), (stored.Slug, stored.Status, stored.Title));
+            Assert.Equal(slug, form.Html().QuerySelector("#slug")!.GetAttribute("value"));
+        }
+        finally
+        {
+            await Db.Articles.DeleteOneAsync(a => a.Id == article.Id);
+            await Db.ContentVersions.DeleteManyAsync(v => v.ContentId == article.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Un_revisor_que_aprueba_encima_de_otra_aprobacion_lo_sabe_y_el_formulario_se_cierra()
+    {
+        var article = await SendToReviewAsync($"dos-revisores-{Guid.NewGuid():N}");
+        try
+        {
+            var first = await factory.OpenAsync<ArticleForm>(await AdminClient.AddUserAsync(factory, AdminRole.Revisor), new() { ["Id"] = article.Id });
+            var second = await factory.OpenAsync<ArticleForm>(await AdminClient.AddUserAsync(factory, AdminRole.Revisor), new() { ["Id"] = article.Id });
+            await second.ChangeAsync("decisionPublish", "on");
+            await second.ClickAsync("approve");
+
+            await first.ChangeAsync("decisionKeep", "on");
+            await first.ClickAsync("approve");
+            await first.ClickTextAsync("Aprobar de todas formas");
+
+            Assert.Contains("Otra persona ya revisó este artículo", first.Text("#formMessage"));
+            Assert.False(first.Has("[data-approval]"));
+            Assert.False(first.Has("#saveTop"));
+            Assert.Contains("Ya no puedes editar este artículo", first.Html().Body!.TextContent);
+            Assert.Equal(ArticleStatus.Publicado, (await Db.Articles.Find(a => a.Id == article.Id).SingleAsync()).Status);
+        }
+        finally
+        {
+            await Db.Articles.DeleteOneAsync(a => a.Id == article.Id);
+            await Db.ContentVersions.DeleteManyAsync(v => v.ContentId == article.Id);
+        }
+    }
+
+    [Fact]
     public async Task Validar_corregir_y_revisar_el_SEO_con_los_servicios_reales_leen_la_pantalla_y_no_guardan_nada()
     {
         var editor = await AdminClient.AddUserAsync(factory, AdminRole.Editor);

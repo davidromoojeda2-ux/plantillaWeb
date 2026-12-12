@@ -36,6 +36,10 @@ public partial class ArticleForm
     private string? _inheritedCover;
     private List<string> _documentIds = [];
     private IReadOnlyCollection<string> _bodyDocumentIds = [];
+
+    // Adjuntados a mano: se quedan aunque también estén en el cuerpo y se quite su bloque. El servidor guarda una sola lista
+    // (los del cuerpo y los de a mano), así que al abrir solo se sabe de los que no están en el cuerpo.
+    private HashSet<string> _handDocumentIds = [];
     private IReadOnlyList<DocumentResponseDto> _knownDocuments = [];
     private string _blocksJson = "[]";
     private string? _draftKey;
@@ -101,7 +105,11 @@ public partial class ArticleForm
         _cover = new ArticleCover(saved.CoverImageId, saved.CoverImageUrl);
         _documentIds = [.. saved.DocumentIds];
         _bodyDocumentIds = DocumentsIn(saved.Blocks);
+        _handDocumentIds.UnionWith(_documentIds.Where(id => !_bodyDocumentIds.Contains(id)));
     }
+
+    /// <summary>Los que solo vienen de un bloque del cuerpo: no se quitan desde la lista ni salen marcados al elegir.</summary>
+    private IReadOnlyCollection<string> BodyOnlyDocuments => [.. _bodyDocumentIds.Where(id => !_handDocumentIds.Contains(id))];
 
     private static HashSet<string> DocumentsIn(IEnumerable<ContentBlockDto> blocks) =>
         [.. blocks.OfType<ContentDocumentBlockDto>().Select(b => b.DocumentId).OfType<string>()];
@@ -148,7 +156,10 @@ public partial class ArticleForm
         if (fields.ContainsKey("coverUrl") || fields.ContainsKey("coverImageId"))
             _cover = new ArticleCover(Blank(fields.GetValueOrDefault("coverImageId")), Blank(fields.GetValueOrDefault("coverUrl")));
         if (fields.TryGetValue("documentIds", out var documents))
+        {
             _documentIds = [.. documents.Split(',', StringSplitOptions.RemoveEmptyEntries).Where(Domain.Common.EntityId.IsValid)];
+            _handDocumentIds.UnionWith(_documentIds.Where(id => !_bodyDocumentIds.Contains(id)));
+        }
     }
 
     private string[] AllowedStatuses => _options.Permissions.CanPublish
@@ -186,8 +197,12 @@ public partial class ArticleForm
     private void DocumentsChanged(IReadOnlyList<string> ids)
     {
         _documentIds = [.. ids];
+        _handDocumentIds.IntersectWith(ids);
         MarkFieldsChanged();
     }
+
+    /// <summary>Lo marcado en la biblioteca es lo adjuntado a mano, esté o no también en el cuerpo.</summary>
+    private void DocumentsPicked(IReadOnlyList<string> ids) => _handDocumentIds = [.. ids];
 
     // ── Selector de medios (fuera del <form>) ─────────────────────────────
 
