@@ -15,11 +15,12 @@
 - Entrada activa por prefijo de la ruta (`/admin` exacto para Panel). La miga sale del título de la vista y del grupo de la entrada activa.
 - La cabecera es una franja azul (`bg-brand-900`) de 280 px tras el contenido, como el prototipo; las tarjetas suben sobre ella.
 - En móvil el menú sigue plegado bajo la barra (`admin-menu.js`).
-- El avatar abre un `<details>` con «Mi cuenta» y «Cerrar sesión».
+- El avatar enlaza a «Mi cuenta»; la cuenta y «Cerrar sesión» van al pie del menú (en móvil, dentro del panel plegado).
+- Con `ViewData["Focus"]` (editor de artículo) no hay menú ni franja: el formulario pinta su barra. El layout sigue emitiendo el token antiforgery, que usa la subida de imágenes del editor.
 
 ## Inicio
 
-- Componentes pequeños en `Components/Admin/Dashboard/`: `KpiCard`, `AdSensePath`, `SiteHealthCard`, `VisitsEmpty`.
+- Indicadores, medidores y filas de salud como `RenderFragment` dentro de `DashboardHome`.
 - Los avisos de comentarios pendientes y la salud SEO se conservan debajo.
 
 ## Artículos
@@ -29,5 +30,5 @@
 
 ## Editor
 
-- `ArticleForm.razor` pinta la barra superior (sticky) y la rejilla `1fr 340px`. Los botones llaman a los mismos métodos de guardado.
+- `ArticleForm.razor` pinta la barra superior (sticky) y la rejilla `1fr 340px`. «Guardar cambios» (`#saveTop`) guarda con el estado elegido en Publicación; «Publicar», «Programar» o «Enviar a revisión» fijan ese estado y guardan.
 - El editor de bloques (TypeScript) cambia solo la interfaz: menú de inserción con filtro (`menus.ts`) y menú de bloque con ancho completo, mover y eliminar. Las pruebas de Vitest cubren el filtro y el menú.
