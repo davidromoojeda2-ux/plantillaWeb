@@ -37,7 +37,7 @@ public sealed class GetPublicationsPageHandler(IPublicContentReader reader) : IQ
     {
         var text = query.Query?.Trim() ?? string.Empty;
         var allCategories = await reader.GetCategoriesAsync(ct);
-        var filters = text.Length == 0 ? await reader.GetMainCategoriesAsync(allCategories, ct: ct) : [];
+        var filters = text.Length == 0 ? await reader.GetMainCategoriesAsync(allCategories, ct) : [];
         var category = filters.FirstOrDefault(c => string.Equals(c.Slug, query.CategorySlug, StringComparison.OrdinalIgnoreCase));
 
         var (items, total) = text.Length > 0

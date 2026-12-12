@@ -1,4 +1,8 @@
 using AngleSharp.Html.Parser;
+using Domain.Entities;
+using Infrastructure.Persistence;
+using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Driver;
 using paginaWeb.Models;
 using Web.IntegrationTests.Infraestructura;
 
@@ -58,6 +62,28 @@ public sealed class ListingFilterTests(SiteFactory factory)
         Assert.Equal([Ruta, "/categoria/" + TestData.SubcategoriaSlug], documento.QuerySelectorAll(".filter-chip").Select(a => a.GetAttribute("href")));
         Assert.Equal(activo, documento.QuerySelector(".filter-chip[aria-current=page]")?.TextContent);
         Assert.Null(documento.QuerySelector(".page-hero aside"));
+    }
+
+    [Fact]
+    public async Task Una_categoria_sin_subcategorias_no_muestra_filtros()
+    {
+        var categorias = factory.Services.GetRequiredService<MongoDbContext>().Categories;
+        var sola = new Category { Id = "c00000000000000000000099", Name = "Sin hijas", Slug = "sin-hijas", Order = 9 };
+        await categorias.InsertOneAsync(sola);
+        try
+        {
+            using var client = factory.CreatePublicClient();
+
+            var documento = await AbrirAsync(client, "/categoria/sin-hijas");
+
+            Assert.Equal("Sin hijas", documento.QuerySelector("h1")?.TextContent);
+            Assert.Null(documento.QuerySelector(".filter-bar"));
+        }
+        finally
+        {
+            await categorias.DeleteOneAsync(c => c.Id == sola.Id);
+            await factory.ClearOutputCacheAsync();
+        }
     }
 
     [Fact]

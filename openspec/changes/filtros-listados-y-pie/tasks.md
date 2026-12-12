@@ -7,3 +7,4 @@
 - [x] 1.5 Instantáneas revisadas: `head` sin cambios.
 - [x] 1.6 Compilación en Release y pruebas en verde.
 - [x] 1.7 Comprobación en navegador, escritorio y móvil.
+- [x] 1.8 Sin subcategorías no hay barra; filtros y guías sin cortes desde 320 px.

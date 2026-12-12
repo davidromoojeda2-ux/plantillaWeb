@@ -8,7 +8,7 @@ Dejar que el lector acote y ordene los listados sin duplicar páginas para los b
 
 ### Requirement: Filtros de la categoría
 
-La página de una categoría SHALL mostrar bajo el hero «Todas» y sus subcategorías, con la actual marcada. Sin subcategorías, SHALL ofrecer las categorías principales con artículos.
+La página de una categoría SHALL mostrar bajo el hero «Todas» y sus subcategorías, con la actual marcada. Sin subcategorías, SHALL NOT mostrar la barra de filtros.
 
 #### Scenario: Subcategoría
 
@@ -18,7 +18,7 @@ La página de una categoría SHALL mostrar bajo el hero «Todas» y sus subcateg
 #### Scenario: Categoría sin subcategorías
 
 - **WHEN** se abre una categoría principal sin subcategorías
-- **THEN** los filtros son las categorías principales, con la actual marcada, y «Todas» lleva a Publicaciones
+- **THEN** no hay barra de filtros y las publicaciones siguen al hero
 
 ### Requirement: Filtros de Publicaciones
 
@@ -56,3 +56,12 @@ Las vistas filtradas u ordenadas SHALL declarar como canonical la dirección sin
 
 - **WHEN** se abre `/categoria/{slug}?orden=mas-leidos`
 - **THEN** la canonical es `/categoria/{slug}`
+
+### Requirement: Filtros y guías sin cortes en pantallas estrechas
+
+Los filtros de los listados y las guías esenciales de la portada SHALL verse enteros en cualquier ancho desde 320 px, sin deslizar en horizontal.
+
+#### Scenario: Móvil
+
+- **WHEN** se abre Publicaciones o la portada en un móvil
+- **THEN** los filtros pasan de fila y las guías se apilan, sin que nada se salga de la pantalla

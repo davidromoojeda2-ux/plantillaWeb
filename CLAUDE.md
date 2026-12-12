@@ -17,6 +17,7 @@ según el plan validado; la fase 0 crea la red de seguridad.
 - `Domain/` (dominio), `Application/` (casos de uso y puertos), `Infrastructure/` (MongoDB, R2/S3, IA, Serper, imágenes), `paginaWeb/` (sitio público, área `Admin`, componentes Blazor, worker embebido). Renombrados en la fase 1 desde `Domine/` y `Aplication/` (decisión D1).
 - Pruebas en `tests/`: unitarias por área, `Web.IntegrationTests` (aplicación completa con MongoDB efímero e instantáneas HTML en `Instantaneas/`) y `Architecture.Tests` (reglas de dependencia con línea base).
 - Estilos con Tailwind v4 en `paginaWeb/Styles` (se compilan con `pnpm` antes de `Build`).
+- Desplegables: siempre un `<select>` nativo. `paginaWeb/Styles/components/select.css` les da a todos el mismo menú, en el sitio y en el admin; no se crean menús a medida ni se cambia su aspecto en cada vista (solo tamaño y borde del campo). El fondo del campo debe ser opaco: la flecha lo hereda.
 - Scripts nuevos en TypeScript en `paginaWeb/Scripts/<página>/main.ts`; salen a `wwwroot/js/dist`, que no va al repositorio. `SkipTailwind=true` también los omite. En las vistas públicas, todo `<script>` que se ejecute lleva `nonce="@ViewData.Site().Ads.Nonce"`; sin él, la CSP activa lo bloquea.
 - Solución: `paginaWeb.slnx`.
 

@@ -32,8 +32,7 @@ public sealed record CategoryPageViewModel(
     CategoryResponseDto? ParentCategory = null,
     IReadOnlyList<CategoryResponseDto>? Subcategories = null,
     IReadOnlyList<ArticleCardViewModel>? MostRead = null,
-    ArticleListOrder Order = ArticleListOrder.Newest,
-    IReadOnlyList<CategoryResponseDto>? MainCategories = null);
+    ArticleListOrder Order = ArticleListOrder.Newest);
 
 /// <summary>
 /// Orden del listado en la URL (<c>?orden=mas-leidos</c>). El orden por fecha es el de siempre y no

@@ -256,14 +256,6 @@
         });
     }
 
-    // 8. Barra de filtros: en móvil, deja a la vista el filtro activo
-    function initFilterBars() {
-        document.querySelectorAll('[data-filter-bar]').forEach(function (bar) {
-            var active = bar.querySelector('[aria-current]');
-            if (active) bar.scrollLeft += active.getBoundingClientRect().left - bar.getBoundingClientRect().left - 16;
-        });
-    }
-
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
             initNavbar();
@@ -271,7 +263,6 @@
             initWhatsAppFloatToggle();
             initVideos();
             initSortForms();
-            initFilterBars();
         });
     } else {
         initNavbar();
@@ -279,6 +270,5 @@
         initWhatsAppFloatToggle();
         initVideos();
         initSortForms();
-        initFilterBars();
     }
 })();

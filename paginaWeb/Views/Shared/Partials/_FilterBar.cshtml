@@ -1,8 +1,8 @@
 @model FilterBarViewModel
-@* Barra de filtros: en móvil se desliza en horizontal; en escritorio ocupa las filas que necesite. *@
+@* Barra de filtros: ocupa las filas que necesite en cualquier pantalla. *@
 <div class="filter-bar">
     <div class="container filter-bar__inner">
-        <nav class="filter-bar__nav" aria-label="@Model.Label" data-filter-bar>
+        <nav class="filter-bar__nav" aria-label="@Model.Label">
             <ul class="filter-bar__list" role="list">
                 @foreach (var chip in Model.Chips)
                 {

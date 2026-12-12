@@ -251,22 +251,6 @@ public sealed class ConsultasDePaginaTests
         Assert.Single(page.Items);
     }
 
-    [Fact]
-    public async Task Sin_subcategorias_la_categoria_ofrece_las_principales_y_a_si_misma()
-    {
-        PrepararCategorias();
-        _reader.Setup(r => r.GetCategoryBySlugAsync("vacia", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new CategoryResponseDto { Id = "vac", Slug = "vacia", IsActive = true });
-        _reader.Setup(r => r.GetArticlesByCategoryAsync("vac", 1, GetCategoryPageHandler.PageSize, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((new List<ArticleResponseDto>(), 0L));
-        _reader.Setup(r => r.GetMostReadArticlesByCategoryAsync("vac", It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
-
-        var page = (await new GetCategoryPageHandler(_reader.Object).HandleAsync(new GetCategoryPageQuery("vacia"))).Value;
-
-        Assert.Empty(page.Subcategories);
-        Assert.Equal(["bat", "pla", "vac"], page.MainCategories.Select(c => c.Id));
-    }
-
     /// <summary>Dos principales con artículos, una vacía, una inactiva y una subcategoría.</summary>
     private void PrepararCategorias()
     {

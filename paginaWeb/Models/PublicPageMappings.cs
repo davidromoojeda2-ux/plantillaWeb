@@ -28,8 +28,7 @@ public static class PublicPageMappings
             ParentCategory: data.ParentCategory,
             Subcategories: data.Subcategories,
             MostRead: data.MostRead.Select(article => Card(article, data.Images, categoryName)).ToList(),
-            Order: data.Order,
-            MainCategories: data.MainCategories);
+            Order: data.Order);
     }
 
     public static PublicacionesPageViewModel ToViewModel(this PublicationsPageData data) =>

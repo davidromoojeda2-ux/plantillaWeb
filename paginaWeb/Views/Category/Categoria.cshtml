@@ -16,20 +16,18 @@
     var sort = Model.TotalCount > 1
         ? new SortViewModel($"{Url.Action("Categoria", "Category", new { slug = Model.Category.Slug })}#publicaciones", Model.Order)
         : null;
-    // Filtro: «Todas» y las subcategorías. Sin subcategorías, las categorías principales.
+    // Filtro: «Todas» y las subcategorías. Sin subcategorías no hay barra.
     var orden = Model.Order.ToQueryValue();
     string? CategoryHref(string slug) => Url.Action("Categoria", "Category", new { slug, orden });
     var root = Model.ParentCategory ?? Model.Category;
-    var hasSubcategories = Model.Subcategories is { Count: > 0 };
-    var filters = new FilterBarViewModel(
-        hasSubcategories ? $"Subcategorías de {root.Name}" : "Categorías",
-        [
-            hasSubcategories
-                ? new FilterChip("Todas", CategoryHref(root.Slug), Model.ParentCategory is null)
-                : new FilterChip("Todas", Url.Action("Index", "Publicaciones", new { orden }), false),
-            .. (hasSubcategories ? Model.Subcategories : Model.MainCategories ?? [])!
-                .Select(c => new FilterChip(c.Name, CategoryHref(c.Slug), c.Slug == Model.Category.Slug))
-        ]);
+    var filters = Model.Subcategories is { Count: > 0 } subcategories
+        ? new FilterBarViewModel(
+            $"Subcategorías de {root.Name}",
+            [
+                new FilterChip("Todas", CategoryHref(root.Slug), Model.ParentCategory is null),
+                .. subcategories.Select(c => new FilterChip(c.Name, CategoryHref(c.Slug), c.Slug == Model.Category.Slug))
+            ])
+        : null;
     var featuredTheme = CategoryTheme.Resolve(Model.Category.Name, Model.Category.Slug);
 }
 
@@ -115,7 +113,10 @@
         </div>
     </header>
 
-    <partial name="Partials/_FilterBar" model="filters" />
+    @if (filters is not null)
+    {
+        <partial name="Partials/_FilterBar" model="filters" />
+    }
 
             <!-- ─── 2. Publicaciones ──────────────────────────────────────────── -->
             <section id="publicaciones" class="page-section container" aria-labelledby="publicaciones-title">

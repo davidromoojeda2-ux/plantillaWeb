@@ -235,6 +235,7 @@
 
 /* ─── Módulos de Componentes Centralizados (Tailwind Single Source) ────────── */
 @import "./components/tokens-compat.css";
+@import "./components/select.css";
 @import "./components/navbar.css";
 @import "./components/article-prose.css";
 @import "./components/home.css";
