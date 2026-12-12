@@ -36,15 +36,17 @@ public sealed class GetPublicationsPageHandler(IPublicContentReader reader) : IQ
     public async Task<Result<PublicationsPageData>> HandleAsync(GetPublicationsPageQuery query, CancellationToken ct = default)
     {
         var text = query.Query?.Trim() ?? string.Empty;
+        // ?page=0 o negativa llega de la URL: se trata como la primera en vez de pedir un salto negativo.
+        var page = Math.Max(1, query.Page);
         var allCategories = await reader.GetCategoriesAsync(ct);
         var filters = text.Length == 0 ? await reader.GetMainCategoriesAsync(allCategories, ct) : [];
         var category = filters.FirstOrDefault(c => string.Equals(c.Slug, query.CategorySlug, StringComparison.OrdinalIgnoreCase));
 
         var (items, total) = text.Length > 0
-            ? await reader.SearchArticlesAsync(text, query.Page, PageSize, ct)
+            ? await reader.SearchArticlesAsync(text, page, PageSize, ct)
             : category is not null
-                ? await reader.GetArticlesByCategoryAsync(category.Id, query.Page, PageSize, query.Order, ct)
-                : await reader.GetPublishedArticlesAsync(query.Page, PageSize, query.Order, ct);
+                ? await reader.GetArticlesByCategoryAsync(category.Id, page, PageSize, query.Order, ct)
+                : await reader.GetPublishedArticlesAsync(page, PageSize, query.Order, ct);
 
         var suggestions = text.Length > 0 && total == 0
             ? await reader.GetMostReadArticlesAsync(SuggestionCount, ct)
@@ -54,6 +56,6 @@ public sealed class GetPublicationsPageHandler(IPublicContentReader reader) : IQ
         var images = await reader.GetImagesAsync(
             items.Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id))!, ct);
 
-        return new PublicationsPageData(text, items, total, query.Page, PageSize, categoryNames, images, suggestions, filters, category, query.Order);
+        return new PublicationsPageData(text, items, total, page, PageSize, categoryNames, images, suggestions, filters, category, query.Order);
     }
 }
