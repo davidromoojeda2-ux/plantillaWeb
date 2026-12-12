@@ -159,7 +159,9 @@
         (ApiScopes.ContentRead, "Leer contenido: artículos, páginas, categorías y comentarios sin datos personales"),
         (ApiScopes.ContentWrite, "Crear y editar borradores e importar imágenes; siempre quedan en revisión"),
         (ApiScopes.SettingsRead, "Ver el estado de la automatización"),
-        (ApiScopes.AutomationRun, "Ejecutar la automatización; consume créditos de IA")
+        (ApiScopes.AutomationRun, "Ejecutar la automatización; consume créditos de IA"),
+        (ApiScopes.SolarRead, "Ver las cifras de la calculadora solar y sus avisos"),
+        (ApiScopes.SolarPropose, "Proponer cifras de la calculadora con su fuente; siempre quedan en revisión")
     ];
 
     private readonly HashSet<string> _scopes = [];
