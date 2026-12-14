@@ -71,6 +71,7 @@
     private static string Label(AuditAction action) => action switch
     {
         AuditAction.SignedIn => "Entró en el panel",
+        AuditAction.SignedOut => "Salió del panel",
         AuditAction.AccountLocked => "Cuenta bloqueada por intentos fallidos",
         AuditAction.PasswordChanged => "Cambió su contraseña",
         AuditAction.UserCreated => "Creó una cuenta",

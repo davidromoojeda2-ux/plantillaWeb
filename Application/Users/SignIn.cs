@@ -21,6 +21,13 @@ public sealed record AdminSession(
 [NoPermissionRequired("Es el propio acceso al panel.")]
 public sealed record SignInCommand(string? Username, string? Password) : ICommand<AdminSession>;
 
+/// <summary>
+/// Cierra la sesión renovando el sello de la cuenta: ninguna copia de la cookie sigue valiendo y se cierran
+/// también las demás sesiones abiertas de esa persona.
+/// </summary>
+[NoPermissionRequired("Cada persona cierra su propia sesión, también cuando tiene la contraseña pendiente y la sesión no da permisos.")]
+public sealed record SignOutCommand : ICommand<Unit>;
+
 /// <summary>Comprueba que una sesión abierta sigue siendo válida.</summary>
 public sealed record GetAdminSessionQuery(string? UserId, string? SecurityStamp) : IQuery<AdminSession>;
 
@@ -85,6 +92,23 @@ internal sealed class SignInHandler(
         var session = AdminSession.From(user);
         await audit.RecordAsync(session.ToActor(), AuditAction.SignedIn, user.Id, user.Username, ct);
         return session;
+    }
+}
+
+internal sealed class SignOutHandler(IAdminUserRepository users, ICurrentActor currentActor, IAuditTrail audit)
+    : ICommandHandler<SignOutCommand, Unit>
+{
+    public async Task<Result<Unit>> HandleAsync(SignOutCommand command, CancellationToken ct = default)
+    {
+        var actor = await currentActor.GetAsync(ct);
+        var user = actor is { Kind: ActorKind.User, Id: { } id } ? await users.GetByIdAsync(id) : null;
+        if (user is not { IsActive: true })
+            return Error.Forbidden();
+
+        user.CerrarSesiones();
+        await users.UpdateAsync(user, ct);
+        await audit.RecordAsync(AuditAction.SignedOut, user.Id, user.Username, ct);
+        return Unit.Value;
     }
 }
 

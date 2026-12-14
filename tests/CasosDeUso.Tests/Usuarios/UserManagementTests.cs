@@ -151,4 +151,52 @@ public class UserManagementTests
         Assert.False(result.Value.MustChangePassword);
         Assert.NotEqual(previous, result.Value.SecurityStamp);
     }
+
+    [Fact]
+    public async Task Salir_cambia_el_sello_y_ninguna_copia_de_la_sesion_sigue_valiendo()
+    {
+        var user = Add("ana", AdminRole.Editor);
+        var session = AdminSession.From(user);
+
+        var result = await new SignOutHandler(_repo.Object, FakeActor.User(user.Role, user.Id), _audit.Object)
+            .HandleAsync(new SignOutCommand());
+
+        Assert.True(result.IsSuccess);
+        Assert.NotEqual(session.SecurityStamp, user.SecurityStamp);
+        _repo.Verify(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once);
+        var check = await new GetAdminSessionHandler(_repo.Object)
+            .HandleAsync(new GetAdminSessionQuery(session.UserId, session.SecurityStamp));
+        Assert.True(check.IsFailure);
+        _audit.Verify(a => a.RecordAsync(AuditAction.SignedOut, user.Id, user.Username, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Con_la_contrasena_pendiente_tambien_se_puede_salir()
+    {
+        var user = Add("ana", AdminRole.Editor, temporary: true);
+        var previous = user.SecurityStamp;
+        var withoutPermissions = new FakeActor(AdminSession.From(user).ToActor());
+
+        var result = await new SignOutHandler(_repo.Object, withoutPermissions, _audit.Object).HandleAsync(new SignOutCommand());
+
+        Assert.True(result.IsSuccess);
+        Assert.NotEqual(previous, user.SecurityStamp);
+    }
+
+    [Fact]
+    public async Task Salir_sin_una_cuenta_del_panel_no_cambia_nada()
+    {
+        var user = Add("ana", AdminRole.Editor);
+        var previous = user.SecurityStamp;
+
+        foreach (var actor in new[] { new FakeActor(Actor.Anonymous), FakeActor.System, FakeActor.User(AdminRole.Editor, "b00000000000000000000099") })
+        {
+            var result = await new SignOutHandler(_repo.Object, actor, _audit.Object).HandleAsync(new SignOutCommand());
+            Assert.Equal(ErrorType.Forbidden, result.Error!.Type);
+        }
+
+        Assert.Equal(previous, user.SecurityStamp);
+        _repo.Verify(r => r.UpdateAsync(It.IsAny<AdminUser>(), It.IsAny<CancellationToken>()), Times.Never);
+        _audit.VerifyNoOtherCalls();
+    }
 }

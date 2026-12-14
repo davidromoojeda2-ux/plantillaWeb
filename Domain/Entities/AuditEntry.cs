@@ -5,6 +5,7 @@ namespace Domain.Entities;
 public enum AuditAction
 {
     SignedIn,
+    SignedOut,
     AccountLocked,
     PasswordChanged,
     UserCreated,
