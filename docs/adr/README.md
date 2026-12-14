@@ -16,5 +16,6 @@
 | [ADR-012](ADR-012-informe-solar-pdfsharp.md) | Informe solar en PDF con PDFsharp 6.2.4, la última versión MIT | Aceptada |
 | [ADR-013](ADR-013-cifras-solares-versionadas-con-propuestas.md) | Cifras de la calculadora versionadas, con propuestas de agentes y firma humana | Aceptada |
 | [ADR-014](ADR-014-consentimiento-solo-mensaje-google.md) | El consentimiento de cookies lo pide solo el mensaje RGPD de Google | Propuesta |
+| [ADR-015](ADR-015-claves-data-protection-en-mongodb.md) | Las claves de Data Protection se guardan en MongoDB, cifradas con un certificado | Propuesta |
 
 Plantilla y pasos: skill `adr` (`.claude/skills/adr/SKILL.md`).
