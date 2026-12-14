@@ -11,6 +11,7 @@ public static partial class HtmlNormalizer
     public static string Normalize(string html)
     {
         html = VersionQuery().Replace(html, "?v={huella}");
+        html = CompiledScriptVersion().Replace(html, "${path}");
         html = Fingerprint().Replace(html, "${name}.{huella}.${ext}");
         html = AntiforgeryToken().Replace(html, "${prefix}{token}");
         html = CopyrightYear().Replace(html, "${prefix}{año}");
@@ -19,6 +20,11 @@ public static partial class HtmlNormalizer
 
     [GeneratedRegex(@"\?v=[A-Za-z0-9_\-]+")]
     private static partial Regex VersionQuery();
+
+    // Los scripts de js/dist solo llevan versión si están compilados, y las pruebas no los necesitan:
+    // en local suelen faltar y en el CI se compilan antes de las pruebas.
+    [GeneratedRegex(@"(?<path>/js/dist/[\w/\-]+\.js)\?v=\{huella\}")]
+    private static partial Regex CompiledScriptVersion();
 
     // Recursos con huella de MapStaticAssets, por ejemplo site.ab12cd34ef.css
     [GeneratedRegex(@"(?<name>[\w\-]+)\.[a-z0-9]{10}\.(?<ext>css|js|svg|png|webp|ico)\b")]

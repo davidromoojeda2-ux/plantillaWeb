@@ -198,9 +198,9 @@ public sealed class SolarCalculatorTests(SiteFactory factory)
     {
         using var client = factory.WithSolarCalculator().WithFixedClock().CreatePublic();
 
+        // HtmlNormalizer quita la versión de los scripts de js/dist, que solo aparece si están compilados.
         var html = HtmlNormalizer.Normalize(await client.GetStringAsync(Ruta));
-        // La versión solo aparece si el script está compilado, y las pruebas no lo necesitan.
-        await Verify(html.Replace("calculadora/main.js?v={huella}", "calculadora/main.js"), extension: "html")
+        await Verify(html, extension: "html")
             .UseDirectory("Instantaneas")
             .UseFileName("calculadora-solar");
     }
