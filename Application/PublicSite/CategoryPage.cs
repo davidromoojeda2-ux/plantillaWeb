@@ -51,13 +51,15 @@ public sealed class GetCategoryPageHandler(IPublicContentReader reader) : IQuery
             .OrderBy(c => c.Order)
             .ToList();
 
-        var (articles, total) = await reader.GetArticlesByCategoryAsync(category.Id, query.Page, PageSize, query.Order, ct);
-        var mostRead = query.Page <= 1
+        // ?page=0 o negativa llega de la URL: se trata como la primera en vez de pedir un salto negativo.
+        var page = Math.Max(1, query.Page);
+        var (articles, total) = await reader.GetArticlesByCategoryAsync(category.Id, page, PageSize, query.Order, ct);
+        var mostRead = page == 1
             ? await reader.GetMostReadArticlesByCategoryAsync(category.Id, MostReadCount, ct)
             : [];
         var images = await reader.GetImagesAsync(
             articles.Select(a => a.CoverImageId).Where(id => !string.IsNullOrEmpty(id))!, ct);
 
-        return new CategoryPageData(category, parentCategory, subcategories, articles, total, query.Page, PageSize, images, mostRead, query.Order);
+        return new CategoryPageData(category, parentCategory, subcategories, articles, total, page, PageSize, images, mostRead, query.Order);
     }
 }

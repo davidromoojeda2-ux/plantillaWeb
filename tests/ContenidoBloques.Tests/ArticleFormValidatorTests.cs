@@ -398,6 +398,45 @@ public class ArticleFormValidatorTests
         Assert.DoesNotContain("/articulos/inventado", text);
     }
 
+    [Theory]
+    [InlineData("http://localhost:5034/articulos/x")]
+    [InlineData("https://localhost/")]
+    [InlineData("http://LOCALHOST/x")]
+    [InlineData("http://admin.localhost:8080/x")]
+    [InlineData("http://127.0.0.1:8080/x")]
+    [InlineData("http://127.12.0.1/")]
+    [InlineData("http://0.0.0.0:5000/")]
+    [InlineData("http://[::1]:5000/x")]
+    public void Reconoce_los_servidores_locales(string url)
+    {
+        Assert.True(ArticleFormValidator.IsLocalHost(new Uri(url)));
+        Assert.True(ArticleFormValidator.IsLocalLink(url));
+    }
+
+    [Theory]
+    [InlineData("https://localhost.example.com/")]
+    [InlineData("https://mylocalhost/")]
+    [InlineData("https://203.0.113.10/informe")]
+    [InlineData("https://unautonomo.com/")]
+    [InlineData("/articulos/x")]
+    [InlineData("mailto:hola@localhost")]
+    public void No_confunde_otros_hosts_con_un_servidor_local(string url)
+    {
+        Assert.False(ArticleFormValidator.IsLocalLink(url));
+    }
+
+    [Theory]
+    [InlineData("https://unautonomo.com")]
+    [InlineData(null)]
+    public void Un_enlace_a_un_servidor_local_es_interno(string? site)
+    {
+        var baseUri = site is null ? null : new Uri(site);
+
+        Assert.True(ArticleFormValidator.IsInternalLink("http://localhost:5034/articulos/x", baseUri));
+        Assert.True(ArticleFormValidator.IsInternalLink("http://127.0.0.1/articulos/x", baseUri));
+        Assert.False(ArticleFormValidator.IsInternalLink("https://203.0.113.10/informe", baseUri));
+    }
+
     [Fact]
     public void Distingue_enlaces_internos_de_externos()
     {

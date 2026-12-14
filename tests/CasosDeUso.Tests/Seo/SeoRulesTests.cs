@@ -77,6 +77,29 @@ public class SeoRulesTests
     }
 
     [Fact]
+    public void Un_enlace_a_un_servidor_local_es_un_error_que_dice_cual_es_y_cuantos_hay()
+    {
+        var links = Linked with { Local = ["http://localhost:5034/articulos/a", "http://localhost:5034/articulos/b"] };
+
+        var issue = Assert.Single(SeoRules.Check(Healthy() with { Links = links }, Now));
+
+        Assert.Equal((SeoRules.LocalLink, SeoSeverity.Error, "contentBlocksEditor"), (issue.Code, issue.Severity, issue.Field));
+        Assert.Contains("http://localhost:5034/articulos/a", issue.Message);
+        Assert.Contains("2 enlaces", issue.Message);
+    }
+
+    [Fact]
+    public void Una_fuente_a_la_portada_de_un_dominio_es_un_aviso_informativo()
+    {
+        var links = Linked with { SourceRoots = ["https://www.idae.es/"] };
+
+        var issue = Assert.Single(SeoRules.Check(Healthy() with { Links = links }, Now));
+
+        Assert.Equal((SeoRules.SourceRoot, SeoSeverity.Info), (issue.Code, issue.Severity));
+        Assert.Contains("www.idae.es", issue.Message);
+    }
+
+    [Fact]
     public void Avisa_si_no_enlaza_ningun_articulo() =>
         Assert.Equal([SeoRules.NoInternalLinks], CodesOf(Healthy() with { Links = new([], [], 1) }));
 
@@ -116,7 +139,7 @@ public class SeoRulesTests
         {
             Title = "corto", Summary = "", HasCover = false, ImageCount = 0, ImagesMissingAlt = 1, CoverMissingAlt = true,
             HasCategory = false, HasHeadings = false, WordCount = 1, UpdatedAt = Now.AddYears(-2),
-            Links = new([], ["/articulos/x"], 0)
+            Links = new([], ["/articulos/x"], 0, ["http://localhost/x"], ["https://www.idae.es/"])
         };
 
         var known = SeoRules.Types.Select(t => t.Code).ToHashSet();

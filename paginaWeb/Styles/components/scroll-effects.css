@@ -1,0 +1,252 @@
+/* ==========================================================================
+   Efectos de scroll del sitio público (cambio efectos-scroll-publicos).
+
+   Solo CSS, sin script. Un navegador sin soporte, la impresión o quien pide
+   movimiento reducido ven la página como si esta hoja no existiera.
+
+   1. Con disparadores de scroll (timeline-trigger): cuando un bloque asoma un
+      15 %, se reproduce una animación de duración fija una sola vez, como el
+      antiguo reveal.js. Lo que está en pantalla al cargar se anima al abrir;
+      lo de debajo espera oculto hasta entrar.
+   2. Sin disparadores pero con animaciones ligadas al scroll (Safari): el
+      bloque se anima a la vez que se desplaza, en el primer 20 % de su paso.
+   3. El hero usa siempre el scroll: parallax del fondo y salida del texto.
+
+   - --se-step (0-3) es la columna del bloque: retrasa su entrada (cascada).
+   - Cada bloque declara su disparador o su línea de tiempo (--se); la imagen,
+     el número y la raya usan el de su bloque, que la contiene.
+   - translate y scale sueltos, nunca transform: no pisan el zoom del hover.
+   - Nunca se anima un .ad-slot ni nada que lo contenga: solo piezas sueltas,
+     no secciones enteras.
+   ========================================================================== */
+
+@layer components {
+    @media screen and (prefers-reduced-motion: no-preference) {
+
+        /* ─── Fotogramas (el final es el estilo normal del elemento) ────────── */
+        @keyframes se-rise {
+            from { opacity: 0; translate: 0 32px; }
+        }
+
+        @keyframes se-settle {
+            from { scale: 1.1; }
+        }
+
+        @keyframes se-slide-in {
+            from { opacity: 0; translate: -28px 0; }
+        }
+
+        @keyframes se-draw {
+            from { scale: 0 1; }
+        }
+
+        @keyframes se-parallax {
+            to { translate: 0 30%; }
+        }
+
+        @keyframes se-leave {
+            to { opacity: 0; translate: 0 -48px; }
+        }
+
+        /* ─── 1. Disparadas por el scroll ───────────────────────────────────── */
+        @supports (timeline-trigger: --se view() entry 15%) {
+
+            /* Bloques que se disparan al asomar */
+            .section-head,
+            .post-card,
+            .latest__lead,
+            .latest__item,
+            .most-read__item,
+            .calc-promo,
+            .guide,
+            .topics > li,
+            .article-prose .article-figure,
+            .article-prose .table-responsive-wrapper,
+            .author-card {
+                timeline-trigger: --se view() entry 15% exit 100%;
+                animation-name: se-rise;
+                animation-duration: 700ms;
+                animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+                animation-delay: calc(var(--se-step, 0) * 90ms);
+                animation-fill-mode: both;
+                animation-trigger: --se play-forwards;
+            }
+
+            /* Piezas que se mueven con el disparador de su bloque */
+            .post-card__media img,
+            .latest__lead-media img,
+            .latest__thumb img {
+                animation-name: se-settle;
+                animation-duration: 1100ms;
+                animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+                animation-delay: calc(var(--se-step, 0) * 90ms);
+                animation-fill-mode: both;
+                animation-trigger: --se play-forwards;
+            }
+
+            .guide__number {
+                animation-name: se-slide-in;
+                animation-duration: 600ms;
+                animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+                animation-delay: calc(150ms + var(--se-step, 0) * 90ms);
+                animation-fill-mode: both;
+                animation-trigger: --se play-forwards;
+            }
+
+            .section-head__title::before {
+                transform-origin: left center;
+                animation-name: se-draw;
+                animation-duration: 600ms;
+                animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+                animation-delay: 200ms;
+                animation-fill-mode: both;
+                animation-trigger: --se play-forwards;
+            }
+        }
+
+        /* ─── 2. Ligadas al scroll (sin disparadores) ───────────────────────── */
+        /* Con una línea de tiempo de scroll, la duración se estira al tramo
+           entero; 1ms y no 0s, que no anima (y Firefox no acepta auto). */
+        @supports (animation-timeline: view()) and (not (timeline-trigger: --se view() entry 15%)) {
+            .section-head,
+            .section-head__title::before,
+            .post-card,
+            .post-card__media img,
+            .latest__lead,
+            .latest__item,
+            .latest__lead-media img,
+            .latest__thumb img,
+            .most-read__item,
+            .calc-promo,
+            .guide,
+            .guide__number,
+            .topics > li,
+            .article-prose .article-figure,
+            .article-prose .table-responsive-wrapper,
+            .author-card {
+                animation-duration: 1ms;
+                animation-timing-function: ease-out;
+                animation-fill-mode: both;
+                animation-range:
+                    cover calc(var(--se-step, 0) * 4%)
+                    cover calc(20% + var(--se-step, 0) * 4%);
+            }
+
+            /* overflow: hidden hace de la tarjeta un contenedor de scroll: su
+               imagen no vería el de la página, así que usa la línea del bloque. */
+            .section-head,
+            .post-card,
+            .latest__lead,
+            .latest__item,
+            .guide {
+                view-timeline: --se block;
+                animation-name: se-rise;
+                animation-timeline: --se;
+            }
+
+            .most-read__item,
+            .calc-promo,
+            .topics > li,
+            .article-prose .article-figure,
+            .article-prose .table-responsive-wrapper,
+            .author-card {
+                animation-name: se-rise;
+                animation-timeline: view();
+            }
+
+            .post-card__media img,
+            .latest__lead-media img,
+            .latest__thumb img {
+                animation-name: se-settle;
+                animation-timeline: --se;
+            }
+
+            .section-head__title::before {
+                transform-origin: left center;
+                animation-name: se-draw;
+                animation-timeline: --se;
+                animation-range: cover 6% cover 26%;
+            }
+
+            .guide__number {
+                animation-name: se-slide-in;
+                animation-timeline: --se;
+                animation-range:
+                    cover calc(6% + var(--se-step, 0) * 4%)
+                    cover calc(26% + var(--se-step, 0) * 4%);
+            }
+        }
+
+        /* ─── 3. Hero de la portada: parallax del fondo y salida del texto ──── */
+        /* El fondo baja al 30 % del ritmo de la página: el hueco que deja
+           arriba siempre queda fuera de la pantalla. */
+        @supports (animation-timeline: view()) {
+            .hero {
+                view-timeline: --se-hero block;
+            }
+
+            .hero__slides,
+            .hero__intro {
+                animation-duration: 1ms;
+                animation-timing-function: linear;
+                animation-fill-mode: both;
+                animation-timeline: --se-hero;
+            }
+
+            .hero__slides {
+                animation-name: se-parallax;
+                animation-range: exit 0% exit 100%;
+            }
+
+            .hero__intro {
+                animation-name: se-leave;
+                animation-range: exit 0% exit 60%;
+            }
+        }
+
+        /* ─── Cascada por columna (mismos cortes que las rejillas) ──────────── */
+        @media (min-width: 640px) and (max-width: 1023.98px) {
+            .post-grid > li:nth-child(2n),
+            .topics > li:nth-child(2n) {
+                --se-step: 1;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .most-read__list > li:nth-child(2n),
+            .guide:nth-child(2) {
+                --se-step: 1;
+            }
+
+            .guide:nth-child(3) {
+                --se-step: 2;
+            }
+
+            .guide:nth-child(n + 4) {
+                --se-step: 3;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .post-grid > li:nth-child(3n + 2),
+            .topics > li:nth-child(4n + 2),
+            .calc-promo {
+                --se-step: 1;
+            }
+
+            .post-grid > li:nth-child(3n + 3),
+            .topics > li:nth-child(4n + 3) {
+                --se-step: 2;
+            }
+
+            .topics > li:nth-child(4n + 4) {
+                --se-step: 3;
+            }
+
+            /* Junto a la calculadora, «Más leídos» va en una sola columna. */
+            .most-read:has(+ .calc-promo) .most-read__list > li:nth-child(2n) {
+                --se-step: 0;
+            }
+        }
+    }
+}

@@ -13,7 +13,18 @@ namespace Application.Seo;
 /// <param name="Outgoing">Slugs de los artículos publicados que enlaza, sin repetir y sin él mismo.</param>
 /// <param name="Broken">Enlaces tal como están escritos que no llevan a ningún artículo publicado.</param>
 /// <param name="Incoming">Artículos publicados que lo enlazan; <c>null</c> si no se puede saber.</param>
-public sealed record InternalLinks(IReadOnlyList<string> Outgoing, IReadOnlyList<string> Broken, int? Incoming);
+/// <param name="Local">Enlaces a un servidor local (<c>localhost</c>…), tal como están escritos: ningún visitante los abre.</param>
+/// <param name="SourceRoots">Enlaces externos a la portada de un dominio, tal como están escritos.</param>
+public sealed record InternalLinks(
+    IReadOnlyList<string> Outgoing,
+    IReadOnlyList<string> Broken,
+    int? Incoming,
+    IReadOnlyList<string>? Local = null,
+    IReadOnlyList<string>? SourceRoots = null)
+{
+    public IReadOnlyList<string> Local { get; init; } = Local ?? [];
+    public IReadOnlyList<string> SourceRoots { get; init; } = SourceRoots ?? [];
+}
 
 /// <summary>
 /// Lo que se va a publicar de un artículo, venga de la entidad o del formulario. Las reglas de

@@ -1,5 +1,11 @@
 # Contenido enriquecido (datos estructurados Schema.org)
 
+> **Antecedente.** Este documento recoge el diseño inicial del JSON-LD (rama `feature/contenido-enriquecido`) y no se
+> mantiene. El estado actual, con las entidades enlazadas por `@id`, está en `docs/operacion/panel-seo.md`
+> («Datos estructurados») y en el cambio de OpenSpec `json-ld-entidades-enlazadas`. Desde entonces Google ha retirado
+> el cuadro de búsqueda de sitelinks (2024) y los resultados de preguntas frecuentes (2026); ver
+> `docs/auditoria-seo/schema-review.md`.
+
 Esta funcionalidad añade **datos estructurados JSON-LD** al portal para que Google los valide con el
 [Rich Results Test](https://search.google.com/test/rich-results) y muestre *resultados enriquecidos*
 (fragmentos con imagen, autor, fecha, migas de pan, etc.), además de habilitar superficies como

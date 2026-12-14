@@ -12,7 +12,10 @@ public static class PublicSiteRegistration
     {
         services.AddScoped<SiteRequestContextFilter>();
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
-            options.Filters.AddService<SiteRequestContextFilter>());
+        {
+            options.Filters.AddService<SiteRequestContextFilter>();
+            options.Conventions.Add(new HeadEnRutasPublicas());
+        });
 
         services.AddOutputCache(options =>
         {

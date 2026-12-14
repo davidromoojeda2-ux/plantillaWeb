@@ -139,6 +139,54 @@ public sealed class ConsultasDePaginaTests
         Assert.Equal(2, page.TotalPages);
     }
 
+    // Una página menor que 1 en la URL (?page=0, ?page=-1) daba un salto negativo y un error 500.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task Las_publicaciones_tratan_una_pagina_menor_que_1_como_la_primera(int pagina)
+    {
+        _reader.Setup(r => r.GetPublishedArticlesAsync(1, GetPublicationsPageHandler.PageSize, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([Articulo("a1")], 1L));
+
+        var page = (await new GetPublicationsPageHandler(_reader.Object).HandleAsync(new GetPublicationsPageQuery(null, pagina))).Value;
+
+        Assert.Equal(1, page.CurrentPage);
+        Assert.Single(page.Items);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task La_busqueda_trata_una_pagina_menor_que_1_como_la_primera(int pagina)
+    {
+        _reader.Setup(r => r.SearchArticlesAsync("bateria", 1, GetPublicationsPageHandler.PageSize, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([Articulo("a1")], 1L));
+
+        var page = (await new GetPublicationsPageHandler(_reader.Object).HandleAsync(new GetPublicationsPageQuery("bateria", pagina))).Value;
+
+        Assert.Equal(1, page.CurrentPage);
+        Assert.Single(page.Items);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task La_categoria_trata_una_pagina_menor_que_1_como_la_primera(int pagina)
+    {
+        var raiz = new CategoryResponseDto { Id = "raiz", Slug = "energia", IsActive = true };
+        _reader.Setup(r => r.GetCategoryBySlugAsync("energia", It.IsAny<CancellationToken>())).ReturnsAsync(raiz);
+        _reader.Setup(r => r.GetArticlesByCategoryAsync("raiz", 1, GetCategoryPageHandler.PageSize, ArticleListOrder.Newest, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([Articulo("a1", "raiz")], 1L));
+        _reader.Setup(r => r.GetMostReadArticlesByCategoryAsync("raiz", GetCategoryPageHandler.MostReadCount, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Articulo("leido", "raiz")]);
+
+        var page = (await new GetCategoryPageHandler(_reader.Object).HandleAsync(new GetCategoryPageQuery("energia", pagina))).Value;
+
+        Assert.Equal(1, page.CurrentPage);
+        Assert.Single(page.Articles);
+        Assert.Single(page.MostRead);
+    }
+
     [Fact]
     public async Task La_pagina_informativa_trae_las_demas_paginas_del_pie()
     {

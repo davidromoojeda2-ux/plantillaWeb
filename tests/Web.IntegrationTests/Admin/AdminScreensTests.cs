@@ -160,7 +160,14 @@ public class AdminScreensTests(SiteFactory factory)
         var run = new AutomationRun
         {
             Status = AutomationRunStatus.Completado, StartedAt = DateTime.UtcNow, FinishedAt = DateTime.UtcNow,
-            GeneratedArticles = [new GeneratedArticleInfo { ArticleId = "a1", Title = "Artículo de la corrida", Status = "EnRevision" }],
+            GeneratedArticles =
+            [
+                new GeneratedArticleInfo
+                {
+                    ArticleId = "a1", Title = "Artículo de la corrida", Status = "EnRevision",
+                    RemovedInternalLinks = ["/articulos/guia-que-no-existe"]
+                }
+            ],
             PendingDecisions = [new AutomationDecision { TopicTitle = "Tema repetido" }],
             SkippedTopics = [new AutomationSkippedTopic { TopicTitle = "Tema de otro país", Reason = "No es de España" }],
             Errors = ["Un fallo de la corrida"]
@@ -175,7 +182,8 @@ public class AdminScreensTests(SiteFactory factory)
             Assert.Contains("Generar igualmente", Buttons(home));
 
             using var detail = await RenderAsync<AutomationRunDetail>(AdminRole.Editor, new() { [nameof(AutomationRunDetail.RunId)] = run.Id });
-            Assert.All(["Artículo de la corrida", "En revisión", "Tema repetido", "No es de España", "Un fallo de la corrida"],
+            Assert.All(["Artículo de la corrida", "En revisión", "Tema repetido", "No es de España", "Un fallo de la corrida",
+                    "Se quitaron 1 enlace(s) a artículos que no existen", "/articulos/guia-que-no-existe"],
                 text => Assert.Contains(text, detail.Body!.TextContent));
         }
         finally

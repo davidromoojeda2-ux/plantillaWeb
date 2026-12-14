@@ -34,4 +34,10 @@ public sealed class ContentSecurityOptions
 
     /// <summary>Hosts externos autorizados para imágenes del cuerpo.</summary>
     public List<string> AllowedImageHosts { get; set; } = [];
+
+    /// <summary>
+    /// Dirección pública del sitio (<c>Site:BaseUrl</c>). Los enlaces absolutos a ella se guardan como ruta relativa;
+    /// sin ella solo se normalizan los enlaces a un servidor local.
+    /// </summary>
+    public string? SiteBaseUrl { get; set; }
 }

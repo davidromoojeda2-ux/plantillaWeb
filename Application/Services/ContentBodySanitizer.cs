@@ -18,11 +18,13 @@ public sealed class ContentBodySanitizer
 {
     private readonly IHtmlSanitizer _htmlSanitizer;
     private readonly ContentSecurityOptions _options;
+    private readonly Uri? _site;
 
     public ContentBodySanitizer(IHtmlSanitizer htmlSanitizer, IOptions<ContentSecurityOptions> options)
     {
         _htmlSanitizer = htmlSanitizer;
         _options = options.Value;
+        _site = LinkNormalizer.ParseSite(_options.SiteBaseUrl);
     }
 
     public IReadOnlyList<ContentBlock> Sanitize(IReadOnlyList<ContentBlockDto>? dtos)
@@ -71,7 +73,7 @@ public sealed class ContentBodySanitizer
         {
             Text = SanitizeRichText(quote.Text, index, "cita", required: true),
             Attribution = OptionalPlainText(quote.Attribution),
-            SourceUrl = string.IsNullOrWhiteSpace(quote.SourceUrl) ? null : SafeUrl.CreateLinkUrl(quote.SourceUrl, _options.MaxUrlLength)
+            SourceUrl = string.IsNullOrWhiteSpace(quote.SourceUrl) ? null : LinkUrl(quote.SourceUrl)
         },
         ContentCalloutBlockDto callout => SanitizeCallout(callout, index),
         ContentImageBlockDto image => SanitizeImage(image, index),
@@ -85,7 +87,7 @@ public sealed class ContentBodySanitizer
             Title = OptionalPlainText(cta.Title),
             Text = OptionalPlainText(cta.Text),
             ButtonText = RequiredPlainText(cta.ButtonText, index, "El botón necesita un texto."),
-            Url = SafeUrl.CreateLinkUrl(cta.Url, _options.MaxUrlLength)
+            Url = LinkUrl(cta.Url)
         },
         ContentVideoBlockDto video => new ContentVideoBlock
         {
@@ -260,7 +262,8 @@ public sealed class ContentBodySanitizer
 
     private RichText SanitizeRichText(string? html, int index, string field, bool required)
     {
-        var clean = _htmlSanitizer.Sanitize(html);
+        // Antes de sanear: un enlace que pasa a ser relativo ya no lleva target="_blank".
+        var clean = _htmlSanitizer.Sanitize(LinkNormalizer.NormalizeHtml(html, _site));
         var plain = _htmlSanitizer.ToPlainText(clean);
 
         if (required && plain.Length == 0)
@@ -268,6 +271,10 @@ public sealed class ContentBodySanitizer
 
         return RichText.Create(clean, plain, _options.MaxRichTextHtmlLength, _options.MaxTextLength);
     }
+
+    // Se normaliza antes de validar: http://localhost/… no es https, pero su ruta relativa sí es válida.
+    private SafeUrl LinkUrl(string? url) =>
+        SafeUrl.CreateLinkUrl(LinkNormalizer.NormalizeUrl(url, _site), _options.MaxUrlLength);
 
     private PlainText? OptionalPlainText(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : PlainText.Create(value, _options.MaxTextLength);

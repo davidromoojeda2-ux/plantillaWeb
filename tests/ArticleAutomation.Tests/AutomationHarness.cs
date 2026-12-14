@@ -102,6 +102,7 @@ internal sealed class AutomationHarness
 
     /// <summary>Sin autores: la firma queda con el nombre de la sección.</summary>
     public Mock<IAuthorRepository> Authors { get; } = new();
+    public Mock<IRedirectRepository> Redirects { get; } = new();
 
     public ArticleAutomationService CreateService() => new(
         Discovery.Object,
@@ -115,7 +116,8 @@ internal sealed class AutomationHarness
         State.Object,
         Lock,
         new RecordingPublisher(Events),
-        NullLogger<ArticleAutomationService>.Instance);
+        NullLogger<ArticleAutomationService>.Instance,
+        redirects: Redirects.Object);
 }
 
 internal sealed class RecordingPublisher(List<IDomainEvent> events) : IDomainEventPublisher
