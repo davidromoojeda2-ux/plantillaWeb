@@ -75,8 +75,11 @@ public class AuthController : Controller
     [Authorize]
     [ValidateAntiForgeryToken]
     [Route("admin/logout")]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Logout([FromServices] ICommandHandler<SignOutCommand, Unit> signOut)
     {
+        // Borrar la cookie no basta: una copia seguiría valiendo hasta caducar. Se renueva el sello de la cuenta,
+        // aunque el navegador corte la petición, y eso cierra también las demás sesiones de la persona.
+        await signOut.HandleAsync(new SignOutCommand(), CancellationToken.None);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction("Login", "Auth", new { area = "Admin" });
     }
