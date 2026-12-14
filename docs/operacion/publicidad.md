@@ -6,7 +6,9 @@ Mientras nadie guarde nada, el sitio usa los valores que antes estaban en el có
 ## Apagar la publicidad
 
 El botón **Apagar la publicidad** quita de todo el sitio AdSense, las unidades y los scripts de publicidad. Siguen
-`ads.txt`, la analítica y el consentimiento. Guardar el formulario o cargar una versión antigua no la vuelve a encender.
+`ads.txt` y la analítica. El mensaje de consentimiento de Google llega con AdSense, así que también deja de salir (ver
+[Consentimiento de cookies](#consentimiento-de-cookies)). Guardar el formulario o cargar una versión antigua no la
+vuelve a encender.
 
 Los anuncios automáticos se encienden en la cuenta de AdSense. Si los usas, deja marcado «Cargar AdSense en todas las
 páginas».
@@ -38,8 +40,28 @@ páginas».
 ## Scripts de Google
 
 Solo por dirección `https` y de los dominios de la pantalla; no se admite código. Los de publicidad esperan al mensaje de
-Google y los de analítica al aviso del sitio. «Siempre» es para lo técnicamente necesario. Para añadir un dominio hay
-que cambiar `AdvertisingConfig.ScriptHosts` (ADR-007).
+Google. Los de analítica se cargan directamente, como GTM, y sus cookies dependen de Consent Mode. «Siempre» es para lo
+técnicamente necesario. Para añadir un dominio hay que cambiar `AdvertisingConfig.ScriptHosts` (ADR-007).
+
+## Consentimiento de cookies
+
+Solo lo pide el mensaje RGPD de Google (ADR-014). El aviso propio del sitio está comentado: cambio de OpenSpec
+`consentimiento-solo-google`.
+
+- **En el EEE, el Reino Unido, Suiza y las regiones añadidas aquí**, la publicidad y la analítica están denegadas hasta
+  que el visitante acepta en el mensaje de Google.
+- **Fuera de esas regiones** están permitidas por defecto y no sale ningún aviso.
+- **«Configurar cookies»**, en el pie y en la política de cookies, vuelve a abrir el mensaje de Google. Solo se ve donde
+  se aplica el RGPD.
+
+En AdSense hay que tener:
+
+1. **Privacidad y mensajes → Normativa europea**: un mensaje publicado para unautonomo.com.
+2. **Privacidad y mensajes → Ajustes**: el modo de consentimiento activado para publicidad y, dentro, la casilla de
+   analítica. Sin ella, en Europa nadie puede aceptar la analítica.
+
+Con la publicidad apagada no se carga AdSense ni, con él, el mensaje de Google: en Europa la analítica queda denegada y
+«Configurar cookies» no sale.
 
 ## Recuperar una versión
 

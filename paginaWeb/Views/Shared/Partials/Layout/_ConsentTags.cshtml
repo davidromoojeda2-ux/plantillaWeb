@@ -1,10 +1,12 @@
 @*
         Consent Mode v2: debe ejecutarse ANTES de cualquier etiqueta de Google.
-        - analytics_storage: denegado hasta que el usuario acepte la analítica en nuestro aviso.
-        - ad_*: denegado por defecto en el EEE, Reino Unido y Suiza; ahí lo actualiza el mensaje
-          RGPD certificado de Google (AdSense > Privacidad y mensajes). Fuera de esa región se
-          permite la publicidad, como exige el resto de normativas aplicables.
-        - Si el usuario ya eligió en una visita anterior, se aplica su elección al instante.
+        - En el EEE, Reino Unido y Suiza (y las regiones añadidas en el admin) todo está denegado por
+          defecto y solo lo actualiza el mensaje RGPD certificado de Google (AdSense > Privacidad y
+          mensajes). Para que decida también la analítica, en AdSense hay que activar el modo de
+          consentimiento para publicidad y para analítica.
+        - Fuera de esas regiones se permiten la publicidad y la analítica.
+        - El aviso de cookies propio está desactivado (cambio consentimiento-solo-google): su elección
+          guardada ya no se lee.
     *@
 @{
     var ads = ViewData.Site().Ads;
@@ -28,18 +30,20 @@
             ad_storage: 'granted',
             ad_user_data: 'granted',
             ad_personalization: 'granted',
-            analytics_storage: 'denied',
+            analytics_storage: 'granted',
             functionality_storage: 'granted',
             security_storage: 'granted'
         });
         gtag('set', 'ads_data_redaction', true);
         gtag('set', 'url_passthrough', true);
+        @* Elección del aviso propio, desactivado (consentimiento-solo-google):
         try {
             var storedConsent = JSON.parse(localStorage.getItem('unautonomo_cookie_consent_v1') || 'null');
             if (storedConsent && storedConsent.analytics && new Date(storedConsent.expiresAt).getTime() > Date.now()) {
                 gtag('consent', 'update', { analytics_storage: 'granted' });
             }
         } catch (e) { /* almacenamiento no disponible */ }
+        *@
     </script>
 
 @if (ads.Config.GtmContainerId is { } gtm)

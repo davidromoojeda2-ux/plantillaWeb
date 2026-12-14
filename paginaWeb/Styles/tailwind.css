@@ -244,5 +244,6 @@
 @import "./components/scroll-effects.css";
 @import "./components/calculadora.css";
 @import "./components/editor.css";
-@import "./components/site-preferences.css";
+/* Aviso de cookies propio, desactivado (cambio consentimiento-solo-google):
+@import "./components/site-preferences.css"; */
 @import "./components/admin.css";

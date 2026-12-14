@@ -259,7 +259,7 @@ public static class InstitutionalPagesSeed
             Paragraph("El portal no está dirigido a menores de 14 años. Si detectamos datos de un menor sin la autorización exigida, procederemos a su supresión. Los padres o tutores pueden contactarnos para solicitar la eliminación."),
 
             Heading("10. Cookies y tecnologías similares"),
-            Paragraph("El sitio utiliza cookies técnicas necesarias y un registro local de tu consentimiento. Si lo autorizas, pueden utilizarse preferencias de interfaz, medición agregada con Google Analytics y cookies publicitarias de Google AdSense. Puedes consultar el detalle y cambiar tu elección en la <a href=\"/info/politica-de-cookies\">Política de Cookies</a> y desde «Configurar cookies» en el pie de página."),
+            Paragraph("El sitio utiliza cookies técnicas necesarias, cookies de medición de Google Analytics y cookies publicitarias de Google AdSense. Si nos visitas desde el Espacio Económico Europeo, el Reino Unido o Suiza, Google te pide permiso para las de analítica y publicidad mediante un mensaje certificado por IAB TCF, y puedes revisar o retirar tu elección desde «Configurar cookies» en el pie de página. Tienes el detalle en la <a href=\"/info/politica-de-cookies\">Política de Cookies</a>."),
 
             Heading("11. Actualizaciones de esta política"),
             Paragraph("Podemos actualizar esta política para reflejar cambios normativos o en nuestros tratamientos. Publicaremos la versión vigente con su fecha de actualización y, si los cambios son sustanciales, lo comunicaremos por los canales habituales."),
@@ -282,20 +282,20 @@ public static class InstitutionalPagesSeed
             Paragraph("Son pequeños archivos que se almacenan en tu dispositivo al visitar un sitio web. Permiten recordar preferencias, mantener la seguridad, medir la audiencia o mostrar contenidos personalizados. También pueden utilizarse tecnologías equivalentes, como el almacenamiento local del navegador."),
 
             Heading("2. Base legal y consentimiento"),
-            Paragraph("Este portal utiliza cookies técnicas necesarias para su funcionamiento y para proteger la seguridad de los formularios. Las preferencias de interfaz y la analítica son opcionales y están desactivadas por defecto: puedes aceptarlas, rechazarlas o configurarlas en nuestro aviso de cookies. La publicidad la sirve Google AdSense, que solicita su propio consentimiento mediante un mensaje certificado por IAB TCF. Puedes cambiar tu elección en cualquier momento desde «Configurar cookies» en el pie de página."),
+            Paragraph("Este portal utiliza cookies técnicas necesarias para su funcionamiento y para proteger la seguridad de los formularios. Si nos visitas desde el Espacio Económico Europeo, el Reino Unido o Suiza, las cookies de analítica (Google Analytics) y de publicidad (Google AdSense) son opcionales: Google te pregunta si las aceptas mediante un mensaje certificado por IAB TCF, y puedes revisar o retirar tu elección en cualquier momento desde «Configurar cookies» en el pie de página. Fuera de esas regiones, estas cookies se utilizan por defecto y puedes bloquearlas o eliminarlas desde tu navegador."),
             Callout(
                 "Tú decides",
-                "Las categorías opcionales no se activan hasta que las aceptes. Mientras no des tu consentimiento, las etiquetas de Google funcionan en modo de consentimiento denegado (Google Consent Mode v2) y no guardan cookies de analítica ni de publicidad personalizada. Si rechazas las opcionales, el portal sigue funcionando con normalidad."),
+                "En el Espacio Económico Europeo, el Reino Unido y Suiza, las cookies opcionales no se activan hasta que las aceptes. Mientras no des tu consentimiento, las etiquetas de Google funcionan en modo de consentimiento denegado (Google Consent Mode v2) y no guardan cookies de analítica ni de publicidad personalizada. Si las rechazas, el portal sigue funcionando con normalidad."),
 
             Heading("3. Tipos de cookies utilizadas"),
             Table(
                 ["Categoría", "Finalidad", "Ejemplos", "Duración", "Titular"],
                 [
-                    ["Técnicas necesarias", "Seguridad, protección de formularios frente a envíos fraudulentos y registro de tu elección de cookies", "Cookie de autenticación, antiforgery y almacenamiento local del consentimiento", "Hasta 8 horas, fin de sesión o 12 meses", "Propio"],
-                    ["Preferencias (opcionales)", "Recordar preferencias de interfaz, como el estado del botón flotante de WhatsApp", "Almacenamiento local: whatsapp_float_hidden", "Hasta borrar los datos del navegador", "Propio"],
-                    ["Analítica (opcionales)", "Medición agregada de audiencia con Google Analytics, a través de Google Tag Manager", "_ga, _ga_*", "Hasta 2 años", "Google Ireland Limited"],
-                    ["Publicidad (opcionales)", "Mostrar anuncios de Google AdSense, limitar su frecuencia, medir su rendimiento y, si lo aceptas, personalizarlos", "__gads, __gpi, __eoi, IDE, DSID, NID", "De 6 meses a 13 meses", "Google Ireland Limited"],
-                    ["Consentimiento publicitario", "Guardar tu elección en el mensaje de privacidad de Google (IAB TCF)", "FCCDCF, FCNEC", "Hasta 13 meses", "Google Ireland Limited"]
+                    ["Técnicas necesarias", "Seguridad y protección de formularios frente a envíos fraudulentos", "Cookie de autenticación y antiforgery", "Hasta 8 horas o fin de sesión", "Propio"],
+                    ["Personalización de la interfaz", "Recordar que has cerrado el botón flotante de WhatsApp. Solo se guarda si lo cierras tú", "Almacenamiento local: whatsapp_float_hidden", "Hasta borrar los datos del navegador", "Propio"],
+                    ["Analítica (opcionales en el EEE, Reino Unido y Suiza)", "Medición agregada de audiencia con Google Analytics, a través de Google Tag Manager", "_ga, _ga_*", "Hasta 2 años", "Google Ireland Limited"],
+                    ["Publicidad (opcionales en el EEE, Reino Unido y Suiza)", "Mostrar anuncios de Google AdSense, limitar su frecuencia, medir su rendimiento y, si lo aceptas, personalizarlos", "__gads, __gpi, __eoi, IDE, DSID, NID", "De 6 meses a 13 meses", "Google Ireland Limited"],
+                    ["Consentimiento", "Guardar tu elección en el mensaje de privacidad de Google (IAB TCF)", "FCCDCF, FCNEC", "Hasta 13 meses", "Google Ireland Limited"]
                 ],
                 "Inventario de cookies y tecnologías similares utilizadas actualmente por el portal."),
 
@@ -304,7 +304,7 @@ public static class InstitutionalPagesSeed
             Paragraph("Puedes desactivar la publicidad personalizada en <a href=\"https://adssettings.google.com\" title=\"Configuración de anuncios de Google\" target=\"_blank\" rel=\"noopener noreferrer\">Configuración de anuncios de Google</a> o en <a href=\"https://www.youronlinechoices.eu\" title=\"Your Online Choices\" target=\"_blank\" rel=\"noopener noreferrer\">www.youronlinechoices.eu</a>."),
 
             Heading("5. Cómo gestionar o eliminar cookies"),
-            Paragraph("Puedes cambiar tu consentimiento en cualquier momento desde «Configurar cookies» en el pie de página. Si rechazas las categorías opcionales, el portal seguirá funcionando con las cookies técnicas. También puedes eliminar o bloquear las cookies desde la configuración de tu navegador. Ten en cuenta que bloquear las cookies técnicas puede impedir el acceso al panel de administración. Enlaces de ayuda:"),
+            Paragraph("Si nos visitas desde el Espacio Económico Europeo, el Reino Unido o Suiza, puedes revisar o retirar tu consentimiento en cualquier momento desde «Configurar cookies» en el pie de página, que vuelve a abrir el mensaje de Google. Si rechazas las cookies opcionales, el portal seguirá funcionando con las técnicas. Desde cualquier lugar, también puedes eliminar o bloquear las cookies desde la configuración de tu navegador. Ten en cuenta que bloquear las cookies técnicas puede impedir el acceso al panel de administración. Enlaces de ayuda:"),
             Bullets(
                 "<a href=\"https://support.google.com/chrome/answer/95647\" title=\"Gestionar cookies en Chrome\" target=\"_blank\" rel=\"noopener noreferrer\">Google Chrome</a>",
                 "<a href=\"https://support.mozilla.org/es/kb/borrar-cookies-y-datos-de-sitios-en-firefox\" title=\"Gestionar cookies en Firefox\" target=\"_blank\" rel=\"noopener noreferrer\">Mozilla Firefox</a>",

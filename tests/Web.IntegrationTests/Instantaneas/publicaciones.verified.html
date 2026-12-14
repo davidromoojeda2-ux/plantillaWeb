@@ -24,18 +24,12 @@
             ad_storage: 'granted',
             ad_user_data: 'granted',
             ad_personalization: 'granted',
-            analytics_storage: 'denied',
+            analytics_storage: 'granted',
             functionality_storage: 'granted',
             security_storage: 'granted'
         });
         gtag('set', 'ads_data_redaction', true);
         gtag('set', 'url_passthrough', true);
-        try {
-            var storedConsent = JSON.parse(localStorage.getItem('unautonomo_cookie_consent_v1') || 'null');
-            if (storedConsent && storedConsent.analytics && new Date(storedConsent.expiresAt).getTime() > Date.now()) {
-                gtag('consent', 'update', { analytics_storage: 'granted' });
-            }
-        } catch (e) { /* almacenamiento no disponible */ }
     </script>
 
     <!-- Google Tag Manager -->
@@ -359,7 +353,7 @@
                         <li><a href="/info/politica-de-privacidad">Pol&#xED;tica de Privacidad</a></li>
                         <li><a href="/info/politica-de-cookies">Pol&#xED;tica de Cookies</a></li>
                         <li><a href="/info/terminos-de-uso">T&#xE9;rminos de Uso</a></li>
-                    <li><a class="site-footer__cookies" href="/info/politica-de-cookies#preferencias" data-site-preferences>Configurar cookies</a></li>
+                    <li data-google-consent hidden><a class="site-footer__cookies" href="/info/politica-de-cookies#preferencias" data-google-consent-open>Configurar cookies</a></li>
                 </ul>
             </nav>
         </div>
@@ -394,135 +388,9 @@
         </button>
     </div>
 
-    <!-- ─── Aviso y preferencias de cookies ─────────────────────────────────── -->
-    <section id="siteNotice" class="site-notice" role="region" aria-labelledby="siteNoticeTitle"
-             aria-describedby="siteNoticeText" hidden>
-        <div class="site-notice__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M12 3l7 3v5.2c0 4.4-2.9 8.2-7 9.8-4.1-1.6-7-5.4-7-9.8V6l7-3z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9.3 12.2l1.8 1.8 3.7-3.8" />
-            </svg>
-        </div>
 
-        <div class="site-notice__body">
-            <h2 id="siteNoticeTitle" class="site-notice__title">Tu privacidad, bajo control</h2>
-            <p id="siteNoticeText" class="site-notice__text">
-                En unautonomo.com usamos cookies técnicas necesarias para que el portal funcione y para recordar tu
-                decisión. Si nos das permiso, también guardaremos tus preferencias de interfaz y mediremos las visitas
-                con Google Analytics. El portal muestra publicidad de Google AdSense: el consentimiento para los
-                anuncios se gestiona en un aviso aparte de Google.
-            </p>
-            <a class="site-notice__policy" href="/info/politica-de-cookies">
-                Política de cookies
-            </a>
-
-            <div class="site-notice__actions">
-                <button type="button" class="pref-btn pref-btn--ghost" data-preferences-necessary>
-                    Solo necesarias
-                </button>
-                <button type="button" class="pref-btn pref-btn--primary" data-preferences-accept-all>
-                    Aceptar todas
-                </button>
-                <button type="button" class="pref-btn pref-btn--link" data-site-preferences>
-                    Configurar
-                </button>
-            </div>
-        </div>
-    </section>
-
-    <div id="sitePreferences" class="site-preferences" hidden>
-        <div class="site-preferences__dialog" role="dialog" aria-modal="true" aria-labelledby="sitePreferencesTitle"
-             aria-describedby="sitePreferencesIntro" tabindex="-1">
-            <div class="site-preferences__header">
-                <div>
-                    <h2 id="sitePreferencesTitle" class="site-preferences__title">Preferencias de cookies</h2>
-                </div>
-                <button type="button" class="site-preferences__close" data-preferences-close
-                        aria-label="Cerrar preferencias">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
-                         aria-hidden="true">
-                        <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
-                    </svg>
-                </button>
-            </div>
-
-            <p id="sitePreferencesIntro" class="site-preferences__intro">
-                Tú decides qué datos de navegación podemos guardar en este dispositivo. Las cookies necesarias no se
-                pueden desactivar porque sin ellas el portal y los formularios no funcionan.
-            </p>
-
-            <div class="pref-category">
-                <div>
-                    <h3 class="pref-category__title">Técnicas necesarias</h3>
-                    <p class="pref-category__text">
-                        Seguridad, protección de formularios frente a envíos fraudulentos y registro de tu elección de
-                        cookies. No identifican ni perfilan al usuario.
-                    </p>
-                </div>
-                <span class="pref-category__always">Siempre activas</span>
-            </div>
-
-            <div class="pref-category">
-                <div>
-                    <h3 class="pref-category__title">Preferencias</h3>
-                    <p class="pref-category__text">
-                        Recuerdan tus elecciones de interfaz, como el estado del botón flotante de WhatsApp. Si no las
-                        aceptas, esas preferencias no se guardan entre visitas.
-                    </p>
-                </div>
-                <label class="pref-toggle">
-                    <span class="sr-only">Permitir cookies de preferencias</span>
-                    <input type="checkbox" data-preference-category="preferences" />
-                    <span class="pref-toggle__track" aria-hidden="true"></span>
-                </label>
-            </div>
-
-            <div class="pref-category">
-                <div>
-                    <h3 class="pref-category__title">Analítica</h3>
-                    <p class="pref-category__text">
-                        Medición agregada con Google Analytics para saber qué contenidos son útiles. Está
-                        desactivada por defecto: sin tu permiso no se guardan cookies de analítica.
-                    </p>
-                </div>
-                <label class="pref-toggle">
-                    <span class="sr-only">Permitir cookies de analítica</span>
-                    <input type="checkbox" data-preference-category="analytics" />
-                    <span class="pref-toggle__track" aria-hidden="true"></span>
-                </label>
-            </div>
-
-            <p class="site-preferences__note">
-                La publicidad la sirve Google AdSense. Google y sus socios pueden usar cookies para mostrar y medir
-                anuncios solo si lo aceptas en el aviso de privacidad de Google, que puedes reabrir con el botón
-                <strong>Publicidad de Google</strong>. Puedes cambiar tu elección en cualquier momento desde
-                <strong>Configurar cookies</strong> en el pie de página.
-                <a href="/info/politica-de-cookies">Ver la política
-                    completa</a>.
-                </p>
-
-                <div class="site-preferences__actions">
-                    <button type="button" class="pref-btn pref-btn--ghost" data-preferences-necessary>
-                        Solo necesarias
-                    </button>
-                    <button type="button" class="pref-btn pref-btn--primary" data-preferences-save>
-                        Guardar preferencias
-                    </button>
-                    <button type="button" class="pref-btn pref-btn--ghost" data-preferences-accept-all>
-                        Aceptar todas
-                    </button>
-                    <button type="button" class="pref-btn pref-btn--link" data-ads-consent hidden>
-                        Publicidad de Google
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <p id="siteNoticeStatus" class="sr-only" role="status" aria-live="polite"></p>
-
-        <script src="/js/site-preferences.js?v={huella}" defer></script>
         <script src="/js/site.js?v={huella}" defer></script>
+        <script type="module" src="/js/dist/consentimiento/main.js"></script>
         
     </body>
 

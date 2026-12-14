@@ -8,7 +8,7 @@ Son las propuestas para los 68 artículos publicados que no cumplen los criterio
 
 El 12/12/2026 se aplicaron las propuestas de 65 artículos en el editor del admin. En cada uno se pulsó «Validar» y solo se guardó si no quedaba ningún aviso de párrafo (primera frase, fórmula de relleno, párrafo largo o párrafos seguidos). Después se abrió cada página pública: las 65 responden 200, conservan la misma URL y el mismo canonical, muestran el título nuevo y contienen todas las frases nuevas.
 
-**Sin aplicar (3):** [10](#a10) (mayorías en la junta: contradicción pendiente), [29](#a29) (deducción en el IRPF) y [33](#a33) (precios de kits en dólares). Siguen bloqueados por las razones de su ficha.
+**Sin aplicar (3):** [10](#a10) (mayorías en la junta: la contradicción se corrigió el 14/12/2026, ver [correccion-mayorias.md](correccion-mayorias.md), pero la propuesta de la ficha se basaba en 3/5 y hay que rehacerla), [29](#a29) (deducción en el IRPF) y [33](#a33) (precios de kits en dólares). Siguen bloqueados por las razones de su ficha.
 
 **Cambios que no estaban en la propuesta.** Se hicieron para que «Validar» no diera avisos o para que el texto se entendiera:
 
@@ -431,6 +431,8 @@ Son los del propio sistema: el panel SEO y las reglas de párrafo con el perfil 
 
 
 ## <a id="a10"></a>10. Cómo aprobar placas solares en junta de propietarios: mayorías necesarias
+
+> **14/12/2026:** las mayorías del artículo se corrigieron según el BOE ([correccion-mayorias.md](correccion-mayorias.md)). La regla ya no es 3/5: un tercio si pagan solo quienes votan a favor (art. 17.1) y mayoría simple de propietarios y cuotas si paga toda la comunidad dentro de doce mensualidades (art. 17.2). El título, el resumen y la apertura propuestos abajo hablan de 3/5 y no deben aplicarse tal cual.
 
 [Ver artículo](https://unautonomo.com/articulos/como-aprobar-placas-solares-en-junta-de-propietarios-mayorias-necesarias) · 34 bloques
 

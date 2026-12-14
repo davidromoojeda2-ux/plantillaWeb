@@ -312,7 +312,8 @@ idénticos a los de hoy antes de desplegar.
 - **Búsqueda**: resultados con resaltado, sugerencias y página sin resultados útil.
 - **Accesibilidad WCAG 2.1 AA**: contraste (el amarillo `accent` nunca como texto sobre blanco), foco visible,
   enlace «saltar al contenido», etiquetas ARIA en menús y diálogos.
-- **Consentimiento** coordinado con el mensaje RGPD de Google para no mostrar dos avisos en la UE.
+- **Consentimiento** coordinado con el mensaje RGPD de Google para no mostrar dos avisos en la UE. Desde el cambio
+  `consentimiento-solo-google` (ADR-014) solo queda el de Google; el aviso propio está comentado.
 
 ---
 

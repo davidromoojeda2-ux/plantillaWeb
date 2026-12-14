@@ -58,7 +58,8 @@
                     {
                         <li><a asp-controller="Home" asp-action="Info" asp-route-slug="@pageItem.Slug">@pageItem.Title</a></li>
                     }
-                    <li><a class="site-footer__cookies" href="/info/politica-de-cookies#preferencias" data-site-preferences>Configurar cookies</a></li>
+                    @* Reabre el mensaje de Google; se muestra solo donde se aplica el RGPD (consentimiento/main.ts). *@
+                    <li data-google-consent hidden><a class="site-footer__cookies" href="/info/politica-de-cookies#preferencias" data-google-consent-open>Configurar cookies</a></li>
                 </ul>
             </nav>
         </div>

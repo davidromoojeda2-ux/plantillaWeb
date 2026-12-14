@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import page from '../../../tests/Web.IntegrationTests/Instantaneas/portada.verified.html?raw';
+// El aviso propio está desactivado (cambio consentimiento-solo-google): la prueba usa la portada de antes,
+// con el aviso, para que el código comentado siga probado.
+import page from './fixtures/portada-con-aviso-cookies.html?raw';
 import preferencesScript from '../../wwwroot/js/site-preferences.js?raw';
 
 const NAV_HEIGHT = 68;

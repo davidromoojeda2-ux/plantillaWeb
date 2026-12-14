@@ -130,6 +130,34 @@ public sealed partial class AdvertisingTests(SiteFactory factory) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task Solo_el_mensaje_de_Google_pide_consentimiento()
+    {
+        var html = await GetAsync("/");
+
+        // El aviso propio está comentado (cambio consentimiento-solo-google).
+        Assert.DoesNotContain("siteNotice", html);
+        Assert.DoesNotContain("sitePreferences", html);
+        Assert.DoesNotContain("site-preferences.js", html);
+        Assert.DoesNotContain("unautonomo_cookie_consent_v1", html);
+        Assert.DoesNotContain("data-site-preferences", html);
+
+        // «Configurar cookies» reabre el mensaje de Google y sale oculto hasta que el RGPD se aplica.
+        Assert.Contains("/js/dist/consentimiento/main.js", html);
+        Assert.Contains("<li data-google-consent hidden><a class=\"site-footer__cookies\" href=\"/info/politica-de-cookies#preferencias\" data-google-consent-open>Configurar cookies</a></li>", html);
+
+        // Dentro de las regiones con consentimiento previo todo denegado; fuera, publicidad y analítica permitidas.
+        var defaults = ConsentDefaults().Matches(html).Select(match => match.Groups[1].Value).ToList();
+        Assert.Equal(2, defaults.Count);
+        Assert.Contains("region:", defaults[0]);
+        Assert.DoesNotContain("'granted'", defaults[0].Split("functionality_storage")[0]);
+        Assert.DoesNotContain("region:", defaults[1]);
+        Assert.DoesNotContain("'denied'", defaults[1]);
+    }
+
+    [GeneratedRegex(@"gtag\('consent', 'default', \{(.*?)\}\);", RegexOptions.Singleline)]
+    private static partial Regex ConsentDefaults();
+
+    [Fact]
     public async Task Los_scripts_esperan_al_consentimiento()
     {
         CustomScript Make(string file, ScriptConsent consent) =>
@@ -143,7 +171,8 @@ public sealed partial class AdvertisingTests(SiteFactory factory) : IAsyncLifeti
         var html = await GetAsync("/");
 
         Assert.Contains("<script async src=\"https://www.googletagmanager.com/uno.js\">", html);
-        Assert.Contains("<script type=\"text/plain\" data-preference-category=\"analytics\" async src=\"https://www.googletagmanager.com/dos.js\">", html);
+        // Los de analítica se cargan directamente: sus cookies dependen de Consent Mode (consentimiento-solo-google).
+        Assert.Contains("<script async src=\"https://www.googletagmanager.com/dos.js\">", html);
         Assert.Contains("<script type=\"text/plain\" data-ads-consent-script async src=\"https://www.googletagmanager.com/tres.js\">", html);
         Assert.DoesNotContain("cuatro.js", html);
 
