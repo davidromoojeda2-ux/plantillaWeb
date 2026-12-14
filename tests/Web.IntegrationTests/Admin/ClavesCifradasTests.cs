@@ -3,6 +3,7 @@ using System.Security.Cryptography.X509Certificates;
 using Infrastructure.Persistence;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -21,7 +22,7 @@ public sealed class ClavesCifradasTests : IAsyncLifetime
     private const string Proposito = "pruebas-claves-cifradas";
 
     private readonly string _baseDeDatos = $"claves_{Guid.NewGuid():N}"[..20];
-    private readonly List<ServiceProvider> _instancias = [];
+    private readonly List<ServiceProvider> _procesos = [];
     private MongoDbContext _db = null!;
 
     public async Task InitializeAsync() =>
@@ -33,7 +34,7 @@ public sealed class ClavesCifradasTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        foreach (var instancia in _instancias) await instancia.DisposeAsync();
+        foreach (var proceso in _procesos) await proceso.DisposeAsync();
         await _db.Database.Client.DropDatabaseAsync(_baseDeDatos);
     }
 
@@ -99,8 +100,26 @@ public sealed class ClavesCifradasTests : IAsyncLifetime
     public void Una_contrasena_equivocada_detiene_el_arranque() =>
         Assert.Throws<InvalidOperationException>(() => Instancia(Certificado(), contrasena: "otra"));
 
+    [Fact]
+    public void Con_certificado_una_revocacion_sigue_valiendo()
+    {
+        var certificado = Certificado();
+        var viejo = Proceso(certificado);
+        var cifrado = Protector(viejo).Protect("sesión");
+
+        viejo.GetRequiredService<IKeyManager>().RevokeAllKeys(DateTimeOffset.UtcNow, "prueba");
+
+        Assert.ThrowsAny<CryptographicException>(() => Protector(Proceso(certificado)).Unprotect(cifrado));
+    }
+
+    private IDataProtector Instancia(string? certificado, string contrasena = Contrasena) =>
+        Protector(Proceso(certificado, contrasena));
+
+    private static IDataProtector Protector(IServiceProvider proceso) =>
+        proceso.GetRequiredService<IDataProtectionProvider>().CreateProtector(Proposito);
+
     /// <summary>Un proceso con sus claves en memoria, como un contenedor, contra la base de la prueba.</summary>
-    private IDataProtector Instancia(string? certificado, string contrasena = Contrasena)
+    private ServiceProvider Proceso(string? certificado, string contrasena = Contrasena)
     {
         var configuracion = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -115,9 +134,9 @@ public sealed class ClavesCifradasTests : IAsyncLifetime
         services.AddSingleton(_db);
         services.AddSharedDataProtection(configuracion);
 
-        var instancia = services.BuildServiceProvider();
-        _instancias.Add(instancia);
-        return instancia.GetRequiredService<IDataProtectionProvider>().CreateProtector(Proposito);
+        var proceso = services.BuildServiceProvider();
+        _procesos.Add(proceso);
+        return proceso;
     }
 
     /// <summary>Un PFX en base64, como el que se guarda en el secreto de Dokploy.</summary>
