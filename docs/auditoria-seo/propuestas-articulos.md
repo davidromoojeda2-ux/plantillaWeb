@@ -1,8 +1,30 @@
 # Propuestas de corrección de artículos
 
-Fecha: 12/12/2026 · Estado: **pendiente de aprobación**, sin aplicar · Índice: [index.md](index.md)
+Fecha: 12/12/2026 · Estado: **aplicada en 65 de 68 artículos** el 12/12/2026; 3 sin aplicar · Índice: [index.md](index.md)
 
-Son las propuestas para los 68 artículos publicados que no cumplen los criterios del sistema de redacción. No incluye los dos artículos de prueba (el modelo de acta y el precio de la batería por kWh), que ya se corrigieron y publicaron el 12/12/2026. Hoy no se ha cambiado ningún artículo de esta lista.
+Son las propuestas para los 68 artículos publicados que no cumplen los criterios del sistema de redacción. No incluye los dos artículos de prueba (el modelo de acta y el precio de la batería por kWh), que ya se corrigieron y publicaron el 12/12/2026.
+
+## Estado de la aplicación
+
+El 12/12/2026 se aplicaron las propuestas de 65 artículos en el editor del admin. En cada uno se pulsó «Validar» y solo se guardó si no quedaba ningún aviso de párrafo (primera frase, fórmula de relleno, párrafo largo o párrafos seguidos). Después se abrió cada página pública: las 65 responden 200, conservan la misma URL y el mismo canonical, muestran el título nuevo y contienen todas las frases nuevas.
+
+**Sin aplicar (3):** [10](#a10) (mayorías en la junta: contradicción pendiente), [29](#a29) (deducción en el IRPF) y [33](#a33) (precios de kits en dólares). Siguen bloqueados por las razones de su ficha.
+
+**Cambios que no estaban en la propuesta.** Se hicieron para que «Validar» no diera avisos o para que el texto se entendiera:
+
+| Motivo | Artículos |
+|---|---|
+| La primera frase tras un subtítulo nuevo pasaba de 25 palabras: se acortó o se añadió una frase breve delante | [4](#a4), [7](#a7), [9](#a9), [11](#a11), [12](#a12), [21](#a21), [23](#a23), [25](#a25), [27](#a27), [31](#a31), [32](#a32), [35](#a35), [38](#a38), [43](#a43), [51](#a51), [61](#a61), [65](#a65), [67](#a67) |
+| Una división dejaba 3 párrafos seguidos: se añadió un subtítulo más | [25](#a25), [30](#a30), [34](#a34), [52](#a52), [53](#a53), [55](#a55), [56](#a56), [58](#a58), [62](#a62), [63](#a63), [66](#a66) |
+| La frase que se cambiaba tenía enlaces: se reescribió conservándolos | [14](#a14), [16](#a16), [40](#a40), [41](#a41) |
+| La nueva primera frase dejaba suelta la siguiente («No estás solo», «Es normal», «Esta decisión»…): se quitó o se ajustó | [11](#a11), [30](#a30), [31](#a31), [32](#a32), [35](#a35), [36](#a36), [46](#a46), [58](#a58), [60](#a60), [61](#a61), [68](#a68) |
+| El párrafo bajo un subtítulo nuevo empezaba por «Además», «Otro aspecto», «Eso sí»…: se quitó el conector | [4](#a4), [6](#a6), [7](#a7), [11](#a11), [17](#a17), [22](#a22), [24](#a24), [40](#a40), [42](#a42), [45](#a45), [51](#a51), [52](#a52), [53](#a53), [56](#a56), [58](#a58), [63](#a63) |
+| La propuesta repetía un mismo cambio: se aplicó una vez | [39](#a39), [51](#a51) |
+| Errores que ya estaban en el artículo | [12](#a12) y [14](#a14) (espacios duros), [22](#a22) (frase rota «Ambos influyen…»), [58](#a58) (repetía el título en la entrada), [61](#a61) («¿Se las puede llevar el comprador?» pasó a «¿Te las puedes llevar?») |
+
+**Lo que queda.** Los párrafos de menos de 40 palabras (prioridad baja) siguen como estaban: «Validar» los muestra como aviso menor. Siguen también los avisos de enlaces que el comprobador no puede abrir (403 de iea.org y une.org), que ya existían. Las cifras marcadas en «Datos por verificar» no se han comprobado con fuentes externas.
+
+**Cómo deshacerlo.** El «Historial» de cada artículo guarda la versión anterior. La copia de reserva del 12/12/2026 sigue fuera del repositorio, en `copias-de-reserva/2026-12-12-articulos/`.
 
 ## Cómo usar esta lista
 
