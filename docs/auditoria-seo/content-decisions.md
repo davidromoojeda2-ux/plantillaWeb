@@ -32,6 +32,8 @@ La prioridad combina el riesgo para el lector y el coste del arreglo. No hay dat
 
 ## 2. Correspondencia de los 20 enlaces rotos
 
+> **14/12/2026:** aplicada en el texto de los artículos (104 enlaces en 52 artículos, ver C2 en [correcciones-admin.md](correcciones-admin.md)). Las redirecciones de abajo ya no hacen falta para los enlaces internos.
+
 Todas las URL rotas son variantes de artículos publicados. Con estas redirecciones manuales
 (`/admin/redirecciones`, ver `docs/operacion/redirecciones.md`) los enlaces vuelven a funcionar sin editar los
 52 artículos. Después conviene corregir el enlace en el texto cuando se edite cada artículo, para que no

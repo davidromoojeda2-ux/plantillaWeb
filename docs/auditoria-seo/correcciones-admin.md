@@ -17,8 +17,11 @@
 - [x] **C6 / AA5: corregir la errata «tie tardan».** Hecho el 14/12/2026: la dirección antigua responde 301 a la nueva, el canonical y el sitemap usan la nueva y ningún artículo enlaza a la antigua. Título: «¿Cuánto tardan en amortizarse las placas
   solares en una vivienda?». Slug: `cuanto-tardan-en-amortizarse-las-placas-solares-en-una-vivienda`. Al
   cambiar el slug, el sistema crea la redirección 301 desde el antiguo.
-- [ ] **C2: dar de alta las 20 redirecciones** de [content-decisions.md §2](content-decisions.md), en
-  `/admin/redirecciones`, **después** de C6.
+- [x] **C2: corregir los enlaces internos rotos.** Hecho el 14/12/2026 en el propio texto, sin redirecciones: los
+  104 enlaces de 52 artículos que apuntaban a las 20 direcciones de [content-decisions.md §2](content-decisions.md)
+  llevan ya al artículo publicado. Un nuevo rastreo de las 88 páginas de los sitemaps no encuentra ningún enlace
+  interno que no responda 200. Las 20 redirecciones de `/admin/redirecciones` quedan como opcionales: solo sirven
+  si alguien enlaza desde fuera a esas direcciones.
 - [ ] **C15: tono «amigable»** en `/admin` → Automatización, si no lo está ya.
 - [ ] **SA1: perfiles sociales.** En la configuración del sitio, pon las direcciones reales de Facebook y X o
   deja vacías las redes sin perfil. Hoy apuntan a `https://www.facebook.com/` y `https://x.com/`.
