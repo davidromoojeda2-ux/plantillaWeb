@@ -7,14 +7,14 @@
 
 ## 1. Hoy (menos de una hora, sin decisiones pendientes)
 
-- [ ] **AA4: quitar los dos enlaces a `localhost`.** En `/admin/articulos`, el artículo «¿Cuánto pagan por
+- [x] **AA4: quitar los dos enlaces a `localhost`.** Hecho el 14/12/2026. El segundo enlace apuntaba a `la-mejor-tarifa-solar-con-bateria-virtual-comparativa-de-4-opciones-reales`, que no existe, y ahora lleva al artículo indicado abajo. Ninguno de los 70 artículos publicados enlaza ya a `localhost`. En `/admin/articulos`, el artículo «¿Cuánto pagan por
   kWh de excedentes según la comercializadora?»:
   - En el párrafo que dice «puedes consultar nuestra guía sobre cómo leer tu factura de la luz con
     autoconsumo», cambia el enlace por `/articulos/como-leer-tu-factura-de-la-luz-con-autoconsumo`.
   - En el párrafo que dice «puedes consultar nuestra comparativa de la mejor tarifa solar con batería
     virtual», cambia el enlace por `/articulos/aprende-a-elegir-la-mejor-tarifa-solar-con-bateria-virtual`.
   - Comprueba después: en la página publicada, ningún enlace empieza por `http://localhost`.
-- [ ] **C6 / AA5: corregir la errata «tie tardan».** Título: «¿Cuánto tardan en amortizarse las placas
+- [x] **C6 / AA5: corregir la errata «tie tardan».** Hecho el 14/12/2026: la dirección antigua responde 301 a la nueva, el canonical y el sitemap usan la nueva y ningún artículo enlaza a la antigua. Título: «¿Cuánto tardan en amortizarse las placas
   solares en una vivienda?». Slug: `cuanto-tardan-en-amortizarse-las-placas-solares-en-una-vivienda`. Al
   cambiar el slug, el sistema crea la redirección 301 desde el antiguo.
 - [ ] **C2: dar de alta las 20 redirecciones** de [content-decisions.md §2](content-decisions.md), en
