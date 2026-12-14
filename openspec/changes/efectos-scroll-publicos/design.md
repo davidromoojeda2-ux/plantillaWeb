@@ -21,7 +21,7 @@ Estado actual que condiciona el diseño:
 ## Goals / Non-Goals
 
 **Goals:**
-- Que la portada y los listados vuelvan a tener movimiento al bajar.
+- Que la portada y los listados vuelvan a tener movimiento al bajar, y que se note.
 - Que nada dependa de un script para verse.
 - Que el artículo siga siendo cómodo de leer.
 
@@ -33,58 +33,73 @@ Estado actual que condiciona el diseño:
 
 | Opción | A favor | En contra |
 |---|---|---|
-| **A. CSS ligado al scroll (`animation-timeline: view()`)** (elegida) | Sin script. Sin soporte, la página queda como hoy. Sin cambios de HTML. El navegador lo anima fuera del hilo principal. | Va con la posición del scroll: al subir, los bloques se desvanecen otra vez. Firefox puede no tenerlo todavía y allí se ve estático. |
-| B. Volver a `reveal.js` con protecciones (clase en `<html>`, tiempo máximo) | Funciona en todos los navegadores y se anima una sola vez. | Repite el riesgo que retiró la fase 6. Exige `data-reveal` en el HTML, que cambia las instantáneas, y un `nonce` más. |
-| C. Animaciones disparadas por scroll (`animation-trigger`) | Animación por tiempo, una sola vez, sin script. | Soporte todavía escaso; casi nadie la vería. |
+| **A. Animaciones disparadas por el scroll (`timeline-trigger` + `animation-trigger`)** (elegida, con B de respaldo) | Sin script ni cambios de HTML. Animación por tiempo (0,7 s), una sola vez, como `reveal.js`: se ve aunque se baje deprisa. | Solo en Chromium por ahora (Chrome, Edge, Brave). Lo que está por debajo de la pantalla espera oculto hasta entrar. |
+| B. CSS ligado al scroll (`animation-timeline: view()`) | Sin script. Más soporte (también Safari). | Va al ritmo de la rueda y termina en el cuarto inferior de la pantalla: en la primera versión apenas se percibía. Al subir se deshace. |
+| C. Volver a `reveal.js` con protecciones | Funciona en todos los navegadores. | Repite el riesgo que retiró la fase 6. Exige `data-reveal` en el HTML, que cambia las instantáneas, y un `nonce` más. |
+
+**Revisión (14/12/2026).** La primera versión usaba solo B. En `localhost:5034` los efectos estaban activos (37
+animaciones en la portada) pero no se notaban: cada bloque terminaba su animación tras subir entre un 20 y un
+43 % de la pantalla, junto al borde inferior y a la velocidad de la rueda. La persona eligió A. B queda para
+los navegadores con líneas de tiempo de scroll pero sin disparadores.
 
 ## Decisions
 
-### D1. Todo dentro de tres condiciones
+### D1. Todo dentro de las condiciones de soporte
 
 ```css
 @media screen and (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) { … }
+    @supports (timeline-trigger: --se view() entry 15%) { /* A */ }
+    @supports (animation-timeline: view()) and (not (timeline-trigger: --se view() entry 15%)) { /* B */ }
+    @supports (animation-timeline: view()) { /* hero */ }
 }
 ```
 
-Fuera de ellas, la hoja no aplica nada. El estado inicial de cada bloque es el de siempre: visible. La
-animación usa `animation-fill-mode: both`. Antes de su tramo, un bloque está transparente, pero en ese momento
-está por debajo de la pantalla. Después del tramo queda como sin animación.
+Fuera de ellas, la hoja no aplica nada y cada bloque está visible, como siempre. A y B son excluyentes: un
+navegador aplica una de las dos o ninguna.
 
-### D2. El tramo de cada bloque: el primer 20 % de su paso por la pantalla
+### D2. Disparo: al asomar un 15 %, 0,7 s, una vez
 
-`animation-range: cover 0% cover 20%`. Para una tarjeta de 400 px en una pantalla de 900 px el tramo dura
-260 px de scroll. Lo que está en la mitad superior de la pantalla al cargar ya ha pasado su tramo y se ve
-entero. Solo lo que asoma por el borde inferior se ve a medias hasta que se baja un poco.
+`timeline-trigger: --se view() entry 15% exit 100%` y `animation-trigger: --se play-forwards`. El disparador
+se activa cuando el bloque ha entrado un 15 % y se reproduce hacia delante una sola vez: al subir no se
+deshace. Hasta entonces la animación está en pausa en su primer fotograma (`animation-fill-mode: both`), así
+que el bloque espera oculto. Lo que está en pantalla al cargar se dispara al abrir la página.
 
-La cascada por columna suma un escalón de 4 %: `--se-step` vale 0, 1, 2 o 3 según la columna, y el tramo es
-`cover calc(var(--se-step) * 4%) cover calc(20% + var(--se-step) * 4%)`. Las columnas salen de los mismos
-puntos de corte que las rejillas (`.post-grid`: 2 desde 640 px y 3 desde 1024 px; `.topics`: 2 y 4; `.guides`:
-una fila desde 768 px; `.most-read__list`: 2 desde 768 px).
+Subida de 32 px con `cubic-bezier(0.16, 1, 0.3, 1)`, en 700 ms. La imagen de la tarjeta baja de `scale: 1.1`
+en 1,1 s; la raya de la cabecera se dibuja en 600 ms con 200 ms de retraso; el número de la guía entra 28 px
+desde la izquierda con 150 ms de retraso.
 
-### D3. Las tarjetas declaran su propia línea de tiempo
+La cascada por columna es un retraso: `animation-delay: calc(var(--se-step, 0) * 90ms)`. `--se-step` vale 0,
+1, 2 o 3 según la columna, con los mismos puntos de corte que las rejillas (`.post-grid`: 2 desde 640 px y 3
+desde 1024 px; `.topics`: 2 y 4; `.guides`: una fila desde 768 px; `.most-read__list`: 2 desde 768 px).
 
-`overflow: hidden` convierte a la tarjeta y a su marco de imagen en contenedores de scroll. Una imagen con
-`view()` buscaría el scroll en su marco, que no se mueve, y no se animaría. Por eso cada tarjeta declara
-`view-timeline: --se-card block`, y la tarjeta y su imagen usan esa línea. Así van sincronizadas. Igual con
-`--se-head` (cabecera y raya), `--se-guide` (guía y número) y `--se-hero` (hero, fondo y texto).
+### D3. Un solo nombre de disparador, `--se`
+
+Cada bloque declara `timeline-trigger: --se …`. La imagen, la raya y el número usan `animation-trigger: --se`
+y encuentran el del bloque que los contiene, que es el más cercano. Dos bloques con el mismo nombre no se
+interfieren: comprobado en el navegador, un bloque que entra no dispara a otro de más abajo. Así la imagen no
+depende de su marco con `overflow: hidden`.
+
+En B pasa lo mismo con las líneas de tiempo: la tarjeta declara `view-timeline: --se block` y su imagen usa
+`animation-timeline: --se`, porque con `view()` buscaría el scroll en su marco, que no se mueve.
 
 ### D4. Propiedades de transformación sueltas
 
 Las animaciones usan `translate` y `scale`, no `transform`. Así no pisan el zoom al pasar el ratón
 (`transform: scale(1.03)`) ni ninguna otra transformación existente: el navegador las compone.
 
-### D5. Hero: tramo de salida
+### D5. Hero: tramo de salida, siempre ligado al scroll
 
 El fondo (`.hero__slides`) se desplaza hasta un 30 % de su alto y el texto (`.hero__intro`) se desvanece y
-sube 48 px, ambos en el tramo `exit` del hero. El fondo se mueve más despacio que la página (30 %), así que el
-hueco que deja arriba siempre queda fuera de la pantalla. La entrada animada del texto sigue en sus hijos; la
-salida va en el contenedor, así que no chocan.
+sube 48 px, ambos en el tramo `exit` del hero (`view-timeline: --se-hero`). Aquí el efecto debe seguir al
+scroll, así que no usa disparador. El fondo se mueve más despacio que la página, así que el hueco que deja
+arriba siempre queda fuera de la pantalla. La entrada animada del texto sigue en sus hijos; la salida va en el
+contenedor, así que no chocan.
 
-### D6. Duración
+### D6. Duración en B
 
 `animation-duration: 1ms`. Con una línea de tiempo de scroll, el navegador estira la duración al tramo entero.
-No vale `0s`, que no anima. Tampoco `auto`: Firefox pide una duración positiva para animar con el scroll.
+No vale `0s`, que no anima. Tampoco `auto`: Firefox pide una duración positiva para animar con el scroll. El
+tramo es `cover calc(var(--se-step, 0) * 4%) cover calc(20% + var(--se-step, 0) * 4%)`.
 
 ### D7. Anuncios
 
@@ -94,10 +109,11 @@ sobre la publicidad y alteraría la medición de su visibilidad.
 
 ## Risks / Trade-offs
 
-- **Al subir, los bloques vuelven a desvanecerse** → es lo propio de una animación ligada al scroll y solo
-  ocurre en el borde inferior de la pantalla.
-- **Firefox** → si no tiene `animation-timeline`, ve la página como hoy (D1).
-- **LCP** → el hero no cambia al cargar: su salida empieza al bajar. La primera tarjeta de los listados empieza su
-  tramo en 0 (sin escalón), así que, si asoma al cargar, ya es visible en parte.
-- **Rastreadores** → Googlebot pinta con una ventana tan alta como la página, así que todo queda dentro y
-  visible. Sin soporte, igual que hoy.
+- **Bloques ocultos hasta entrar (A)** → solo con soporte y sin depender de un script: el disparador es del
+  propio navegador. Si se carga la página a media altura, lo que queda por encima se anima al volver a subir.
+- **Soporte** → Chromium tiene A; un navegador con líneas de tiempo de scroll y sin disparadores usa B; sin
+  ninguna de las dos, la página se ve como antes.
+- **LCP** → el hero no cambia al cargar: su salida empieza al bajar. Lo que está en pantalla al cargar se
+  dispara de inmediato.
+- **Rastreadores** → el texto sigue en el HTML y la opacidad no impide indexarlo. Googlebot pinta con una
+  ventana tan alta como la página, así que todo entra en pantalla y se dispara.

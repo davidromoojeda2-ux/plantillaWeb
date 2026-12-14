@@ -23,3 +23,15 @@
 ## 3. Cierre
 
 - [x] 3.1 Nota en el ajuste de `fase-6-diseno-publico` que retiró `reveal.js`, enlazando este cambio.
+
+## 4. Revisión: que se note (14/12/2026)
+
+- [x] 4.1 Diagnóstico en `localhost:5034`: 37 animaciones activas en la portada, pero cada una terminaba tras
+  subir entre un 20 y un 43 % de la pantalla, a la velocidad de la rueda.
+- [x] 4.2 Disparadores (`timeline-trigger` + `animation-trigger: --se play-forwards`) con 0,7 s y cascada por
+  retraso de 90 ms (D2, D3); la versión ligada al scroll queda de respaldo (D1, D6). El hero no cambia (D5).
+- [x] 4.3 `pnpm run build:css` y verificación en Chrome sobre páginas con el marcado de las instantáneas: lo que
+  está en pantalla se anima al cargar, lo de abajo espera en pausa y se anima al entrar, al subir no se
+  deshace, cascada de 90 ms a 768 y 1280 px, artículo a 375 px sin texto animado, ningún `.ad-slot` ni
+  antecesor suyo con animación, y el bloque de respaldo inactivo donde hay disparadores.
+- [x] 4.4 `dotnet build` y `dotnet test` en verde (1941 pruebas), instantáneas sin cambios.

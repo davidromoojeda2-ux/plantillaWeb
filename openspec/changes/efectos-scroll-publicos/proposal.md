@@ -12,9 +12,11 @@ portada y los listados, y casi nada en el artículo, que es donde se lee.
 
 ## What Changes
 
-- **Animaciones ligadas al scroll solo con CSS** (`animation-timeline`), en una hoja nueva,
-  `paginaWeb/Styles/components/scroll-effects.css`. Sin script y sin ocultar nada: un navegador sin soporte,
-  la impresión o quien pide movimiento reducido ven la página como hoy.
+- **Animaciones disparadas por el scroll solo con CSS** (`timeline-trigger`), en una hoja nueva,
+  `paginaWeb/Styles/components/scroll-effects.css`: cuando un bloque asoma, aparece en 0,7 s, una sola vez.
+  Donde no hay disparadores pero sí animaciones ligadas al scroll (`animation-timeline`), el bloque se anima
+  al ritmo del scroll. Sin script: un navegador sin soporte, la impresión o quien pide movimiento reducido ven
+  la página como hoy.
 - **Portada y listados**:
   - Las cabeceras de sección aparecen subiendo y su raya amarilla se dibuja de izquierda a derecha.
   - Las tarjetas de «Lo último», los listados, «Sigue leyendo» y «Más leídos» aparecen en cascada por columna.
