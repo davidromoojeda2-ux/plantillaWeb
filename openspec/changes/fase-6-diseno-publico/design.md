@@ -73,5 +73,5 @@ Los bloques del cuerpo se pintan con un solo parcial. El hueco va a mitad del cu
 ## Ajustes durante la implementación
 
 - En la columna del artículo el anuncio va antes del índice: el índice queda fijo al bajar y, en el orden de la maqueta, taparía el anuncio (contrario a las políticas de AdSense).
-- Las tarjetas ya no aparecen con animación al hacer scroll: el contenido se ve aunque el script no cargue. Se retira `reveal.js`.
+- Las tarjetas ya no aparecen con animación al hacer scroll: el contenido se ve aunque el script no cargue. Se retira `reveal.js`. (Revisado en `efectos-scroll-publicos`: el movimiento vuelve solo con CSS, sin script y sin ocultar contenido.)
 - Al integrar `paginas-fijas-en-bd`, `PaginaFija.cshtml` usa `div` en lugar de un segundo `main` y las pantallas de «Secciones» pasan a los tokens.
