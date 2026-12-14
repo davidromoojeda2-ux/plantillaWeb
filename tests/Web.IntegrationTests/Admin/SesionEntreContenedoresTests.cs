@@ -2,12 +2,17 @@ using System.Net;
 using System.Security.Cryptography;
 using AngleSharp.Html.Parser;
 using Domain.Entities;
+using Hangfire;
+using Hangfire.AspNetCore;
 using Infrastructure.Persistence;
+using Infrastructure.Security;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 using Web.IntegrationTests.Infraestructura;
 
@@ -27,26 +32,29 @@ public sealed class SesionEntreContenedoresTests(SiteFactory factory)
     public async Task El_contenedor_nuevo_acepta_el_formulario_del_viejo_y_los_dos_la_sesion()
     {
         var user = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
-        await using var nuevo = factory.WithWebHostBuilder(_ => { });
-        var cookies = new CookieContainer();
-        using var alViejo = Navegador(factory, cookies);
-        using var alNuevo = Navegador(nuevo, cookies);
 
-        // El viejo pinta el formulario de acceso y el envío llega al nuevo.
-        var token = await TokenAsync(alViejo, "/admin/login");
-        var login = await alNuevo.PostAsync("/admin/login", new FormUrlEncodedContent(new Dictionary<string, string>
+        await ConOtroContenedorAsync(_ => { }, async nuevo =>
         {
-            ["Username"] = user.Username,
-            ["Password"] = AdminClient.Password,
-            ["__RequestVerificationToken"] = token
-        }));
+            var cookies = new CookieContainer();
+            using var alViejo = Navegador(factory, cookies);
+            using var alNuevo = Navegador(nuevo, cookies);
 
-        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
-        Assert.DoesNotContain("/admin/login", login.Headers.Location?.OriginalString);
+            // El viejo pinta el formulario de acceso y el envío llega al nuevo.
+            var token = await TokenAsync(alViejo, "/admin/login");
+            var login = await alNuevo.PostAsync("/admin/login", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Username"] = user.Username,
+                ["Password"] = AdminClient.Password,
+                ["__RequestVerificationToken"] = token
+            }));
 
-        // La cookie que emitió el nuevo vale en los dos.
-        Assert.Equal(HttpStatusCode.OK, (await alViejo.GetAsync("/admin")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await alNuevo.GetAsync("/admin")).StatusCode);
+            Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+            Assert.DoesNotContain("/admin/login", login.Headers.Location?.OriginalString);
+
+            // La cookie que emitió el nuevo vale en los dos.
+            Assert.Equal(HttpStatusCode.OK, (await alViejo.GetAsync("/admin")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await alNuevo.GetAsync("/admin")).StatusCode);
+        });
     }
 
     // En un mismo equipo, sin configurar nada, ASP.NET Core comparte las claves por una carpeta del usuario y la
@@ -56,18 +64,25 @@ public sealed class SesionEntreContenedoresTests(SiteFactory factory)
     {
         var cifrado = Protector(factory).Protect("sesión");
 
-        await using var conLaMismaBase = factory.WithWebHostBuilder(_ => { });
-        Assert.Equal("sesión", Protector(conLaMismaBase).Unprotect(cifrado));
-        Assert.True(await Db.DataProtectionKeys.CountDocumentsAsync(FilterDefinition<Infrastructure.Security.DataProtectionKeyDocument>.Empty) > 0);
+        await ConOtroContenedorAsync(_ => { }, conLaMismaBase =>
+        {
+            Assert.Equal("sesión", Protector(conLaMismaBase).Unprotect(cifrado));
+            return Task.CompletedTask;
+        });
+        Assert.True(await Db.DataProtectionKeys.CountDocumentsAsync(FilterDefinition<DataProtectionKeyDocument>.Empty) > 0);
 
         // Si las claves salieran del disco del equipo, otro contenedor con otra base también las leería.
         var otraBase = $"claves_{Guid.NewGuid():N}"[..20];
         try
         {
-            await using var conOtraBase = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
-                configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["MongoDB:DatabaseName"] = otraBase })));
-
-            Assert.ThrowsAny<CryptographicException>(() => Protector(conOtraBase).Unprotect(cifrado));
+            await ConOtroContenedorAsync(
+                builder => builder.ConfigureAppConfiguration((_, configuration) =>
+                    configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["MongoDB:DatabaseName"] = otraBase })),
+                conOtraBase =>
+                {
+                    Assert.ThrowsAny<CryptographicException>(() => Protector(conOtraBase).Unprotect(cifrado));
+                    return Task.CompletedTask;
+                });
         }
         finally
         {
@@ -76,6 +91,26 @@ public sealed class SesionEntreContenedoresTests(SiteFactory factory)
     }
 
     private MongoDbContext Db => factory.Services.GetRequiredService<MongoDbContext>();
+
+    /// <summary>
+    /// Arranca otro contenedor contra la configuración de la fábrica compartida y lo cierra al terminar. Hangfire
+    /// guarda en un estático el registro del último contenedor que arrancó: al cerrar este, se devuelve al de la
+    /// fábrica compartida, o la siguiente pantalla que use Hangfire fallaría con un registro ya liberado.
+    /// </summary>
+    private async Task ConOtroContenedorAsync(Action<IWebHostBuilder> configurar, Func<WebApplicationFactory<Program>, Task> prueba)
+    {
+        var contenedor = factory.WithWebHostBuilder(configurar);
+        try
+        {
+            await prueba(contenedor);
+        }
+        finally
+        {
+            await contenedor.DisposeAsync();
+            GlobalConfiguration.Configuration.UseLogProvider(
+                new AspNetCoreLogProvider(factory.Services.GetRequiredService<ILoggerFactory>()));
+        }
+    }
 
     private static IDataProtector Protector(WebApplicationFactory<Program> contenedor) =>
         contenedor.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Proposito);
