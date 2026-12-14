@@ -160,7 +160,8 @@ public sealed class SolarCalculatorTests(SiteFactory factory)
         using var client = factory.WithSolarCalculator().CreatePublic();
 
         Assert.Equal("module", (await Abrir(client)).QuerySelector("script[src*='js/dist/calculadora/main.js']")!.GetAttribute("type"));
-        Assert.Null((await Abrir(client, "/")).QuerySelector("script[src*='js/dist']"));
+        // Todas las páginas cargan js/dist/consentimiento (cambio consentimiento-solo-google); la calculadora, solo la suya.
+        Assert.Null((await Abrir(client, "/")).QuerySelector("script[src*='js/dist/calculadora']"));
     }
 
     [Fact]

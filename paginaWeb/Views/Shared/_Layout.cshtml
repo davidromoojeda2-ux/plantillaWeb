@@ -1,7 +1,7 @@
 @*
     Layout público (ADR-005). Cada pieza vive en su componente:
     _Head (SEO), _ConsentTags (Consent Mode y GTM), _AdSenseTag, SiteStructuredData,
-    Navbar (cabecera), SiteFooter (pie), _WhatsAppFloat y _CookieConsent.
+    Navbar (cabecera), SiteFooter (pie) y _WhatsAppFloat. _CookieConsent está comentado (consentimiento-solo-google).
     Las secciones de Razor solo se pueden pintar aquí.
 *@
 @{ var ads = ViewData.Site().Ads; }
@@ -49,15 +49,17 @@
     <!-- ─── Botón flotante de WhatsApp (solo pantallas chicas) ────────────────── -->
     <partial name="Partials/Layout/_WhatsAppFloat" />
 
-    <!-- ─── Aviso y preferencias de cookies ─────────────────────────────────── -->
     @*
-    Aviso de cookies y panel de preferencias.
-    El estado se guarda en el navegador y se puede cambiar desde el pie de página.
-*@
-    <partial name="Partials/Layout/_CookieConsent" />
+    Aviso de cookies y panel de preferencias propios: desactivados por el cambio de OpenSpec
+    consentimiento-solo-google. El consentimiento lo gestiona solo el mensaje RGPD de Google.
+    Para recuperarlos, saca de este comentario las dos líneas siguientes y deshaz el resto del cambio.
 
+    <partial name="Partials/Layout/_CookieConsent" />
         <script nonce="@ads.Nonce" src="~/js/site-preferences.js" asp-append-version="true" defer></script>
+    *@
+
         <script nonce="@ads.Nonce" src="~/js/site.js" asp-append-version="true" defer></script>
+        <script nonce="@ads.Nonce" type="module" src="~/js/dist/consentimiento/main.js" asp-append-version="true"></script>
         @if (ads.NeedsAdsScript)
         {
         <script nonce="@ads.Nonce" src="~/js/ad-slots.js" asp-append-version="true" defer></script>

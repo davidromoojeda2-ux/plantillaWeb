@@ -80,8 +80,11 @@ public class InstitutionalPagesSeedTests
         var content = Flatten([cookies]);
 
         Assert.Contains("cookies técnicas necesarias", content);
-        Assert.Contains("categorías opcionales", content);
+        Assert.Contains("mensaje certificado por IAB TCF", content);
         Assert.Contains("Configurar cookies", content);
+        // Sin aviso propio (cambio consentimiento-solo-google): el consentimiento lo pide solo Google.
+        Assert.DoesNotContain("aviso de cookies", content);
+        Assert.DoesNotContain("almacenamiento local del consentimiento", content);
         Assert.DoesNotContain("No se utilizan cookies analíticas", content);
         Assert.DoesNotContain("Sustituir por el inventario real", content);
         Assert.DoesNotContain("El banner debe permitir", content);
