@@ -96,19 +96,19 @@ No borres ni edites a mano la colección `data_protection_keys`: se cerrarían t
 
 #### Certificado de las claves (una vez, antes de desplegar)
 
-En producción las claves se guardan cifradas con un certificado propio. Sin él, la aplicación
-funciona, pero guarda las claves en claro y al arrancar registra el aviso «Las claves de Data
-Protection se guardan sin cifrar». Con claves en claro, una copia de la base basta para falsificar
-una sesión del admin.
+En producción las claves se guardan cifradas con un certificado propio, y **sin él la aplicación no
+arranca**: con las claves en claro, quien pueda leer la base (una copia, un usuario de solo lectura)
+podría falsificar una sesión del admin. Si falta, el contenedor nuevo se detiene, Swarm mantiene el
+anterior y el despliegue falla. Configúralo antes de desplegar el ADR-015.
 
 1. En tu equipo, en PowerShell, crea el certificado, expórtalo con una contraseña, copia su base64 al
-   portapapeles y retíralo del almacén de Windows:
+   portapapeles y retira del almacén de Windows el certificado y su clave privada:
 
    ```powershell
    $cert = New-SelfSignedCertificate -Subject "CN=unautonomo.com Data Protection" -KeyAlgorithm RSA -KeyLength 3072 -KeyExportPolicy Exportable -KeyUsage KeyEncipherment -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30)
-   Export-PfxCertificate -Cert $cert -FilePath "$HOME\data-protection.pfx" -Password (Read-Host "Contraseña del PFX" -AsSecureString)
+   Export-PfxCertificate -Cert $cert -FilePath "$HOME\data-protection.pfx" -Password (Read-Host "Contraseña del PFX" -AsSecureString) -CryptoAlgorithmOption AES256_SHA256
    [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\data-protection.pfx")) | Set-Clipboard
-   Remove-Item $cert.PSPath
+   Remove-Item $cert.PSPath -DeleteKey
    ```
 
 2. En Dokploy, en la pestaña **Environment** de la aplicación web, añade estas dos variables y guarda:
@@ -118,16 +118,23 @@ una sesión del admin.
    DataProtection__CertificatePassword=<la contraseña del PFX>
    ```
 
+   Después, vacía el portapapeles (`Set-Clipboard -Value $null`) y, si usas el historial del
+   portapapeles de Windows (Win+V), borra también la entrada.
 3. Guarda `data-protection.pfx` y su contraseña en tu gestor de contraseñas y borra el archivo del
    equipo. No va al repositorio.
-4. Despliega y revisa el registro de arranque en Dokploy: el aviso ya no debe salir.
+4. Despliega y comprueba en Dokploy que el contenedor nuevo pasa a `healthy`.
 
-Si el base64 o la contraseña no son válidos, o el PFX no lleva la clave privada, el contenedor nuevo no
-arranca y Swarm mantiene el anterior. Corrige las dos variables y vuelve a desplegar.
+Si falta el certificado, el base64 o la contraseña no son válidos, o el PFX no lleva la clave privada,
+el contenedor nuevo no arranca y su registro dice por qué. Corrige las variables y vuelve a desplegar.
 
-Cambiar el certificado, o configurarlo después de haber desplegado sin él, no tira el sitio: la
-aplicación deja de usar las claves que ya no le sirven (con certificado, también las que se guardaron en
-claro), crea una nueva y todas las sesiones se cierran una vez.
+Solo para salir de un apuro (por ejemplo, el certificado se perdió y hay que desplegar ya),
+`DataProtection__AllowPlainKeys=true` deja arrancar sin certificado: las claves nuevas se guardan en
+claro y el registro lo avisa en cada arranque. Quítala en cuanto vuelva a haber certificado. Mientras
+esté puesta y sin certificado, se cargan otra vez las claves que se hubieran guardado en claro.
+
+Cambiar el certificado no tira el sitio: la aplicación deja de usar las claves que ya no puede
+descifrar (con certificado, también las que se guardaron en claro), crea una nueva y todas las sesiones
+se cierran una vez.
 
 ## Monitor de disponibilidad (a cargo del usuario)
 

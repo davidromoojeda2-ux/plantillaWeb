@@ -32,7 +32,7 @@ Cifrado en reposo:
 
 | Opción | A favor | En contra | Costo / riesgo |
 |---|---|---|---|
-| Sin cifrar | Nada que configurar | Con una copia o un volcado de la base se pueden falsificar sesiones de producción | Alto |
+| Sin cifrar | Nada que configurar | Con una copia, un volcado o un usuario de solo lectura de la base se pueden falsificar sesiones de producción | Alto |
 | Certificado X.509 propio (`ProtectKeysWithCertificate`), guardado como secreto en Dokploy | Incluido en ASP.NET Core y funciona en Linux. Las claves de una copia no sirven sin el certificado | Un secreto más. Si se pierde o se cambia, las sesiones se cierran una vez | Bajo |
 | DPAPI o Azure Key Vault | Gestión de la clave ajena a la aplicación | DPAPI solo existe en Windows. Key Vault es otro proveedor, de pago | Descartado |
 
@@ -42,9 +42,11 @@ Cifrado en reposo:
 - El nombre de aplicación es fijo: `SetApplicationName("unautonomo.com")`. Así, las claves no dependen de la
   ruta del contenido.
 - En reposo, las claves se cifran con un certificado cuando están configurados `DataProtection:Certificate`
-  (PFX en base64) y `DataProtection:CertificatePassword`. En producción tienen que estarlo, como secretos de
-  Dokploy. Si faltan, la aplicación arranca, guarda las claves sin cifrar y deja un aviso en el registro. Si el
-  certificado está mal configurado, el arranque se detiene y Swarm vuelve al contenedor anterior.
+  (PFX en base64) y `DataProtection:CertificatePassword`, que en producción son secretos de Dokploy. En
+  producción son obligatorios: si faltan, o el certificado no sirve, el arranque se detiene y Swarm mantiene el
+  contenedor anterior. Antes de este cambio, leer la base no bastaba para falsificar una sesión, y sin
+  certificado sí bastaría. Para un apuro, `DataProtection:AllowPlainKeys=true` deja arrancar con las claves en
+  claro y un aviso en cada arranque. Fuera de producción el certificado es opcional.
 - Con certificado no se cargan las claves guardadas en claro. Una clave antigua sigue leyendo cookies, así que,
   si se configura el certificado después del primer despliegue, la clave en claro dejaría falsificar sesiones.
 - El volcado de producción para desarrollo excluye `data_protection_keys`.
@@ -64,5 +66,10 @@ Cifrado en reposo:
   todas las sesiones se cierran una vez, sin caída.
 - Con la colección vacía, dos contenedores que arrancan a la vez pueden crear una clave cada uno. Solo puede
   pasar la primera vez.
-- Pasa a «Aceptada» cuando la persona responsable apruebe el PR, configure el certificado y un despliegue
+- Quitar el certificado más tarde exige `AllowPlainKeys` y vuelve a cargar las claves que se hubieran guardado
+  en claro. Por eso hay que configurarlo antes del primer despliegue y no quitarlo.
+- Cerrar sesión borra la cookie, pero no cambia el sello de seguridad de la cuenta. Hasta ahora, cada
+  despliegue invalidaba de paso las cookies copiadas; con las claves compartidas, una cookie robada vale hasta
+  que caduca (8 horas, que se renuevan con el uso). Queda pendiente cambiar el sello al cerrar sesión.
+- Pasa a «Aceptada» cuando la persona responsable configure el certificado, apruebe el PR y un despliegue
   posterior al primero conserve la sesión.
