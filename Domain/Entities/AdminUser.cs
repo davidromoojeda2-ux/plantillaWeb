@@ -35,7 +35,7 @@ public class AdminUser
     /// <summary>La contraseña es temporal: hay que cambiarla antes de usar el panel.</summary>
     public bool MustChangePassword { get; private set; }
 
-    /// <summary>Cambia con la contraseña, el rol o el estado, y eso cierra las sesiones abiertas.</summary>
+    /// <summary>Cambia con la contraseña, el rol, el estado o al salir, y eso cierra las sesiones abiertas.</summary>
     public string SecurityStamp { get; private set; } = string.Empty;
 
     /// <summary>Fallos seguidos. Los incrementa el repositorio de forma atómica.</summary>
@@ -106,5 +106,6 @@ public class AdminUser
 
     public bool IsLocked(DateTime now) => LockedUntil > now;
 
-    private void CerrarSesiones() => SecurityStamp = Guid.NewGuid().ToString("N");
+    /// <summary>Invalida todas las sesiones abiertas de la cuenta, también cualquier copia de su cookie.</summary>
+    public void CerrarSesiones() => SecurityStamp = Guid.NewGuid().ToString("N");
 }
