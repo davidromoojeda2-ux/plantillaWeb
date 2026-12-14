@@ -111,6 +111,11 @@ CloudflareR2__AccessKeyId=
 CloudflareR2__SecretAccessKey=
 CloudflareR2__BucketName=portal-noticias
 CloudflareR2__PublicDomain=https://pub-tu-dominio.r2.dev
+
+# ─── Certificado que cifra las claves de la sesión del admin (ADR-015) ───────
+# Cómo crearlo: docs/operacion/despliegue-sin-corte.md
+DataProtection__Certificate=<PFX en base64>
+DataProtection__CertificatePassword=<contraseña del PFX>
 ```
 
 Haz clic en **"Save"**.

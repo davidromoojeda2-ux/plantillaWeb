@@ -836,6 +836,10 @@ MongoDB__DatabaseName=portal_noticias
 
 Storage__Provider=Local
 LocalStorage__BaseUrl=/uploads
+
+# Cifra las claves de la sesión del admin (ADR-015); cómo crearlo: docs/operacion/despliegue-sin-corte.md
+DataProtection__Certificate=<PFX en base64>
+DataProtection__CertificatePassword=<contraseña del PFX>
 ```
 
 #### ¿Es obligatorio configurar S3 o Cloudflare R2?

@@ -66,10 +66,12 @@ dotnet user-secrets set "MongoDB:ConnectionString" "<cadena de la base de desarr
 (comentarios, visitantes) y los hashes de las contraseñas del admin: guárdala solo en tu equipo y
 bórrala cuando no la necesites.
 
-1. Exporta sin la colección de marca (necesitas las MongoDB Database Tools):
+1. Exporta sin la colección de marca ni las claves de la sesión del admin (necesitas las MongoDB
+   Database Tools). Las claves de producción no sirven en tu equipo y no deben salir del servidor
+   (ADR-015):
 
    ```powershell
-   mongodump --uri "<cadena de producción>" --db portal_noticias --excludeCollection=_environment --archive=prod.archive
+   mongodump --uri "<cadena de producción>" --db portal_noticias --excludeCollection=_environment --excludeCollection=data_protection_keys --archive=prod.archive
    ```
 
 2. Restaura en la base local con el nombre de desarrollo:

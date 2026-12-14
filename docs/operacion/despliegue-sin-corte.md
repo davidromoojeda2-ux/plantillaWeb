@@ -68,11 +68,66 @@ haz el cambio con calma y comprueba el primer despliegue.
 Durante un despliegue, abre la portada y recarga varias veces: no debe aparecer ningún error. En
 Dokploy, el contenedor nuevo debe pasar a `healthy` antes de que se detenga el anterior.
 
+Deja también el admin abierto durante el despliegue. Al terminar, recarga: debes seguir dentro sin
+volver a iniciar sesión (salvo en el primer despliegue con el ADR-015).
+
 ### Volumen de imágenes y documentos
 
 Con `start-first` conviven dos contenedores unos segundos. Si las imágenes o los documentos se
 guardan en disco (`Storage:Provider=Local`), los dos deben montar el mismo volumen. Con R2 no
 hay nada que hacer.
+
+### Sesión del admin y formularios abiertos
+
+La cookie de sesión del admin, los tokens antifalsificación de los formularios y el estado de Blazor
+van cifrados con las claves de Data Protection de ASP.NET Core. Esas claves están en la colección
+`data_protection_keys` de MongoDB (ADR-015). Los dos contenedores de un despliegue usan las mismas
+claves, así que desplegar no cierra la sesión ni invalida un formulario abierto. No hace falta ningún
+volumen.
+
+Lo que sigue pasando al desplegar: el circuito de Blazor vive en la memoria del contenedor anterior.
+Cuando este se detiene, la pantalla del admin pide recargar, y al recargar la sesión sigue abierta. Lo
+que no se haya guardado lo conserva la copia local del editor.
+
+El primer despliegue con este cambio todavía cierra la sesión una vez, porque el contenedor anterior
+tiene sus propias claves. Hazlo cuando nadie esté editando.
+
+No borres ni edites a mano la colección `data_protection_keys`: se cerrarían todas las sesiones.
+
+#### Certificado de las claves (una vez, antes de desplegar)
+
+En producción las claves se guardan cifradas con un certificado propio. Sin él, la aplicación
+funciona, pero guarda las claves en claro y al arrancar registra el aviso «Las claves de Data
+Protection se guardan sin cifrar». Con claves en claro, una copia de la base basta para falsificar
+una sesión del admin.
+
+1. En tu equipo, en PowerShell, crea el certificado, expórtalo con una contraseña, copia su base64 al
+   portapapeles y retíralo del almacén de Windows:
+
+   ```powershell
+   $cert = New-SelfSignedCertificate -Subject "CN=unautonomo.com Data Protection" -KeyAlgorithm RSA -KeyLength 3072 -KeyExportPolicy Exportable -KeyUsage KeyEncipherment -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30)
+   Export-PfxCertificate -Cert $cert -FilePath "$HOME\data-protection.pfx" -Password (Read-Host "Contraseña del PFX" -AsSecureString)
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\data-protection.pfx")) | Set-Clipboard
+   Remove-Item $cert.PSPath
+   ```
+
+2. En Dokploy, en la pestaña **Environment** de la aplicación web, añade estas dos variables y guarda:
+
+   ```env
+   DataProtection__Certificate=<el base64 copiado>
+   DataProtection__CertificatePassword=<la contraseña del PFX>
+   ```
+
+3. Guarda `data-protection.pfx` y su contraseña en tu gestor de contraseñas y borra el archivo del
+   equipo. No va al repositorio.
+4. Despliega y revisa el registro de arranque en Dokploy: el aviso ya no debe salir.
+
+Si el base64 o la contraseña no son válidos, o el PFX no lleva la clave privada, el contenedor nuevo no
+arranca y Swarm mantiene el anterior. Corrige las dos variables y vuelve a desplegar.
+
+Cambiar el certificado, o configurarlo después de haber desplegado sin él, no tira el sitio: la
+aplicación deja de usar las claves que ya no le sirven (con certificado, también las que se guardaron en
+claro), crea una nueva y todas las sesiones se cierran una vez.
 
 ## Monitor de disponibilidad (a cargo del usuario)
 
