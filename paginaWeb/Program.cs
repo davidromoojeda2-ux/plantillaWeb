@@ -64,7 +64,7 @@ builder.Services.Configure<HostOptions>(options =>
 
 // ─── Sesión, roles y permisos del panel ───────────────────────────────────────
 // Las claves que cifran la cookie, los formularios y Blazor viven en MongoDB: un despliegue no cierra la sesión (ADR-015).
-builder.Services.AddSharedDataProtection(builder.Configuration);
+builder.Services.AddSharedDataProtection(builder.Configuration, builder.Environment.IsProduction());
 builder.Services.AddAdminSecurity();
 
 // ─── Servidor MCP en /mcp, con claves de API propias (ADR-008) ────────────────
@@ -96,8 +96,8 @@ await app.Services.InitializeDatabaseAsync(app.Environment.IsProduction(), app.L
 app.Logger.LogInformation("Trabajos en segundo plano: {WorkerMode}.", workerMode);
 if (app.Environment.IsProduction() && !SharedDataProtection.KeysAreEncrypted(app.Configuration))
     app.Logger.LogWarning(
-        "Las claves de Data Protection se guardan sin cifrar: configura {Certificate} (docs/operacion/despliegue-sin-corte.md).",
-        SharedDataProtection.CertificateKey);
+        "Las claves de Data Protection se guardan sin cifrar porque {AllowPlainKeys}=true: configura {Certificate} (docs/operacion/despliegue-sin-corte.md).",
+        SharedDataProtection.AllowPlainKeysKey, SharedDataProtection.CertificateKey);
 await app.WarnIfSolarCalculatorIsUnsignedAsync();
 
 // ─── Pipeline HTTP ────────────────────────────────────────────────────────────

@@ -112,6 +112,21 @@ public sealed class ClavesCifradasTests : IAsyncLifetime
         Assert.ThrowsAny<CryptographicException>(() => Protector(Proceso(certificado)).Unprotect(cifrado));
     }
 
+    // Con la clave en claro, quien lea la base puede falsificar una sesión: producción no arranca así sin decirlo.
+    [Fact]
+    public void En_produccion_sin_certificado_no_arranca() =>
+        Assert.Throws<InvalidOperationException>(() => Proceso(certificado: null, produccion: true));
+
+    [Fact]
+    public void En_produccion_arranca_con_certificado_o_si_se_permiten_a_sabiendas_las_claves_en_claro()
+    {
+        var conCertificado = Protector(Proceso(Certificado(), produccion: true));
+        Assert.Equal("sesión", conCertificado.Unprotect(conCertificado.Protect("sesión")));
+
+        var enClaro = Protector(Proceso(certificado: null, produccion: true, permitirEnClaro: "true"));
+        Assert.Equal("sesión", enClaro.Unprotect(enClaro.Protect("sesión")));
+    }
+
     private IDataProtector Instancia(string? certificado, string contrasena = Contrasena) =>
         Protector(Proceso(certificado, contrasena));
 
@@ -119,20 +134,22 @@ public sealed class ClavesCifradasTests : IAsyncLifetime
         proceso.GetRequiredService<IDataProtectionProvider>().CreateProtector(Proposito);
 
     /// <summary>Un proceso con sus claves en memoria, como un contenedor, contra la base de la prueba.</summary>
-    private ServiceProvider Proceso(string? certificado, string contrasena = Contrasena)
+    private ServiceProvider Proceso(
+        string? certificado, string contrasena = Contrasena, bool produccion = false, string? permitirEnClaro = null)
     {
         var configuracion = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 [SharedDataProtection.CertificateKey] = certificado,
-                [SharedDataProtection.CertificatePasswordKey] = contrasena
+                [SharedDataProtection.CertificatePasswordKey] = contrasena,
+                [SharedDataProtection.AllowPlainKeysKey] = permitirEnClaro
             })
             .Build();
 
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(_db);
-        services.AddSharedDataProtection(configuracion);
+        services.AddSharedDataProtection(configuracion, produccion);
 
         var proceso = services.BuildServiceProvider();
         _procesos.Add(proceso);

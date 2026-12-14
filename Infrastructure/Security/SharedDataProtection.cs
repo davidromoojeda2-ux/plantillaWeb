@@ -22,9 +22,24 @@ public static class SharedDataProtection
     public const string CertificateKey = "DataProtection:Certificate";
     public const string CertificatePasswordKey = "DataProtection:CertificatePassword";
 
-    public static IServiceCollection AddSharedDataProtection(this IServiceCollection services, IConfiguration configuration)
+    /// <summary>Solo para salir de un apuro: deja arrancar producción sin certificado, con las claves en claro.</summary>
+    public const string AllowPlainKeysKey = "DataProtection:AllowPlainKeys";
+
+    /// <summary>
+    /// En producción, sin certificado no arranca: con las claves en claro, quien pueda leer la base podría
+    /// falsificar una sesión del admin. Con <c>start-first</c>, Swarm mantiene el contenedor anterior.
+    /// </summary>
+    public static IServiceCollection AddSharedDataProtection(
+        this IServiceCollection services, IConfiguration configuration, bool isProduction)
     {
         var certificate = LoadCertificate(configuration);
+        if (certificate is null && isProduction && !configuration.GetValue<bool>(AllowPlainKeysKey))
+        {
+            throw new InvalidOperationException(
+                $"En producción hay que configurar {CertificateKey} y {CertificatePasswordKey} para cifrar las claves de la " +
+                $"sesión (docs/operacion/despliegue-sin-corte.md). Para arrancar sin cifrarlas, {AllowPlainKeysKey}=true.");
+        }
+
         var builder = services.AddDataProtection().SetApplicationName(ApplicationName);
 
         services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(provider =>
@@ -37,7 +52,7 @@ public static class SharedDataProtection
         return services;
     }
 
-    /// <summary>Si las claves nuevas se guardan cifradas. En producción debería ser así.</summary>
+    /// <summary>Si las claves nuevas se guardan cifradas. En producción solo es falso con <see cref="AllowPlainKeysKey"/>.</summary>
     public static bool KeysAreEncrypted(IConfiguration configuration) =>
         !string.IsNullOrWhiteSpace(configuration[CertificateKey]);
 
