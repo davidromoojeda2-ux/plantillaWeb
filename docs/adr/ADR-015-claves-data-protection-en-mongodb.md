@@ -45,6 +45,8 @@ Cifrado en reposo:
   (PFX en base64) y `DataProtection:CertificatePassword`. En producción tienen que estarlo, como secretos de
   Dokploy. Si faltan, la aplicación arranca, guarda las claves sin cifrar y deja un aviso en el registro. Si el
   certificado está mal configurado, el arranque se detiene y Swarm vuelve al contenedor anterior.
+- Con certificado no se cargan las claves guardadas en claro. Una clave antigua sigue leyendo cookies, así que,
+  si se configura el certificado después del primer despliegue, la clave en claro dejaría falsificar sesiones.
 - El volcado de producción para desarrollo excluye `data_protection_keys`.
 - Solo la web registra Data Protection. El worker no emite cookies ni formularios.
 
