@@ -1,4 +1,5 @@
 using Application.Security;
+using Infrastructure.BackgroundJobs;
 using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -69,6 +70,11 @@ public sealed class SiteFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Testing");
 
+        // Sin servidores de Hangfire: la automatización llamaría a proveedores externos de IA y búsqueda.
+        // Program.cs lee el modo antes de Build() y a esa altura solo ve lo que llega con UseSetting: lo que se añade
+        // con ConfigureAppConfiguration no aparece hasta que se construye el host.
+        builder.UseSetting(BackgroundJobsRegistration.ConfigurationKey, nameof(WorkerMode.External));
+
         builder.ConfigureAppConfiguration((_, configuration) =>
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -80,8 +86,6 @@ public sealed class SiteFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 ["Storage:Provider"] = "Local",
                 // Las pruebas entran muchas veces desde la misma dirección.
                 ["Admin:LoginAttemptsPerMinute"] = "1000",
-                // Sin servidores de Hangfire: la automatización llamaría a proveedores externos de IA y búsqueda.
-                ["Worker:Mode"] = "External"
             }));
     }
 
