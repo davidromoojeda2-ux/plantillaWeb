@@ -352,7 +352,7 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
         if (request.IncludeConclusion) rules.Add("cierra con un \"heading\" de nivel 2 (\"Conclusión\") seguido de un párrafo de cierre");
         if (request.IncludeFaq) rules.Add("incluye una sección \"Preguntas frecuentes\" (\"heading\" de nivel 2 seguido de 2-4 pares de \"heading\" de nivel 3 con la pregunta y \"paragraph\" con la respuesta)");
         if (request.IncludeCta) rules.Add("cierra con un \"callout\" (variante \"success\" o \"tip\") con una llamada a la acción");
-        if (request.IncludeLinks) rules.Add("incluye enlaces de referencia: de 2 a 5 internos usando las rutas \"/articulos/{slug}\" de la lista de enlaces internos disponibles, y de 1 a 3 externos a fuentes autorizadas, con etiquetas <a href=\"...\"> y texto ancla natural");
+        if (request.IncludeLinks) rules.Add("incluye enlaces de referencia: de 2 a 3 internos usando las rutas \"/articulos/{slug}\" de la lista de enlaces internos disponibles (cada uno en una sección distinta, dentro de una frase que explique por qué interesa y sin repetir destino; nada de párrafos sueltos «Lee también»), y de 1 a 3 externos a fuentes autorizadas, con etiquetas <a href=\"...\"> y texto ancla natural");
 
         return rules.Count == 0
             ? string.Empty

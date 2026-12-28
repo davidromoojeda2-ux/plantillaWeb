@@ -165,8 +165,16 @@ public class AdminScreensTests(SiteFactory factory)
                 new GeneratedArticleInfo
                 {
                     ArticleId = "a1", Title = "Artículo de la corrida", Status = "EnRevision",
-                    RemovedInternalLinks = ["/articulos/guia-que-no-existe"]
-                }
+                    RemovedInternalLinks = ["/articulos/guia-que-no-existe"],
+                    LinkPlacementNotes = ["Bloque «Lee también» quitado: hay más de 3."],
+                    DataReview = new AutomationDataReview
+                    {
+                        Completed = true,
+                        Findings = [new AutomationDataFinding { Kind = "lugar", Quote = "Guadalajara, Jalisco", Reason = "Es de México." }]
+                    }
+                },
+                new GeneratedArticleInfo { ArticleId = "a2", Title = "Sin dudas", Status = "EnRevision", DataReview = new() { Completed = true } },
+                new GeneratedArticleInfo { ArticleId = "a3", Title = "Sin revisar", Status = "EnRevision", DataReview = new() }
             ],
             PendingDecisions = [new AutomationDecision { TopicTitle = "Tema repetido" }],
             SkippedTopics = [new AutomationSkippedTopic { TopicTitle = "Tema de otro país", Reason = "No es de España" }],
@@ -183,7 +191,9 @@ public class AdminScreensTests(SiteFactory factory)
 
             using var detail = await RenderAsync<AutomationRunDetail>(AdminRole.Editor, new() { [nameof(AutomationRunDetail.RunId)] = run.Id });
             Assert.All(["Artículo de la corrida", "En revisión", "Tema repetido", "No es de España", "Un fallo de la corrida",
-                    "Se quitaron 1 enlace(s) a artículos que no existen", "/articulos/guia-que-no-existe"],
+                    "Se quitaron 1 enlace(s) a artículos que no existen", "/articulos/guia-que-no-existe",
+                    "Bloque «Lee también» quitado: hay más de 3.", "Lugar: «Guadalajara, Jalisco». Es de México.",
+                    "La revisión de datos no encontró nada que señalar", "No se pudo hacer la revisión de datos"],
                 text => Assert.Contains(text, detail.Body!.TextContent));
         }
         finally

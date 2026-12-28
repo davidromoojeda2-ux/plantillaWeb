@@ -79,6 +79,20 @@ Empieza desactivada. Solo permite los scripts que pone el sitio y los que estos 
    por una plantilla de etiqueta o quítala.
 4. Sin avisos, guarda **Activa**. Si algo falla, vuelve a **Solo informe**: se aplica al momento.
 
+## Comparar los anuncios antes y después de un cambio de diseño
+
+Mide la página antes del cambio, vuelve a medirla después y compara. Desde la raíz, con Python 3.12 y Playwright:
+
+```bash
+python tools/publicidad/prueba_anuncios.py medir https://<entorno-de-pruebas>/articulos/<slug> --salida antes.json
+python tools/publicidad/prueba_anuncios.py medir https://<entorno-de-pruebas>/articulos/<slug> --salida despues.json
+python tools/publicidad/prueba_anuncios.py comparar antes.json despues.json
+```
+
+Avisa si hay menos espacios o menos llenos, si la página se mueve más (CLS) o si el contenido principal tarda más (LCP).
+Nunca hace clic. Solo pide anuncios si todas las unidades llevan `data-adtest="on"`, lo normal fuera de producción; en
+producción corta esas peticiones y mide lo demás. Detalle en `tools/publicidad/README.md`.
+
 ## Si algo no cuadra
 
 - **`ads.txt` o las páginas con valores antiguos tras un fallo de MongoDB**: el sitio usa la última configuración leída

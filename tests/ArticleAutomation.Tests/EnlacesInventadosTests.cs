@@ -100,4 +100,52 @@ public class EnlacesInventadosTests
         Assert.Single(run!.GeneratedArticles);
         Assert.Contains("href=\"/articulos/publicado\"", SavedHtml(harness));
     }
+
+    [Fact]
+    public async Task Quita_los_bloques_de_enlace_que_sobran_y_lo_anota_en_la_corrida()
+    {
+        var harness = new AutomationHarness();
+        harness.ArticleRepo.Setup(r => r.GetAllPublishedAsync()).ReturnsAsync([Published("uno"), Published("dos")]);
+        harness.Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                var article = WithParagraph("Lee también: <a href=\"/articulos/uno\">la guía uno</a>");
+                article.Blocks.Insert(2, new ContentParagraphBlockDto { Text = "Lee también: <a href=\"/articulos/dos\">la guía dos</a>" });
+                return article;
+            });
+
+        var run = await harness.CreateService().RunOnceAsync(AutomationTrigger.Manual, CancellationToken.None);
+
+        Assert.Contains("/articulos/uno", SavedHtml(harness));
+        Assert.DoesNotContain("/articulos/dos", SavedHtml(harness));
+        Assert.Equal(
+            ["Se quitó el bloque que enlazaba a /articulos/dos: ya hay otro en la misma sección."],
+            Assert.Single(run!.GeneratedArticles).LinkPlacementNotes);
+    }
+
+    [Fact]
+    public async Task No_deja_un_bloque_de_enlace_pegado_a_un_anuncio()
+    {
+        var harness = new AutomationHarness();
+        var config = AdvertisingVersion.Initial.Config with
+        {
+            Units = [new AdUnit { Name = "Cuerpo", Slot = "1234567890", Placement = AdPlacement.CuerpoArticulo, AfterParagraph = 1, Active = true }]
+        };
+        harness.Advertising.Setup(a => a.GetCurrentAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult(AdvertisingVersion.Initial.Next(config, "ana", DateTime.UtcNow)));
+        harness.ArticleRepo.Setup(r => r.GetAllPublishedAsync()).ReturnsAsync([Published("uno")]);
+        harness.Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                var article = TestArticles.Valid("Noticia con anuncio");
+                var first = article.Blocks.FindIndex(b => b is ContentParagraphBlockDto);
+                article.Blocks.Insert(first + 1, new ContentParagraphBlockDto { Text = "Lee: <a href=\"/articulos/uno\">la guía uno</a>" });
+                return article;
+            });
+
+        var run = await harness.CreateService().RunOnceAsync(AutomationTrigger.Manual, CancellationToken.None);
+
+        Assert.DoesNotContain("/articulos/uno", SavedHtml(harness));
+        Assert.Contains("pegado a un anuncio", Assert.Single(Assert.Single(run!.GeneratedArticles).LinkPlacementNotes));
+    }
 }

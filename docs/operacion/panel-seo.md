@@ -14,6 +14,7 @@ Ningún aviso impide guardar ni publicar.
 | Título con el nombre del sitio | Con « - unautonomo» no cabe en unos 600 píxeles, igual que en la vista previa | Información |
 | Sin resumen | Está vacío | Error |
 | Resumen fuera de medida | Menos de 70 o más de 160 caracteres | Aviso |
+| Resumen repetido | Es igual al de otro publicado, comparte seis palabras seguidas con otros cuatro o empieza con las mismas tres palabras que otros cuatro (el límite sube a partir de 125 publicados). No mira tildes, mayúsculas ni signos | Aviso |
 | Sin imágenes | Ni portada ni imágenes en el cuerpo | Aviso |
 | Imágenes o portada sin texto alternativo | Vacío o igual al nombre del archivo | Aviso |
 | Sin categoría, sin subtítulos | Falta | Aviso |
@@ -23,6 +24,8 @@ Ningún aviso impide guardar ni publicar.
 | Enlace a un servidor local | Algún enlace va a `localhost`, `*.localhost`, `127.x.x.x`, `0.0.0.0` o `::1`: ningún visitante lo puede abrir | Error |
 | Fuente sin página concreta | Algún enlace externo lleva a la portada de un dominio (por ejemplo, `https://www.idae.es/`) en lugar de a la página del dato | Información |
 | Sin enlaces internos | No enlaza a ningún artículo | Aviso |
+| Bloque de enlace mal colocado | Un botón o un «Lee también» incumple el reparto (ver «Enlaces internos») | Aviso |
+| Enlace interno repetido | El texto enlaza más de una vez al mismo artículo | Información |
 | Nadie lo enlaza | Ningún artículo publicado lo enlaza | Información |
 
 Las medidas son recomendaciones propias, no límites de Google.
@@ -42,6 +45,21 @@ publicado ni tienen redirección. El texto del enlace se queda, y el detalle de 
 
 En el formulario, «Enlaces internos que puedes añadir» propone publicados de la misma categoría o con etiquetas y palabras en
 común, y dice por qué. Copia el enlace y pégalo donde encaje: el panel no toca tu texto.
+
+### Reparto
+
+Un **bloque de enlace** es un botón hacia un artículo, o un párrafo, un destacado o una lista que son casi solo el enlace
+(cinco palabras o menos fuera de él, como «Lee también: …»). Corta la lectura, así que tiene límites:
+
+- tres como máximo, uno por sección (h2) y con al menos cuatro bloques de contenido entre dos seguidos;
+- nunca justo antes o después de un anuncio del cuerpo: provoca clics por error. Solo cuentan los anuncios que salen de
+  verdad con la configuración de `/admin/publicidad`;
+- nunca hacia un artículo ya enlazado en el texto o en un bloque anterior.
+
+Un enlace dentro de una frase no tiene límite; solo se avisa si repite destino. En lo escrito a mano, el panel avisa y no
+cambia nada. En lo generado con IA, la automatización quita lo que sobra y lo dice en el detalle de la corrida.
+
+Las reglas están en `Application/Seo/InternalLinkPlacement.cs`.
 
 ## Vista previa de Google
 

@@ -104,6 +104,39 @@ public class SeoQueriesTests
     }
 
     [Fact]
+    public async Task El_panel_y_el_formulario_avisan_de_un_enlace_repetido()
+    {
+        const string twice = "Un texto largo que explica <a href=\"/articulos/b\">la guía</a> y más tarde <a href=\"/articulos/b\">la repite</a>.";
+        _published.AddRange([Published("a", twice), Published("b")]);
+
+        var overview = (await Overview()).Value;
+        var review = (await Review(Admin, null, OnScreen(html: twice))).Value;
+
+        Assert.Equal(1, overview.Summary.ByType.Single(c => c.Type.Code == SeoRules.RepeatedLink).Articles);
+        Assert.Single(review.Issues, i => i.Code == SeoRules.RepeatedLink);
+    }
+
+    [Fact]
+    public async Task El_panel_y_el_formulario_avisan_de_un_resumen_repetido()
+    {
+        _published.AddRange(Enumerable.Range(0, 5).Select(i =>
+        {
+            var article = Published($"a{i}");
+            article.Summary = $"Descubre cómo ahorrar tema{i} distinto{i}";
+            return article;
+        }));
+
+        var overview = (await Overview()).Value;
+        var draft = OnScreen() with { Summary = "Descubre cómo ahorrar en tu casa" };
+        var review = (await Review(Admin, null, draft)).Value;
+
+        Assert.Equal(5, overview.Summary.ByType.Single(c => c.Type.Code == SeoRules.SummaryRepeated).Articles);
+        var issue = Assert.Single(review.Issues, i => i.Code == SeoRules.SummaryRepeated);
+        Assert.Equal(("Summary", SeoSeverity.Warning), (issue.Field, issue.Severity));
+        Assert.Contains("6 artículos empiezan con «descubre como ahorrar»", issue.Message);
+    }
+
+    [Fact]
     public async Task Carga_una_sola_vez_los_articulos_las_redirecciones_y_las_imagenes()
     {
         _published.AddRange(Enumerable.Range(0, 30).Select(i => Published($"a{i}", Link($"/articulos/a{(i + 1) % 30}"))));

@@ -46,6 +46,12 @@ public sealed record SeoContent(
     DateTime? UpdatedAt,
     InternalLinks Links)
 {
+    /// <summary>Lo que el resumen repite de otros publicados; <c>null</c> si es propio.</summary>
+    public SummaryRepetition? Repetition { get; init; }
+
+    /// <summary>Enlaces internos que incumplen el reparto.</summary>
+    public IReadOnlyList<LinkPlacementIssue> LinkPlacement { get; init; } = [];
+
     /// <param name="library">Imágenes de la biblioteca por id.</param>
     public static SeoContent From(Article article, InternalLinks links, IReadOnlyDictionary<string, ImageMetadataResponseDto> library)
     {

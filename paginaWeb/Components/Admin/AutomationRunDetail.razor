@@ -61,6 +61,31 @@
                                 @string.Join(", ", article.RemovedInternalLinks)
                             </p>
                         }
+                        @if (article.LinkPlacementNotes.Count > 0)
+                        {
+                            <p class="text-xs text-slate-500 mt-1">Reparto de enlaces internos: @string.Join(" ", article.LinkPlacementNotes)</p>
+                        }
+                        @if (article.DataReview is { } review)
+                        {
+                            if (!review.Completed)
+                            {
+                                <p class="text-xs text-amber-700 mt-1">No se pudo hacer la revisión de datos: comprueba a mano lugares, organismos y cifras.</p>
+                            }
+                            else if (review.Findings.Count == 0)
+                            {
+                                <p class="text-xs text-slate-500 mt-1">La revisión de datos no encontró nada que señalar. No sustituye a tu revisión.</p>
+                            }
+                            else
+                            {
+                                <p class="text-xs text-amber-700 mt-1">Datos que conviene comprobar antes de aprobarlo:</p>
+                                <ul class="mt-1 text-xs text-amber-700 list-disc list-inside">
+                                    @foreach (var finding in review.Findings)
+                                    {
+                                        <li>@KindLabel(finding.Kind): «@finding.Quote». @finding.Reason</li>
+                                    }
+                                </ul>
+                            }
+                        }
                     </li>
                 }
             </ul>
@@ -115,6 +140,15 @@
     [Parameter] public string RunId { get; set; } = string.Empty;
 
     private AutomationRun? _run;
+
+    private static string KindLabel(string kind) => kind switch
+    {
+        "lugar" => "Lugar",
+        "organismo" => "Organismo",
+        "norma" => "Norma",
+        "cifra" => "Cifra",
+        _ => "Dato"
+    };
 
     protected override async Task<Error?> LoadAsync()
     {

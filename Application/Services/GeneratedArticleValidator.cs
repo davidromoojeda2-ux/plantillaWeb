@@ -18,7 +18,7 @@ public sealed record ArticleValidationResult(
 
 /// <summary>
 /// Valida la estructura de un artículo generado por IA (extensión, bloques, jerarquía de
-/// encabezados, secciones requeridas y metadatos) para pedir una corrección si no cumple.
+/// encabezados, secciones requeridas, metadatos y restos del asistente) para pedir una corrección si no cumple.
 /// </summary>
 public static class GeneratedArticleValidator
 {
@@ -59,6 +59,8 @@ public static class GeneratedArticleValidator
         ValidateWordCount(article, plan, errors);
         ValidateHierarchy(blocks, errors);
         ValidateRequiredSections(blocks, plan, errors);
+        foreach (var residue in AiResidueDetector.Find(article))
+            errors.Add($"Hay un resto del asistente de IA en {residue.Place}: «{residue.Text}». Quítalo o escribe el dato que falta.");
 
         var profile = ParagraphStyleProfile.Resolve(plan.Template, plan.ParagraphStyles, plan.Language);
         var findings = styleFindings ?? ParagraphStyle.Analyze(blocks, profile);

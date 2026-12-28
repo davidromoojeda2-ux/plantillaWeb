@@ -1,3 +1,4 @@
+using Application.Advertising;
 using Application.Articles;
 using Application.Authors;
 using Application.Automation;
@@ -41,6 +42,8 @@ public sealed class ArticleAutomationService : IAutomationService
     private readonly ITopicDiscoveryService _discovery;
     private readonly IAiArticleGenerator _ai;
     private readonly ITopicCountryValidator _countryValidator;
+    private readonly IAiArticleDataReviewer _dataReviewer;
+    private readonly IAdvertisingReader? _advertising;
     private readonly IArticleService _articleService;
     private readonly ICommandHandler<CreateArticleCommand, ArticleResponseDto> _createArticle;
     private readonly EditorialSignature _signature;
@@ -58,6 +61,7 @@ public sealed class ArticleAutomationService : IAutomationService
         ITopicDiscoveryService discovery,
         IAiArticleGenerator ai,
         ITopicCountryValidator countryValidator,
+        IAiArticleDataReviewer dataReviewer,
         IArticleService articleService,
         ICommandHandler<CreateArticleCommand, ArticleResponseDto> createArticle,
         EditorialSignature signature,
@@ -69,13 +73,16 @@ public sealed class ArticleAutomationService : IAutomationService
         ILogger<ArticleAutomationService> logger,
         AutomationLiveState? live = null,
         IRedirectRepository? redirects = null,
-        IOptions<ContentSecurityOptions>? contentSecurity = null)
+        IOptions<ContentSecurityOptions>? contentSecurity = null,
+        IAdvertisingReader? advertising = null)
     {
+        _advertising = advertising;
         _redirects = redirects;
         _site = LinkNormalizer.ParseSite(contentSecurity?.Value.SiteBaseUrl);
         _discovery = discovery;
         _ai = ai;
         _countryValidator = countryValidator;
+        _dataReviewer = dataReviewer;
         _articleService = articleService;
         _createArticle = createArticle;
         _signature = signature;
@@ -358,10 +365,12 @@ public sealed class ArticleAutomationService : IAutomationService
                 var draft = JsonSerializer.Deserialize<GeneratedArticle>(decision.DraftJson)
                     ?? throw new DomainValidationException("No se pudo recuperar el artículo generado.");
 
-                var info = await CreateArticleAsync(draft, settings, scheduledAt);
+                var (info, reviewTokens) = await ReviewAndCreateAsync(draft, settings, scheduledAt, ct);
+                AccumulateUsage(run, reviewTokens);
                 if (info is null)
                     throw new DomainValidationException("No se pudo guardar el artículo pendiente (el título no genera un slug válido).");
 
+                info.LinkPlacementNotes = [.. decision.LinkPlacementNotes];
                 run.GeneratedArticles.Add(info);
             }
             else
@@ -424,7 +433,7 @@ public sealed class ArticleAutomationService : IAutomationService
         var plan = ArticleGenerationPlanner.FromSettings(settings);
         var internalLinks = await _articleService.GetInternalLinkCandidatesAsync(topic.Title) ?? [];
         var graph = await BuildLinkGraphAsync(ct);
-        var (generated, validationErrors, totalTokens, removedLinks) =
+        var (generated, validationErrors, totalTokens, removedLinks, placementNotes) =
             await GenerateWithValidationAsync(topic, settings, plan, internalLinks, graph, ct);
 
         if (validationErrors.Count > 0)
@@ -435,11 +444,12 @@ public sealed class ArticleAutomationService : IAutomationService
                 Source = topic.Source,
                 Kind = AutomationDecisionKind.Validacion,
                 ValidationErrors = validationErrors.ToList(),
+                LinkPlacementNotes = [.. placementNotes],
                 DraftJson = JsonSerializer.Serialize(generated)
             }, totalTokens);
         }
 
-        var info = await CreateArticleAsync(generated, settings, scheduledAt);
+        var (info, reviewTokens) = await ReviewAndCreateAsync(generated, settings, scheduledAt, ct);
         if (info is not null && removedLinks.Count > 0)
         {
             info.RemovedInternalLinks = [.. removedLinks];
@@ -448,7 +458,48 @@ public sealed class ArticleAutomationService : IAutomationService
                 removedLinks.Count, info.Title, string.Join(", ", removedLinks));
         }
 
-        return (info, null, totalTokens);
+        if (info is not null) info.LinkPlacementNotes = [.. placementNotes];
+
+        return (info, null, totalTokens + (reviewTokens ?? 0));
+    }
+
+    /// <summary>
+    /// Pide la revisión de datos y guarda el artículo «En revisión» con lo que haya señalado. La revisión nunca lo
+    /// impide: si falla, la corrida dice que los datos están sin revisar.
+    /// </summary>
+    private async Task<(GeneratedArticleInfo? Info, int? ReviewTokens)> ReviewAndCreateAsync(
+        GeneratedArticle generated, AutomationSettings settings, DateTime? scheduledAt, CancellationToken ct)
+    {
+        var (review, tokens) = await ReviewDataAsync(generated, settings, ct);
+        var info = await CreateArticleAsync(generated, settings, scheduledAt);
+        if (info is not null) info.DataReview = review;
+        return (info, tokens);
+    }
+
+    private async Task<(AutomationDataReview Review, int? Tokens)> ReviewDataAsync(
+        GeneratedArticle generated, AutomationSettings settings, CancellationToken ct)
+    {
+        try
+        {
+            var result = await _dataReviewer.ReviewAsync(new ArticleDataReviewRequest
+            {
+                Title = generated.Title,
+                Summary = generated.Summary,
+                Blocks = generated.Blocks,
+                CountryCode = settings.Country,
+                Language = settings.Language,
+                ApiKey = settings.AiApiKey,
+                BaseUrl = settings.AiBaseUrl,
+                Model = settings.AiModel
+            }, ct);
+
+            return (ArticleDataReviewStep.Completed(generated, result.Findings), result.TotalTokens);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "No se pudieron revisar los datos de '{Title}'; se guarda sin esa revisión.", generated.Title);
+            return (new AutomationDataReview { Completed = false }, null);
+        }
     }
 
     /// <summary>Los artículos publicados y las redirecciones, para saber a dónde lleva cada enlace interno.</summary>
@@ -476,12 +527,13 @@ public sealed class ArticleAutomationService : IAutomationService
     /// Si se agotan los intentos, devuelve el último artículo y sus incumplimientos para
     /// que el usuario decida si desea guardarlo de todos modos.
     /// </summary>
-    private async Task<(GeneratedArticle Generated, IReadOnlyList<string> Errors, int TotalTokens, IReadOnlyList<string> RemovedLinks)> GenerateWithValidationAsync(
+    private async Task<(GeneratedArticle Generated, IReadOnlyList<string> Errors, int TotalTokens, IReadOnlyList<string> RemovedLinks, IReadOnlyList<string> PlacementNotes)> GenerateWithValidationAsync(
         DiscoveredTopic topic, AutomationSettings settings, ArticleGenerationPlan plan,
         IReadOnlyList<InternalLinkCandidate> internalLinks, InternalLinkGraph graph, CancellationToken ct)
     {
         var totalTokens = 0;
         string? correctionHint = null;
+        var advertising = _advertising is null ? null : await _advertising.GetCurrentAsync(ct);
 
         for (var attempt = 1; ; attempt++)
         {
@@ -522,6 +574,8 @@ public sealed class ArticleAutomationService : IAutomationService
 
             // Antes de validar: si la IA solo puso enlaces inventados, la validación pide enlaces y se reintenta.
             var removedLinks = RemoveUnknownInternalLinks(generated, graph);
+            var placementNotes = InternalLinkPlacement.Apply(generated.Blocks, graph.TargetOf,
+                blocks => advertising is null ? new HashSet<int>() : ArticleAdPositions.Of(blocks, advertising));
 
             if (generated.TotalTokens is not null)
                 totalTokens += generated.TotalTokens.Value;
@@ -531,12 +585,12 @@ public sealed class ArticleAutomationService : IAutomationService
             // El estilo nunca bloquea por sí solo: solo fuerza un reintento mientras
             // queden intentos. Al agotarlos, el artículo se guarda y se registra el aviso.
             if (validation.IsValid && !draftStyle.HasHardIssues)
-                return (generated, [], totalTokens, removedLinks);
+                return (generated, [], totalTokens, removedLinks, placementNotes);
 
             correctionHint = validation.ToCorrectionHint();
 
             if (attempt >= plan.MaxGenerationAttempts)
-                return (generated, validation.Errors, totalTokens, removedLinks);
+                return (generated, validation.Errors, totalTokens, removedLinks, placementNotes);
 
             _logger.LogWarning(
                 "El artículo generado para '{Topic}' no cumple la estructura o el estilo de párrafo (intento {Attempt}/{Attempts}): {Errors}",

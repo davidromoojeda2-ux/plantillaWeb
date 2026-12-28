@@ -87,6 +87,30 @@ public class GeneratedArticleInfo
     /// texto del enlace se conserva). Quien revisa el artículo los ve en el detalle de la corrida.
     /// </summary>
     public List<string> RemovedInternalLinks { get; set; } = [];
+
+    /// <summary>Enlaces internos que se quitaron por el reparto (demasiados, seguidos, repetidos…), con el motivo.</summary>
+    public List<string> LinkPlacementNotes { get; set; } = [];
+
+    /// <summary>Revisión de datos independiente. <c>null</c> en las corridas anteriores a esta comprobación.</summary>
+    public AutomationDataReview? DataReview { get; set; }
+}
+
+/// <summary>Lo que señaló el revisor de datos. Son dudas para la persona que revisa: no cambian el artículo.</summary>
+public class AutomationDataReview
+{
+    /// <summary><c>false</c> si la llamada falló: los datos están sin revisar.</summary>
+    public bool Completed { get; set; }
+
+    public List<AutomationDataFinding> Findings { get; set; } = [];
+}
+
+/// <summary>Un dato dudoso, con la cita exacta del artículo.</summary>
+public class AutomationDataFinding
+{
+    /// <summary>«lugar», «organismo», «norma», «cifra» o «dato».</summary>
+    public string Kind { get; set; } = string.Empty;
+    public string Quote { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
 }
 
 /// <summary>Tema descartado porque la IA determinó que no corresponde al país configurado.</summary>
@@ -113,6 +137,9 @@ public class AutomationDecision
 
     /// <summary>Incumplimientos detectados por el validador (solo para decisiones de validación).</summary>
     public List<string> ValidationErrors { get; set; } = [];
+
+    /// <summary>Lo que se quitó del borrador por el reparto de enlaces; pasa al artículo si se guarda.</summary>
+    public List<string> LinkPlacementNotes { get; set; } = [];
 
     /// <summary>Artículo generado pendiente de confirmación, serializado como JSON.</summary>
     public string? DraftJson { get; set; }
