@@ -174,6 +174,8 @@ public class BackgroundJobsTests : IAsyncLifetime
             ["MongoDB:ConnectionString"] = _connectionString,
             ["MongoDB:DatabaseName"] = _databaseName
         });
+        // Pedir BackgroundJobs configura Hangfire, aunque el host no arranque.
+        builder.Services.DevolverLogsDeHangfireAlCerrar();
         builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions
         {
             ValidateOnBuild = true,
@@ -198,6 +200,7 @@ public class BackgroundJobsTests : IAsyncLifetime
         builder.Services.AddApplication();
         builder.Services.AddInfrastructure(builder.Configuration);
         builder.Services.AddBackgroundJobs(runJobs: true);
+        builder.Services.DevolverLogsDeHangfireAlCerrar();
         return builder.Build();
     }
 

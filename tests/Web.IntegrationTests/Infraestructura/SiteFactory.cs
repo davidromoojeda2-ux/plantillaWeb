@@ -87,6 +87,10 @@ public sealed class SiteFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 // Las pruebas entran muchas veces desde la misma dirección.
                 ["Admin:LoginAttemptsPerMinute"] = "1000",
             }));
+
+        // También en los hosts extra de WithWebHostBuilder, que heredan esta configuración: al cerrarse uno, Hangfire
+        // no se queda con sus logs liberados (ver LogsDeHangfire).
+        builder.ConfigureTestServices(services => services.DevolverLogsDeHangfireAlCerrar());
     }
 
     async Task IAsyncLifetime.DisposeAsync() => await DisposeAsync();
