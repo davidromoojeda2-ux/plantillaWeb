@@ -25,6 +25,16 @@ autoría y la auditoría. No puedes desactivar tu propia cuenta, ni dejar el pan
 Cambiar el rol, la contraseña o el estado cierra las sesiones de esa cuenta: en la petición siguiente, o en un
 minuto como máximo en las pantallas en vivo que ya estén abiertas.
 
+## Salir del panel
+
+«Salir» no se limita a borrar la cookie del navegador: renueva el sello de la cuenta (`SecurityStamp`). Así deja de
+valer cualquier copia de la cookie, que sin esto serviría hasta caducar aunque la persona hubiera salido.
+
+Como el sello es uno por cuenta, salir **cierra también las demás sesiones de esa persona** en otros navegadores o
+dispositivos, igual que cambiar la contraseña. Las pantallas en vivo que tenga abiertas allí se cierran en un minuto
+como máximo. Se puede salir también con la contraseña pendiente de cambiar. La auditoría lo anota como «Salió del
+panel».
+
 ## Contraseñas y bloqueo
 
 - Al menos 12 caracteres, sin el nombre de usuario.
@@ -55,6 +65,6 @@ intervenir en la colección `users` de la base: no hay recuperación por correo.
 
 ## Auditoría
 
-`/admin/auditoria` muestra quién hizo qué: accesos, bloqueos, cuentas, artículos, borrados, ajustes, automatización,
+`/admin/auditoria` muestra quién hizo qué: accesos y salidas, bloqueos, cuentas, artículos, borrados, ajustes, automatización,
 claves de API, autores y redirecciones. Se conserva un año (índice TTL de `audit_log`). No guarda contenido, correos ni
 direcciones IP. Las llamadas de los agentes al servidor MCP tienen su propio registro en `/admin/claves-api`.

@@ -51,6 +51,25 @@ public class SeoRulesTests
     }
 
     [Fact]
+    public void Avisa_del_reparto_de_enlaces_una_vez_por_tipo()
+    {
+        var issues = SeoRules.Check(Healthy() with
+        {
+            LinkPlacement =
+            [
+                new(4, LinkPlacementRule.NextToAd, true, "a"),
+                new(6, LinkPlacementRule.TooMany, true, "b"),
+                new(8, LinkPlacementRule.Repeated, false, "c")
+            ]
+        }, Now);
+
+        Assert.Equal([(SeoRules.LinkBlocks, SeoSeverity.Warning), (SeoRules.RepeatedLink, SeoSeverity.Info)],
+            issues.Select(i => (i.Code, i.Severity)));
+        Assert.Contains("el bloque 5 (a «a») sobra porque queda pegado a un anuncio (hay 2 bloques así).", issues[0].Message);
+        Assert.Contains("más de una vez a «c». Deja el primero.", issues[1].Message);
+    }
+
+    [Fact]
     public void Un_titulo_largo_no_repite_el_aviso_del_sufijo() =>
         Assert.Equal([SeoRules.TitleLong], CodesOf(Healthy() with { Title = new string('t', 66) }));
 

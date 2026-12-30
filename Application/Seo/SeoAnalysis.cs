@@ -1,5 +1,8 @@
+using Application.Advertising;
 using Application.DTOs;
+using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
+using Application.Mappers;
 using Domain.ContentBlocks;
 using Domain.Entities;
 
@@ -19,7 +22,8 @@ public sealed record SeoOverview(IReadOnlyList<SeoArticleRow> Articles, SeoHealt
 
 /// <summary>Carga una vez los artículos publicados, las redirecciones y las imágenes que usan.</summary>
 internal sealed class SeoAnalysis(
-    IArticleRepository articles, IRedirectRepository redirects, IImageService images, TimeProvider clock)
+    IArticleRepository articles, IRedirectRepository redirects, IImageService images, TimeProvider clock,
+    IAdvertisingReader? advertising = null)
 {
     public async Task<SeoCorpus> LoadAsync(
         Uri? baseUri, IEnumerable<string?>? extraImageIds = null, CancellationToken ct = default)
@@ -36,17 +40,31 @@ internal sealed class SeoAnalysis(
             .ToList();
         var library = await images.GetVariantsDictAsync(ids);
 
-        return new SeoCorpus(published, graph, library, clock.GetUtcNow().UtcDateTime);
+        var ads = advertising is null ? null : await advertising.GetCurrentAsync(ct);
+        return new SeoCorpus(published, graph, library, clock.GetUtcNow().UtcDateTime, ads);
     }
 }
 
 internal sealed class SeoCorpus(
-    IReadOnlyList<Article> published, InternalLinkGraph graph, IReadOnlyDictionary<string, ImageMetadataResponseDto> library, DateTime now)
+    IReadOnlyList<Article> published, InternalLinkGraph graph, IReadOnlyDictionary<string, ImageMetadataResponseDto> library, DateTime now,
+    AdvertisingVersion? ads)
 {
     public IReadOnlyList<Article> Published => published;
     public InternalLinkGraph Graph => graph;
     public IReadOnlyDictionary<string, ImageMetadataResponseDto> Library => library;
     public DateTime Now => now;
+
+    private readonly SummaryIndex _summaries = new(published);
+
+    /// <summary>Los avisos de un contenido, incluidos los que dependen de los demás artículos y de los anuncios.</summary>
+    /// <param name="articleId"><c>null</c> en un artículo nuevo.</param>
+    public IReadOnlyList<SeoIssue> Check(SeoContent content, IReadOnlyList<ContentBlockDto> blocks, string? articleId) =>
+        SeoRules.Check(content with
+        {
+            Repetition = _summaries.Find(articleId, content.Summary),
+            LinkPlacement = InternalLinkPlacement.Check(
+                blocks, graph.TargetOf, ads is null ? new HashSet<int>() : ArticleAdPositions.Of(blocks, ads))
+        }, now);
 
     public SeoOverview Overview()
     {
@@ -54,7 +72,8 @@ internal sealed class SeoCorpus(
             .Select(article =>
             {
                 var links = graph.Of(article);
-                var issues = SeoRules.Check(SeoContent.From(article, links, library), now);
+                var issues = Check(
+                    SeoContent.From(article, links, library), ContentBlockMapper.ToDtoList(article.Blocks), article.Id);
                 return new SeoArticleRow(article.Id, article.Slug, article.Title, article.UpdatedAt,
                     links.Outgoing.Count, links.Incoming ?? 0, issues);
             })

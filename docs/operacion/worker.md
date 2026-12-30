@@ -16,6 +16,22 @@ Trabajos:
 
 El panel de Hangfire está en `/admin/trabajos` (solo con la sesión del admin).
 
+## Qué se comprueba en cada artículo generado
+
+Antes de dejarlo «En revisión», en este orden:
+
+1. **Enlaces internos.** Se quitan los que no llevan a ningún artículo y los que incumplen el reparto (`panel-seo.md`).
+2. **Validación.** Longitud, secciones y restos del asistente («espero que te sirva», «como modelo de lenguaje»,
+   «[nombre de la empresa]»). Si falla, la IA lo reintenta con la corrección; si sigue mal, queda como decisión pendiente.
+   Las frases están en `Application/Services/AiResidueDetector.cs`.
+3. **Revisión de datos.** Otra llamada a la IA que solo ve el texto terminado y el país, no el tema ni cómo se redactó.
+   Señala lugares, organismos y normas de otro país y cifras que se contradicen. Usa el mismo proveedor y modelo que la
+   redacción y sus tokens se suman a los de la corrida: es **una llamada más por artículo**.
+
+Lo que se quitó y lo que señaló el revisor sale en el detalle de la corrida, en `/admin/automatizacion`. El revisor
+solo da pistas: no cambia el texto, no consulta fuentes y puede equivocarse. Si la llamada falla, el artículo se guarda igual
+y el detalle dice que los datos están sin revisar.
+
 ## Desarrollo local
 
 1. MongoDB de desarrollo en marcha (`docs/operacion/base-de-datos-desarrollo.md`).

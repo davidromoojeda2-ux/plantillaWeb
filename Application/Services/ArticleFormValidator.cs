@@ -191,6 +191,18 @@ public static class ArticleFormValidator
         return links;
     }
 
+    /// <summary>Cada enlace de un bloque, en orden y con los repetidos.</summary>
+    internal static IEnumerable<string> LinksOf(ContentBlockDto block) => EnumerateHtml([block]).SelectMany(ExtractHrefs);
+
+    /// <summary>El HTML sin los enlaces que cumplen la condición; <paramref name="keepText"/> conserva su texto visible.</summary>
+    internal static string RemoveAnchors(string? html, Func<string, bool> remove, bool keepText) =>
+        AnchorRegex.Replace(html ?? string.Empty, match =>
+            !remove(WebUtility.HtmlDecode(ExtractHrefValue(match)).Trim()) ? match.Value : keepText ? match.Groups[4].Value : " ");
+
+    /// <summary>Quita de un bloque los enlaces que cumplen la condición y conserva su texto.</summary>
+    internal static void Unlink(ContentBlockDto block, Func<string, bool> remove) =>
+        TransformHtmlFields([block], html => RemoveAnchors(html, remove, keepText: true));
+
     /// <summary>Bloques que contienen un enlace con la URL indicada.</summary>
     public static IReadOnlyList<int> FindBlocksWithLink(
         IReadOnlyList<ContentBlockDto> blocks, string? url, Uri? baseUri = null)

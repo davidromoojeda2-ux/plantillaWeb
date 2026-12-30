@@ -1,6 +1,6 @@
+using Application.Advertising;
 using Application.DTOs.ContentBlocks;
 using Domain.Entities;
-using paginaWeb.Helpers;
 
 namespace ContenidoBloques.Tests;
 
@@ -15,7 +15,7 @@ public class AdPositionTests
     [InlineData("hhhpppppp", 2)]         // nunca la primera sección
     public void Va_ante_la_seccion_mas_cercana_a_la_mitad(string cuerpo, int? esperado)
     {
-        Assert.Equal(esperado, ContentBlockViewHelpers.AdPosition(Blocks(cuerpo)));
+        Assert.Equal(esperado, ArticleAdPositions.Middle(Blocks(cuerpo)));
     }
 
     // «Tras el párrafo N»: la posición es el bloque siguiente. Sin N, la de la prueba anterior.
@@ -28,7 +28,7 @@ public class AdPositionTests
     [InlineData("hphp", null, null)]     // sin mitad clara: menos de tres secciones
     public void Coloca_la_unidad_tras_su_parrafo(string cuerpo, int? parrafo, int? esperado)
     {
-        var positions = ContentBlockViewHelpers.BodyAds(Blocks(cuerpo), [new AdUnit { AfterParagraph = parrafo }]);
+        var positions = ArticleAdPositions.BodyAds(Blocks(cuerpo), [new AdUnit { AfterParagraph = parrafo }]);
 
         Assert.Equal(esperado is { } at ? [at] : [], positions.Keys);
     }
@@ -39,10 +39,10 @@ public class AdPositionTests
         var fixedUnit = new AdUnit { Name = "fija", AfterParagraph = 1 };
         var middle = new AdUnit { Name = "mitad" };
 
-        Assert.Equal([fixedUnit], ContentBlockViewHelpers.BodyAds(Blocks("hphphp"), [fixedUnit, middle])[2]);
+        Assert.Equal([fixedUnit], ArticleAdPositions.BodyAds(Blocks("hphphp"), [fixedUnit, middle])[2]);
 
         var (mobile, desktop) = (fixedUnit with { Devices = AdDevices.Movil }, middle with { Devices = AdDevices.Escritorio });
-        Assert.Equal([mobile, desktop], ContentBlockViewHelpers.BodyAds(Blocks("hphphp"), [mobile, desktop])[2]);
+        Assert.Equal([mobile, desktop], ArticleAdPositions.BodyAds(Blocks("hphphp"), [mobile, desktop])[2]);
     }
 
     // «a» es un bloque «Anuncio»: ni al principio, ni al final, ni dos seguidos, y tres como máximo.
@@ -58,7 +58,7 @@ public class AdPositionTests
         var body = new AdUnit { Name = "automática", AfterParagraph = 1 };
         var block = new AdUnit { Name = "bloque" };
 
-        var ads = ContentBlockViewHelpers.BodyAds(Blocks(cuerpo), [body], [block]);
+        var ads = ArticleAdPositions.BodyAds(Blocks(cuerpo), [body], [block]);
 
         if (esperado.Length > 0) Assert.All(ads.Values, units => Assert.Equal([block], units));
         else Assert.All(ads.Values, units => Assert.Equal([body], units));
@@ -70,8 +70,8 @@ public class AdPositionTests
     {
         var body = new AdUnit { AfterParagraph = 1 };
 
-        Assert.Equal([2], ContentBlockViewHelpers.BodyAds(Blocks("hphap"), [body], []).Keys);
-        Assert.Equal([2], ContentBlockViewHelpers.BodyAds(Blocks("hphp"), [body], [new AdUnit()]).Keys);
+        Assert.Equal([2], ArticleAdPositions.BodyAds(Blocks("hphap"), [body], []).Keys);
+        Assert.Equal([2], ArticleAdPositions.BodyAds(Blocks("hphp"), [body], [new AdUnit()]).Keys);
     }
 
     private static List<ContentBlockDto> Blocks(string cuerpo) =>

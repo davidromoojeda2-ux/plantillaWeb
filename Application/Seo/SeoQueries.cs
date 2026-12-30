@@ -85,7 +85,7 @@ internal sealed class ReviewArticleSeoHandler(
         var target = new LinkSuggestionTarget(content.Title, tags, draft.CategoryId, article?.Id, slug);
 
         return new ArticleSeoReview(
-            SeoRules.Check(content, corpus.Now),
+            corpus.Check(content, blocks, article?.Id),
             InternalLinkSuggestions.For(target, corpus.Published, links.Outgoing, Suggested),
             content.WordCount,
             links);

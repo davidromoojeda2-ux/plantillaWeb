@@ -50,6 +50,19 @@ public sealed class InternalLinkGraph
     public InternalLinks Of(IReadOnlyList<ContentBlockDto> blocks, string? articleId, string? slug) =>
         Analyze(ArticleFormValidator.ExtractLinks(blocks), articleId, slug);
 
+    /// <summary>
+    /// Slug del artículo al que lleva un enlace, con las redirecciones aplicadas, o <c>null</c> si no va a un artículo de
+    /// este sitio. Si no está publicado devuelve el slug tal como está escrito.
+    /// </summary>
+    public string? TargetOf(string link)
+    {
+        if (!ArticleFormValidator.IsInternalLink(link, _baseUri)) return null;
+        if (ArticleFormValidator.ExtractArticleSegments(link, _baseUri, new Uri(_baseUri, ArticlePath + "-")) is not { } segments) return null;
+
+        var target = Find(segments, out var redirectedElsewhere);
+        return target?.Slug ?? (redirectedElsewhere ? null : segments[1]);
+    }
+
     private InternalLinks Analyze(IReadOnlyList<string> links, string? articleId, string? slug)
     {
         var resolved = Resolve(links, articleId, slug);

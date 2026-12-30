@@ -191,4 +191,28 @@ public class BsonMappingTests
         Assert.Empty(document.Tags);
         Assert.Null(document.UpdatedAt);
     }
+
+    [Fact]
+    public void AutomationRun_GuardaLaRevisionDeDatosYLeeLasAnterioresSinElla()
+    {
+        var run = new AutomationRun
+        {
+            GeneratedArticles =
+            [
+                new GeneratedArticleInfo
+                {
+                    LinkPlacementNotes = ["nota"],
+                    DataReview = new() { Completed = true, Findings = [new() { Kind = "lugar", Quote = "Jalisco", Reason = "Es de México." }] }
+                }
+            ]
+        };
+
+        var article = Assert.Single(BsonSerializer.Deserialize<AutomationRun>(run.ToBsonDocument()).GeneratedArticles);
+        Assert.Equal(["nota"], article.LinkPlacementNotes);
+        Assert.Equal("Jalisco", Assert.Single(article.DataReview!.Findings).Quote);
+
+        var old = BsonSerializer.Deserialize<GeneratedArticleInfo>(new BsonDocument { { "ArticleId", "a1" }, { "Title", "t" } });
+        Assert.Null(old.DataReview);
+        Assert.Empty(old.LinkPlacementNotes);
+    }
 }

@@ -23,6 +23,7 @@ public static class SeoRules
     public const string TitleSuffixCut = "title-suffix";
     public const string SummaryMissing = "summary-missing";
     public const string SummaryLength = "summary-length";
+    public const string SummaryRepeated = "summary-repeated";
     public const string NoImages = "images-missing";
     public const string ImageAlt = "image-alt";
     public const string CoverAlt = "cover-alt";
@@ -34,6 +35,8 @@ public static class SeoRules
     public const string LocalLink = "link-local";
     public const string SourceRoot = "link-source-root";
     public const string NoInternalLinks = "links-none";
+    public const string LinkBlocks = "link-blocks";
+    public const string RepeatedLink = "link-repeated";
     public const string NotLinked = "not-linked";
 
     /// <summary>Los tipos de aviso, en el orden en que salen.</summary>
@@ -44,6 +47,7 @@ public static class SeoRules
         new(TitleSuffixCut, "Título con el nombre del sitio"),
         new(SummaryMissing, "Sin resumen"),
         new(SummaryLength, "Resumen fuera de medida"),
+        new(SummaryRepeated, "Resumen repetido"),
         new(NoImages, "Sin imágenes"),
         new(ImageAlt, "Imágenes sin texto alternativo"),
         new(CoverAlt, "Portada sin texto alternativo"),
@@ -55,6 +59,8 @@ public static class SeoRules
         new(LocalLink, "Enlace a un servidor local"),
         new(SourceRoot, "Fuente sin página concreta"),
         new(NoInternalLinks, "Sin enlaces internos"),
+        new(LinkBlocks, "Bloque de enlace mal colocado"),
+        new(RepeatedLink, "Enlace interno repetido"),
         new(NotLinked, "Nadie lo enlaza")
     ];
 
@@ -85,6 +91,15 @@ public static class SeoRules
                 summaryLength == 0 ? SeoSeverity.Error : SeoSeverity.Warning,
                 $"Resumen de {summaryLength} caracteres (recomendado entre {MinSummary} y {MaxSummary}).", Summary));
 
+        if (content.Repetition is { } repetition)
+            issues.Add(new(SummaryRepeated, SeoSeverity.Warning, repetition.Reason switch
+            {
+                SummaryRepetitionReason.Identical => "Resumen idéntico al de otro artículo publicado: escribe uno propio.",
+                SummaryRepetitionReason.Phrase =>
+                    $"Resumen repetido: «{repetition.Text}» sale en {repetition.Articles} artículos. Dilo con otras palabras.",
+                _ => $"Resumen repetido: {repetition.Articles} artículos empiezan con «{repetition.Text}». Empieza por la respuesta."
+            }, Summary));
+
         if (!content.HasCover && content.ImageCount == 0)
             issues.Add(new(NoImages, SeoSeverity.Warning, "Sin imágenes.", Cover));
         if (content.ImagesMissingAlt > 0)
@@ -113,6 +128,15 @@ public static class SeoRules
                 + (roots.Count > 1 ? $" (hay {roots.Count} enlaces así)." : "."), Body));
         if (content.Links.Outgoing.Count == 0 && content.Links.Broken.Count == 0)
             issues.Add(new(NoInternalLinks, SeoSeverity.Warning, "Sin enlaces internos: enlaza algún artículo relacionado.", Body));
+        var placement = content.LinkPlacement.ToLookup(p => p.IsLinkBlock);
+        if (placement[true].ToList() is [var misplaced, ..] blocks)
+            issues.Add(new(LinkBlocks, SeoSeverity.Warning,
+                $"Bloque de enlace mal colocado: el bloque {misplaced.Block + 1} (a «{misplaced.Target}») sobra porque {misplaced.Reason}"
+                + (blocks.Count > 1 ? $" (hay {blocks.Count} bloques así)." : "."), Body));
+        if (placement[false].ToList() is [var repeated, ..] repeats)
+            issues.Add(new(RepeatedLink, SeoSeverity.Info,
+                $"Enlace interno repetido: el texto enlaza más de una vez a «{repeated.Target}». Deja el primero"
+                + (repeats.Count > 1 ? $" (hay {repeats.Count} enlaces de más)." : "."), Body));
         if (content.Links.Incoming == 0)
             issues.Add(new(NotLinked, SeoSeverity.Info, "Ningún artículo publicado lo enlaza."));
 

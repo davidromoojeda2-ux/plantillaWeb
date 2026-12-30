@@ -101,3 +101,6 @@ Desktop.ini
 
 # Descargas de PVGIS (tools/solar)
 tools/solar/.cache/
+
+# Python (tools)
+__pycache__/

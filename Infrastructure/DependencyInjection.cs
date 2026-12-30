@@ -105,6 +105,7 @@ public static class DependencyInjection
         services.AddHttpClient<ITopicDiscoveryService, SerperTopicDiscoveryService>();
         services.AddHttpClient<IAiArticleGenerator, OpenAiCompatibleArticleGenerator>();
         services.AddHttpClient<ITopicCountryValidator, OpenAiCompatibleTopicCountryValidator>();
+        services.AddHttpClient<IAiArticleDataReviewer, OpenAiCompatibleArticleDataReviewer>();
         services.AddHttpClient<IAiArticleRewriter, OpenAiCompatibleArticleRewriter>();
         services.AddHttpClient<IAiArticleCorrector, OpenAiCompatibleArticleCorrector>();
         services.AddHttpClient<IProviderBalanceService, ProviderBalanceService>();

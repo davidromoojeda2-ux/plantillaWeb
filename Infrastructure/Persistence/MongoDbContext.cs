@@ -102,4 +102,8 @@ public class MongoDbContext
 
     public IMongoCollection<SiteSettings> SiteSettings =>
         _database.GetCollection<SiteSettings>("site_settings");
+
+    /// <summary>Claves de la cookie de sesión, los formularios y Blazor, compartidas por todos los contenedores (ADR-015).</summary>
+    public IMongoCollection<Security.DataProtectionKeyDocument> DataProtectionKeys =>
+        _database.GetCollection<Security.DataProtectionKeyDocument>("data_protection_keys");
 }

@@ -21,7 +21,7 @@ ImageMapper.GetBestUrl(coverImage);
     var documents = Model.Documents;
     ViewData["BodyImages"] = Model.Images;
     ViewData["BodyDocuments"] = Model.BodyDocuments;
-    ViewData["BodyAds"] = ContentBlockViewHelpers.BodyAds(Model.Article.Blocks,
+    ViewData["BodyAds"] = Application.Advertising.ArticleAdPositions.BodyAds(Model.Article.Blocks,
         ViewData.Site().Ads.Units(AdPlacement.CuerpoArticulo), ViewData.Site().Ads.Units(AdPlacement.BloqueAnuncio));
     var hasSolarCalculator = ViewData.Site().HasSolarCalculator;
     var author = Model.Author;

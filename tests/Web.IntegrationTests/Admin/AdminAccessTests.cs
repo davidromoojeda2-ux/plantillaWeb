@@ -11,6 +11,7 @@ using Domain.Content;
 using Domain.Entities;
 using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
@@ -147,6 +148,33 @@ public class AdminAccessTests(SiteFactory factory)
         await Db.Users.ReplaceOneAsync(u => u.Id == user.Id, user);
 
         Assert.Contains("/admin/login", (await http.GetAsync("/admin")).Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task Salir_invalida_las_copias_de_la_cookie_y_las_demas_sesiones()
+    {
+        var user = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
+        var site = new Uri(SiteFactory.BaseUrl);
+        var jar = new CookieContainer();
+        using var http = factory.CreateDefaultClient(site, new CookieContainerHandler(jar));
+        await http.PostFormAsync("/admin/login", "/admin/login", ("Username", user.Username), ("Password", AdminClient.Password));
+        using var other = await AdminClient.SignInAsync(factory, user);
+
+        // Quien copia la cookie entra sin contraseña mientras la sesión siga abierta.
+        using var copy = factory.CreateDefaultClient(site);
+        copy.DefaultRequestHeaders.Add("Cookie", jar.GetCookieHeader(site));
+        Assert.Equal(HttpStatusCode.OK, (await copy.GetAsync("/admin")).StatusCode);
+
+        using var loggedOut = await http.PostFormAsync("/admin", "/admin/logout");
+
+        Assert.Contains("/admin/login", loggedOut.Headers.Location?.OriginalString);
+        Assert.Contains("/admin/login", (await copy.GetAsync("/admin")).Headers.Location?.OriginalString);
+        Assert.Contains("/admin/login", (await other.GetAsync("/admin")).Headers.Location?.OriginalString);
+        Assert.Equal(1, await Db.AuditLog.CountDocumentsAsync(e => e.TargetId == user.Id && e.Action == AuditAction.SignedOut));
+
+        // La cuenta sigue funcionando: basta con volver a entrar.
+        using var again = await AdminClient.SignInAsync(factory, user);
+        Assert.Equal(HttpStatusCode.OK, (await again.GetAsync("/admin")).StatusCode);
     }
 
     [Fact]

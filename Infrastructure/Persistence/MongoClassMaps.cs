@@ -278,6 +278,16 @@ public static class MongoClassMaps
             cm.AutoMap();
             cm.SetIgnoreExtraElements(true);
         });
+        BsonClassMap.RegisterClassMap<AutomationDataReview>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+        });
+        BsonClassMap.RegisterClassMap<AutomationDataFinding>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+        });
         BsonClassMap.RegisterClassMap<AutomationSkippedTopic>(cm =>
         {
             cm.AutoMap();

@@ -1,3 +1,4 @@
+using Application.Advertising;
 using Application.Articles;
 using Application.Authors;
 using Application.Automation;
@@ -30,6 +31,8 @@ internal sealed class AutomationHarness
     public Mock<ITopicDiscoveryService> Discovery { get; } = new();
     public Mock<IAiArticleGenerator> Ai { get; } = new();
     public Mock<ITopicCountryValidator> CountryValidator { get; } = new();
+    public Mock<IAiArticleDataReviewer> DataReviewer { get; } = new();
+    public Mock<IAdvertisingReader> Advertising { get; } = new();
     public Mock<IArticleService> Articles { get; } = new();
     public Mock<ICommandHandler<CreateArticleCommand, ArticleResponseDto>> CreateArticle { get; } = new();
 
@@ -44,6 +47,13 @@ internal sealed class AutomationHarness
         CountryValidator
             .Setup(v => v.ValidateAsync(It.IsAny<TopicCountryCheckRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TopicCountryCheckResult(true));
+
+        Advertising.Setup(a => a.GetCurrentAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult(AdvertisingVersion.Initial));
+
+        DataReviewer
+            .Setup(r => r.ReviewAsync(It.IsAny<ArticleDataReviewRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArticleDataReviewResult([]));
 
         Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((TopicGenerationRequest request, CancellationToken _) => TestArticles.Valid(request.TopicTitle));
@@ -108,6 +118,7 @@ internal sealed class AutomationHarness
         Discovery.Object,
         Ai.Object,
         CountryValidator.Object,
+        DataReviewer.Object,
         Articles.Object,
         CreateArticle.Object,
         new EditorialSignature(Authors.Object),
@@ -117,7 +128,8 @@ internal sealed class AutomationHarness
         Lock,
         new RecordingPublisher(Events),
         NullLogger<ArticleAutomationService>.Instance,
-        redirects: Redirects.Object);
+        redirects: Redirects.Object,
+        advertising: Advertising.Object);
 }
 
 internal sealed class RecordingPublisher(List<IDomainEvent> events) : IDomainEventPublisher
