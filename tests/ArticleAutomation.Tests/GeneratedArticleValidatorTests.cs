@@ -9,7 +9,7 @@ public class GeneratedArticleValidatorTests
     [Fact]
     public void Validate_Returns_Valid_For_Well_Formed_Article()
     {
-        var result = GeneratedArticleValidator.Validate(TestArticles.Valid("Título de prueba"), Plan());
+        var result = GeneratedArticleValidator.Validate(TestArticles.Valid("Título solar de prueba"), Plan());
 
         Assert.True(result.IsValid, string.Join(" | ", result.Errors));
     }
@@ -17,7 +17,7 @@ public class GeneratedArticleValidatorTests
     [Fact]
     public void Validate_Reports_Word_Count_Below_Tolerance()
     {
-        var article = TestArticles.Valid("Título de prueba", words: 20);
+        var article = TestArticles.Valid("Título solar de prueba", words: 20);
 
         var result = GeneratedArticleValidator.Validate(article, Plan());
 
@@ -28,7 +28,7 @@ public class GeneratedArticleValidatorTests
     [Fact]
     public void Validate_Reports_Missing_Required_List()
     {
-        var article = TestArticles.Valid("Título de prueba");
+        var article = TestArticles.Valid("Título solar de prueba");
         article.Blocks.RemoveAll(b => b is ContentBulletListBlockDto or ContentOrderedListBlockDto);
 
         var result = GeneratedArticleValidator.Validate(article, Plan());
@@ -40,7 +40,7 @@ public class GeneratedArticleValidatorTests
     [Fact]
     public void Validate_Reports_Heading_As_First_Block()
     {
-        var article = TestArticles.Valid("Título de prueba");
+        var article = TestArticles.Valid("Título solar de prueba");
         article.Blocks.Insert(0, new ContentHeadingBlockDto { Level = 2, Text = "Introducción" });
 
         var result = GeneratedArticleValidator.Validate(article, Plan());

@@ -1,6 +1,6 @@
 # ADR-015 Las claves de Data Protection se guardan en MongoDB, cifradas con un certificado
 
-| Estado | Propuesta |
+| Estado | Aceptada |
 |---|---|
 | Fecha | 2026-12-14 |
 | Referencias | `docs/operacion/despliegue-sin-corte.md`; `docs/operacion/base-de-datos-desarrollo.md`; [ADR-009](ADR-009-base-de-datos-desarrollo-separada.md) |
@@ -68,8 +68,9 @@ Cifrado en reposo:
   pasar la primera vez.
 - Quitar el certificado más tarde exige `AllowPlainKeys` y vuelve a cargar las claves que se hubieran guardado
   en claro. Por eso hay que configurarlo antes del primer despliegue y no quitarlo.
-- Cerrar sesión borra la cookie, pero no cambia el sello de seguridad de la cuenta. Hasta ahora, cada
-  despliegue invalidaba de paso las cookies copiadas; con las claves compartidas, una cookie robada vale hasta
-  que caduca (8 horas, que se renuevan con el uso). Queda pendiente cambiar el sello al cerrar sesión.
-- Pasa a «Aceptada» cuando la persona responsable configure el certificado, apruebe el PR y un despliegue
-  posterior al primero conserve la sesión.
+- Un despliegue ya no invalida las cookies copiadas, que era un efecto secundario útil. Lo cubre el cambio
+  `salir-invalida-copias-de-sesion`: cerrar sesión renueva el sello de seguridad de la cuenta e invalida todas
+  las copias de la cookie. Si nadie cierra sesión, una cookie robada vale hasta que caduca (8 horas, que se
+  renuevan con el uso).
+- Aceptada el 30/12/2026: el certificado está configurado, el PR está fusionado y la persona responsable ha
+  confirmado que un despliegue posterior al primero conserva las sesiones.

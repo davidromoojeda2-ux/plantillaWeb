@@ -24,11 +24,11 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
 
     /// <summary>Contrato JSON compartido por el reescritor y el corrector.</summary>
     internal const string ArticleJsonShape =
-        "{\n  \"title\": \"...\",\n  \"summary\": \"...\",\n  \"metaDescription\": \"...\",\n  \"categorySuggestion\": \"...\",\n  \"tags\": [\"...\"],\n  \"blocks\": [ { \"type\": \"heading\", \"level\": 2, \"text\": \"...\" }, { \"type\": \"paragraph\", \"text\": \"...\" }, { \"type\": \"bullet-list\", \"items\": [\"...\"] } ]\n}\n";
+        "{\n  \"title\": \"...\",\n  \"summary\": \"...\",\n  \"categorySuggestion\": \"...\",\n  \"tags\": [\"...\"],\n  \"blocks\": [ { \"type\": \"heading\", \"level\": 2, \"text\": \"...\" }, { \"type\": \"paragraph\", \"text\": \"...\" }, { \"type\": \"bullet-list\", \"items\": [\"...\"] } ]\n}\n";
 
     /// <summary>Mismo contrato, con las acciones de enlaces que confirma el usuario.</summary>
     internal const string ArticleJsonShapeWithLinkActions =
-        "{\n  \"title\": \"...\",\n  \"summary\": \"...\",\n  \"metaDescription\": \"...\",\n  \"categorySuggestion\": \"...\",\n  \"tags\": [\"...\"],\n  \"blocks\": [ { \"type\": \"heading\", \"level\": 2, \"text\": \"...\" }, { \"type\": \"paragraph\", \"text\": \"...\" }, { \"type\": \"bullet-list\", \"items\": [\"...\"] } ],\n  \"linkActions\": [ { \"type\": \"replace\", \"url\": \"https://roto\", \"replacement\": \"/articulos/valido\", \"reason\": \"...\" }, { \"type\": \"remove\", \"url\": \"https://roto\", \"reason\": \"...\" } ]\n}\n";
+        "{\n  \"title\": \"...\",\n  \"summary\": \"...\",\n  \"categorySuggestion\": \"...\",\n  \"tags\": [\"...\"],\n  \"blocks\": [ { \"type\": \"heading\", \"level\": 2, \"text\": \"...\" }, { \"type\": \"paragraph\", \"text\": \"...\" }, { \"type\": \"bullet-list\", \"items\": [\"...\"] } ],\n  \"linkActions\": [ { \"type\": \"replace\", \"url\": \"https://roto\", \"replacement\": \"/articulos/valido\", \"reason\": \"...\" }, { \"type\": \"remove\", \"url\": \"https://roto\", \"reason\": \"...\" } ]\n}\n";
 
     private readonly HttpClient _http;
     private readonly ILogger<OpenAiCompatibleArticleGenerator> _logger;
@@ -154,13 +154,13 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
             request.Template, request.ParagraphStyles, request.Language);
         var keyword = string.IsNullOrWhiteSpace(request.PrimaryKeyword)
             ? string.Empty
-            : $"Palabra clave principal: {request.PrimaryKeyword}. Optimiza el artículo para ella (densidad natural 1-2 %, sin keyword stuffing) e incluye variaciones y sinónimos en los encabezados.\n";
+            : $"Palabra clave principal: {request.PrimaryKeyword}. Úsala en el título, en la introducción y donde salga natural. No repitas la frase exacta: usa variantes y sinónimos, también en los encabezados.\n";
 
         var prompt =
-            $"Escribe un artículo periodístico en {language} sobre la temática:\n" +
+            $"Escribe un artículo en {language} sobre la temática:\n" +
             $"\"{request.TopicTitle}\"\n" +
             context + source + length + keyword +
-            $"Idioma de salida obligatorio: {language}. Escribe todo el contenido visible (título, resumen, meta descripción, bloques y etiquetas) íntegramente en {language}, sin mezclar idiomas.\n" +
+            $"Idioma de salida obligatorio: {language}. Escribe todo el contenido visible (título, resumen, bloques y etiquetas) íntegramente en {language}, sin mezclar idiomas.\n" +
             $"Tono editorial: {DescribeTone(request.Tone)}\n" +
             $"Estructura: {DescribeTemplate(request.Template)}.\n" +
             $"Usa al menos {minBlocks} bloques en total (sin máximo).\n" +
@@ -172,7 +172,6 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
             "{\n" +
             "  \"title\": \"...\",\n" +
             "  \"summary\": \"...\",\n" +
-            "  \"metaDescription\": \"...\",\n" +
             "  \"categorySuggestion\": \"...\",\n" +
             "  \"tags\": [\"...\"],\n" +
             "  \"blocks\": [\n" +
@@ -187,7 +186,9 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
             "- Nunca uses \"heading\" de nivel 1 (el título ya va en \"title\").\n" +
             "- Los tipos permitidos son \"heading\" (level 2 o 3), \"paragraph\", \"bullet-list\", \"ordered-list\", \"quote\", \"callout\", \"table\", \"divider\" y \"code\". No incluyas imágenes.\n" +
             "- Cada lista debe tener al menos 3 elementos; no dejes bloques vacíos ni tablas sin filas.\n" +
-            "- \"summary\": 1 o 2 frases (máx. 220 caracteres). \"metaDescription\": 140-160 caracteres.\n" +
+            EditorialPrompt.TitleAndSummary +
+            EditorialPrompt.Experience(null, hasText: false) +
+            (request.RequireExperience ? EditorialPrompt.RequiredGap : string.Empty) +
             "- \"tags\": entre 3 y 8 etiquetas cortas, sin el símbolo #.\n" +
             "- \"categorySuggestion\": una sola categoría del portal (nombre en español) para clasificar el artículo; el contenido visible y las etiquetas van en el idioma indicado.\n" +
             "- El contenido debe ser 100% original: no copies ni parafrasees literalmente otras fuentes; redacta con voz propia y atribuye los datos, cifras y citas a su fuente.\n" +
@@ -203,7 +204,7 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
         return prompt;
     }
 
-    internal static string DescribeTemplate(string? template) => NormalizeTemplate(template) switch
+    internal static string DescribeTemplate(string? template, bool hasCase = false) => NormalizeTemplate(template) switch
     {
         "informative" =>
             "Artículo informativo con enfoque explicativo.\n" +
@@ -258,6 +259,14 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
             "- Para cada vacante, detalla requisitos, funciones y beneficios.\n" +
             "- Añade el perfil buscado y consejos de postulación.\n" +
             "- No agregues secciones genéricas de cierre ni de preguntas frecuentes.",
+        "case" =>
+            "Caso práctico.\n" +
+            "- Empieza con la respuesta corta a la duda principal.\n" +
+            (hasCase
+                ? "- Después cuenta el caso por secciones: la situación, el problema, el diagnóstico, la solución, el resultado y la lección. Salta las que no estén en el caso aportado.\n"
+                : "- El caso real lo pondrá una persona: en el sitio de la situación, el problema, el diagnóstico, la solución, el resultado y la lección deja una única marca [EXPERIENCIA PENDIENTE: …]. Si ya hay una, no añadas otra.\n" +
+                  "- Explica el tema en general con normalidad en el resto de secciones.\n") +
+            "- Termina con una sección que diga para quién sirve y para quién no.",
         _ =>
             "Noticia periodística.\n" +
             "- Primer párrafo con el hecho principal (qué, quién, cuándo, dónde y por qué).\n" +
@@ -312,7 +321,7 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
         "cronica" or "crónica" =>
             "Tono narrativo de crónica.\n" +
             "- Cuenta los hechos con ritmo, escenas y detalles concretos.\n" +
-            "- Combina párrafos descriptivos con testimonios y momentos clave.\n" +
+            "- Combina párrafos descriptivos con momentos clave y declaraciones de fuentes citadas.\n" +
             "- Usa un lenguaje literario y fluido, sin caer en ficción ni inventar escenas.\n" +
             "- Mantén la veracidad: todo detalle narrativo debe provenir de la información disponible.",
         "divulgativo" =>
@@ -323,9 +332,10 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
             "- Evita la jerga innecesaria; si usas un término técnico, explícalo.",
         "amigable" or "conversacional" =>
             "Tono cercano y conversacional.\n" +
-            "- Habla directamente al lector con \"tú\" y preguntas retóricas ocasionales.\n" +
-            "- Usa un lenguaje natural, cálido y optimista, con ejemplos cercanos.\n" +
-            "- Alterna frases cortas con explicaciones sencillas.\n" +
+            "- Empieza por la respuesta, en el artículo y en cada sección. El porqué viene después.\n" +
+            "- Tutea al lector y escribe frases cortas, con palabras de todos los días.\n" +
+            "- No anuncies el tono ni el estilo («con un tono cercano», «de forma didáctica»): escribe así y ya está.\n" +
+            "- No abras con «Descubre», «Analizamos», «Te explicamos» ni «Aprende».\n" +
             "- Evita la informalidad excesiva, los chistes forzados y las promesas exageradas.",
         _ =>
             "Tono informativo, objetivo y neutro.\n" +
@@ -359,8 +369,7 @@ public sealed class OpenAiCompatibleArticleGenerator : IAiArticleGenerator
             : $"Secciones requeridas: {string.Join("; ", rules)}.\n";
     }
 
-    private const string SystemPrompt =
-        "Eres un redactor editorial senior de un portal de noticias. Redactas siempre en el idioma que se te indique y respondes únicamente con JSON válido y sin comentarios.";
+    private static readonly string SystemPrompt = EditorialPrompt.System("un redactor con experiencia");
 }
 
 internal sealed class AiChatCompletion

@@ -1,3 +1,4 @@
+using Domain.Content;
 using Domain.ContentBlocks;
 using Domain.Entities;
 using Domain.Solar;
@@ -137,6 +138,14 @@ public static class MongoClassMaps
             // Los eventos se publican por el outbox y RequiresReview se calcula: no van en el documento.
             cm.UnmapProperty(a => a.DomainEvents);
             cm.UnmapProperty(a => a.RequiresReview);
+            cm.GetMemberMap(a => a.Experience).SetIgnoreIfNull(true);
+        });
+
+        BsonClassMap.RegisterClassMap<ExperienceMaterial>(cm =>
+        {
+            cm.AutoMap();
+            cm.SetIgnoreExtraElements(true);
+            SetStringRepresentation(cm.GetMemberMap(e => e.Origin));
         });
 
         BsonClassMap.RegisterClassMap<Category>(cm =>

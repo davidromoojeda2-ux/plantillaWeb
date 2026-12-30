@@ -188,6 +188,9 @@
                         </AdminField>
                     </div>
 
+                    <AdminCheck Label="Exigir experiencia propia" @bind-Value="v.RequireExperience"
+                                Help="Cada artículo sale con un hueco para un caso real y no se puede aprobar hasta que alguien lo escriba. La plantilla «Caso práctico» lo lleva siempre." />
+
                     <fieldset>
                         <legend class="@LabelClass">Incluir en el artículo</legend>
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">

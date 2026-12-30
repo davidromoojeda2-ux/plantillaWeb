@@ -11,4 +11,5 @@ public sealed class PendingDecisionDto
     public string? Source { get; set; }
     public AutomationDecisionKind Kind { get; set; }
     public List<string> ValidationErrors { get; set; } = [];
+    public List<string> ValidationWarnings { get; set; } = [];
 }

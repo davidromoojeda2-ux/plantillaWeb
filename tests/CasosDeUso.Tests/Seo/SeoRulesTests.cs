@@ -165,4 +165,16 @@ public class SeoRulesTests
 
         Assert.All(SeoRules.Check(content, Now), i => Assert.Contains(i.Code, known));
     }
+
+    [Theory]
+    [InlineData(1, "1 marca")]
+    [InlineData(3, "3 marcas")]
+    public void Avisa_del_contenido_pendiente_con_el_numero_de_marcas(int markers, string expected)
+    {
+        var issue = Assert.Single(SeoRules.Check(Healthy() with { PendingMarkers = markers }, Now));
+
+        Assert.Equal((SeoRules.PendingContent, SeoSeverity.Error, "contentBlocksEditor"), (issue.Code, issue.Severity, issue.Field));
+        Assert.Contains(expected, issue.Message);
+        Assert.Contains(SeoRules.Types, t => t.Code == SeoRules.PendingContent);
+    }
 }

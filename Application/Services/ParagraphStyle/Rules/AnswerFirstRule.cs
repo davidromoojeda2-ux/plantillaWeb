@@ -37,7 +37,7 @@ internal sealed class AnswerFirstRule : IParagraphRule
             expectsFirstParagraph = false;
 
             var text = ParagraphText.StripTags(paragraph.Text).Trim();
-            if (text.Length == 0) continue;
+            if (text.Length == 0 || ParagraphText.IsPending(text)) continue;
 
             var scope = string.IsNullOrWhiteSpace(heading)
                 ? "el inicio del artículo"

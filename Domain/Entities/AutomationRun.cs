@@ -138,6 +138,9 @@ public class AutomationDecision
     /// <summary>Incumplimientos detectados por el validador (solo para decisiones de validación).</summary>
     public List<string> ValidationErrors { get; set; } = [];
 
+    /// <summary>Avisos para quien decide; no son incumplimientos.</summary>
+    public List<string> ValidationWarnings { get; set; } = [];
+
     /// <summary>Lo que se quitó del borrador por el reparto de enlaces; pasa al artículo si se guarda.</summary>
     public List<string> LinkPlacementNotes { get; set; } = [];
 

@@ -69,9 +69,9 @@ public sealed class OpenAiCompatibleArticleRewriter : IAiArticleRewriter
         return
             $"Reescribe el siguiente artículo en {language} para convertirlo en una versión 100% original, más completa, actualizada y útil, manteniendo el tema pero sin copiar frases ni párrafos.\n" +
             topic +
-            $"Idioma de salida obligatorio: {language}. Todo el contenido visible (título, resumen, meta descripción, bloques y etiquetas) debe ir íntegramente en {language}.\n" +
+            $"Idioma de salida obligatorio: {language}. Todo el contenido visible (título, resumen, bloques y etiquetas) debe ir íntegramente en {language}.\n" +
             $"Tono editorial: {OpenAiCompatibleArticleGenerator.DescribeTone(request.Tone)}\n" +
-            $"Estructura: {OpenAiCompatibleArticleGenerator.DescribeTemplate(request.Template)}.\n" +
+            $"Estructura: {OpenAiCompatibleArticleGenerator.DescribeTemplate(request.Template, request.Experience is { IsUsable: true })}.\n" +
             length +
             ParagraphStyle.DescribeForPrompt(paragraphStyle) + "\n" +
             (rules.Count > 0 ? $"Secciones requeridas: {string.Join("; ", rules)}.\n" : string.Empty) +
@@ -83,7 +83,12 @@ public sealed class OpenAiCompatibleArticleRewriter : IAiArticleRewriter
             OpenAiCompatibleArticleGenerator.JsonOutputInstruction +
             OpenAiCompatibleArticleGenerator.ArticleJsonShape +
             "Reglas: primer bloque \"paragraph\"; sin encabezados de nivel 1; sin dos encabezados seguidos; tipos permitidos heading (2/3), paragraph, bullet-list, ordered-list, quote, callout, table, divider y code; sin imágenes. " +
-            "El contenido debe ser 100% original y atribuir los datos a sus fuentes.";
+            "\n" + EditorialPrompt.TitleAndSummary +
+            EditorialPrompt.Experience(request.Experience, hasText: true, addCase: true) +
+            "El contenido debe ser 100% original y atribuir los datos a sus fuentes." +
+            (string.IsNullOrWhiteSpace(request.CorrectionHint)
+                ? string.Empty
+                : "\n\nEl intento anterior no cumplió las normas. Corrige estos puntos en la nueva versión:\n" + request.CorrectionHint.Trim());
     }
 
     internal static string RenderBlocks(
@@ -135,6 +140,5 @@ public sealed class OpenAiCompatibleArticleRewriter : IAiArticleRewriter
         return sb.ToString();
     }
 
-    private const string SystemPrompt =
-        "Eres un editor SEO senior. Redactas siempre en el idioma que se te indique, con contenido 100% original, y respondes únicamente con JSON válido y sin comentarios.";
+    private static readonly string SystemPrompt = EditorialPrompt.System("un editor que reescribe artículos con contenido 100% original");
 }

@@ -6,11 +6,14 @@ namespace ArticleAutomation.Tests;
 
 /// <summary>
 /// Ejecuta una llamada a un servicio de IA sobre un HTTP simulado y devuelve el
-/// prompt enviado (mensaje de sistema) para poder inspeccionarlo en las pruebas.
+/// prompt enviado para poder inspeccionarlo en las pruebas.
 /// </summary>
 internal static class OpenAiPromptCapture
 {
-    public static async Task<string> CaptureAsync(Func<HttpClient, Task> call)
+    /// <summary>El mensaje del usuario.</summary>
+    public static async Task<string> CaptureAsync(Func<HttpClient, Task> call) => (await CaptureAllAsync(call)).User;
+
+    public static async Task<(string System, string User)> CaptureAllAsync(Func<HttpClient, Task> call)
     {
         string? requestBody = null;
 
@@ -18,7 +21,6 @@ internal static class OpenAiPromptCapture
         {
             title = "Título de prueba",
             summary = "Resumen de prueba",
-            metaDescription = "Meta descripción",
             tags = new[] { "uno", "dos", "tres" },
             blocks = new object[] { new { type = "paragraph", text = "Contenido de prueba." } }
         });
@@ -42,9 +44,9 @@ internal static class OpenAiPromptCapture
         using var document = JsonDocument.Parse(
             requestBody ?? throw new InvalidOperationException("No se capturó la petición."));
 
-        return document.RootElement
-            .GetProperty("messages")[1]
-            .GetProperty("content")
-            .GetString()!;
+        var messages = document.RootElement.GetProperty("messages");
+        return (Content(0), Content(1));
+
+        string Content(int index) => messages[index].GetProperty("content").GetString()!;
     }
 }

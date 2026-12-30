@@ -7,7 +7,11 @@ namespace Application.Services;
 public sealed record ArticleCorrectionOutcome(
     GeneratedArticle Article,
     IReadOnlyList<ParagraphFinding> RemainingFindings,
-    int Attempts);
+    int Attempts)
+{
+    /// <summary>Normas de redacción que la corrección sigue sin cumplir.</summary>
+    public IReadOnlyList<string> RemainingErrors { get; init; } = [];
+}
 
 /// <summary>
 /// Orquesta la corrección con IA: reescribe, normaliza los párrafos y vuelve a
@@ -43,7 +47,9 @@ public static class ArticleCorrectionPipeline
 
         var current = source;
         var linkActions = new List<ArticleLinkAction>();
+        var hasExperience = config.Experience is not null;
         var instructions = externalIssues
+            .Concat(GeneratedTextRules.Check(source, keyword: null, hasExperience, original: source))
             .Concat(ParagraphStyle.DescribeFindingsForPrompt(
                 ParagraphStyle.Analyze(source.Blocks, profile), source.Blocks, profile))
             .Distinct(StringComparer.Ordinal)
@@ -63,6 +69,7 @@ public static class ArticleCorrectionPipeline
                 ParagraphStyles = plan.ParagraphStyles,
                 Issues = instructions,
                 InternalLinks = config.InternalLinks,
+                Experience = config.Experience,
                 Temperature = config.Temperature,
                 MaxTokens = config.MaxTokens,
                 ApiKey = config.ApiKey,
@@ -79,7 +86,15 @@ public static class ArticleCorrectionPipeline
             // señalarlos.
             ParagraphNormalizer.Apply(corrected.Blocks, profile, mergeShort: true);
 
+            if (string.IsNullOrWhiteSpace(corrected.Title)) corrected.Title = current.Title;
+            if (string.IsNullOrWhiteSpace(corrected.Summary)) corrected.Summary = current.Summary;
+            GeneratedTextRules.RestoreMarkers(corrected, source,
+                caseTold: config.Experience is { } material && GeneratedTextRules.TellsCase(corrected, source, material));
+
             var findings = ParagraphStyle.Analyze(corrected.Blocks, profile);
+            var errors = GeneratedTextRules.Check(corrected, keyword: null, hasExperience, original: source)
+                .Concat(hasExperience ? GeneratedTextRules.CheckUnresolvedGaps(corrected.Blocks) : [])
+                .ToList();
 
             linkActions = linkActions
                 .Concat(corrected.LinkActions)
@@ -87,15 +102,15 @@ public static class ArticleCorrectionPipeline
                 .Select(group => group.First())
                 .ToList();
 
-            if (findings.Count == 0 || attempt >= maxAttempts)
+            if (findings.Count + errors.Count == 0 || attempt >= maxAttempts)
             {
                 corrected.LinkActions = linkActions;
-                return new ArticleCorrectionOutcome(corrected, findings, attempt);
+                return new ArticleCorrectionOutcome(corrected, findings, attempt) { RemainingErrors = errors };
             }
 
             current = corrected;
-            instructions = ParagraphStyle
-                .DescribeFindingsForPrompt(findings, corrected.Blocks, profile)
+            instructions = errors
+                .Concat(ParagraphStyle.DescribeFindingsForPrompt(findings, corrected.Blocks, profile))
                 .ToList();
         }
     }

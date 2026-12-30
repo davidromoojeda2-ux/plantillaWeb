@@ -5,6 +5,7 @@ using Application.DTOs;
 using Application.DTOs.Automation;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
+using Application.Mappers;
 using Application.Serialization;
 using Application.Services;
 
@@ -21,7 +22,8 @@ public sealed record ValidateArticleQuery(
     string? CoverImageUrl,
     string? Status,
     string? BlocksJson,
-    Uri BaseUri) : IQuery<ArticleValidationReport>;
+    Uri BaseUri,
+    ExperienceMaterialDto? Experience = null) : IQuery<ArticleValidationReport>;
 
 public sealed record ArticleValidationReport(
     IReadOnlyList<ArticleValidationIssue> Issues,
@@ -55,6 +57,11 @@ internal sealed class ValidateArticleHandler(IArticleLinkChecker checker, IAutom
 
         issues.AddRange(validation.EffectiveIssues);
         var blockIssues = validation.EffectiveBlockIssues.ToList();
+        foreach (var issue in ExperienceReview.Check(query.Title, query.Summary, blocks, query.Experience))
+        {
+            issues.Add(issue);
+            blockIssues.AddRange((issue.BlockIndexes ?? []).Select(index => issue with { BlockIndexes = [index] }));
+        }
 
         var linksToCheck = validation.Links.ToList();
         if (!string.IsNullOrWhiteSpace(query.CoverImageUrl))
@@ -116,19 +123,23 @@ public sealed record CorrectArticleWithAiCommand(
     string? BlocksJson,
     IReadOnlyList<ArticleCorrectionIssue> Issues,
     Uri BaseUri,
-    string? ArticleId = null) : ICommand<ArticleCorrectionProposal>;
+    string? ArticleId = null,
+    ExperienceMaterialDto? Experience = null) : ICommand<ArticleCorrectionProposal>;
 
 public sealed record ProposedLinkAction(string Type, string Url, string? Replacement, string? Reason, bool Verified, string Validation);
 
 public sealed record ArticleCorrectionProposal(
     string Title,
     string Summary,
-    string? MetaDescription,
     IReadOnlyList<string> Tags,
     string BlocksJson,
     IReadOnlyList<ProposedLinkAction> LinkActions,
     int RemainingStyleIssues,
-    int Attempts);
+    int Attempts)
+{
+    /// <summary>Normas de redacción que la propuesta sigue sin cumplir.</summary>
+    public IReadOnlyList<string> RemainingErrors { get; init; } = [];
+}
 
 internal sealed class CorrectArticleWithAiHandler(
     IAutomationService automation,
@@ -154,11 +165,13 @@ internal sealed class CorrectArticleWithAiHandler(
             .Where(issue => !(issue.Code?.StartsWith("style-", StringComparison.Ordinal) ?? false))
             // Los enlaces internos no se corrigen con IA: se conservan tal cual.
             .Where(issue => !ShouldSkipIssue(issue, baseUri))
+            .Where(issue => !ArticleIssueCode.NeedsPerson(issue.Code))
             .Select(issue => issue.Message?.Trim())
             .Where(message => !string.IsNullOrWhiteSpace(message))
             .Select(message => message!)
             .ToList();
 
+        var experience = ExperienceMapper.Usable(command.Experience);
         ArticleCorrectionOutcome outcome;
         try
         {
@@ -169,6 +182,7 @@ internal sealed class CorrectArticleWithAiHandler(
                 new ArticleCorrectionRequest
                 {
                     InternalLinks = internalLinks,
+                    Experience = experience,
                     Temperature = plan.Temperature,
                     MaxTokens = plan.MaxTokens,
                     ApiKey = settings.AiApiKey,
@@ -211,9 +225,14 @@ internal sealed class CorrectArticleWithAiHandler(
             .Where(link => !ArticleFormValidator.IsInternalLink(link, baseUri))
             .ToList();
 
+        // Con un caso privado en las instrucciones, una dirección nueva podría llevarlo escrito, y visitarla lo enviaría fuera antes de que
+        // nadie la vea. Se comprueban solo las que ya estaban; las demás, cuando la persona las acepte y valide.
+        var knownLinks = ArticleFormValidator.ExtractLinks(blocks)
+            .Select(link => ArticleFormValidator.CanonicalizeLink(link, baseUri)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var checks = await ArticleLinkTools.CheckLinkMapAsync(
             checker,
-            externalActions.SelectMany(action => new[] { action.Url, action.Replacement }).Concat(correctedLinks),
+            externalActions.SelectMany(action => new[] { action.Url, action.Replacement }).Concat(correctedLinks)
+                .Where(link => experience is null || knownLinks.Contains(ArticleFormValidator.CanonicalizeLink(link, baseUri))),
             baseUri,
             ct);
 
@@ -296,12 +315,11 @@ internal sealed class CorrectArticleWithAiHandler(
         return new ArticleCorrectionProposal(
             string.IsNullOrWhiteSpace(corrected.Title) ? command.Title ?? string.Empty : corrected.Title,
             string.IsNullOrWhiteSpace(corrected.Summary) ? command.Summary ?? string.Empty : corrected.Summary,
-            corrected.MetaDescription,
             corrected.Tags,
             ContentBlockJson.Serialize(corrected.Blocks),
             linkActions,
             outcome.RemainingFindings.Count,
-            outcome.Attempts);
+            outcome.Attempts) { RemainingErrors = outcome.RemainingErrors };
     }
 
     /// <summary>
@@ -336,6 +354,8 @@ internal sealed class RewriteArticleWithAiHandler(
     ICurrentActor currentActor,
     TimeProvider clock) : ICommandHandler<RewriteArticleWithAiCommand, ArticleRewriteResult>
 {
+    private const int MaxAttempts = 2;
+
     public async Task<Result<ArticleRewriteResult>> HandleAsync(RewriteArticleWithAiCommand command, CancellationToken ct = default)
     {
         var article = await articles.GetByIdAsync(command.Id);
@@ -348,6 +368,9 @@ internal sealed class RewriteArticleWithAiHandler(
         if (string.IsNullOrWhiteSpace(settings.AiApiKey))
             return Error.Validation(ArticleAiSettings.AiNotConfigured);
 
+        var experience = await articles.GetExperienceAsync(article.Id);
+        var usable = ExperienceMapper.Usable(experience);
+        List<string> errors;
         GeneratedArticle rewritten;
         ArticleDraftStyle draftStyle;
         ArticleGenerationPlan plan;
@@ -356,7 +379,7 @@ internal sealed class RewriteArticleWithAiHandler(
             plan = ArticleGenerationPlanner.FromSettings(settings);
             var internalLinks = await articles.GetInternalLinkCandidatesAsync(article.Title, excludeArticleId: article.Id) ?? [];
 
-            rewritten = await rewriter.RewriteAsync(new ArticleRewriteRequest
+            var request = new ArticleRewriteRequest
             {
                 Title = article.Title,
                 Summary = article.Summary,
@@ -376,13 +399,38 @@ internal sealed class RewriteArticleWithAiHandler(
                 IncludeLinks = plan.IncludeLinks,
                 ParagraphStyles = plan.ParagraphStyles,
                 InternalLinks = internalLinks,
+                Experience = usable,
                 Temperature = plan.Temperature,
                 ApiKey = settings.AiApiKey,
                 BaseUrl = settings.AiBaseUrl,
                 Model = settings.AiModel
-            });
+            };
 
-            draftStyle = ArticleDraftPipeline.Process(rewritten, plan);
+            var original = new GeneratedArticle { Title = article.Title, Summary = article.Summary, Blocks = article.Blocks };
+            bool TellsCase(GeneratedArticle text) => usable is not null && GeneratedTextRules.TellsCase(text, original, usable);
+
+            // Lo que no cumpla las normas se pide otra vez, diciendo qué falla. Si sigue igual, lo ve quien lo revisa.
+            for (var attempt = 1; ; attempt++)
+            {
+                rewritten = await rewriter.RewriteAsync(request, ct);
+                draftStyle = ArticleDraftPipeline.Process(rewritten, plan);
+                GeneratedTextRules.RestoreMarkers(rewritten, original, TellsCase(rewritten));
+                errors = Unmet(rewritten);
+                if (errors.Count == 0 || attempt == MaxAttempts) break;
+                request.CorrectionHint = string.Join("\n", errors.Select(e => $"- {e}"));
+            }
+
+            List<string> Unmet(GeneratedArticle text)
+            {
+                var unmet = GeneratedTextRules.Check(text, keyword: null, usable is not null);
+                if (usable is null)
+                    return plan.NeedsCase && GeneratedTextRules.CheckExperienceGap(text, required: true, single: false) is { } gap ? [.. unmet, gap] : [.. unmet];
+
+                string[] gaps = [.. GeneratedTextRules.CheckUnresolvedGaps(text.Blocks)];
+                return gaps.Length > 0 || TellsCase(text)
+                    ? [.. unmet, .. gaps]
+                    : [.. unmet, "Falta la sección con el caso real aportado."];
+            }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -399,8 +447,7 @@ internal sealed class RewriteArticleWithAiHandler(
             ? $"reescritura-{now:yyyyMMddHHmmss}"
             : $"{slugBase}-reescrito-{now:yyyyMMddHHmmss}";
 
-        var summary = new[] { rewritten.Summary, rewritten.MetaDescription, rewritten.Title }
-            .First(s => !string.IsNullOrWhiteSpace(s));
+        var summary = string.IsNullOrWhiteSpace(rewritten.Summary) ? rewritten.Title : rewritten.Summary;
 
         // El texto lo ha escrito la IA: entra en revisión como cualquier artículo generado.
         var created = await create.HandleAsync(new CreateArticleCommand(new ArticleDto
@@ -418,6 +465,7 @@ internal sealed class RewriteArticleWithAiHandler(
             CoverImageUrl = article.CoverImageUrl,
             ImageIds = [.. article.ImageIds],
             Featured = false,
+            Experience = experience,
             Status = "Borrador"
         }, new AiProposal(null, false)), ct);
 
@@ -425,7 +473,7 @@ internal sealed class RewriteArticleWithAiHandler(
             return created.Error!;
 
         var styleNotes = ParagraphStyle.Summarize(draftStyle.Findings, draftStyle.Profile);
-        return new ArticleRewriteResult(created.Value, styleNotes);
+        return new ArticleRewriteResult(created.Value, [.. errors, .. styleNotes]);
     }
 }
 

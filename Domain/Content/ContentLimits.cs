@@ -25,4 +25,8 @@ public static class ContentLimits
     public const int PageTitleMax = 200;
     public const int PageSubtitleMax = 300;
     public const int SlugMax = 200;
+
+    // Material de experiencia del artículo: cada apartado del caso y la atribución que se puede publicar.
+    public const int ExperienceTextMax = 2_000;
+    public const int ExperienceAttributionMax = 120;
 }

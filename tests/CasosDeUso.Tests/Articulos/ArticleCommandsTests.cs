@@ -360,4 +360,93 @@ public class ArticleCommandsTests
         Assert.Equal(ArticleStatus.Publicado, _store[created.Value.Id].Status);
         Assert.Contains(_published, e => e is ArticlePublished);
     }
+
+    [Theory]
+    [InlineData(ApprovalDecision.Publish)]
+    [InlineData(ApprovalDecision.KeepDraft)]
+    public async Task Aprobar_con_una_marca_pendiente_devuelve_un_error_que_la_cita_y_no_guarda_nada(ApprovalDecision decision)
+    {
+        const string marca = "[EXPERIENCIA PENDIENTE: caso de una avería]";
+        var dto = Dto();
+        dto.Blocks.Add(new ContentParagraphBlockDto { Text = marca });
+        var id = (await Create().HandleAsync(new CreateArticleCommand(dto, new AiProposal(null, false)))).Value.Id;
+        _repo.Invocations.Clear();
+        ICommandHandler<ApproveArticleCommand, ArticleResponseDto> approve =
+            new DomainExceptionCommandDecorator<ApproveArticleCommand, ArticleResponseDto>(Approve());
+
+        var result = await approve.HandleAsync(new ApproveArticleCommand(id, decision));
+
+        Assert.Equal(ErrorType.Validation, result.Error!.Type);
+        Assert.Contains(marca, result.Error.Message);
+        _repo.Verify(r => r.UpdateAsync(It.IsAny<Article>()), Times.Never);
+    }
+
+    // ─── Material de experiencia (cambio redaccion-con-experiencia) ────────────
+
+    private static ExperienceMaterialDto Material(string origin = "propia", bool permission = false) => new()
+    {
+        Situation = "Casa en Getafe con 4 kWp", Problem = "El inversor se paraba", Solution = "Se ajustó la tensión", Outcome = "Dejó de pararse",
+        Origin = origin, Attribution = "Marta, lectora de Getafe", PermissionConfirmed = permission
+    };
+
+    [Fact]
+    public async Task El_material_se_guarda_al_crear_y_se_borra_si_el_formulario_lo_manda_vacio()
+    {
+        var dto = Dto();
+        dto.Experience = Material();
+        var id = (await Create().HandleAsync(new CreateArticleCommand(dto))).Value.Id;
+        Assert.Equal("Casa en Getafe con 4 kWp", _store[id].Experience!.Situation);
+
+        dto.Experience = new ExperienceMaterialDto();
+        await Update().HandleAsync(new UpdateArticleCommand(id, dto));
+
+        Assert.Null(_store[id].Experience);
+    }
+
+    [Fact]
+    public async Task Guardar_sin_tocar_el_material_conserva_su_fecha_de_edicion()
+    {
+        var dto = Dto();
+        dto.Experience = Material();
+        var id = (await Create().HandleAsync(new CreateArticleCommand(dto))).Value.Id;
+        var stored = _store[id].Experience;
+
+        await Update().HandleAsync(new UpdateArticleCommand(id, dto));
+
+        Assert.Same(stored, _store[id].Experience);
+    }
+
+    [Fact]
+    public async Task Un_caso_de_un_lector_sin_permiso_se_guarda_pero_no_se_puede_usar()
+    {
+        var dto = Dto();
+        dto.Experience = Material("lector");
+
+        var id = (await Create().HandleAsync(new CreateArticleCommand(dto))).Value.Id;
+
+        Assert.False(_store[id].Experience!.IsUsable);
+    }
+
+    [Fact]
+    public async Task Un_origen_desconocido_se_rechaza()
+    {
+        var dto = Dto();
+        dto.Experience = Material("vecino");
+
+        var ex = await Assert.ThrowsAsync<Domain.Exceptions.DomainValidationException>(() => Create().HandleAsync(new CreateArticleCommand(dto)));
+
+        Assert.Equal(nameof(Article.Experience), ex.PropertyName);
+    }
+
+    [Fact]
+    public void El_articulo_que_leen_las_paginas_publicas_no_tiene_el_material()
+    {
+        var article = Application.Mappers.ArticleMapper.ToEntity(Dto(), []);
+        article.Experience = Application.Mappers.ExperienceMapper.ToEntity(Material());
+
+        var json = System.Text.Json.JsonSerializer.Serialize(Application.Mappers.ArticleMapper.ToDto(article));
+
+        Assert.DoesNotContain("Getafe", json);
+        Assert.Equal("Casa en Getafe con 4 kWp", Application.Mappers.ArticleMapper.ToEditDto(article).Experience!.Situation);
+    }
 }

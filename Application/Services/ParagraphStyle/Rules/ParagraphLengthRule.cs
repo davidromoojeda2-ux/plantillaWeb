@@ -19,7 +19,7 @@ internal sealed class ParagraphLengthRule : IParagraphRule
             paragraph++;
 
             var words = ParagraphText.CountWords(block.Text);
-            if (words == 0) continue;
+            if (words == 0 || ParagraphText.IsPending(block.Text)) continue;
 
             if (words > profile.HardMaxWords)
             {

@@ -10,7 +10,7 @@ public static class ParagraphStyleDefaults
 {
     /// <summary>Plantillas reconocidas por el generador.</summary>
     public static readonly IReadOnlyList<string> Templates =
-        ["news", "informative", "comparative", "analysis", "guide", "tutorial", "faq", "ppa", "job"];
+        ["news", "informative", "comparative", "analysis", "guide", "tutorial", "faq", "ppa", "job", "case"];
 
     private static readonly Dictionary<string, ParagraphStyleSetting> Defaults = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -22,7 +22,8 @@ public static class ParagraphStyleDefaults
         ["tutorial"] = new() { MinWords = 40, MaxWords = 80, MaxConsecutive = 2 },
         ["faq"] = new() { MinWords = 70, MaxWords = 80, MaxConsecutive = 1 },
         ["ppa"] = new() { MinWords = 50, MaxWords = 90, MaxConsecutive = 2 },
-        ["job"] = new() { MinWords = 40, MaxWords = 80, MaxConsecutive = 2 }
+        ["job"] = new() { MinWords = 40, MaxWords = 80, MaxConsecutive = 2 },
+        ["case"] = new() { MinWords = 40, MaxWords = 90, MaxConsecutive = 2 }
     };
 
     private static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
@@ -35,7 +36,8 @@ public static class ParagraphStyleDefaults
         ["tutorial"] = "Tutorial paso a paso",
         ["faq"] = "FAQ (preguntas frecuentes)",
         ["ppa"] = "PPA (People Also Ask)",
-        ["job"] = "Convocatoria laboral"
+        ["job"] = "Convocatoria laboral",
+        ["case"] = "Caso práctico"
     };
 
     /// <summary>Perfil usado cuando la plantilla no está reconocida.</summary>

@@ -74,11 +74,154 @@ public class ArticleCorrectionPipelineTests
                 source, [], Plan(), Config(), corrector));
     }
 
+    // ─── Las mismas normas que al generar (cambio redaccion-con-experiencia) ───
+
+    private const string Gap = "[EXPERIENCIA PENDIENTE: caso de una avería del inversor]";
+    private static readonly string Good = "Esta es la respuesta breve que abre el artículo. " + Words(50);
+
+    private static ArticleCorrectionRequest ConfigWithCase() => new()
+    {
+        ApiKey = "k", Template = "news", Experience = Domain.Content.ExperienceMaterial.Create(
+            "Chalet en Getafe", "No bajaba la factura", null, "Cambio de tarifa", "18 € menos al mes", null,
+            Domain.Content.ExperienceOrigin.Propia, "Marta", false, null, DateTime.UtcNow)
+    };
+
+    [Fact]
+    public async Task Un_titulo_corregido_demasiado_largo_se_reintenta_con_la_medida()
+    {
+        var tooLong = Article(Good);
+        tooLong.Title = new string('a', 80);
+        var corrector = new StubCorrector(tooLong, Article(Good));
+
+        var outcome = await ArticleCorrectionPipeline.CorrectAsync(Article(Good), [], Plan(), Config(), corrector);
+
+        Assert.Equal(2, corrector.Calls);
+        Assert.Contains(corrector.Requests[1].Issues, i => i.Contains("80 caracteres"));
+        Assert.Empty(outcome.RemainingErrors);
+    }
+
+    [Fact]
+    public async Task Lo_que_sigue_sin_cumplir_se_devuelve_para_quien_corrige()
+    {
+        var tooLong = Article(Good);
+        tooLong.Title = new string('a', 80);
+
+        var outcome = await ArticleCorrectionPipeline.CorrectAsync(Article(Good), [], Plan(), Config(), new StubCorrector(tooLong));
+
+        Assert.Contains("80 caracteres", Assert.Single(outcome.RemainingErrors));
+    }
+
+    [Fact]
+    public async Task La_experiencia_que_escribio_una_persona_se_respeta_y_la_que_anade_la_IA_no()
+    {
+        const string human = "Instalamos las placas en junio. ";
+        var invented = Article(human + "Según datos de la instalación, produjo 4.200 kWh. " + Words(45));
+        var corrector = new StubCorrector(invented, Article(human + Words(45)));
+
+        await ArticleCorrectionPipeline.CorrectAsync(Article(human + Words(45)), [], Plan(), Config(), corrector);
+
+        var claim = Assert.Single(corrector.Requests[1].Issues, i => i.Contains("experiencia que nadie ha aportado"));
+        Assert.Contains("Según datos de la instalación", claim);
+        Assert.DoesNotContain(corrector.Requests[0].Issues, i => i.Contains("Instalamos"));
+    }
+
+    [Fact]
+    public async Task Si_la_IA_borra_una_marca_sin_material_la_marca_vuelve_a_su_sitio()
+    {
+        var source = Article(Good);
+        source.Blocks.Add(new ContentParagraphBlockDto { Text = Gap });
+        source.Blocks.Add(new ContentParagraphBlockDto { Text = Words(50) });
+        var corrected = Article(Good);
+        corrected.Blocks.Add(new ContentParagraphBlockDto { Text = Words(50) });
+
+        var outcome = await ArticleCorrectionPipeline.CorrectAsync(source, [], Plan(), Config(), new StubCorrector(corrected));
+
+        Assert.Equal(Gap, Assert.IsType<ContentParagraphBlockDto>(outcome.Article.Blocks[1]).Text);
+        Assert.Equal(3, outcome.Article.Blocks.Count);
+    }
+
+    [Fact]
+    public async Task Con_material_la_marca_que_queda_se_reintenta_y_la_resuelta_no_vuelve()
+    {
+        var source = Article(Good);
+        source.Blocks.Add(new ContentParagraphBlockDto { Text = Gap });
+        var kept = Article(Good);
+        kept.Blocks.Add(new ContentParagraphBlockDto { Text = Gap });
+        var corrector = new StubCorrector(kept, Article("Esta es la respuesta breve que abre el artículo." + Case + " " + Words(35)));
+
+        var outcome = await ArticleCorrectionPipeline.CorrectAsync(source, [], Plan(), ConfigWithCase(), corrector);
+
+        Assert.Equal(2, corrector.Calls);
+        Assert.Contains(corrector.Requests[1].Issues, i => i.Contains(Gap));
+        Assert.Single(outcome.Article.Blocks);
+    }
+
+    private const string Case = " En un chalet de Getafe la factura no bajaba y, con otra tarifa, son 18 € menos.";
+
+    [Fact]
+    public async Task Con_material_borrar_la_marca_sin_escribir_el_caso_se_reintenta_y_la_marca_vuelve()
+    {
+        var source = Article(Good);
+        source.Blocks.Add(new ContentParagraphBlockDto { Text = Gap });
+        var corrector = new StubCorrector(Article(Good));
+
+        var outcome = await ArticleCorrectionPipeline.CorrectAsync(source, [], Plan(), ConfigWithCase(), corrector);
+
+        Assert.Equal(3, corrector.Calls);
+        Assert.Equal(Gap, Assert.IsType<ContentParagraphBlockDto>(outcome.Article.Blocks[^1]).Text);
+        Assert.Contains(Gap, Assert.Single(outcome.RemainingErrors));
+    }
+
+    [Fact]
+    public async Task Una_marca_repetida_vuelve_tantas_veces_como_estaba()
+    {
+        const string source = "[FUENTE PENDIENTE: enlace]";
+        var original = Article(Good);
+        original.Blocks.Add(new ContentParagraphBlockDto { Text = source });
+        original.Blocks.Add(new ContentParagraphBlockDto { Text = Words(50) });
+        original.Blocks.Add(new ContentParagraphBlockDto { Text = source });
+        var corrected = Article(Good);
+        corrected.Blocks.Add(new ContentParagraphBlockDto { Text = source });
+        corrected.Blocks.Add(new ContentParagraphBlockDto { Text = Words(50) });
+
+        var outcome = await ArticleCorrectionPipeline.CorrectAsync(original, [], Plan(), Config(), new StubCorrector(corrected));
+
+        Assert.Equal(2, outcome.Article.Blocks.OfType<ContentParagraphBlockDto>().Count(p => p.Text == source));
+    }
+
+    [Fact]
+    public async Task Una_marca_del_resumen_no_se_pierde()
+    {
+        var original = Article(Good);
+        original.Summary = "La batería cuesta [DATO PENDIENTE: precio medio con fuente] y dura más de diez años con un uso normal.";
+        var corrected = Article(Good);
+
+        var outcome = await ArticleCorrectionPipeline.CorrectAsync(original, [], Plan(), Config(), new StubCorrector(corrected));
+
+        Assert.Equal(original.Summary, outcome.Article.Summary);
+    }
+
+    [Fact]
+    public async Task Lo_que_la_IA_no_puede_tocar_no_se_reintenta()
+    {
+        ContentFaqBlockDto faq() => new() { Questions = [new() { Question = "¿Falla mucho?", Answer = $"Te lo contamos con un tono cercano. {Gap}" }] };
+        var source = Article(Good);
+        source.Blocks.Add(faq());
+        var corrected = Article(Good);
+        corrected.Blocks.Add(faq());
+        var corrector = new StubCorrector(corrected);
+
+        var outcome = await ArticleCorrectionPipeline.CorrectAsync(source, [], Plan(), ConfigWithCase(), corrector);
+
+        Assert.Equal(1, corrector.Calls);
+        Assert.Empty(outcome.RemainingErrors);
+        Assert.DoesNotContain(corrector.Requests[0].Issues, i => i.Contains("tono"));
+    }
+
     private static GeneratedArticle Article(string text) => new()
     {
-        Title = "Título de prueba",
-        Summary = "Resumen suficientemente largo para validar el artículo.",
-        MetaDescription = "Meta descripción del artículo.",
+        Title = "Título solar de prueba",
+        Summary = "Resumen suficientemente largo para validar el artículo con la medida del panel SEO.",
         Tags = ["uno", "dos", "tres"],
         Blocks = [new ContentParagraphBlockDto { Text = text }]
     };
@@ -127,7 +270,7 @@ public class ArticleCorrectionPipelineTests
         {
             Calls++;
             Requests.Add(request);
-            return Task.FromResult(_results.Dequeue());
+            return Task.FromResult(_results.Count > 1 ? _results.Dequeue() : _results.Peek()); // la última se repite
         }
     }
 }

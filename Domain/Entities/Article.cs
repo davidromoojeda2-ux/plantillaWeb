@@ -28,6 +28,11 @@ public class Article : IHasDomainEvents
     /// <summary>Versión del esquema de bloques con la que se guardó el documento.</summary>
     public int SchemaVersion { get; set; } = ContentLimits.CurrentSchemaVersion;
 
+    /// <summary>
+    /// Caso real que aporta una persona. Es privado: lo ven el admin, el historial y MCP, nunca una página pública.
+    /// </summary>
+    public ExperienceMaterial? Experience { get; set; }
+
     /// <summary>Texto plano denormalizado para el índice de búsqueda.</summary>
     public string SearchText { get; set; } = string.Empty;
 
@@ -99,67 +104,8 @@ public class Article : IHasDomainEvents
     /// Construye el texto plano de búsqueda a partir de todos los bloques.
     /// Nunca incluye marcado HTML.
     /// </summary>
-    public string BuildSearchText()
-    {
-        var parts = new List<string>();
-
-        foreach (var block in Blocks)
-        {
-            switch (block)
-            {
-                case ContentParagraphBlock paragraph:
-                    parts.Add(paragraph.Text.Text);
-                    break;
-                case ContentHeadingBlock heading:
-                    parts.Add(heading.Text.Value);
-                    break;
-                case ContentOrderedListBlock ordered:
-                    parts.AddRange(ordered.Items.Select(i => i.Text));
-                    break;
-                case ContentBulletListBlock bullets:
-                    parts.AddRange(bullets.Items.Select(i => i.Text));
-                    break;
-                case ContentQuoteBlock quote:
-                    parts.Add(quote.Text.Text);
-                    if (quote.Attribution is not null) parts.Add(quote.Attribution.Value);
-                    break;
-                case ContentCalloutBlock callout:
-                    if (callout.Title is not null) parts.Add(callout.Title.Value);
-                    parts.Add(callout.Text.Text);
-                    break;
-                case ContentImageBlock image:
-                    parts.Add(image.Alt.Value);
-                    if (image.Caption is not null) parts.Add(image.Caption.Value);
-                    if (image.Credit is not null) parts.Add(image.Credit.Value);
-                    break;
-                case ContentDocumentBlock document:
-                    if (document.Title is not null) parts.Add(document.Title.Value);
-                    if (document.Description is not null) parts.Add(document.Description.Value);
-                    break;
-                case ContentTableBlock table:
-                    parts.AddRange(table.Headers.Select(h => h.Value));
-                    if (table.Caption is not null) parts.Add(table.Caption.Value);
-                    foreach (var row in table.Rows)
-                        parts.AddRange(row.Select(c => c.Value));
-                    break;
-                case ContentCodeBlock code:
-                    parts.Add(code.Code.Value);
-                    break;
-                case ContentFaqBlock faq:
-                    parts.AddRange(faq.Questions.SelectMany(q => new[] { q.Question.Value, q.Answer.Text }));
-                    break;
-                case ContentCtaBlock cta:
-                    if (cta.Title is not null) parts.Add(cta.Title.Value);
-                    if (cta.Text is not null) parts.Add(cta.Text.Value);
-                    break;
-                case ContentVideoBlock video:
-                    parts.Add(video.Title.Value);
-                    break;
-            }
-        }
-
-        return string.Join(' ', parts.Where(p => !string.IsNullOrWhiteSpace(p))).Trim();
-    }
+    public string BuildSearchText() =>
+        string.Join(' ', Blocks.SelectMany(ContentBlockText.Of).Where(p => !string.IsNullOrWhiteSpace(p))).Trim();
 
     /// <summary>
     /// Calcula el tiempo estimado de lectura a partir del texto plano.
@@ -215,6 +161,9 @@ public class Article : IHasDomainEvents
         if (RequiresReview && Status is ArticleStatus.Publicado or ArticleStatus.Programado)
             throw new DomainValidationException(RequiresReviewMessage, nameof(Status));
 
+        if (Status is ArticleStatus.Publicado or ArticleStatus.Programado)
+            EnsureNothingPending();
+
         if (ReadingTimeMinutes < 1)
             ReadingTimeMinutes = 1;
     }
@@ -234,6 +183,7 @@ public class Article : IHasDomainEvents
         EnsureReviewed();
         if (Status == ArticleStatus.EnRevision)
             throw new DomainValidationException("Aprueba el artículo antes de publicarlo.", nameof(Status));
+        EnsureNothingPending();
 
         Status = ArticleStatus.Publicado;
         PublishedAt ??= now;
@@ -253,6 +203,7 @@ public class Article : IHasDomainEvents
             throw new DomainValidationException("Aprueba el artículo antes de programarlo.", nameof(Status));
         if (fecha <= now)
             throw new DomainValidationException("La fecha de publicación programada debe ser futura.", nameof(ScheduledAt));
+        EnsureNothingPending();
 
         Status = ArticleStatus.Programado;
         ScheduledAt = fecha;
@@ -331,6 +282,7 @@ public class Article : IHasDomainEvents
             throw new DomainValidationException("Solo se pueden aprobar artículos en revisión.", nameof(Status));
         if (string.IsNullOrWhiteSpace(revisor))
             throw new DomainValidationException("La aprobación debe indicar quién revisó el artículo.", nameof(ReviewedBy));
+        EnsureNothingPending();
 
         ReviewedBy = revisor.Trim();
         ReviewedAt = now;
@@ -376,6 +328,22 @@ public class Article : IHasDomainEvents
     {
         if (RequiresReview)
             throw new DomainValidationException(RequiresReviewMessage, nameof(Status));
+    }
+
+    /// <summary>Marcas de contenido pendiente del título, el resumen y el cuerpo.</summary>
+    public IReadOnlyList<string> GetPendingMarkers() =>
+        [.. PendingMarkers.In(Title), .. PendingMarkers.In(Summary), .. PendingMarkers.In(Blocks)];
+
+    private void EnsureNothingPending()
+    {
+        const int shown = 5;
+        var pending = GetPendingMarkers();
+        if (pending.Count == 0) return;
+
+        var more = pending.Count > shown ? $" y {pending.Count - shown} más" : string.Empty;
+        throw new DomainValidationException(
+            $"El artículo tiene contenido pendiente. Complétalo o quítalo antes de aprobarlo o publicarlo: {string.Join(", ", pending.Take(shown))}{more}.",
+            nameof(Blocks));
     }
 
     // ─── Eventos de dominio (no se guardan en el documento) ────────────────────

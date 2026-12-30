@@ -176,7 +176,7 @@ public class AdminScreensTests(SiteFactory factory)
                 new GeneratedArticleInfo { ArticleId = "a2", Title = "Sin dudas", Status = "EnRevision", DataReview = new() { Completed = true } },
                 new GeneratedArticleInfo { ArticleId = "a3", Title = "Sin revisar", Status = "EnRevision", DataReview = new() }
             ],
-            PendingDecisions = [new AutomationDecision { TopicTitle = "Tema repetido" }],
+            PendingDecisions = [new AutomationDecision { TopicTitle = "Tema repetido", ValidationWarnings = ["Cifras sin fuente en el bloque 2."] }],
             SkippedTopics = [new AutomationSkippedTopic { TopicTitle = "Tema de otro país", Reason = "No es de España" }],
             Errors = ["Un fallo de la corrida"]
         };
@@ -188,9 +188,10 @@ public class AdminScreensTests(SiteFactory factory)
 
             using var home = await RenderAsync<AutomationHome>(AdminRole.Editor);
             Assert.Contains("Generar igualmente", Buttons(home));
+            Assert.Contains("Cifras sin fuente en el bloque 2.", home.Body!.TextContent);
 
             using var detail = await RenderAsync<AutomationRunDetail>(AdminRole.Editor, new() { [nameof(AutomationRunDetail.RunId)] = run.Id });
-            Assert.All(["Artículo de la corrida", "En revisión", "Tema repetido", "No es de España", "Un fallo de la corrida",
+            Assert.All(["Artículo de la corrida", "En revisión", "Tema repetido", "Cifras sin fuente en el bloque 2.", "No es de España", "Un fallo de la corrida",
                     "Se quitaron 1 enlace(s) a artículos que no existen", "/articulos/guia-que-no-existe",
                     "Bloque «Lee también» quitado: hay más de 3.", "Lugar: «Guadalajara, Jalisco». Es de México.",
                     "La revisión de datos no encontró nada que señalar", "No se pudo hacer la revisión de datos"],

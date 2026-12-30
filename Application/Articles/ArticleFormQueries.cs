@@ -47,7 +47,8 @@ public sealed record ArticleForEdit(
     IReadOnlyList<DocumentResponseDto> Documents,
     ArticleFormOptions Options,
     DateTime VersionStamp,
-    string? InheritedCoverUrl);
+    string? InheritedCoverUrl,
+    ExperienceMaterialDto? Experience = null);
 
 /// <summary>Valores iniciales del formulario de un artículo nuevo.</summary>
 public sealed record ArticleFormDefaults(ArticleDto Article, ArticleFormOptions Options);
@@ -106,7 +107,8 @@ internal sealed class GetArticleForEditHandler(
             [.. article.DocumentIds.Where(attached.ContainsKey).Select(id => attached[id])],
             await options.GetAsync(actor, article.AuthorId, ct),
             article.UpdatedAt,
-            await InheritedCoverAsync(article));
+            await InheritedCoverAsync(article),
+            await articles.GetExperienceAsync(article.Id));
     }
 
     /// <summary>Sin portada propia, la primera imagen vinculada o la primera del cuerpo: es la que el formulario enseña.</summary>

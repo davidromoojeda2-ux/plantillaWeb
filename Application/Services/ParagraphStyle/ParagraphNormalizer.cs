@@ -1,4 +1,5 @@
 using Application.DTOs.ContentBlocks;
+using Domain.Content;
 
 namespace Application.Services;
 
@@ -25,6 +26,7 @@ public static class ParagraphNormalizer
         {
             if (block is not ContentParagraphBlockDto paragraph
                 || ParagraphText.HasInlineMarkup(paragraph.Text)
+                || PendingMarkers.In(paragraph.Text).Count > 0 // partida en dos, la marca dejaría de verse
                 || ParagraphText.CountWords(paragraph.Text) <= profile.MaxWords)
             {
                 result.Add(block);
@@ -85,7 +87,9 @@ public static class ParagraphNormalizer
         {
             if (blocks[i] is ContentParagraphBlockDto current
                 && i + 1 < blocks.Count
-                && blocks[i + 1] is ContentParagraphBlockDto next)
+                && blocks[i + 1] is ContentParagraphBlockDto next
+                && !ParagraphText.IsPending(current.Text)
+                && !ParagraphText.IsPending(next.Text))
             {
                 var currentWords = ParagraphText.CountWords(current.Text);
                 var nextWords = ParagraphText.CountWords(next.Text);

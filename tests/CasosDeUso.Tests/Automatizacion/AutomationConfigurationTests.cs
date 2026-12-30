@@ -88,4 +88,33 @@ public class AutomationConfigurationTests
         Assert.False(_saved!.Paused);
         Assert.True((await toggle.HandleAsync(new ToggleAutomationPauseCommand())).Value);
     }
+
+    [Fact]
+    public void Una_configuracion_nueva_sale_amigable_para_Espana_y_exige_experiencia()
+    {
+        var values = AutomationConfigurationDto.FromSettings(new AutomationSettings());
+
+        Assert.Equal(("amigable", "es", true), (values.Tone, values.Country, values.RequireExperience));
+        Assert.Equal(("amigable", "es", true), (new AutomationConfigurationDto().Tone, new AutomationConfigurationDto().Country, new AutomationConfigurationDto().RequireExperience));
+    }
+
+    [Fact]
+    public async Task El_tono_y_el_pais_guardados_se_conservan_y_la_exigencia_se_puede_quitar()
+    {
+        (_existing.Tone, _existing.Country) = ("informativo", "us");
+        var values = await ReadAsync();
+        values.RequireExperience = false;
+
+        Assert.True((await SaveAsync(values)).IsSuccess);
+
+        Assert.Equal(("informativo", "us", false), (_saved!.Tone, _saved.Country, _saved.RequireExperience));
+    }
+
+    [Fact]
+    public async Task La_plantilla_Caso_practico_se_puede_elegir()
+    {
+        var style = Assert.Single((await ReadAsync()).ParagraphStyles, s => s.Template == "case");
+
+        Assert.Equal(("Caso práctico", 40, 90, 2), (style.Label, style.MinWords, style.MaxWords, style.MaxConsecutive));
+    }
 }

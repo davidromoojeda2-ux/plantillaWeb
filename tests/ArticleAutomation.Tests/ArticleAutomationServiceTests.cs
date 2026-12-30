@@ -33,9 +33,9 @@ public class ArticleAutomationServiceTests
         var harness = new AutomationHarness()
             .WithDiscovery(
                 [
-                    new DiscoveredTopic { Title = "Kit solar portátil", BaseTopic = "Kit solar" },
-                    new DiscoveredTopic { Title = "Inversor híbrido 5 kW", BaseTopic = "Inversor híbrido" },
-                    new DiscoveredTopic { Title = "Placa solar 450 W", BaseTopic = "Energía de placa 450 W" }
+                    new DiscoveredTopic { Title = "Kit solar portátil para camping", BaseTopic = "Kit solar" },
+                    new DiscoveredTopic { Title = "Inversor híbrido de 5 kW", BaseTopic = "Inversor híbrido" },
+                    new DiscoveredTopic { Title = "Placa solar de 450 W: medidas", BaseTopic = "Energía de placa 450 W" }
                 ],
                 request => captured = request)
             .WithSettings(new AutomationSettings
@@ -53,7 +53,7 @@ public class ArticleAutomationServiceTests
 
         Assert.NotNull(run);
         Assert.Equal(
-            ["Kit solar portátil", "Inversor híbrido 5 kW", "Placa solar 450 W"],
+            ["Kit solar portátil para camping", "Inversor híbrido de 5 kW", "Placa solar de 450 W: medidas"],
             run!.GeneratedArticles.Select(a => a.Title).ToArray());
         Assert.NotNull(captured);
         Assert.Equal("mx", captured!.Country);
@@ -67,9 +67,9 @@ public class ArticleAutomationServiceTests
         var harness = new AutomationHarness()
             .WithDiscovery(
                 [
-                    new DiscoveredTopic { Title = "Tema A", BaseTopic = "a" },
-                    new DiscoveredTopic { Title = "Tema B", BaseTopic = "b" },
-                    new DiscoveredTopic { Title = "Tema C", BaseTopic = "c" }
+                    new DiscoveredTopic { Title = "Tema A: placas solares", BaseTopic = "a" },
+                    new DiscoveredTopic { Title = "Tema B: baterías solares", BaseTopic = "b" },
+                    new DiscoveredTopic { Title = "Tema C: inversores solares", BaseTopic = "c" }
                 ])
             .WithSettings(new AutomationSettings
             {
@@ -85,7 +85,7 @@ public class ArticleAutomationServiceTests
 
         Assert.NotNull(run);
         Assert.Single(run!.GeneratedArticles);
-        Assert.Equal("Tema A", run.GeneratedArticles[0].Title);
+        Assert.Equal("Tema A: placas solares", run.GeneratedArticles[0].Title);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class ArticleAutomationServiceTests
                 [
                     new DiscoveredTopic { Title = duplicateTitle, BaseTopic = "Kit solar" },
                     new DiscoveredTopic { Title = "Inversor híbrido nuevo", BaseTopic = "Inversor híbrido" },
-                    new DiscoveredTopic { Title = "Placa solar 500 W", BaseTopic = "Placa solar" },
+                    new DiscoveredTopic { Title = "Placa solar de 500 W: medidas", BaseTopic = "Placa solar" },
                     new DiscoveredTopic { Title = "Kit solar de respaldo", BaseTopic = "Kit solar" }
                 ])
             .WithSettings(new AutomationSettings
@@ -119,7 +119,7 @@ public class ArticleAutomationServiceTests
 
         Assert.NotNull(run);
         Assert.Equal(
-            ["Kit solar de respaldo", "Inversor híbrido nuevo", "Placa solar 500 W"],
+            ["Kit solar de respaldo", "Inversor híbrido nuevo", "Placa solar de 500 W: medidas"],
             run!.GeneratedArticles.Select(a => a.Title).ToArray());
         Assert.Contains(run.PendingDecisions, d => d.TopicTitle == duplicateTitle);
     }
@@ -148,7 +148,7 @@ public class ArticleAutomationServiceTests
     {
 
         var harness = new AutomationHarness()
-            .WithDiscovery([new DiscoveredTopic { Title = "Noticia programada" }])
+            .WithDiscovery([new DiscoveredTopic { Title = "Noticia solar programada" }])
             .WithSettings(new AutomationSettings
             {
                 Enabled = true,
@@ -379,7 +379,7 @@ public class ArticleAutomationServiceTests
             .WithSettings(new AutomationSettings
             {
                 Enabled = true,
-                BaseTopics = ["tecnologia"],
+                BaseTopics = ["energía solar en casa"],
                 DiscoverWithSerper = false,
                 AutoStandards = false
             });
@@ -402,7 +402,7 @@ public class ArticleAutomationServiceTests
             .WithDiscovery(
                 [
                     new DiscoveredTopic { Title = "Tema de otro país", BaseTopic = "a" },
-                    new DiscoveredTopic { Title = "Tema del país", BaseTopic = "b" }
+                    new DiscoveredTopic { Title = "Tema solar propio del país", BaseTopic = "b" }
                 ])
             .WithSettings(new AutomationSettings
             {
@@ -424,7 +424,7 @@ public class ArticleAutomationServiceTests
         var run = await harness.CreateService().RunOnceAsync(AutomationTrigger.Manual, CancellationToken.None);
 
         Assert.NotNull(run);
-        Assert.Equal(["Tema del país"], run!.GeneratedArticles.Select(a => a.Title).ToArray());
+        Assert.Equal(["Tema solar propio del país"], run!.GeneratedArticles.Select(a => a.Title).ToArray());
         var skipped = Assert.Single(run.SkippedTopics);
         Assert.Equal("Tema de otro país", skipped.TopicTitle);
     }
@@ -450,7 +450,7 @@ public class ArticleAutomationServiceTests
         harness.Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() =>
             {
-                var article = TestArticles.Valid("Tema de prueba");
+                var article = TestArticles.Valid("Tema de prueba del servicio");
                 article.Blocks.Add(new ContentHeadingBlockDto { Level = 2, Text = "Preguntas frecuentes" });
                 article.Blocks.Add(new ContentHeadingBlockDto { Level = 3, Text = "¿Pregunta?" });
                 article.Blocks.Add(new ContentParagraphBlockDto { Text = "Respuesta." });

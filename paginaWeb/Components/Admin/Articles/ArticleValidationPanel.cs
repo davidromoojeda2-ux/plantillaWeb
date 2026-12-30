@@ -71,7 +71,7 @@ public partial class ArticleValidationPanel
     private bool BrokenArticleLinks => _report!.Issues.Any(i => i.Code == "link" && !Shown(i));
 
     private List<ArticleValidationIssue> Correctable =>
-        [.. _shown.Where(i => i.Code != "status" && !(i.Code == "link" && (i.Severity != ArticleIssueSeverity.Error || Internal(i))))];
+        [.. _shown.Where(i => i.Code != "status" && !ArticleIssueCode.NeedsPerson(i.Code) && !(i.Code == "link" && (i.Severity != ArticleIssueSeverity.Error || Internal(i))))];
 
     private static (string Label, string Tone) LinkState(ArticleLinkCheckResult link) => link.Status switch
     {
@@ -132,7 +132,7 @@ public partial class ArticleValidationPanel
 
         var result = await ValidateArticle.HandleAsync(new ValidateArticleQuery(
             snapshot.Title, snapshot.Summary, snapshot.Slug, snapshot.Author, snapshot.CategoryId, snapshot.CoverUrl, snapshot.Status,
-            snapshot.BlocksJson, BaseUri));
+            snapshot.BlocksJson, BaseUri, snapshot.Experience));
         if (result.IsFailure)
         {
             (_report, _shown) = (null, []);
@@ -202,7 +202,7 @@ public partial class ArticleValidationPanel
 
             var issues = Correctable.Select(i => new ArticleCorrectionIssue(i.Code, i.Message, i.Severity, i.Url)).ToList();
             var proposal = await CorrectArticle.HandleAsync(new CorrectArticleWithAiCommand(
-                snapshot.Title, snapshot.Summary, snapshot.BlocksJson, issues, BaseUri, ArticleId));
+                snapshot.Title, snapshot.Summary, snapshot.BlocksJson, issues, BaseUri, ArticleId, snapshot.Experience));
             if (proposal.IsFailure) return proposal.Error;
 
             // Tarda, y mientras tanto se puede seguir escribiendo: lo escrito después no se sustituye sin preguntar.
@@ -223,6 +223,7 @@ public partial class ArticleValidationPanel
             done = $"Corrección aplicada{(fix.Attempts > 1 ? $" tras {fix.Attempts} intentos" : null)}."
                 + await ApplyLinkChangesAsync(editor, fix.LinkActions)
                 + (fix.RemainingStyleIssues > 0 ? $" Quedan {fix.RemainingStyleIssues} avisos de estilo: puedes volver a corregir." : null)
+                + (fix.RemainingErrors.Count > 0 ? $" Queda por resolver: {string.Join(" ", fix.RemainingErrors)}" : null)
                 + " Revisa los cambios antes de guardar.";
 
             _working = "Volviendo a validar…";

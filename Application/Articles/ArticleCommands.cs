@@ -334,7 +334,10 @@ internal sealed class PublishScheduledArticlesHandler(
             catch (DomainValidationException ex)
             {
                 // Uno inválido (por ejemplo, de IA sin aprobar) no impide publicar los demás.
-                logger.LogWarning("No se publica el artículo programado {ArticleId}: {Reason}", article.Id, ex.Message);
+                // El mensaje de las marcas pendientes las cita, y su texto no va a los logs.
+                var pending = article.GetPendingMarkers().Count;
+                logger.LogWarning("No se publica el artículo programado {ArticleId}: {Reason}", article.Id,
+                    pending > 0 ? $"tiene {pending} marcas de contenido pendiente" : ex.Message);
                 continue;
             }
 

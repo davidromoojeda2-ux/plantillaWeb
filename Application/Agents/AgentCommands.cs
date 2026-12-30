@@ -26,7 +26,8 @@ public sealed record AgentDraft(
     string? Category = null,
     string? Slug = null,
     IReadOnlyList<string>? Tags = null,
-    string? CoverImageId = null);
+    string? CoverImageId = null,
+    ExperienceMaterialDto? Experience = null);
 
 /// <summary>Crea un artículo «En revisión», marcado como generado con IA.</summary>
 [RequiresPermission(Permission.ArticlesWrite)]
@@ -46,6 +47,13 @@ internal static class AgentDraftRules
 {
     private const int MaxTags = 10;
 
+    // El permiso de quien aporta el caso lo confirma una persona en el admin. El que ya estaba dado vale mientras el caso sea el mismo.
+    private static ExperienceMaterialDto WithoutNewPermission(ExperienceMaterialDto sent, ExperienceMaterialDto? stored) => sent with
+    {
+        PermissionConfirmed = stored is { PermissionConfirmed: true }
+            && ExperienceMapper.ToEntity(sent with { PermissionConfirmed = true })?.HasSameContent(ExperienceMapper.ToEntity(stored)) == true
+    };
+
     public static async Task<Error?> ApplyAsync(
         ArticleDto dto, AgentDraft draft, ICategoryRepository categories, IImageService images)
     {
@@ -53,6 +61,7 @@ internal static class AgentDraftRules
         if (draft.Summary is not null) dto.Summary = draft.Summary.Trim();
         if (draft.Blocks is not null) dto.Blocks = [.. draft.Blocks];
         if (draft.Slug is not null) dto.Slug = SlugGenerator.Slugify(draft.Slug);
+        if (draft.Experience is not null) dto.Experience = WithoutNewPermission(draft.Experience, dto.Experience);
         if (draft.Tags is not null)
             dto.Tags = draft.Tags.Select(t => t.Trim()).Where(t => t.Length > 0)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxTags).ToList();

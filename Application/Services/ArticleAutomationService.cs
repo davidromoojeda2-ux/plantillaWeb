@@ -341,7 +341,8 @@ public sealed class ArticleAutomationService : IAutomationService
             TopicTitle = i.Decision.TopicTitle,
             Source = i.Decision.Source,
             Kind = i.Decision.Kind,
-            ValidationErrors = i.Decision.ValidationErrors
+            ValidationErrors = i.Decision.ValidationErrors,
+            ValidationWarnings = i.Decision.ValidationWarnings
         }).ToList();
     }
 
@@ -444,6 +445,7 @@ public sealed class ArticleAutomationService : IAutomationService
                 Source = topic.Source,
                 Kind = AutomationDecisionKind.Validacion,
                 ValidationErrors = validationErrors.ToList(),
+                ValidationWarnings = UnsourcedFigures.Describe(UnsourcedFigures.In(generated.Blocks)) is { } figures ? [figures] : [],
                 LinkPlacementNotes = [.. placementNotes],
                 DraftJson = JsonSerializer.Serialize(generated)
             }, totalTokens);
@@ -550,6 +552,7 @@ public sealed class ArticleAutomationService : IAutomationService
                 Template = plan.Template,
                 Tone = plan.Tone,
                 PrimaryKeyword = topic.Title,
+                RequireExperience = plan.NeedsExperienceGap,
                 InternalLinks = [.. internalLinks],
                 MinBlocks = plan.MinBlocks,
                 IncludeList = plan.IncludeList,
@@ -580,7 +583,7 @@ public sealed class ArticleAutomationService : IAutomationService
             if (generated.TotalTokens is not null)
                 totalTokens += generated.TotalTokens.Value;
 
-            var validation = GeneratedArticleValidator.Validate(generated, plan, draftStyle.Findings);
+            var validation = GeneratedArticleValidator.Validate(generated, plan, draftStyle.Findings, topic.Title);
 
             // El estilo nunca bloquea por sí solo: solo fuerza un reintento mientras
             // queden intentos. Al agotarlos, el artículo se guarda y se registra el aviso.
@@ -833,7 +836,7 @@ public sealed class ArticleAutomationService : IAutomationService
 
         var category = await ResolveCategoryAsync(generated.CategorySuggestion, settings);
 
-        var summary = new[] { generated.Summary, generated.MetaDescription, generated.Title }
+        var summary = new[] { generated.Summary, generated.Title }
             .First(s => !string.IsNullOrWhiteSpace(s));
 
         var proposal = ResolveProposal(settings, scheduledAt);

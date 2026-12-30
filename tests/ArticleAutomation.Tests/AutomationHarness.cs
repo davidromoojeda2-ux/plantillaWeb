@@ -78,7 +78,7 @@ internal sealed class AutomationHarness
         State.Setup(s => s.UpdateRunAsync(It.IsAny<AutomationRun>())).Returns(Task.CompletedTask);
 
         WithSettings(DefaultSettings);
-        WithDiscovery([new DiscoveredTopic { Title = "Noticia de prueba", Source = "fuente" }]);
+        WithDiscovery([new DiscoveredTopic { Title = "Noticia solar de prueba", Source = "fuente" }]);
     }
 
     public static AutomationSettings DefaultSettings => new()
@@ -88,8 +88,10 @@ internal sealed class AutomationHarness
         AutoStandards = false
     };
 
-    public AutomationHarness WithSettings(AutomationSettings settings)
+    /// <summary>Por defecto no se exige la marca de experiencia: los artículos de ejemplo no la llevan.</summary>
+    public AutomationHarness WithSettings(AutomationSettings settings, bool requireExperience = false)
     {
+        settings.RequireExperience = requireExperience;
         State.Setup(s => s.GetSettingsAsync()).ReturnsAsync(settings);
         return this;
     }
@@ -239,8 +241,7 @@ internal static class TestArticles
         return new GeneratedArticle
         {
             Title = title,
-            Summary = "Resumen de prueba del artículo generado.",
-            MetaDescription = "Meta descripción de prueba con la longitud necesaria para validar el artículo generado.",
+            Summary = "Resumen de prueba del artículo generado, con la longitud que pide el panel SEO.",
             Tags = ["uno", "dos", "tres"],
             Blocks = blocks
         };

@@ -42,7 +42,8 @@ public partial class ArticleForm
         {
             var author = _options.Authors.FirstOrDefault(a => a.Id == _authorId)?.Name ?? string.Empty;
             return new ArticleSnapshot(
-                OneLine(PreviewTitle), PreviewSummary, _slug, author, _categoryId ?? _subcategoryId, _cover.Url, _status, await Editor.ReadAsync());
+                OneLine(PreviewTitle), PreviewSummary, _slug, author, _categoryId ?? _subcategoryId, _cover.Url, _status, await Editor.ReadAsync(),
+                _experience);
         }
         catch (InvalidOperationException)
         {

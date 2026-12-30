@@ -12,6 +12,8 @@ permiso para gestionarlas (ver `usuarios-admin.md`).
 
 - Título, dirección, resumen o subtítulo, texto, autor, categoría, etiquetas, portada y documentos, con la fecha y el
   nombre de quien guardó. También lo que cambia un agente por MCP.
+- El material de «Experiencia propia» no se guarda en las versiones, y restaurar una no lo cambia: puede llevar datos de otra
+  persona, y vaciar el panel tiene que bastar para borrarlos.
 - No crean versión el estado, la programación, «destacado» ni las visitas. Guardar sin cambios tampoco.
 - Se conservan las 50 últimas de cada contenido. Al borrar un artículo o una página se borran sus versiones: el
   historial no sirve para recuperar contenido borrado.

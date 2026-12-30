@@ -21,9 +21,9 @@ El panel de Hangfire está en `/admin/trabajos` (solo con la sesión del admin).
 Antes de dejarlo «En revisión», en este orden:
 
 1. **Enlaces internos.** Se quitan los que no llevan a ningún artículo y los que incumplen el reparto (`panel-seo.md`).
-2. **Validación.** Longitud, secciones y restos del asistente («espero que te sirva», «como modelo de lenguaje»,
-   «[nombre de la empresa]»). Si falla, la IA lo reintenta con la corrección; si sigue mal, queda como decisión pendiente.
-   Las frases están en `Application/Services/AiResidueDetector.cs`.
+2. **Validación.** Longitud, secciones, restos del asistente («espero que te sirva», «como modelo de lenguaje»,
+   «[nombre de la empresa]», en `AiResidueDetector.cs`) y las normas de redacción de la tabla de abajo. Si falla, la IA lo
+   reintenta con la corrección; si sigue mal, queda como decisión pendiente.
 3. **Revisión de datos.** Otra llamada a la IA que solo ve el texto terminado y el país, no el tema ni cómo se redactó.
    Señala lugares, organismos y normas de otro país y cifras que se contradicen. Usa el mismo proveedor y modelo que la
    redacción y sus tokens se suman a los de la corrida: es **una llamada más por artículo**.
@@ -31,6 +31,35 @@ Antes de dejarlo «En revisión», en este orden:
 Lo que se quitó y lo que señaló el revisor sale en el detalle de la corrida, en `/admin/automatizacion`. El revisor
 solo da pistas: no cambia el texto, no consulta fuentes y puede equivocarse. Si la llamada falla, el artículo se guarda igual
 y el detalle dice que los datos están sin revisar.
+
+### Normas de redacción
+
+| Se rechaza | Regla (en `Application/Services`) |
+|---|---|
+| Un título de menos de 20 o más de 65 caracteres, o que no cabe en Google con « - unautonomo» | `GeneratedTextRules`, con los límites de `SeoRules` |
+| Un resumen de menos de 70 o más de 160 caracteres, o que empieza por «Descubre», «Analizamos», «Aprende» o «Te explicamos» | `GeneratedTextRules` y `ToneLeakDetector` |
+| Un texto que anuncia su tono («con un tono cercano») | `ToneLeakDetector` |
+| La frase exacta del tema repetida más de 4 veces, o de una cada 300 palabras en textos largos. Un tema de una o dos palabras («placas solares») no se cuenta | `GeneratedTextRules` |
+| Experiencia contada como real sin nadie detrás («instalamos», «según datos de la instalación») | `FabricatedExperienceDetector` |
+| Que falte la marca de experiencia, o que sobre | `GeneratedTextRules` |
+
+«Reescribir con IA» y «Corregir con IA» siguen las mismas normas. Allí nada se bloquea: lo que la IA no consigue cumplir se
+dice al terminar. Las cifras sin un enlace a su fuente son solo un aviso, en las decisiones pendientes y al validar en el editor.
+
+## Ajustes de redacción
+
+En `/admin/automatizacion`, dentro de «Generación avanzada»:
+
+- **Exigir experiencia propia** (activado): cada artículo llega «En revisión» con una sección `[EXPERIENCIA PENDIENTE: …]` que
+  dice qué caso real haría falta. No se puede aprobar hasta sustituirla; cómo hacerlo está en `editor-de-bloques.md`. Desactivado,
+  el artículo no lleva la marca, pero sigue sin poder inventarse experiencia.
+- **Plantilla «Caso práctico»**: respuesta corta, situación, problema, diagnóstico, solución, resultado, lección y para quién
+  sirve. Lleva la marca aunque «Exigir experiencia propia» esté desactivado.
+- **Tono «Amigable»**: tuteo, frases cortas y la respuesta primero.
+
+Una configuración nueva sale con el tono «Amigable» y el país España. La que ya estaba guardada **conserva los suyos**: tras
+desplegar este cambio, elige «Amigable» en «Tono» y comprueba que «Exigir experiencia propia» está activado antes de volver a
+encender la automatización.
 
 ## Desarrollo local
 

@@ -355,7 +355,7 @@ public partial class ArticleFormTests
     // ── Corregir con IA ───────────────────────────────────────────────────
 
     private static ArticleCorrectionProposal Proposal(params ProposedLinkAction[] actions) =>
-        new("Título corregido por la IA", "Resumen corregido por la IA con una longitud suficiente.", null, [],
+        new("Título corregido por la IA", "Resumen corregido por la IA con una longitud suficiente.", [],
             """[{"type":"paragraph","text":"Texto corregido"}]""", actions, 0, 1);
 
     private static readonly ArticleValidationReport WithIssues = Report([
@@ -415,6 +415,41 @@ public partial class ArticleFormTests
             setup.Form.Html().QuerySelector("#title")!.GetAttribute("value"));
         Assert.Equal(accept ? 1 : 0, setup.Module.Of("replaceBody").Count());
         if (!accept) Assert.Contains("se queda lo que has escrito", setup.Form.Text("#validationMessage"));
+    }
+
+    [Fact]
+    public async Task Validar_y_corregir_llevan_el_caso_que_hay_en_pantalla_sin_guardar()
+    {
+        var validate = new RecordingQuery<ValidateArticleQuery, ArticleValidationReport>(_ => Report([
+            Issue(ArticleIssueCode.ExperiencePending, "Falta redactar la experiencia.", "warning", blocks: [1]),
+            Issue(ArticleIssueCode.UnsourcedFigures, "Cifras sin fuente en el bloque 1.", "warning", blocks: [0])]));
+        var correct = new CommandDouble<CorrectArticleWithAiCommand, ArticleCorrectionProposal>(
+            _ => Proposal() with { RemainingErrors = ["El título tiene 80 caracteres."] });
+        var setup = await OpenAsync(Article(), tools: All(With(validate), With(correct)));
+        setup.Module.Results["replaceBody"] = true;
+        setup.Form.Js.Confirm = true;
+        await setup.Form.ChangeAsync("experienceSituation", "Chalet en Getafe con 4 kWp");
+
+        await setup.Form.ClickAsync("validate");
+        await setup.Form.ClickAsync("correctAi");
+
+        Assert.Equal("Chalet en Getafe con 4 kWp", validate.Received[0].Experience!.Situation);
+        var command = correct.Received.Single();
+        Assert.Equal("Chalet en Getafe con 4 kWp", command.Experience!.Situation);
+        Assert.Equal([ArticleIssueCode.ExperiencePending], command.Issues.Select(i => i.Code)); // la fuente la pone una persona
+        Assert.Contains("El título tiene 80 caracteres", setup.Form.Text("#validationMessage"));
+    }
+
+    [Fact]
+    public async Task Si_todo_lo_tiene_que_resolver_una_persona_no_se_ofrece_la_IA()
+    {
+        var setup = await OpenReviewAsync(Article(), Report([
+            Issue(ArticleIssueCode.ExperienceMissing, "Falta un caso real.", "warning", blocks: [0]),
+            Issue(ArticleIssueCode.ExperienceClaim, "Cuenta una experiencia.", "warning", blocks: [0])]));
+
+        await setup.Form.ClickAsync("validate");
+
+        Assert.False(setup.Form.Has("#correctAi"));
     }
 
     [Fact]

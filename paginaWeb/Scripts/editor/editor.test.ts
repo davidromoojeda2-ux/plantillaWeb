@@ -154,6 +154,37 @@ describe('insertar', () => {
   });
 });
 
+describe('hueco de experiencia', () => {
+  const GAP = /^\[EXPERIENCIA PENDIENTE: [^\]]+\]$/;
+
+  test('se añade tras el bloque seleccionado y se puede deshacer', () => {
+    const screen = open([paragraph('a'), paragraph('b')], { articleBlocks: 'true' });
+    screen.card(0).dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    button(screen.root, 'Añadir hueco de experiencia').click();
+    const saved = screen.saved();
+    expect(saved).toHaveLength(3);
+    expect(saved[1]!.type).toBe('paragraph');
+    expect(saved[1]!.text).toMatch(GAP);
+    button(screen.root, 'Deshacer').click();
+    expect(screen.saved()).toEqual([paragraph('a'), paragraph('b')]);
+  });
+
+  test('sin bloque seleccionado va al final', () => {
+    const screen = open([paragraph('a')], { articleBlocks: 'true' });
+    button(screen.root, 'Añadir hueco de experiencia').click();
+    expect(screen.saved()[1]!.text).toMatch(GAP);
+  });
+
+  test('no se ofrece en las páginas informativas', () => {
+    expect(() => button(open([paragraph('a')]).root, 'Añadir hueco de experiencia')).toThrow();
+  });
+
+  test('con el máximo de bloques no se puede', () => {
+    const screen = open([paragraph('a')], { articleBlocks: 'true', maxBlocks: '1' });
+    expect(button(screen.root, 'Añadir hueco de experiencia').disabled).toBe(true);
+  });
+});
+
 describe('quitar, mover y duplicar', () => {
   test('quitar un bloque con contenido pregunta, y se puede deshacer y rehacer', async () => {
     const dialog = answer(true);

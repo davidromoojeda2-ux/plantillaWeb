@@ -130,4 +130,82 @@ public class AgentDraftTests
         Assert.Equal(ErrorType.Conflict, result.Error!.Type);
         _articles.Verify(r => r.UpdateAsync(It.IsAny<Article>()), Times.Never);
     }
+
+    [Fact]
+    public async Task El_material_de_experiencia_se_guarda_y_una_edicion_que_no_lo_manda_lo_conserva()
+    {
+        var experience = new Application.DTOs.ExperienceMaterialDto { Situation = "Casa con 4 kWp", Solution = "Se cambió el inversor" };
+        var article = _store[(await CreateAsync(Draft() with { Experience = experience })).Value.Id];
+        Assert.Equal("Casa con 4 kWp", article.Experience!.Situation);
+
+        await UpdateAsync(article.Id, new AgentDraft(Title: "Título nuevo del artículo"));
+        Assert.Equal("Casa con 4 kWp", article.Experience!.Situation);
+
+        await UpdateAsync(article.Id, new AgentDraft(Experience: experience with { Situation = "Casa con 5 kWp" }));
+        Assert.Equal("Casa con 5 kWp", article.Experience!.Situation);
+        Assert.Equal(ArticleStatus.EnRevision, article.Status);
+    }
+
+    [Theory]
+    [InlineData(ApiScopes.ContentWrite, true)]
+    [InlineData(ApiScopes.ContentRead, false)]
+    public async Task Leer_un_articulo_solo_ensena_el_material_a_quien_puede_escribir(string scope, bool visible)
+    {
+        var experience = new Application.DTOs.ExperienceMaterialDto { Situation = "Casa con 4 kWp", Solution = "Se cambió el inversor" };
+        var id = (await CreateAsync(Draft() with { Experience = experience })).Value.Id;
+        var actor = new FakeActor(Actor.Agent("a00000000000000000000001", "agente", [scope]));
+
+        var read = await new GetAgentArticleHandler(_articles.Object, actor).HandleAsync(new GetAgentArticleQuery(id));
+
+        Assert.Equal(visible, read.Value.Experience is not null);
+    }
+
+    // ─── El permiso de un caso lo confirma una persona (revisión de seguridad) ─
+
+    private static readonly Application.DTOs.ExperienceMaterialDto Reader = new()
+    {
+        Situation = "Casa con 4 kWp", Solution = "Se cambió el inversor", Origin = "lector"
+    };
+
+    private async Task<AgentArticle> ReadAsync(string id) => (await new GetAgentArticleHandler(_articles.Object,
+        new FakeActor(Actor.Agent("a00000000000000000000001", "agente", [ApiScopes.ContentWrite]))).HandleAsync(new GetAgentArticleQuery(id))).Value;
+
+    [Fact]
+    public async Task Un_agente_no_puede_confirmar_el_permiso_ni_leer_un_caso_que_no_lo_tiene()
+    {
+        var id = (await CreateAsync(Draft() with { Experience = Reader with { PermissionConfirmed = true } })).Value.Id;
+        Assert.False(_store[id].Experience!.PermissionConfirmed);
+
+        await UpdateAsync(id, new AgentDraft(Experience: Reader with { PermissionConfirmed = true }));
+        Assert.False(_store[id].Experience!.PermissionConfirmed);
+
+        var read = await ReadAsync(id);
+        Assert.Null(read.Experience);
+        Assert.Contains("permiso", read.ExperienceNotice);
+    }
+
+    [Fact]
+    public async Task El_permiso_que_dio_una_persona_se_conserva_si_el_agente_no_cambia_el_caso()
+    {
+        var id = (await CreateAsync(Draft())).Value.Id;
+        _store[id].Experience = Application.Mappers.ExperienceMapper.ToEntity(Reader with { PermissionConfirmed = true });
+        Assert.NotNull((await ReadAsync(id)).Experience);
+
+        await UpdateAsync(id, new AgentDraft(Experience: Reader));
+        Assert.True(_store[id].Experience!.PermissionConfirmed);
+
+        await UpdateAsync(id, new AgentDraft(Experience: Reader with { Situation = "Otra casa", PermissionConfirmed = true }));
+        Assert.False(_store[id].Experience!.PermissionConfirmed);
+    }
+
+    [Fact]
+    public async Task El_caso_de_un_articulo_que_el_agente_no_puede_editar_no_se_lee()
+    {
+        var article = await CreatedAsync();
+        article.Experience = Application.Mappers.ExperienceMapper.ToEntity(Reader with { PermissionConfirmed = true });
+        article.Aprobar("admin", Now);
+        article.Publicar(Now);
+
+        Assert.Null((await ReadAsync(article.Id)).Experience);
+    }
 }

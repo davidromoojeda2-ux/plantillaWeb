@@ -41,6 +41,7 @@ public partial class ArticleForm
     // (los del cuerpo y los de a mano), así que al abrir solo se sabe de los que no están en el cuerpo.
     private HashSet<string> _handDocumentIds = [];
     private IReadOnlyList<DocumentResponseDto> _knownDocuments = [];
+    private ExperienceMaterialDto _experience = new();
     private string _blocksJson = "[]";
     private string? _draftKey;
     private ElementReference _titleInput;
@@ -125,6 +126,7 @@ public partial class ArticleForm
             (_title, _slug, _summary, _authorId) = (_article.Title, _article.Slug, _article.Summary, _article.AuthorId ?? string.Empty);
             (_categoryId, _subcategoryId) = KnownCategories(_article.CategoryId, _article.SubcategoryId);
             _knownDocuments = form.Documents;
+            _experience = form.Experience ?? new();
             _blocksJson = ContentBlockJson.Serialize(_article.Blocks);
             _status = _article.Status;
             Version = form.VersionStamp;
@@ -186,6 +188,7 @@ public partial class ArticleForm
         if (fields.TryGetValue("authorId", out var author)) _authorId = _options.Authors.Any(a => a.Id == author) ? author : string.Empty;
         if (fields.TryGetValue("category", out var category) | fields.TryGetValue("subcategory", out var subcategory))
             (_categoryId, _subcategoryId) = KnownCategories(Blank(category), Blank(subcategory));
+        ApplyDraftExperience(fields);
         // Si el artículo se guardó o se aprobó después, la copia trae el estado de entonces: recuperarla no puede despublicarlo.
         if (!draft.ServerChanged && !InReview)
         {
@@ -199,6 +202,24 @@ public partial class ArticleForm
             _documentIds = [.. documents.Split(',', StringSplitOptions.RemoveEmptyEntries).Where(Domain.Common.EntityId.IsValid)];
             _handDocumentIds.UnionWith(_documentIds.Where(id => !_bodyDocumentIds.Contains(id)));
         }
+    }
+
+    private void ApplyDraftExperience(Dictionary<string, string> fields)
+    {
+        if (!fields.ContainsKey("experienceSituation")) return; // copia anterior a este panel
+        _experience = new()
+        {
+            Situation = fields.GetValueOrDefault("experienceSituation"),
+            Problem = fields.GetValueOrDefault("experienceProblem"),
+            Diagnosis = fields.GetValueOrDefault("experienceDiagnosis"),
+            Solution = fields.GetValueOrDefault("experienceSolution"),
+            Outcome = fields.GetValueOrDefault("experienceOutcome"),
+            Lesson = fields.GetValueOrDefault("experienceLesson"),
+            Origin = Blank(fields.GetValueOrDefault("experienceOrigin")) ?? "propia",
+            Attribution = fields.GetValueOrDefault("experienceAttribution"),
+            PermissionConfirmed = fields.GetValueOrDefault("experiencePermission") == "true",
+            CaseDate = DateOnly.TryParseExact(fields.GetValueOrDefault("experienceDate"), "yyyy-MM-dd", out var date) ? date : null
+        };
     }
 
     private string[] AllowedStatuses => _options.Permissions.CanPublish
