@@ -143,7 +143,7 @@
     </style>
 </head>
 
-<body class="login-bg flex items-stretch">
+<body class="login-bg flex items-stretch" data-signed-out="@(ViewData[paginaWeb.Areas.Admin.Controllers.AuthController.SignedOut] is true ? "true" : "false")">
 
     <!-- ══════════════════════════════════════════════════
          COLUMNA IZQUIERDA — Formulario
@@ -266,6 +266,7 @@
 
 </body>
 
+<script type="module" src="~/js/dist/acceso/main.js" asp-append-version="true"></script>
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
 <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>

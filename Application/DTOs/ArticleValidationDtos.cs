@@ -21,8 +21,11 @@ public static class ArticleIssueCode
 
     public const string UnsourcedFigures = "unsourced-figures";
 
+    /// <summary>El texto lleva un teléfono, un correo, un documento de identidad o un CUPS.</summary>
+    public const string PersonalData = "personal-data";
+
     /// <summary>Solo lo resuelve una persona: la IA se inventaría el caso o la fuente.</summary>
-    public static bool NeedsPerson(string? code) => code is ExperienceMissing or ExperienceClaim or UnsourcedFigures;
+    public static bool NeedsPerson(string? code) => code is ExperienceMissing or ExperienceClaim or UnsourcedFigures or PersonalData;
 }
 
 /// <summary>

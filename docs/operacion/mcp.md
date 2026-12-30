@@ -44,7 +44,7 @@ Al editar, lo que se envía sustituye el material entero; si no se envía, se co
 confirmado se mantiene mientras el caso no cambie.
 
 Como es privado, `articles_get` solo lo devuelve a las claves que también tienen `content:write`, en artículos en
-borrador o en revisión y si el caso se puede usar. Si le falta algo, devuelve el motivo en `experienceNotice`.
+borrador o en revisión y si el caso se puede usar. Si le falta algo, devuelve el motivo en `experienceNotice` (también si lleva un teléfono, un correo, un DNI o NIE o un CUPS).
 
 ### Cifras de la calculadora
 

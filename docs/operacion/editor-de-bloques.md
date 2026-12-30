@@ -55,7 +55,7 @@ La imagen de Docker lo compila siempre, y la compilación falla si no encuentra 
 - Un artículo en revisión no se publica al guardar: alguien con permiso elige publicar, programar o dejar como borrador al aprobarlo. Ninguna opción viene marcada.
 - Un documento que solo estaba en el cuerpo deja de estar adjunto al quitar su bloque, y se dice al guardar. Los adjuntados a mano se quedan, también si se ponen en el cuerpo, mientras el formulario siga abierto. Al volver a abrirlo, uno que esté en los dos sitios cuenta como del cuerpo: el servidor guarda una sola lista. Para conservarlo, márcalo en «Elegir documentos».
 - Las páginas Quiénes somos, Contacto, privacidad y cookies no cambian de dirección ni se eliminan: el sitio las enlaza siempre.
-- Un campo nuevo necesita `data-draft-field` (cuenta como cambio y entra en la copia local), su caso en `ApplyDraftFields` y, si el servidor puede rechazarlo, en `FocusFirstErrorAsync`.
+- Un campo nuevo necesita `data-draft-field` (cuenta como cambio y entra en la copia local; si puede llevar datos de otra persona, también `data-draft-private`, que lo deja en `sessionStorage`), su caso en `ApplyDraftFields` y, si el servidor puede rechazarlo, en `FocusFirstErrorAsync`.
 
 ### Experiencia propia
 
@@ -65,6 +65,9 @@ El panel «Experiencia propia» del artículo guarda un caso real para que la IA
 - **La IA solo lo usa si está completo:** la situación y, además, la solución o el resultado. Si el caso es de un lector o de un instalador, hace falta marcar «Tengo permiso para publicar este caso». El panel dice qué falta.
 - **Añadir hueco de experiencia**, en la barra del editor, pone `[EXPERIENCIA PENDIENTE: …]` después del bloque seleccionado. Con el material listo, «Corregir con IA» cambia la marca por una sección con el caso; sin material, la deja como está.
 - «Reescribir con IA» usa el material guardado y lo copia al artículo nuevo.
+- **Con un correo, un teléfono, un DNI o NIE o un CUPS, la IA no lo usa** hasta que lo quites. No se detectan nombres ni direcciones: revísalos tú. «Validar» también avisa si están en el texto del artículo, y el detalle de la corrida si lo escribió la automatización.
+- **Enlace nuevo de la IA, sin comprobar.** Al corregir con un caso, el servidor no visita los enlaces que añade la IA: la dirección podría llevar datos del caso. Míralos y pulsa «Validar».
+- **Guárdalo antes de cerrar la pestaña.** Sin guardar, solo está en esa pestaña y se borra al salir del panel. El resto del artículo sí tiene copia local.
 - «Corregir con IA» no escribe en preguntas frecuentes, botones, pies de imagen, documentos ni vídeos: ahí, la marca la sustituyes tú.
 - **No está en el historial de versiones.** Si alguien retira su permiso, vacía el panel y guarda: no queda copia en ese artículo. Mira también los que se crearon a partir de él con «Reescribir con IA», y el cuerpo si ya se había contado.
 

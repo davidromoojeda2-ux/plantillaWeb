@@ -15,17 +15,18 @@ namespace Application.Services;
 /// </summary>
 public static class ArticleFormValidator
 {
+    // Sin vuelta atrás: el HTML llega de quien escribe, de la IA o de un agente, y con vuelta atrás un texto preparado ocupa el servidor minutos.
     private static readonly Regex HrefRegex = new(
         "<a\\b[^>]*\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
 
     private static readonly Regex AnchorRegex = new(
         "<a\\b[^>]*\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))[^>]*>(.*?)</a\\s*>",
-        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.NonBacktracking);
 
     private static readonly Regex HrefValueRegex = new(
         "(<a\\b[^>]*\\bhref\\s*=\\s*)(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
 
     public static ArticleFormValidationResult Validate(
         string? title,
@@ -193,6 +194,14 @@ public static class ArticleFormValidator
 
     /// <summary>Cada enlace de un bloque, en orden y con los repetidos.</summary>
     internal static IEnumerable<string> LinksOf(ContentBlockDto block) => EnumerateHtml([block]).SelectMany(ExtractHrefs);
+
+    /// <summary>Los correos y teléfonos a los que enlaza un bloque (<c>mailto:</c> y <c>tel:</c>), que <see cref="LinksOf"/> no incluye.</summary>
+    internal static IEnumerable<string> ContactLinksOf(ContentBlockDto block) =>
+        EnumerateHtml([block])
+            .SelectMany(html => HrefRegex.Matches(html))
+            .Select(match => WebUtility.HtmlDecode(ExtractHrefValue(match)).Trim())
+            .Where(url => url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) || url.StartsWith("tel:", StringComparison.OrdinalIgnoreCase))
+            .Select(Uri.UnescapeDataString);
 
     /// <summary>El HTML sin los enlaces que cumplen la condición; <paramref name="keepText"/> conserva su texto visible.</summary>
     internal static string RemoveAnchors(string? html, Func<string, bool> remove, bool keepText) =>

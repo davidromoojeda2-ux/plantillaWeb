@@ -21,6 +21,31 @@ public static class PublicAddress
     private static readonly IPNetwork[] BlockedV6 =
         [IPNetwork.Parse("2001::/23"), IPNetwork.Parse("2001:db8::/32"), IPNetwork.Parse("2002::/16")];
 
+    /// <summary>
+    /// Abre la conexión solo con direcciones públicas. La IP se comprueba aquí, no antes de pedir: así, un cambio de DNS entre medias no
+    /// sirve para llegar a la red interna.
+    /// </summary>
+    /// <param name="allowLoopback">También este equipo: solo en desarrollo, donde el sitio está en <c>localhost</c>.</param>
+    public static async ValueTask<Stream> ConnectAsync(DnsEndPoint target, bool allowLoopback, CancellationToken ct)
+    {
+        var addresses = await Dns.GetHostAddressesAsync(target.Host, ct);
+        IPAddress[] allowed = [.. addresses.Where(a => IsPublic(a) || (allowLoopback && IPAddress.IsLoopback(a)))];
+        if (allowed.Length == 0)
+            throw new HttpRequestException("La dirección no es pública.");
+
+        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(allowed, target.Port, ct);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
     public static bool IsPublic(IPAddress address)
     {
         if (address.IsIPv4MappedToIPv6)

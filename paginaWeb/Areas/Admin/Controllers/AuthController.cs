@@ -14,6 +14,11 @@ namespace paginaWeb.Areas.Admin.Controllers;
 [Area("Admin")]
 public class AuthController : Controller
 {
+    /// <summary>Se acaba de salir: la página de acceso borra del navegador lo privado que quedó sin guardar.</summary>
+    public const string SignedOut = "SignedOut";
+
+    private const string SignOutPath = "/admin/logout";
+
     [HttpGet]
     [AllowAnonymous]
     [Route("admin/login")]
@@ -22,7 +27,10 @@ public class AuthController : Controller
         if (User.Identity?.IsAuthenticated == true)
             return LocalRedirect(AdminPaths.Home);
 
-        ViewData["ReturnUrl"] = returnUrl;
+        // Pulsar «Salir» con la sesión ya cerrada pide la contraseña y volver a la salida: también es salir.
+        var lateSignOut = string.Equals(returnUrl, SignOutPath, StringComparison.OrdinalIgnoreCase);
+        ViewData[SignedOut] = lateSignOut || TempData[SignedOut] is true;
+        ViewData["ReturnUrl"] = lateSignOut ? null : returnUrl;
         return View();
     }
 
@@ -81,6 +89,7 @@ public class AuthController : Controller
         // aunque el navegador corte la petición, y eso cierra también las demás sesiones de la persona.
         await signOut.HandleAsync(new SignOutCommand(), CancellationToken.None);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        TempData[SignedOut] = true;
         return RedirectToAction("Login", "Auth", new { area = "Admin" });
     }
 }

@@ -167,6 +167,7 @@ public class AdminScreensTests(SiteFactory factory)
                     ArticleId = "a1", Title = "Artículo de la corrida", Status = "EnRevision",
                     RemovedInternalLinks = ["/articulos/guia-que-no-existe"],
                     LinkPlacementNotes = ["Bloque «Lee también» quitado: hay más de 3."],
+                    Warnings = ["Hay un teléfono en el bloque 2."],
                     DataReview = new AutomationDataReview
                     {
                         Completed = true,
@@ -193,7 +194,7 @@ public class AdminScreensTests(SiteFactory factory)
             using var detail = await RenderAsync<AutomationRunDetail>(AdminRole.Editor, new() { [nameof(AutomationRunDetail.RunId)] = run.Id });
             Assert.All(["Artículo de la corrida", "En revisión", "Tema repetido", "Cifras sin fuente en el bloque 2.", "No es de España", "Un fallo de la corrida",
                     "Se quitaron 1 enlace(s) a artículos que no existen", "/articulos/guia-que-no-existe",
-                    "Bloque «Lee también» quitado: hay más de 3.", "Lugar: «Guadalajara, Jalisco». Es de México.",
+                    "Bloque «Lee también» quitado: hay más de 3.", "Hay un teléfono en el bloque 2.", "Lugar: «Guadalajara, Jalisco». Es de México.",
                     "La revisión de datos no encontró nada que señalar", "No se pudo hacer la revisión de datos"],
                 text => Assert.Contains(text, detail.Body!.TextContent));
         }

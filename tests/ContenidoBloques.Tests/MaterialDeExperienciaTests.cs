@@ -53,6 +53,24 @@ public class MaterialDeExperienciaTests
         Assert.False(material.IsUsable);
     }
 
+    [Theory]
+    [InlineData("Chalet de Marta, 612 345 678", "Marta", "un teléfono")]
+    [InlineData("Chalet en Getafe", "marta@example.com", "un correo electrónico")]
+    public void Con_datos_personales_no_se_puede_usar_y_dice_cuales_sin_repetirlos(string situation, string attribution, string kind)
+    {
+        var material = ExperienceMaterial.Create(
+            situation, null, null, "Se ajustó", null, null, ExperienceOrigin.Propia, attribution, false, null, Now)!;
+
+        Assert.False(material.IsUsable);
+        Assert.Contains(kind, material.UnusableReason);
+        Assert.DoesNotContain("612", material.UnusableReason);
+        Assert.DoesNotContain("example.com", material.UnusableReason);
+    }
+
+    [Fact]
+    public void Dos_campos_seguidos_no_forman_un_telefono() =>
+        Assert.True(ExperienceMaterial.Create("Pagaba 612", "345", "678", "Se ajustó", null, null, ExperienceOrigin.Propia, null, false, null, Now)!.IsUsable);
+
     [Fact]
     public void Sin_ningun_texto_no_hay_material() =>
         Assert.Null(ExperienceMaterial.Create(" ", null, "", null, null, null, ExperienceOrigin.Lector, " ", true, null, Now));

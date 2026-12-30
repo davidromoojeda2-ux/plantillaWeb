@@ -172,6 +172,18 @@ public class AdminAccessTests(SiteFactory factory)
         Assert.Contains("/admin/login", (await other.GetAsync("/admin")).Headers.Location?.OriginalString);
         Assert.Equal(1, await Db.AuditLog.CountDocumentsAsync(e => e.TargetId == user.Id && e.Action == AuditAction.SignedOut));
 
+        // La página de acceso borra el caso sin guardar (Scripts/acceso), y solo después de salir: no al caducar la sesión.
+        var afterSignOut = await http.GetStringAsync("/admin/login");
+        Assert.Contains("data-signed-out=\"true\"", afterSignOut);
+        Assert.Contains("/js/dist/acceso/main.js", afterSignOut);
+        Assert.Contains("data-signed-out=\"false\"", await http.GetStringAsync("/admin/login"));
+
+        // Pulsar «Salir» con la sesión ya cerrada también cuenta, y al volver a entrar no se sale otra vez.
+        using var late = await other.GetAsync("/admin/login?ReturnUrl=%2Fadmin%2Flogout");
+        var lateHtml = await late.Content.ReadAsStringAsync();
+        Assert.Contains("data-signed-out=\"true\"", lateHtml);
+        Assert.DoesNotContain("/admin/logout", lateHtml);
+
         // La cuenta sigue funcionando: basta con volver a entrar.
         using var again = await AdminClient.SignInAsync(factory, user);
         Assert.Equal(HttpStatusCode.OK, (await again.GetAsync("/admin")).StatusCode);

@@ -418,6 +418,26 @@ public partial class ArticleFormTests
     }
 
     [Fact]
+    public async Task Los_enlaces_que_la_IA_deja_sin_visitar_no_se_visitan_hasta_que_la_persona_valida()
+    {
+        const string added = "https://otro.example/?d=chalet";
+        var correct = new CommandDouble<CorrectArticleWithAiCommand, ArticleCorrectionProposal>(_ => Proposal() with { UnvisitedLinks = [added] });
+        var validate = new RecordingQuery<ValidateArticleQuery, ArticleValidationReport>(_ => WithIssues);
+        var setup = await OpenAsync(Article(), tools: All(With(validate), With(correct)));
+        setup.Module.Results["replaceBody"] = true;
+        setup.Form.Js.Confirm = true;
+        await setup.Form.ClickAsync("validate");
+
+        await setup.Form.ClickAsync("correctAi");
+        await setup.Form.ClickAsync("correctAi");
+        await setup.Form.ClickAsync("validate");
+
+        Assert.Equal([], correct.Received[0].UnvisitedLinks);
+        Assert.Equal([added], correct.Received[1].UnvisitedLinks);
+        Assert.Equal([0, 1, 1, 0], validate.Received.Select(q => q.UnvisitedLinks.Count));
+    }
+
+    [Fact]
     public async Task Validar_y_corregir_llevan_el_caso_que_hay_en_pantalla_sin_guardar()
     {
         var validate = new RecordingQuery<ValidateArticleQuery, ArticleValidationReport>(_ => Report([

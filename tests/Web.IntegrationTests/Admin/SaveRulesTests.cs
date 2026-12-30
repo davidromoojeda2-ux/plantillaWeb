@@ -476,6 +476,10 @@ public class SaveRulesTests(SiteFactory factory)
 
             var form = await factory.OpenAsync<ArticleForm>(user, parameters);
             Assert.False(form.Html().QuerySelector("[data-experience]")!.HasAttribute("open"));
+            // El caso puede llevar datos de otra persona: ningún campo suyo va a la copia que dura días en el navegador.
+            var fields = form.Html().QuerySelectorAll("[data-experience] [data-draft-field]");
+            Assert.Equal(10, fields.Length);
+            Assert.All(fields, field => Assert.True(field.HasAttribute("data-draft-private"), field.Id));
             await form.ChangeAsync("experienceSituation", "Casa secretísima con 4 kWp");
             await form.ChangeAsync("experienceSolution", "Se ajustó el inversor");
             await form.ChangeAsync("experienceOrigin", "lector");

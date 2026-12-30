@@ -128,13 +128,20 @@
   70 a 160 caracteres y una sola marca de experiencia, y que no se puede aprobar hasta sustituirla. Hecha el 30/12/2026 con una base
   temporal y una IA simulada; falta repetirla con el proveedor real tras el despliegue.
 - [ ] 7.4 Pedir la revisión de `reviewer` y de `security-reviewer` (privacidad del material y exposición por
-  MCP) y verificar que no quedan hallazgos abiertos. Hechas el 30/12/2026: corregido lo bloqueante, lo importante
-  y lo de gravedad media de este cambio. Abiertos:
-  - la copia local del formulario guarda el material en `localStorage` hasta 7 días, también tras salir;
-  - nada busca teléfonos, correos, DNI o CUPS en el material ni en el texto generado;
-  - `IArticleService.GetExperienceAsync` no comprueba permisos (hoy solo lo llaman dos casos de uso que sí lo hacen);
-  - de antes: `AnchorRegex` tarda minutos con un texto hecho a propósito, y la comprobación de enlaces no filtra
-    los nombres que apuntan a una IP privada ni las redirecciones.
+  MCP) y verificar que no quedan hallazgos abiertos. Hechas el 30/12/2026.
+- [x] 7.5 Cerrar los avisos de seguridad que quedaron tras el primer despliegue, cada uno con su prueba:
+  - el caso sin guardar ya no va a `localStorage` y se borra al salir (`copia-local.ts`, `Scripts/acceso`);
+  - `PersonalData` reconoce correos, teléfonos, DNI, NIE y CUPS en el material y en el texto;
+  - `IArticleService.GetExperienceAsync` pide quién lo lee y solo lo da a quien puede editar el artículo;
+  - las expresiones que buscan enlaces no tienen vuelta atrás (`EnlacesSinCosteCuadraticoTests`);
+  - el comprobador de enlaces mira la IP al conectar y cada redirección (`ArticleLinkCheckerTests`).
+- [x] 7.6 Corregir lo que encontró la revisión de seguridad de 7.5:
+  - el comprobador ya no se fía de la dirección del sitio, que dice el navegador: este equipo solo se visita en desarrollo;
+  - no guarda cookies y una redirección o un dominio ilegibles no tumban la validación;
+  - `PersonalData` reconoce más formatos y las cifras de otros alfabetos, que antes impedían abrir el artículo;
+  - los enlaces nuevos de la IA no se visitan en la validación que sigue a la corrección;
+  - salir con la sesión ya cerrada, o en otra pestaña, también borra el caso;
+  - los avisos del borrador automático se ven en el detalle de la corrida, y contar palabras no tiene coste cuadrático.
 
 ## Workflow follow-up
 

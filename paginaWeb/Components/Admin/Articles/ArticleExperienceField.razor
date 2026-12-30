@@ -7,6 +7,7 @@
     <div class="p-5 space-y-4">
         <p class="text-xs text-slate-600">
             Cuenta un caso real para que la IA lo redacte. Estas notas no se publican. En el texto solo se puede citar la atribución.
+            No pongas teléfonos, correos ni documentos de identidad. Guarda antes de cerrar la pestaña: estas notas no se recuperan después.
         </p>
         @if (Error is not null)
         {
@@ -16,13 +17,13 @@
         @foreach (var (id, label, help, read, write) in Texts)
         {
             <AdminField @key="id" For="@id" Label="@label" Help="@help">
-                <textarea id="@id" rows="3" maxlength="@ContentLimits.ExperienceTextMax" value="@read(Value)" data-draft-field="@id"
+                <textarea id="@id" rows="3" maxlength="@ContentLimits.ExperienceTextMax" value="@read(Value)" data-draft-field="@id" data-draft-private
                           @onchange="e => ValueChanged.InvokeAsync(write(Value, e.Value?.ToString()))" class="@($"{AdminScreenBase.FieldClass} leading-relaxed")"></textarea>
             </AdminField>
         }
 
         <AdminField For="experienceOrigin" Label="Origen del caso">
-            <select id="experienceOrigin" value="@Value.Origin" data-draft-field="experienceOrigin"
+            <select id="experienceOrigin" value="@Value.Origin" data-draft-field="experienceOrigin" data-draft-private
                     @onchange="@(e => ValueChanged.InvokeAsync(Value with { Origin = e.Value?.ToString() ?? "propia" }))" class="@($"{AdminScreenBase.FieldClass} bg-white")">
                 <option value="propia">Experiencia propia</option>
                 <option value="lector">Un lector</option>
@@ -33,18 +34,18 @@
         </AdminField>
 
         <AdminField For="experienceAttribution" Label="Atribución" Help="Tal como se puede publicar. Por ejemplo: «Marta, lectora de Getafe».">
-            <input id="experienceAttribution" type="text" maxlength="@ContentLimits.ExperienceAttributionMax" value="@Value.Attribution" data-draft-field="experienceAttribution"
+            <input id="experienceAttribution" type="text" maxlength="@ContentLimits.ExperienceAttributionMax" value="@Value.Attribution" data-draft-field="experienceAttribution" data-draft-private
                    @onchange="e => ValueChanged.InvokeAsync(Value with { Attribution = e.Value?.ToString() })" class="@AdminScreenBase.FieldClass" />
         </AdminField>
 
         <label class="flex items-start gap-2 text-sm text-slate-700">
-            <input id="experiencePermission" type="checkbox" checked="@Value.PermissionConfirmed" data-draft-field="experiencePermission"
+            <input id="experiencePermission" type="checkbox" checked="@Value.PermissionConfirmed" data-draft-field="experiencePermission" data-draft-private
                    @onchange="@(e => ValueChanged.InvokeAsync(Value with { PermissionConfirmed = e.Value is true }))" class="mt-0.5" />
             <span>Tengo permiso para publicar este caso</span>
         </label>
 
         <AdminField For="experienceDate" Label="Fecha del caso (opcional)">
-            <input id="experienceDate" type="date" value="@Value.CaseDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-draft-field="experienceDate"
+            <input id="experienceDate" type="date" value="@Value.CaseDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-draft-field="experienceDate" data-draft-private
                    @onchange="e => ValueChanged.InvokeAsync(Value with { CaseDate = ParseDate(e.Value?.ToString()) })" class="@AdminScreenBase.FieldClass" />
         </AdminField>
 

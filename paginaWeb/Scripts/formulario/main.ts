@@ -65,7 +65,8 @@ export async function mountForm(
   unmountForm();
   const json = new TextDecoder().decode(await stream.arrayBuffer());
   const config = readConfig(host);
-  sweepExpired();
+  const names = privateNames(host);
+  sweepExpired(Date.now, (name) => names.has(name));
 
   const stop = new AbortController();
   const { signal } = stop;
@@ -195,7 +196,7 @@ export function markSaved(version: string | null, nextKey: string | null = null)
   f.pending = null;
   f.copy = new LocalCopy(nextKey);
   if (pending) {
-    const content: Content = { fields: readFields(f.host), body: f.editor.json(), version };
+    const content = contentOf(f);
     f.copy.schedule(() => content);
     f.copy.flush();
   }
@@ -269,7 +270,12 @@ export function findDraft(): DraftInfo | null {
   const f = form();
   const draft = f.copy?.read();
   if (!draft) return null;
-  if (draft.body === f.savedBody && sameFields(draft.fields, f.savedFields)) {
+  // Los campos privados se pierden al cerrar la pestaña: que falten no es un cambio.
+  const fields = { ...draft.fields };
+  for (const name of privateNames(f.host)) {
+    if (!(name in fields) && name in f.savedFields) fields[name] = f.savedFields[name]!;
+  }
+  if (draft.body === f.savedBody && sameFields(fields, f.savedFields)) {
     f.copy?.clear();
     return null;
   }
@@ -325,6 +331,22 @@ function readFields(host: HTMLElement): Fields {
   return fields;
 }
 
+/** Campos con `data-draft-private`: pueden llevar datos de otra persona y no se guardan en `localStorage`. */
+const privateNames = (host: HTMLElement): Set<string> => new Set(
+  [...fieldScope(host).querySelectorAll<HTMLElement>('[data-draft-field][data-draft-private]')].map((control) => control.dataset.draftField!));
+
+/** Lo que se guarda en la copia, con los campos privados aparte. */
+function contentOf(f: Form): Content {
+  const fields = readFields(f.host);
+  const privateFields: Fields = {};
+  for (const name of privateNames(f.host)) {
+    if (!(name in fields)) continue;
+    privateFields[name] = fields[name]!;
+    delete fields[name];
+  }
+  return { fields, body: f.editor.json(), version: f.version, privateFields };
+}
+
 function sameFields(a: Fields, b: Fields): boolean {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
@@ -361,8 +383,5 @@ function touch(byPerson = true): void {
 }
 
 function scheduleCopy(f: Form): void {
-  f.copy?.schedule((): Content | null => {
-    if (!isDirty(f)) return null;
-    return { fields: readFields(f.host), body: f.editor.json(), version: f.version };
-  });
+  f.copy?.schedule((): Content | null => isDirty(f) ? contentOf(f) : null);
 }

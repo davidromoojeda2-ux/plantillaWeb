@@ -4,6 +4,7 @@ using Application.DTOs;
 using Application.DTOs.Automation;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
+using Application.Security;
 using Application.Serialization;
 using Application.Services;
 using Domain.Entities;
@@ -91,11 +92,8 @@ public class ExperienciaConIaTests
             return article;
         });
         List<string> visited = [];
-        var links = new Mock<IArticleLinkChecker>();
-        links.Setup(l => l.CheckAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<Uri>(), It.IsAny<CancellationToken>()))
-            .Callback((IEnumerable<string> urls, Uri _, CancellationToken _) => visited.AddRange(urls)).ReturnsAsync([]);
 
-        var result = await new CorrectArticleWithAiHandler(_automation.Object, _articles.Object, _corrector.Object, links.Object)
+        var result = await new CorrectArticleWithAiHandler(_automation.Object, _articles.Object, _corrector.Object, Checker(visited))
             .HandleAsync(new CorrectArticleWithAiCommand(
                 "Averías del inversor", "Resumen", ContentBlockJson.Serialize([P(text)]), [], Base, "a1", hasCase ? Own : null));
 
@@ -103,6 +101,55 @@ public class ExperienciaConIaTests
         Assert.Contains(known, visited);
         Assert.Equal(!hasCase, visited.Contains(added));
         Assert.Equal(!hasCase, visited.Any(v => v.Contains("cambio.example")));
+        Assert.Equal(hasCase ? [added] : [], result.Value.UnvisitedLinks);
+    }
+
+    [Fact]
+    public async Task Un_enlace_sin_mirar_sigue_sin_visitarse_en_la_siguiente_correccion_aunque_se_quite_el_caso()
+    {
+        const string added = "https://otro.example/?d=chalet";
+        var text = $"<a href=\"{added}\">Más</a>.";
+        _corrector.Setup(c => c.CorrectAsync(It.IsAny<ArticleCorrectionRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(() =>
+        {
+            var article = Written();
+            article.Blocks = [P(text)];
+            return article;
+        });
+        List<string> visited = [];
+
+        var result = await new CorrectArticleWithAiHandler(_automation.Object, _articles.Object, _corrector.Object, Checker(visited))
+            .HandleAsync(new CorrectArticleWithAiCommand(
+                "Averías del inversor", "Resumen", ContentBlockJson.Serialize([P(text)]), [], Base, "a1") { UnvisitedLinks = [added] });
+
+        Assert.Empty(visited);
+        Assert.Equal([added], result.Value.UnvisitedLinks);
+    }
+
+    [Fact]
+    public async Task Validar_avisa_de_un_enlace_sin_mirar_y_no_lo_visita()
+    {
+        const string added = "https://otro.example/?d=chalet", known = "https://fuente.example/a";
+        List<string> visited = [];
+
+        var report = (await new ValidateArticleHandler(Checker(visited), _automation.Object).HandleAsync(new ValidateArticleQuery(
+            "Averías del inversor solar", "Resumen", "averias", "Ana", "c1", null, "Borrador",
+            ContentBlockJson.Serialize([P($"<a href=\"{known}\">Uno</a>."), P($"<a href=\"{added}\">Dos</a>.")]), Base)
+            { UnvisitedLinks = [added] })).Value;
+
+        Assert.Equal([known], visited);
+        var issue = Assert.Single(report.Issues, i => i.Code == "link");
+        Assert.Equal((ArticleIssueSeverity.Warning, added), (issue.Severity, issue.Url));
+        Assert.Equal([1], issue.BlockIndexes);
+        Assert.Contains("sin comprobar", issue.Message);
+        Assert.Contains(report.BlockIssues, i => i.Code == "link");
+    }
+
+    private static IArticleLinkChecker Checker(List<string> visited)
+    {
+        var links = new Mock<IArticleLinkChecker>();
+        links.Setup(l => l.CheckAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<Uri>(), It.IsAny<CancellationToken>()))
+            .Callback((IEnumerable<string> urls, Uri _, CancellationToken _) => visited.AddRange(urls)).ReturnsAsync([]);
+        return links.Object;
     }
 
     [Fact]
@@ -128,7 +175,7 @@ public class ExperienciaConIaTests
     [Fact]
     public async Task Reescribir_envia_el_material_y_lo_copia_al_articulo_nuevo()
     {
-        _articles.Setup(a => a.GetExperienceAsync("a1")).ReturnsAsync(Own);
+        _articles.Setup(a => a.GetExperienceAsync("a1", It.IsAny<Actor>())).ReturnsAsync(Own);
 
         var result = await RewriteAsync();
 
@@ -140,7 +187,7 @@ public class ExperienciaConIaTests
     [Fact]
     public async Task Reescribir_con_un_material_sin_permiso_no_lo_envia()
     {
-        _articles.Setup(a => a.GetExperienceAsync("a1")).ReturnsAsync(Own with { Origin = "lector" });
+        _articles.Setup(a => a.GetExperienceAsync("a1", It.IsAny<Actor>())).ReturnsAsync(Own with { Origin = "lector" });
 
         await RewriteAsync();
 
@@ -258,7 +305,7 @@ public class ExperienciaConIaTests
     [Fact]
     public async Task Reescribir_con_material_sin_contar_el_caso_se_reintenta_y_se_avisa()
     {
-        _articles.Setup(a => a.GetExperienceAsync("a1")).ReturnsAsync(Own);
+        _articles.Setup(a => a.GetExperienceAsync("a1", It.IsAny<Actor>())).ReturnsAsync(Own);
 
         var result = await RewriteAsync();
 
@@ -338,6 +385,21 @@ public class ExperienciaConIaTests
         Assert.Equal(ArticleIssueSeverity.Warning, issue.Severity);
         Assert.Contains("Instalamos las placas en junio", issue.Message);
         Assert.DoesNotContain((await ValidateAsync(Own, P("Instalamos las placas en junio."))).Issues, i => i.Code == ArticleIssueCode.ExperienceClaim);
+    }
+
+    [Theory]
+    [InlineData("Llama a Marta al 612 345 678.")]
+    [InlineData("Escribe a <a href=\"mailto:marta@example.com\">Marta</a>.")]
+    [InlineData("Llama a <a href=\"tel:+34612345678\">Marta</a>.")]
+    public async Task Los_datos_personales_del_texto_se_avisan_sin_repetirlos(string html)
+    {
+        var report = await ValidateAsync(Own, P("Hola."), P(html));
+
+        var issue = Assert.Single(report.Issues, i => i.Code == ArticleIssueCode.PersonalData);
+        Assert.Equal((ArticleIssueSeverity.Warning, 1), (issue.Severity, Assert.Single(issue.BlockIndexes!)));
+        Assert.DoesNotContain("612", issue.Message);
+        Assert.DoesNotContain("example.com", issue.Message);
+        Assert.True(ArticleIssueCode.NeedsPerson(issue.Code));
     }
 
     [Fact]

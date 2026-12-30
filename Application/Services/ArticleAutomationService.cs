@@ -445,7 +445,7 @@ public sealed class ArticleAutomationService : IAutomationService
                 Source = topic.Source,
                 Kind = AutomationDecisionKind.Validacion,
                 ValidationErrors = validationErrors.ToList(),
-                ValidationWarnings = UnsourcedFigures.Describe(UnsourcedFigures.In(generated.Blocks)) is { } figures ? [figures] : [],
+                ValidationWarnings = WarningsOf(generated),
                 LinkPlacementNotes = [.. placementNotes],
                 DraftJson = JsonSerializer.Serialize(generated)
             }, totalTokens);
@@ -474,9 +474,23 @@ public sealed class ArticleAutomationService : IAutomationService
     {
         var (review, tokens) = await ReviewDataAsync(generated, settings, ct);
         var info = await CreateArticleAsync(generated, settings, scheduledAt);
-        if (info is not null) info.DataReview = review;
+        if (info is not null)
+        {
+            info.DataReview = review;
+            info.Warnings = WarningsOf(generated);
+        }
         return (info, tokens);
     }
+
+    /// <summary>Lo que no impide guardar el borrador, pero tiene que mirar una persona.</summary>
+    private static List<string> WarningsOf(GeneratedArticle generated) =>
+    [
+        .. new[]
+        {
+            UnsourcedFigures.Describe(UnsourcedFigures.In(generated.Blocks)),
+            PersonalDataReview.Describe(generated.Title, generated.Summary, generated.Blocks)?.Message
+        }.OfType<string>()
+    ];
 
     private async Task<(AutomationDataReview Review, int? Tokens)> ReviewDataAsync(
         GeneratedArticle generated, AutomationSettings settings, CancellationToken ct)

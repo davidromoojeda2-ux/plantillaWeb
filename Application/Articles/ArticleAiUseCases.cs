@@ -8,6 +8,7 @@ using Application.Interfaces;
 using Application.Mappers;
 using Application.Serialization;
 using Application.Services;
+using static Application.Articles.ArticleLinkSets;
 
 namespace Application.Articles;
 
@@ -23,7 +24,11 @@ public sealed record ValidateArticleQuery(
     string? Status,
     string? BlocksJson,
     Uri BaseUri,
-    ExperienceMaterialDto? Experience = null) : IQuery<ArticleValidationReport>;
+    ExperienceMaterialDto? Experience = null) : IQuery<ArticleValidationReport>
+{
+    /// <summary>Enlaces que puso la IA con un caso privado delante y nadie ha mirado aún: se avisan, pero no se visitan.</summary>
+    public IReadOnlyCollection<string> UnvisitedLinks { get; init; } = [];
+}
 
 public sealed record ArticleValidationReport(
     IReadOnlyList<ArticleValidationIssue> Issues,
@@ -63,7 +68,22 @@ internal sealed class ValidateArticleHandler(IArticleLinkChecker checker, IAutom
             blockIssues.AddRange((issue.BlockIndexes ?? []).Select(index => issue with { BlockIndexes = [index] }));
         }
 
-        var linksToCheck = validation.Links.ToList();
+        var unvisited = Canonical(query.UnvisitedLinks, query.BaseUri);
+        var linksToCheck = new List<string>();
+        foreach (var link in validation.Links)
+        {
+            if (!unvisited.Contains(ArticleFormValidator.CanonicalizeLink(link, query.BaseUri)))
+            {
+                linksToCheck.Add(link);
+                continue;
+            }
+
+            var issue = new ArticleValidationIssue(ArticleIssueSeverity.Warning, "link",
+                $"Enlace nuevo de la IA, sin comprobar: {link}. Mira que no lleve datos del caso y pulsa «Validar».",
+                BlockIndexes: ArticleFormValidator.FindBlocksWithLink(blocks, link, query.BaseUri), Url: link);
+            issues.Add(issue);
+            blockIssues.AddRange((issue.BlockIndexes ?? []).Select(index => issue with { BlockIndexes = [index] }));
+        }
         if (!string.IsNullOrWhiteSpace(query.CoverImageUrl))
             linksToCheck.Add(query.CoverImageUrl);
 
@@ -124,7 +144,11 @@ public sealed record CorrectArticleWithAiCommand(
     IReadOnlyList<ArticleCorrectionIssue> Issues,
     Uri BaseUri,
     string? ArticleId = null,
-    ExperienceMaterialDto? Experience = null) : ICommand<ArticleCorrectionProposal>;
+    ExperienceMaterialDto? Experience = null) : ICommand<ArticleCorrectionProposal>
+{
+    /// <summary>Los <see cref="ArticleCorrectionProposal.UnvisitedLinks"/> de una corrección anterior, que siguen sin poder visitarse.</summary>
+    public IReadOnlyCollection<string> UnvisitedLinks { get; init; } = [];
+}
 
 public sealed record ProposedLinkAction(string Type, string Url, string? Replacement, string? Reason, bool Verified, string Validation);
 
@@ -139,6 +163,9 @@ public sealed record ArticleCorrectionProposal(
 {
     /// <summary>Normas de redacción que la propuesta sigue sin cumplir.</summary>
     public IReadOnlyList<string> RemainingErrors { get; init; } = [];
+
+    /// <summary>Enlaces nuevos que no se han visitado porque podrían llevar escrito el caso privado.</summary>
+    public IReadOnlyList<string> UnvisitedLinks { get; init; } = [];
 }
 
 internal sealed class CorrectArticleWithAiHandler(
@@ -226,13 +253,19 @@ internal sealed class CorrectArticleWithAiHandler(
             .ToList();
 
         // Con un caso privado en las instrucciones, una dirección nueva podría llevarlo escrito, y visitarla lo enviaría fuera antes de que
-        // nadie la vea. Se comprueban solo las que ya estaban; las demás, cuando la persona las acepte y valide.
-        var knownLinks = ArticleFormValidator.ExtractLinks(blocks)
-            .Select(link => ArticleFormValidator.CanonicalizeLink(link, baseUri)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // nadie la vea. Se comprueban solo las que ya estaban; las demás, cuando la persona las vea y valide.
+        var knownLinks = Canonical(ArticleFormValidator.ExtractLinks(blocks), baseUri);
+        var unvisited = Canonical(command.UnvisitedLinks, baseUri);
+        bool CanVisit(string? link)
+        {
+            var canonical = ArticleFormValidator.CanonicalizeLink(link, baseUri);
+            return !unvisited.Contains(canonical) && (experience is null || knownLinks.Contains(canonical));
+        }
+
         var checks = await ArticleLinkTools.CheckLinkMapAsync(
             checker,
             externalActions.SelectMany(action => new[] { action.Url, action.Replacement }).Concat(correctedLinks)
-                .Where(link => experience is null || knownLinks.Contains(ArticleFormValidator.CanonicalizeLink(link, baseUri))),
+                .Where(CanVisit),
             baseUri,
             ct);
 
@@ -319,7 +352,11 @@ internal sealed class CorrectArticleWithAiHandler(
             ContentBlockJson.Serialize(corrected.Blocks),
             linkActions,
             outcome.RemainingFindings.Count,
-            outcome.Attempts) { RemainingErrors = outcome.RemainingErrors };
+            outcome.Attempts)
+        {
+            RemainingErrors = outcome.RemainingErrors,
+            UnvisitedLinks = [.. correctedLinks.Where(link => !CanVisit(link))]
+        };
     }
 
     /// <summary>
@@ -361,14 +398,15 @@ internal sealed class RewriteArticleWithAiHandler(
         var article = await articles.GetByIdAsync(command.Id);
         if (article is null)
             return Error.NotFound("El artículo no existe.");
-        if (!ArticleAccess.CanEdit(await currentActor.GetAsync(ct), article.Status, article.CreatedById, article.PublishedAt))
+        var actor = await currentActor.GetAsync(ct);
+        if (!ArticleAccess.CanEdit(actor, article.Status, article.CreatedById, article.PublishedAt))
             return ArticleAccess.EditDenied;
 
         var settings = await automation.GetSettingsAsync();
         if (string.IsNullOrWhiteSpace(settings.AiApiKey))
             return Error.Validation(ArticleAiSettings.AiNotConfigured);
 
-        var experience = await articles.GetExperienceAsync(article.Id);
+        var experience = await articles.GetExperienceAsync(article.Id, actor);
         var usable = ExperienceMapper.Usable(experience);
         List<string> errors;
         GeneratedArticle rewritten;
@@ -475,6 +513,13 @@ internal sealed class RewriteArticleWithAiHandler(
         var styleNotes = ParagraphStyle.Summarize(draftStyle.Findings, draftStyle.Profile);
         return new ArticleRewriteResult(created.Value, [.. errors, .. styleNotes]);
     }
+}
+
+internal static class ArticleLinkSets
+{
+    /// <summary>Los enlaces en su forma canónica, para compararlos aunque cambien las mayúsculas o la barra final.</summary>
+    public static HashSet<string?> Canonical(IEnumerable<string> links, Uri baseUri) =>
+        links.Select(link => ArticleFormValidator.CanonicalizeLink(link, baseUri)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 }
 
 internal static class ArticleAiSettings

@@ -53,6 +53,23 @@ public class RevisorDeDatosTests
     }
 
     [Fact]
+    public async Task Los_datos_personales_del_borrador_se_avisan_en_la_corrida_sin_repetirlos()
+    {
+        var harness = Harness();
+        harness.Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(() =>
+        {
+            var generated = TestArticles.Valid("Ayudas para placas solares");
+            generated.Blocks.Add(new ContentParagraphBlockDto { Text = "Pregunta por Marta en el 612 345 678." });
+            return generated;
+        });
+
+        var article = Assert.Single((await Run(harness))!.GeneratedArticles);
+
+        var warning = Assert.Single(article.Warnings, w => w.Contains("un teléfono"));
+        Assert.DoesNotContain("345", warning);
+    }
+
+    [Fact]
     public async Task Descarta_las_citas_que_no_estan_en_el_texto_y_las_repetidas()
     {
         var harness = Harness(
