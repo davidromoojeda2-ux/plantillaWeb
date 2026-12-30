@@ -66,6 +66,15 @@ export function signOut(now: () => number = Date.now): void {
   forgetPrivate(Infinity);
 }
 
+/** Cuándo se salió por última vez, o 0. */
+function signedOutAt(): number {
+  try {
+    return Number(storage()?.getItem(SIGNED_OUT) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Borra de esta pestaña lo privado que se guardó hasta ese momento. */
 function forgetPrivate(until: number): void {
   const store = storage('sessionStorage');
@@ -96,7 +105,10 @@ export function sweepExpired(now: () => number = Date.now, isPrivate: (name: str
   const store = storage();
   if (!store) return;
   try {
-    forgetPrivate(Number(store.getItem(SIGNED_OUT) ?? 0));
+    const left = signedOutAt();
+    forgetPrivate(left);
+    // Se salió con el reloj adelantado: sin corregirla, la marca borraría lo que se escriba hasta esa hora.
+    if (left > now()) store.setItem(SIGNED_OUT, String(now()));
     for (const key of draftKeys(store)) {
       const draft = parse(store.getItem(key), now());
       if (!draft) {
@@ -124,7 +136,11 @@ export class LocalCopy {
   private timer = 0;
   private capture: (() => Content | null) | null = null;
 
-  constructor(private readonly key: string, private readonly now: () => number = Date.now) {}
+  private readonly openedAt: number;
+
+  constructor(private readonly key: string, private readonly now: () => number = Date.now) {
+    this.openedAt = now();
+  }
 
   /** La copia, si existe y no ha caducado. */
   read(): Draft | null {
@@ -178,7 +194,9 @@ export class LocalCopy {
     const savedAt = this.now();
     try {
       storage()?.setItem(PREFIX + this.key, JSON.stringify({ ...shared, savedAt } satisfies Draft));
-      if (privateFields && Object.keys(privateFields).length > 0)
+      // Si se salió del panel en otra pestaña con este formulario abierto, lo privado ya no se guarda.
+      if (signedOutAt() > this.openedAt) storage('sessionStorage')?.removeItem(PREFIX + this.key);
+      else if (privateFields && Object.keys(privateFields).length > 0)
         storage('sessionStorage')?.setItem(PREFIX + this.key, JSON.stringify({ fields: privateFields, savedAt }));
     } catch {
       // Almacenamiento lleno o bloqueado: se sigue sin copia.

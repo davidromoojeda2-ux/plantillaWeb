@@ -418,10 +418,10 @@ public partial class ArticleFormTests
     }
 
     [Fact]
-    public async Task Los_enlaces_que_la_IA_deja_sin_visitar_no_se_visitan_hasta_que_la_persona_valida()
+    public async Task Tras_corregir_con_un_caso_solo_se_visitan_los_enlaces_de_antes_hasta_que_la_persona_valida()
     {
-        const string added = "https://otro.example/?d=chalet";
-        var correct = new CommandDouble<CorrectArticleWithAiCommand, ArticleCorrectionProposal>(_ => Proposal() with { UnvisitedLinks = [added] });
+        const string known = "https://fuente.example/a";
+        var correct = new CommandDouble<CorrectArticleWithAiCommand, ArticleCorrectionProposal>(_ => Proposal() with { KnownLinks = [known] });
         var validate = new RecordingQuery<ValidateArticleQuery, ArticleValidationReport>(_ => WithIssues);
         var setup = await OpenAsync(Article(), tools: All(With(validate), With(correct)));
         setup.Module.Results["replaceBody"] = true;
@@ -432,9 +432,9 @@ public partial class ArticleFormTests
         await setup.Form.ClickAsync("correctAi");
         await setup.Form.ClickAsync("validate");
 
-        Assert.Equal([], correct.Received[0].UnvisitedLinks);
-        Assert.Equal([added], correct.Received[1].UnvisitedLinks);
-        Assert.Equal([0, 1, 1, 0], validate.Received.Select(q => q.UnvisitedLinks.Count));
+        Assert.Null(correct.Received[0].KnownLinks);
+        Assert.Equal([known], correct.Received[1].KnownLinks);
+        Assert.Equal([null, 1, 1, null], validate.Received.Select(q => q.KnownLinks?.Count));
     }
 
     [Fact]

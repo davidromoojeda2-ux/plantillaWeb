@@ -153,13 +153,16 @@ public class ArticleLinkCheckerTests
     [Theory]
     [InlineData("//")]
     [InlineData("//[")]
+    [InlineData("https://\u200D.example/")]
+    [InlineData("https://\uFFFD.example/")]
     public async Task Una_redireccion_ilegible_no_impide_comprobar_los_demas_enlaces(string location)
     {
         var handler = new StubHttpMessageHandler(request =>
         {
             if (request.RequestUri!.AbsolutePath != "/a") return new HttpResponseMessage(HttpStatusCode.OK);
             var response = new HttpResponseMessage(HttpStatusCode.Found);
-            response.Headers.TryAddWithoutValidation("Location", location);
+            if (Uri.TryCreate(location, UriKind.Absolute, out var uri)) response.Headers.Location = uri;
+            else response.Headers.TryAddWithoutValidation("Location", location);
             return response;
         });
 

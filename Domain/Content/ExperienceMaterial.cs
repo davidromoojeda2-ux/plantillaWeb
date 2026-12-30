@@ -77,7 +77,7 @@ public sealed record ExperienceMaterial
     public string? UnusableReason =>
         Origin is ExperienceOrigin.Lector or ExperienceOrigin.Instalador && !PermissionConfirmed
             ? $"Falta confirmar el permiso del {(Origin == ExperienceOrigin.Lector ? "lector" : "instalador")} para publicar su caso."
-        : PersonalData.KindsIn(string.Join("\n·\n", Situation, Problem, Diagnosis, Solution, Outcome, Lesson, Attribution)) is { Count: > 0 } kinds
+        : PersonalData.KindsIn(string.Join("\n|\n", Situation, Problem, Diagnosis, Solution, Outcome, Lesson, Attribution)) is { Count: > 0 } kinds
             ? $"Quita del caso los datos personales: hay {string.Join(" y ", kinds)}."
         : Situation.Length == 0 ? "Falta la situación del caso."
         : Solution.Length == 0 && Outcome.Length == 0 ? "Falta la solución o el resultado del caso."

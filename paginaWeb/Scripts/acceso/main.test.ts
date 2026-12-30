@@ -46,6 +46,14 @@ describe('página de acceso', () => {
     expect(sessionStorage.getItem('borrador:articulo:8:ana')).toContain('Marta');
   });
 
+  test('una marca de salida en el futuro (reloj adelantado) no borra lo que se escriba después', async () => {
+    localStorage.setItem('panel:salida', String(NOW + 86_400_000));
+    await open(false);
+    sessionStorage.setItem(KEY, inTab(NOW + 1000));
+    await open(false, NOW + 2000);
+    expect(sessionStorage.getItem(KEY)).toContain('Marta');
+  });
+
   test('quita el caso de las copias que guardaron las versiones anteriores', async () => {
     localStorage.setItem(KEY, shared({ title: 'Otro', experienceSituation: 'Chalet de Marta', experiencePermission: 'true' }));
     await open(false);

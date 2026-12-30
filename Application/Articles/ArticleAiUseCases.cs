@@ -26,8 +26,11 @@ public sealed record ValidateArticleQuery(
     Uri BaseUri,
     ExperienceMaterialDto? Experience = null) : IQuery<ArticleValidationReport>
 {
-    /// <summary>Enlaces que puso la IA con un caso privado delante y nadie ha mirado aún: se avisan, pero no se visitan.</summary>
-    public IReadOnlyCollection<string> UnvisitedLinks { get; init; } = [];
+    /// <summary>
+    /// Los únicos enlaces que se pueden visitar, si la IA acaba de escribir con un caso privado delante y nadie ha mirado aún el resultado
+    /// (<see cref="ArticleCorrectionProposal.KnownLinks"/>). Los demás se avisan. <c>null</c>: todos.
+    /// </summary>
+    public IReadOnlyCollection<string>? KnownLinks { get; init; }
 }
 
 public sealed record ArticleValidationReport(
@@ -68,17 +71,17 @@ internal sealed class ValidateArticleHandler(IArticleLinkChecker checker, IAutom
             blockIssues.AddRange((issue.BlockIndexes ?? []).Select(index => issue with { BlockIndexes = [index] }));
         }
 
-        var unvisited = Canonical(query.UnvisitedLinks, query.BaseUri);
+        var known = query.KnownLinks is null ? null : Canonical(query.KnownLinks, query.BaseUri);
         var linksToCheck = new List<string>();
         foreach (var link in validation.Links)
         {
-            if (!unvisited.Contains(ArticleFormValidator.CanonicalizeLink(link, query.BaseUri)))
+            if (known is null || known.Contains(ArticleFormValidator.CanonicalizeLink(link, query.BaseUri)))
             {
                 linksToCheck.Add(link);
                 continue;
             }
 
-            var issue = new ArticleValidationIssue(ArticleIssueSeverity.Warning, "link",
+            var issue = new ArticleValidationIssue(ArticleIssueSeverity.Warning, ArticleIssueCode.UncheckedLink,
                 $"Enlace nuevo de la IA, sin comprobar: {link}. Mira que no lleve datos del caso y pulsa «Validar».",
                 BlockIndexes: ArticleFormValidator.FindBlocksWithLink(blocks, link, query.BaseUri), Url: link);
             issues.Add(issue);
@@ -146,8 +149,8 @@ public sealed record CorrectArticleWithAiCommand(
     string? ArticleId = null,
     ExperienceMaterialDto? Experience = null) : ICommand<ArticleCorrectionProposal>
 {
-    /// <summary>Los <see cref="ArticleCorrectionProposal.UnvisitedLinks"/> de una corrección anterior, que siguen sin poder visitarse.</summary>
-    public IReadOnlyCollection<string> UnvisitedLinks { get; init; } = [];
+    /// <summary>Los <see cref="ArticleCorrectionProposal.KnownLinks"/> de una corrección anterior cuyo resultado nadie ha validado aún.</summary>
+    public IReadOnlyCollection<string>? KnownLinks { get; init; }
 }
 
 public sealed record ProposedLinkAction(string Type, string Url, string? Replacement, string? Reason, bool Verified, string Validation);
@@ -164,8 +167,11 @@ public sealed record ArticleCorrectionProposal(
     /// <summary>Normas de redacción que la propuesta sigue sin cumplir.</summary>
     public IReadOnlyList<string> RemainingErrors { get; init; } = [];
 
-    /// <summary>Enlaces nuevos que no se han visitado porque podrían llevar escrito el caso privado.</summary>
-    public IReadOnlyList<string> UnvisitedLinks { get; init; } = [];
+    /// <summary>
+    /// Los enlaces que ya estaban antes de la IA, si tuvo delante un caso privado: uno nuevo podría llevarlo escrito, y visitarlo lo
+    /// enviaría fuera. Se dicen los conocidos y no los nuevos porque el editor rehace el HTML y cambia cómo se leen. <c>null</c>: sin caso.
+    /// </summary>
+    public IReadOnlyCollection<string>? KnownLinks { get; init; }
 }
 
 internal sealed class CorrectArticleWithAiHandler(
@@ -254,13 +260,9 @@ internal sealed class CorrectArticleWithAiHandler(
 
         // Con un caso privado en las instrucciones, una dirección nueva podría llevarlo escrito, y visitarla lo enviaría fuera antes de que
         // nadie la vea. Se comprueban solo las que ya estaban; las demás, cuando la persona las vea y valide.
-        var knownLinks = Canonical(ArticleFormValidator.ExtractLinks(blocks), baseUri);
-        var unvisited = Canonical(command.UnvisitedLinks, baseUri);
-        bool CanVisit(string? link)
-        {
-            var canonical = ArticleFormValidator.CanonicalizeLink(link, baseUri);
-            return !unvisited.Contains(canonical) && (experience is null || knownLinks.Contains(canonical));
-        }
+        var knownLinks = command.KnownLinks ?? (experience is null ? null : [.. ArticleFormValidator.ExtractLinks(blocks)]);
+        var known = knownLinks is null ? null : Canonical(knownLinks, baseUri);
+        bool CanVisit(string? link) => known is null || known.Contains(ArticleFormValidator.CanonicalizeLink(link, baseUri));
 
         var checks = await ArticleLinkTools.CheckLinkMapAsync(
             checker,
@@ -355,7 +357,7 @@ internal sealed class CorrectArticleWithAiHandler(
             outcome.Attempts)
         {
             RemainingErrors = outcome.RemainingErrors,
-            UnvisitedLinks = [.. correctedLinks.Where(link => !CanVisit(link))]
+            KnownLinks = knownLinks
         };
     }
 

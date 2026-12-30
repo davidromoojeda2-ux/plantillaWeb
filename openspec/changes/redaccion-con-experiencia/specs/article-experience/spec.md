@@ -110,6 +110,11 @@ y pida validar. Mientras tanto, la validación MUST avisar de que está sin comp
 - **WHEN** la IA corrige un artículo con un caso y añade un enlace que no estaba
 - **THEN** el panel lo muestra como «sin comprobar» y el servidor no lo visita hasta que se pulsa «Validar»
 
+#### Scenario: Enlace nuevo escrito para que se lea de dos formas
+
+- **WHEN** la IA añade un enlace con el `href` repetido, con entidades poco corrientes o con la forma `~//otra-web`
+- **THEN** el servidor tampoco lo visita, aunque el editor lo reescriba antes de validar
+
 ### Requirement: Marcas de contenido pendiente
 
 El sistema SHALL reconocer como marca pendiente un texto entre corchetes que empiece por «EXPERIENCIA

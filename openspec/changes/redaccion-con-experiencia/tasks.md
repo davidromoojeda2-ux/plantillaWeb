@@ -142,6 +142,14 @@
   - los enlaces nuevos de la IA no se visitan en la validación que sigue a la corrección;
   - salir con la sesión ya cerrada, o en otra pestaña, también borra el caso;
   - los avisos del borrador automático se ven en el detalle de la corrida, y contar palabras no tiene coste cuadrático.
+- [x] 7.7 Corregir lo que encontró la segunda revisión de seguridad:
+  - un enlace nuevo de la IA escrito de forma rara se visitaba solo: ahora solo se visitan los que ya estaban (`KnownLinks`);
+  - `~//otra-web` y `/\otra-web` contaban como enlaces internos;
+  - convertir un bloque ejecutaba el HTML que llevara dentro (`plainText` del editor; venía de antes);
+  - una redirección a un dominio ilegible ya no tumba la validación;
+  - `PersonalData` reconoce dos teléfonos juntos, el DNI con guion y minúscula y «[arroba]», y no confunde más cantidades;
+  - tras salir en otra pestaña, el caso ya no se vuelve a guardar, y una salida con el reloj adelantado no borra lo nuevo;
+  - quitar las etiquetas del texto ya no tiene coste cuadrático.
 
 ## Workflow follow-up
 

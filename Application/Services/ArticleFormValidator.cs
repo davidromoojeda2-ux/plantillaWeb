@@ -626,14 +626,13 @@ public static class ArticleFormValidator
             return true;
         }
 
-        if (raw.StartsWith("//", StringComparison.Ordinal))
+        if (raw.StartsWith("~/", StringComparison.Ordinal)) raw = raw[1..];
+
+        // «//otro.example» lleva a otra web, y para el navegador «\» es lo mismo que «/».
+        if (raw is ['/' or '\\', '/' or '\\', ..])
         {
             if (baseUri is null) return false;
-            raw = $"{baseUri.Scheme}:{raw}";
-        }
-        else if (raw.StartsWith("~/", StringComparison.Ordinal))
-        {
-            raw = raw[1..];
+            raw = $"{baseUri.Scheme}://{raw[2..]}";
         }
 
         if (!WebUri.TryCreateAbsolute(raw, out var uri))

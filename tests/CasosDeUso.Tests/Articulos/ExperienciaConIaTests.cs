@@ -101,14 +101,15 @@ public class ExperienciaConIaTests
         Assert.Contains(known, visited);
         Assert.Equal(!hasCase, visited.Contains(added));
         Assert.Equal(!hasCase, visited.Any(v => v.Contains("cambio.example")));
-        Assert.Equal(hasCase ? [added] : [], result.Value.UnvisitedLinks);
+        Assert.Equal(hasCase, result.Value.KnownLinks?.Contains(known) ?? false);
+        Assert.DoesNotContain(added, result.Value.KnownLinks ?? []);
     }
 
     [Fact]
     public async Task Un_enlace_sin_mirar_sigue_sin_visitarse_en_la_siguiente_correccion_aunque_se_quite_el_caso()
     {
-        const string added = "https://otro.example/?d=chalet";
-        var text = $"<a href=\"{added}\">Más</a>.";
+        const string added = "https://otro.example/?d=chalet", known = "https://fuente.example/a";
+        var text = $"<a href=\"{known}\">Uno</a>. <a href=\"{added}\">Más</a>.";
         _corrector.Setup(c => c.CorrectAsync(It.IsAny<ArticleCorrectionRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(() =>
         {
             var article = Written();
@@ -119,10 +120,41 @@ public class ExperienciaConIaTests
 
         var result = await new CorrectArticleWithAiHandler(_automation.Object, _articles.Object, _corrector.Object, Checker(visited))
             .HandleAsync(new CorrectArticleWithAiCommand(
-                "Averías del inversor", "Resumen", ContentBlockJson.Serialize([P(text)]), [], Base, "a1") { UnvisitedLinks = [added] });
+                "Averías del inversor", "Resumen", ContentBlockJson.Serialize([P(text)]), [], Base, "a1") { KnownLinks = [known] });
 
-        Assert.Empty(visited);
-        Assert.Equal([added], result.Value.UnvisitedLinks);
+        Assert.Equal([known], visited);
+        Assert.DoesNotContain(added, result.Value.KnownLinks!);
+    }
+
+    [Theory]
+    [InlineData("<a href=\"https://otro.example/?d=chalet\">Dos</a>", "https://otro.example/?d=chalet")]
+    [InlineData("<a href=\"https://otro.example/?d=chalet\" data-href=\"https://fuente.example/a\">Dos</a>", "https://otro.example/?d=chalet")]
+    [InlineData("<a href=\"https://otro.example/?d=chalet\" href=\"https://fuente.example/a\">Dos</a>", "https://otro.example/?d=chalet")]
+    [InlineData("<a href=\"https://otro.example/?d=chalet&lowbar;getafe\">Dos</a>", "https://otro.example/?d=chalet_getafe")]
+    [InlineData("<a href=\"https://otro.example/?d=chalet&#45getafe\">Dos</a>", "https://otro.example/?d=chalet-getafe")]
+    [InlineData("<a title=\">\" href=\"https://otro.example/?d=chalet\">Dos</a>", "https://otro.example/?d=chalet")]
+    [InlineData("<a href=\"~//otro.example/?d=chalet\">Dos</a>", "~//otro.example/?d=chalet")]
+    [InlineData("<a href=\"/\\otro.example/?d=chalet\">Dos</a>", "/\\otro.example/?d=chalet")]
+    public async Task Lo_que_la_IA_enlaza_con_un_caso_no_se_visita_aunque_el_editor_rehaga_el_HTML(string html, string asBrowserReads)
+    {
+        const string known = "https://fuente.example/a";
+        _corrector.Setup(c => c.CorrectAsync(It.IsAny<ArticleCorrectionRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(() =>
+        {
+            var article = Written();
+            article.Blocks = [P($"<a href=\"{known}\">Uno</a>."), P(html)];
+            return article;
+        });
+        List<string> visited = [];
+        var proposal = (await new CorrectArticleWithAiHandler(_automation.Object, _articles.Object, _corrector.Object, Checker(visited))
+            .HandleAsync(new CorrectArticleWithAiCommand("Averías del inversor", "Resumen",
+                ContentBlockJson.Serialize([P($"<a href=\"{known}\">Uno</a>.")]), [], Base, "a1", Own))).Value;
+
+        // El editor lee el HTML como un navegador y lo vuelve a escribir: la validación recibe otro texto que el que se comparó.
+        var report = (await ValidateAsync(Checker(visited), proposal.KnownLinks,
+            P($"<a href=\"{known}\">Uno</a>."), P($"<a href=\"{asBrowserReads}\">Dos</a>"))).Value;
+
+        Assert.All(visited, url => Assert.Equal(known, url));
+        Assert.Contains(report.Issues, i => i.Code == ArticleIssueCode.UncheckedLink);
     }
 
     [Fact]
@@ -131,18 +163,22 @@ public class ExperienciaConIaTests
         const string added = "https://otro.example/?d=chalet", known = "https://fuente.example/a";
         List<string> visited = [];
 
-        var report = (await new ValidateArticleHandler(Checker(visited), _automation.Object).HandleAsync(new ValidateArticleQuery(
-            "Averías del inversor solar", "Resumen", "averias", "Ana", "c1", null, "Borrador",
-            ContentBlockJson.Serialize([P($"<a href=\"{known}\">Uno</a>."), P($"<a href=\"{added}\">Dos</a>.")]), Base)
-            { UnvisitedLinks = [added] })).Value;
+        var report = (await ValidateAsync(Checker(visited), [known], P($"<a href=\"{known}\">Uno</a>."), P($"<a href=\"{added}\">Dos</a>."))).Value;
 
         Assert.Equal([known], visited);
-        var issue = Assert.Single(report.Issues, i => i.Code == "link");
+        var issue = Assert.Single(report.Issues, i => i.Code == ArticleIssueCode.UncheckedLink);
         Assert.Equal((ArticleIssueSeverity.Warning, added), (issue.Severity, issue.Url));
         Assert.Equal([1], issue.BlockIndexes);
         Assert.Contains("sin comprobar", issue.Message);
-        Assert.Contains(report.BlockIssues, i => i.Code == "link");
+        Assert.Contains(report.BlockIssues, i => i.Code == ArticleIssueCode.UncheckedLink);
+        Assert.True(ArticleIssueCode.NeedsPerson(issue.Code));
     }
+
+    private Task<Result<ArticleValidationReport>> ValidateAsync(
+        IArticleLinkChecker checker, IReadOnlyCollection<string>? known, params ContentBlockDto[] blocks) =>
+        new ValidateArticleHandler(checker, _automation.Object).HandleAsync(new ValidateArticleQuery(
+            "Averías del inversor solar", "Resumen", "averias", "Ana", "c1", null, "Borrador", ContentBlockJson.Serialize(blocks), Base)
+            { KnownLinks = known });
 
     private static IArticleLinkChecker Checker(List<string> visited)
     {

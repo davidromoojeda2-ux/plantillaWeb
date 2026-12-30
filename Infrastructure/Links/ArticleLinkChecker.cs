@@ -196,23 +196,25 @@ public sealed class ArticleLinkChecker : IArticleLinkChecker
         if (uri.Scheme is not ("http" or "https")) return null;
 
         // Evita comprobar hosts privados o loopback ajenos al propio sitio (SSRF).
-        try
-        {
-            if (IsBlockedHost(uri, baseUri)) return null;
-        }
-        catch (UriFormatException)
-        {
-            return null; // un dominio que no se puede escribir en ASCII
-        }
+        if (IsBlockedHost(uri, baseUri)) return null;
 
         var builder = new UriBuilder(uri) { Fragment = string.Empty };
         return builder.Uri.ToString();
     }
 
     // Solo para no enseñar esos enlaces como caídos. Lo que impide llegar a la red interna es CreateHandler, al conectar.
-    private static bool IsBlockedHost(Uri uri, Uri baseUri) =>
-        !IsSameServer(uri.IdnHost, uri.Port, baseUri)
-        && (uri.IsLoopback || (IPAddress.TryParse(uri.IdnHost, out var address) && !PublicAddress.IsPublic(address)));
+    private static bool IsBlockedHost(Uri uri, Uri baseUri)
+    {
+        try
+        {
+            return !IsSameServer(uri.IdnHost, uri.Port, baseUri)
+                && (uri.IsLoopback || (IPAddress.TryParse(uri.IdnHost, out var address) && !PublicAddress.IsPublic(address)));
+        }
+        catch (UriFormatException)
+        {
+            return true; // un dominio que no se puede escribir en ASCII
+        }
+    }
 
     private static bool IsSameServer(string host, int port, Uri site) =>
         port == site.Port && string.Equals(host.Trim('[', ']'), site.IdnHost.Trim('[', ']'), StringComparison.OrdinalIgnoreCase);

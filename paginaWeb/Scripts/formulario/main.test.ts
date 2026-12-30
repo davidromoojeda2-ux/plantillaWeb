@@ -286,6 +286,17 @@ describe('copia local', () => {
       expect(draft?.fields).not.toHaveProperty('caso');
     });
 
+    test('si se sale en otra pestaña, lo que se siga escribiendo aquí ya no guarda lo privado', async () => {
+      const { title } = await openPrivate();
+      type(caso(), 'Chalet de Marta');
+      vi.advanceTimersByTime(DELAY_MS);
+      window.localStorage.setItem('panel:salida', String(Date.now()));
+      type(title, 'Otro');
+      vi.advanceTimersByTime(DELAY_MS);
+      expect(stored()).toContain('Otro');
+      expect(tab()).toBeNull();
+    });
+
     test('si solo cambió lo privado y ya no está, no se ofrece nada', async () => {
       await openPrivate();
       type(caso(), 'Chalet de Marta');
