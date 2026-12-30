@@ -12,7 +12,8 @@ public static partial class PersonalData
 {
     private const string DniLetters = "TRWAGMYFPDXBNJZSQVHLCKE";
 
-    [GeneratedRegex(@"[\w.+-]{1,64}(?:@|\s{1,2}@\s{1,2}|\s{0,2}[\[(]\s?(?i:at|arroba)\s?[\])]\s{0,2})[\w-]{1,63}(?:\.[\w-]{2,63}){1,4}", RegexOptions.CultureInvariant)]
+    // Delante de la arroba basta un carácter: solo importa si hay un correo, y leer el nombre entero repite el trabajo hasta 64 veces por carácter.
+    [GeneratedRegex(@"[\w.+-](?:@|\s{1,2}@\s{1,2}|\s{0,2}[\[(]\s?(?i:at|arroba)\s?[\])]\s{0,2})[\w-]{1,63}(?:\.[\w-]{2,63}){1,4}", RegexOptions.CultureInvariant)]
     private static partial Regex Email();
 
     // Nueve cifras, agrupadas como sea, también dos números seguidos («612345678/913456789»). No lo son una fecha, un rango («7.500 - 10.500») ni una cantidad con su unidad («600.000.000 €»).
