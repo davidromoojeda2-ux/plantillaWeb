@@ -57,7 +57,16 @@ atribución, permiso confirmado, fecha del caso y fecha de la última edición.
 ### 2. El material es privado
 
 No entra en el DTO de las vistas públicas, ni en el JSON-LD, ni en `SearchText`, ni en los sitemaps. Lo ven el
-formulario del admin, el historial de versiones (como el resto de campos del artículo) y `articles_get` del MCP.
+formulario del admin y, con límites, `articles_get` del MCP.
+
+- **No se guarda en el historial de versiones.** Si alguien retira su permiso, vaciar el panel tiene que
+  bastar (RGPD, art. 7.3 y 17): ni quedan copias ni restaurar una versión devuelve un permiso ya retirado.
+  Restaurar conserva el material actual. Queda la copia de los artículos creados con «Reescribir con IA».
+- **Por MCP** solo lo recibe quien puede escribir artículos, si el artículo está en borrador o en revisión y el
+  material se puede usar. Si no se puede, recibe solo el motivo. Un agente no confirma permisos: lo que envíe
+  en `permissionConfirmed` no cuenta; se conserva el que dio una persona mientras el caso no cambie.
+- **Enlaces nuevos de la IA:** al corregir con material, el servidor no visita direcciones que no estaban en el
+  artículo. Una de ellas podría llevar el caso escrito.
 
 - *Por qué:* puede contener nombres o datos de lectores. Solo lo publicable (lo que la IA redacta a partir
   de él y una persona aprueba) llega al HTML.
@@ -211,6 +220,4 @@ la decisión pendiente de la automatización, nunca bloquea.
 
 ## Open Questions
 
-- ¿Las claves MCP de solo lectura deben ver el material de experiencia en `articles_get`, o solo las que
-  tienen ámbito de escritura? No cambia los requisitos de este cambio (el material nunca es público): se decide
-  en la revisión de seguridad y, como mucho, añade un filtro por ámbito en la tarea de MCP.
+Ninguna. Quién ve el material por MCP se decidió en la revisión de seguridad (decisión 2).

@@ -23,7 +23,7 @@ public class RevisorDeDatosTests
         harness.Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() =>
             {
-                var article = TestArticles.Valid("Ayudas para placas");
+                var article = TestArticles.Valid("Ayudas para placas solares");
                 article.TotalTokens = 100;
                 article.Blocks.Add(new ContentParagraphBlockDto { Text = Dudoso });
                 return article;

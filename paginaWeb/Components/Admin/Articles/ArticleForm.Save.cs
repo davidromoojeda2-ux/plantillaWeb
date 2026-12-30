@@ -88,7 +88,8 @@ public partial class ArticleForm
             CoverImageUrl = _cover.Url,
             DocumentIds = kept,
             Status = _status,
-            ScheduledAt = ScheduledUtc()
+            ScheduledAt = ScheduledUtc(),
+            Experience = _experience
         };
     }
 
@@ -255,6 +256,7 @@ public partial class ArticleForm
         else if (ErrorFor("AuthorId") is not null) await _authorInput.FocusAsync();
         else if (_statusField is not null && (ErrorFor("Status") is not null || ErrorFor("ScheduledAt") is not null))
             await _statusField.FocusAsync(scheduled: ErrorFor("ScheduledAt") is not null);
+        else if (ErrorFor("Experience") is not null) return await Editor!.FocusFieldAsync("experienceSituation");
         else if (ErrorFor("DocumentIds") is not null && _documentsField is not null) await _documentsField.FocusAsync();
         else return false;
         return true;

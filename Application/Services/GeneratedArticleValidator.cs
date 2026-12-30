@@ -25,22 +25,10 @@ public static class GeneratedArticleValidator
     public static ArticleValidationResult Validate(
         GeneratedArticle article,
         ArticleGenerationPlan plan,
-        IReadOnlyList<ParagraphFinding>? styleFindings = null)
+        IReadOnlyList<ParagraphFinding>? styleFindings = null,
+        string? keyword = null)
     {
-        var errors = new List<string>();
-
-        if (string.IsNullOrWhiteSpace(article.Title))
-            errors.Add("Falta el título del artículo.");
-
-        if (string.IsNullOrWhiteSpace(article.Summary))
-            errors.Add("Falta el resumen (\"summary\").");
-        else if (article.Summary.Trim().Length > 320)
-            errors.Add("El resumen supera los 320 caracteres; hazlo más breve.");
-
-        if (string.IsNullOrWhiteSpace(article.MetaDescription))
-            errors.Add("Falta la meta descripción (\"metaDescription\").");
-        else if (article.MetaDescription.Trim().Length > 320)
-            errors.Add("La meta descripción supera los 320 caracteres; redúcela.");
+        var errors = GeneratedTextRules.Check(article, keyword, hasExperience: false).ToList();
 
         if (article.Tags.Count < 3)
             errors.Add("Incluye al menos 3 etiquetas (\"tags\").");
@@ -59,6 +47,7 @@ public static class GeneratedArticleValidator
         ValidateWordCount(article, plan, errors);
         ValidateHierarchy(blocks, errors);
         ValidateRequiredSections(blocks, plan, errors);
+        if (GeneratedTextRules.CheckExperienceGap(article, plan.NeedsExperienceGap) is { } gap) errors.Add(gap);
         foreach (var residue in AiResidueDetector.Find(article))
             errors.Add($"Hay un resto del asistente de IA en {residue.Place}: «{residue.Text}». Quítalo o escribe el dato que falta.");
 
@@ -74,7 +63,7 @@ public static class GeneratedArticleValidator
     {
         if (plan.TargetWords <= 0) return;
 
-        var words = CountWords(article);
+        var words = GeneratedArticleText.CountWords(article);
         var tolerance = Math.Clamp(plan.WordTolerancePercent, 0, 80) / 100.0;
 
         // Se flexibiliza el mínimo: además del margen porcentual se toleran hasta 100
@@ -180,28 +169,4 @@ public static class GeneratedArticleValidator
         !string.IsNullOrWhiteSpace(text)
         && text.Contains("href", StringComparison.OrdinalIgnoreCase)
         && text.Contains("<a", StringComparison.OrdinalIgnoreCase);
-
-    private static int CountWords(GeneratedArticle article)
-    {
-        var texts = new List<string> { article.Title, article.Summary };
-
-        foreach (var block in article.Blocks ?? [])
-        {
-            switch (block)
-            {
-                case ContentParagraphBlockDto p: texts.Add(p.Text); break;
-                case ContentHeadingBlockDto h: texts.Add(h.Text); break;
-                case ContentQuoteBlockDto q: texts.Add(q.Text); break;
-                case ContentCalloutBlockDto c: texts.Add($"{c.Title} {c.Text}"); break;
-                case ContentBulletListBlockDto l: texts.AddRange(l.Items); break;
-                case ContentOrderedListBlockDto l: texts.AddRange(l.Items); break;
-                case ContentTableBlockDto t:
-                    texts.AddRange(t.Headers);
-                    texts.AddRange(t.Rows.SelectMany(r => r));
-                    break;
-            }
-        }
-
-        return ParagraphText.CountWords(string.Join(' ', texts));
-    }
 }

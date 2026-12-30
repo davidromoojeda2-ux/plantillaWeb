@@ -23,7 +23,7 @@ public sealed class ContentReadTools
         (await handler.HandleAsync(new SearchAgentArticlesQuery(text, status, page, pageSize), ct)).Unwrap();
 
     [McpServerTool(Name = "articles_get", Title = "Leer un artículo", ReadOnly = true, OpenWorld = false)]
-    [Description("Devuelve un artículo completo con sus bloques de contenido.")]
+    [Description("Devuelve un artículo completo con sus bloques de contenido. El material de experiencia (experience) es privado y solo llega a las claves que también pueden escribir artículos.")]
     public static async Task<AgentArticle> GetArticle(
         IQueryHandler<GetAgentArticleQuery, AgentArticle> handler,
         [Description("Id o slug del artículo.")] string idOrSlug,

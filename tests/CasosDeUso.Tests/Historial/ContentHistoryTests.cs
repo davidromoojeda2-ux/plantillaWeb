@@ -220,4 +220,47 @@ public class ContentHistoryTests
             .HandleAsync(new DeleteArticleCommand(id));
         Assert.Empty(await VersionsAsync(id));
     }
+
+    // ─── Material de experiencia (cambio redaccion-con-experiencia) ────────────
+
+    private static ArticleDto WithExperience(string situation)
+    {
+        var dto = Dto("Uno");
+        dto.Experience = new ExperienceMaterialDto { Situation = situation, Solution = "Se cambió el inversor" };
+        return dto;
+    }
+
+    [Fact]
+    public async Task El_material_no_se_guarda_en_las_versiones()
+    {
+        // Si alguien retira su permiso, vaciar el panel tiene que bastar: ni queda una copia ni se recupera al restaurar.
+        var id = await CreateAsync("Uno");
+        var before = (await VersionsAsync(id)).Count;
+        await SaveAsync(id, WithExperience("Casa con 4 kWp"));
+        await SaveAsync(id, Dto("Dos"));
+
+        Assert.Null(_store[id].Experience);
+        Assert.Equal(before + 1, (await VersionsAsync(id)).Count);
+        Assert.Null(typeof(ContentSnapshot).GetProperty("Experience"));
+    }
+
+    [Fact]
+    public async Task Restaurar_una_version_conserva_el_material_actual()
+    {
+        var id = await CreateAsync("Uno");
+        await SaveAsync(id, WithExperience("Casa con 4 kWp"));
+
+        await RestoreAsync(id, 1);
+
+        Assert.Equal("Casa con 4 kWp", _store[id].Experience!.Situation);
+    }
+
+    [Fact]
+    public void Sin_material_la_huella_es_la_de_antes_de_que_existiera()
+    {
+        // Huella fijada: si cambia, las versiones ya guardadas dejan de coincidir y cada artículo guardaría una de más.
+        var article = Application.Mappers.ArticleMapper.ToEntity(Dto("Uno"), []);
+
+        Assert.Equal("072e964bb56f26a39d4f68736f8c8b042d887939b0957a3e178285d668869cc9", ContentState.Of(article).Fingerprint());
+    }
 }

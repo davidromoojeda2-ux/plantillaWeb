@@ -18,6 +18,7 @@ public static class SeoRules
     /// <summary>Lo que <c>_Head.cshtml</c> añade al título de cada página.</summary>
     public const string TitleSuffix = " - unautonomo";
 
+    public const string PendingContent = "content-pending";
     public const string TitleShort = "title-short";
     public const string TitleLong = "title-long";
     public const string TitleSuffixCut = "title-suffix";
@@ -42,6 +43,7 @@ public static class SeoRules
     /// <summary>Los tipos de aviso, en el orden en que salen.</summary>
     public static IReadOnlyList<SeoIssueType> Types { get; } =
     [
+        new(PendingContent, "Contenido pendiente"),
         new(TitleShort, "Título corto"),
         new(TitleLong, "Título largo"),
         new(TitleSuffixCut, "Título con el nombre del sitio"),
@@ -74,16 +76,18 @@ public static class SeoRules
         var issues = new List<SeoIssue>();
         var titleLength = content.Title.Length;
 
+        if (content.PendingMarkers > 0)
+            issues.Add(new(PendingContent, SeoSeverity.Error,
+                $"Contenido pendiente: {content.PendingMarkers} {(content.PendingMarkers == 1 ? "marca" : "marcas")} entre corchetes por resolver. Así no se puede aprobar ni publicar.", Body));
+
         if (titleLength is > 0 and < MinTitle)
             issues.Add(new(TitleShort, SeoSeverity.Warning,
                 $"Título de {titleLength} caracteres: muy corto (recomendado desde {MinTitle}).", Title));
         if (titleLength > MaxTitle)
             issues.Add(new(TitleLong, SeoSeverity.Warning,
                 $"Título de {titleLength} caracteres: Google puede cortarlo (máximo recomendado {MaxTitle}).", Title));
-        else if (SearchSnippet.Title(content.Title + TitleSuffix).Truncated)
-            // La misma medida que la vista previa: el ancho en píxeles, no el número de caracteres.
-            issues.Add(new(TitleSuffixCut, SeoSeverity.Info,
-                $"Con «{TitleSuffix}» el título no cabe entero en Google: puede cortar el final.", Title));
+        else if (SuffixCut(content.Title) is { } cut)
+            issues.Add(new(TitleSuffixCut, SeoSeverity.Info, cut, Title));
 
         var summaryLength = content.Summary.Length;
         if (summaryLength is < MinSummary or > MaxSummary)
@@ -142,6 +146,14 @@ public static class SeoRules
 
         return issues;
     }
+
+    /// <summary>
+    /// El aviso si el título no cabe con el nombre del sitio, o <c>null</c>. Es la misma medida que la vista previa: el ancho en
+    /// píxeles, no el número de caracteres.
+    /// </summary>
+    internal static string? SuffixCut(string title) => SearchSnippet.Title(title + TitleSuffix).Truncated
+        ? $"Con «{TitleSuffix}» el título no cabe entero en Google: puede cortar el final."
+        : null;
 
     private static string HostOf(string link) =>
         WebUri.TryCreateAbsolute(link.Trim(), out var uri) ? uri.Host : link;

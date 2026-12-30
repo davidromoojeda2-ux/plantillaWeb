@@ -115,8 +115,8 @@ título, en la introducción y donde sea natural, con variantes en lugar de repe
 ### Requirement: Límite de repetición de la frase exacta
 
 El sistema SHALL contar, sin distinguir mayúsculas ni tildes, las apariciones de la frase exacta de la
-palabra clave principal, o del título cuando no hay palabra clave y tiene al menos tres palabras
-significativas. Si supera el máximo entre 4 y una aparición cada 300 palabras, MUST tratarlo como
+palabra clave principal, o del título cuando no hay palabra clave. Una frase con menos de tres palabras
+significativas («placas solares») es el nombre del tema y MUST NOT contarse. Si supera el máximo entre 4 y una aparición cada 300 palabras, MUST tratarlo como
 incumplimiento con reintento correctivo.
 
 #### Scenario: Frase repetida en exceso
@@ -124,6 +124,11 @@ incumplimiento con reintento correctivo.
 - **WHEN** un artículo generado de 1.700 palabras repite 10 veces «subvenciones para placas solares por
   comunidad autónoma»
 - **THEN** la validación lo rechaza indicando el número de repeticiones y el máximo (5)
+
+#### Scenario: Nombre corto del tema
+
+- **WHEN** la palabra clave es «placas solares» y el artículo la usa 12 veces
+- **THEN** la validación no lo marca
 
 #### Scenario: Uso natural
 

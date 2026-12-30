@@ -462,4 +462,47 @@ public class SaveRulesTests(SiteFactory factory)
             await factory.ClearOutputCacheAsync();
         }
     }
+
+    // ─── Material de experiencia (cambio redaccion-con-experiencia) ────────────
+
+    [Fact]
+    public async Task El_material_de_experiencia_se_guarda_se_vuelve_a_mostrar_y_no_sale_en_la_web()
+    {
+        var article = await InsertPublishedAsync("articulo-con-caso-privado", _ => { });
+        try
+        {
+            var user = await AdminClient.AddUserAsync(factory, AdminRole.Editor);
+            var parameters = new Dictionary<string, object?> { ["Id"] = article.Id };
+
+            var form = await factory.OpenAsync<ArticleForm>(user, parameters);
+            Assert.False(form.Html().QuerySelector("[data-experience]")!.HasAttribute("open"));
+            await form.ChangeAsync("experienceSituation", "Casa secretísima con 4 kWp");
+            await form.ChangeAsync("experienceSolution", "Se ajustó el inversor");
+            await form.ChangeAsync("experienceOrigin", "lector");
+            await form.ChangeAsync("experienceAttribution", "Marta, lectora de Getafe");
+            Assert.Contains("permiso", form.Text("#experienceState"));
+            await form.ClickAsync("saveTop");
+
+            var stored = await Db.Articles.Find(a => a.Id == article.Id).SingleAsync();
+            Assert.Equal("Casa secretísima con 4 kWp", stored.Experience!.Situation);
+            Assert.False(stored.Experience.IsUsable);
+
+            var again = await factory.OpenAsync<ArticleForm>(user, parameters);
+            Assert.True(again.Html().QuerySelector("[data-experience]")!.HasAttribute("open"));
+            Assert.Equal("Casa secretísima con 4 kWp", again.Html().QuerySelector("#experienceSituation")!.GetAttribute("value"));
+            Assert.Equal("lector", again.Html().QuerySelector("#experienceOrigin")!.GetAttribute("value"));
+
+            var visitor = factory.CreatePublicClient();
+            var page = await (await visitor.GetAsync("/articulos/articulo-con-caso-privado")).Content.ReadAsStringAsync();
+            Assert.Contains("Texto del artículo.", page);
+            Assert.DoesNotContain("secretísima", WebUtility.HtmlDecode(page));
+            Assert.DoesNotContain("Getafe", page);
+            Assert.DoesNotContain("secretísima", stored.SearchText);
+        }
+        finally
+        {
+            await Db.Articles.DeleteOneAsync(a => a.Id == article.Id);
+            await Db.ContentVersions.DeleteManyAsync(v => v.ContentId == article.Id);
+        }
+    }
 }

@@ -1,0 +1,86 @@
+@* «Experiencia propia»: el caso real que la IA puede redactar. Es privado: no sale en la web, solo lo ve el panel. *@
+@using System.Globalization
+@using Application.Mappers
+@using Domain.Content
+<details open="@_open" class="admin-card overflow-hidden" data-experience>
+    <summary class="@($"{AdminScreenBase.SideHeading} cursor-pointer")">Experiencia propia</summary>
+    <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600">
+            Cuenta un caso real para que la IA lo redacte. Estas notas no se publican. En el texto solo se puede citar la atribución.
+        </p>
+        @if (Error is not null)
+        {
+            <p id="@AdminField.ErrorId("experienceSituation")" role="alert" class="text-xs font-semibold text-rose-700">@Error</p>
+        }
+
+        @foreach (var (id, label, help, read, write) in Texts)
+        {
+            <AdminField @key="id" For="@id" Label="@label" Help="@help">
+                <textarea id="@id" rows="3" maxlength="@ContentLimits.ExperienceTextMax" value="@read(Value)" data-draft-field="@id"
+                          @onchange="e => ValueChanged.InvokeAsync(write(Value, e.Value?.ToString()))" class="@($"{AdminScreenBase.FieldClass} leading-relaxed")"></textarea>
+            </AdminField>
+        }
+
+        <AdminField For="experienceOrigin" Label="Origen del caso">
+            <select id="experienceOrigin" value="@Value.Origin" data-draft-field="experienceOrigin"
+                    @onchange="@(e => ValueChanged.InvokeAsync(Value with { Origin = e.Value?.ToString() ?? "propia" }))" class="@($"{AdminScreenBase.FieldClass} bg-white")">
+                <option value="propia">Experiencia propia</option>
+                <option value="lector">Un lector</option>
+                <option value="instalador">Un instalador</option>
+                <option value="documento">Un documento o una factura</option>
+                <option value="calculadora">La calculadora solar</option>
+            </select>
+        </AdminField>
+
+        <AdminField For="experienceAttribution" Label="Atribución" Help="Tal como se puede publicar. Por ejemplo: «Marta, lectora de Getafe».">
+            <input id="experienceAttribution" type="text" maxlength="@ContentLimits.ExperienceAttributionMax" value="@Value.Attribution" data-draft-field="experienceAttribution"
+                   @onchange="e => ValueChanged.InvokeAsync(Value with { Attribution = e.Value?.ToString() })" class="@AdminScreenBase.FieldClass" />
+        </AdminField>
+
+        <label class="flex items-start gap-2 text-sm text-slate-700">
+            <input id="experiencePermission" type="checkbox" checked="@Value.PermissionConfirmed" data-draft-field="experiencePermission"
+                   @onchange="@(e => ValueChanged.InvokeAsync(Value with { PermissionConfirmed = e.Value is true }))" class="mt-0.5" />
+            <span>Tengo permiso para publicar este caso</span>
+        </label>
+
+        <AdminField For="experienceDate" Label="Fecha del caso (opcional)">
+            <input id="experienceDate" type="date" value="@Value.CaseDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-draft-field="experienceDate"
+                   @onchange="e => ValueChanged.InvokeAsync(Value with { CaseDate = ParseDate(e.Value?.ToString()) })" class="@AdminScreenBase.FieldClass" />
+        </AdminField>
+
+        @if (State is { } state)
+        {
+            <p id="experienceState" role="status" class="text-xs font-semibold @(state.Ok ? "text-emerald-700" : "text-amber-800")">@state.Text</p>
+        }
+    </div>
+</details>
+
+@code {
+    private static readonly (string Id, string Label, string? Help, Func<ExperienceMaterialDto, string?> Read, Func<ExperienceMaterialDto, string?, ExperienceMaterialDto> Write)[] Texts =
+    [
+        ("experienceSituation", "Situación", "Qué instalación o caso es, sin datos personales.", e => e.Situation, (e, text) => e with { Situation = text }),
+        ("experienceProblem", "Problema", null, e => e.Problem, (e, text) => e with { Problem = text }),
+        ("experienceDiagnosis", "Diagnóstico", "Cómo se encontró la causa.", e => e.Diagnosis, (e, text) => e with { Diagnosis = text }),
+        ("experienceSolution", "Solución", null, e => e.Solution, (e, text) => e with { Solution = text }),
+        ("experienceOutcome", "Resultado", "Con cifras si las tienes.", e => e.Outcome, (e, text) => e with { Outcome = text }),
+        ("experienceLesson", "Lección", "Qué se aprende del caso.", e => e.Lesson, (e, text) => e with { Lesson = text })
+    ];
+
+    private bool _open;
+
+    [Parameter, EditorRequired] public ExperienceMaterialDto Value { get; set; } = new();
+    [Parameter] public EventCallback<ExperienceMaterialDto> ValueChanged { get; set; }
+    [Parameter] public string? Error { get; set; }
+
+    protected override void OnInitialized() => _open = ExperienceMaterialState.Of(Value) is not null;
+
+    protected override void OnParametersSet() => _open |= Error is not null;
+
+    /// <summary>Si la IA puede usar el material o qué le falta; nada si está vacío.</summary>
+    private (string Text, bool Ok)? State => ExperienceMaterialState.Of(Value) is { } state
+        ? state.Missing is { } missing ? ($"{missing} La IA no lo usará.", false) : ("Listo: la IA puede redactar el caso.", true)
+        : null;
+
+    private static DateOnly? ParseDate(string? value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+}

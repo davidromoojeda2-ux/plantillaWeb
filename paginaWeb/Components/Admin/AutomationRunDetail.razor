@@ -112,6 +112,10 @@
                                     }
                                 </ul>
                             }
+                            @foreach (var warning in decision.ValidationWarnings)
+                            {
+                                <p class="mt-1 text-xs text-amber-800">Aviso: @warning</p>
+                            }
                         </li>
                     }
                 </ul>

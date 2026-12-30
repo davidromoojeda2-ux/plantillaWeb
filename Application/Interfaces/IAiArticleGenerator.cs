@@ -15,7 +15,7 @@ public sealed class TopicGenerationRequest
     /// <summary>Cantidad de palabras deseada para el artículo (se usa en el prompt).</summary>
     public int TargetWords { get; set; } = 1000;
 
-    /// <summary>Plantilla de estructura: "news", "informative", "comparative", "analysis", "guide", "tutorial", "faq", "ppa" o "job".</summary>
+    /// <summary>Plantilla de estructura: "news", "informative", "comparative", "analysis", "guide", "tutorial", "faq", "ppa", "job" o "case".</summary>
     public string Template { get; set; } = "news";
 
     /// <summary>Palabra clave principal cuando el modo es "keyword" (null en descubrimiento).</summary>
@@ -35,6 +35,9 @@ public sealed class TopicGenerationRequest
     public bool IncludeFaq { get; set; }
     public bool IncludeCta { get; set; }
     public bool IncludeLinks { get; set; }
+
+    /// <summary>Pide una sección con una marca de experiencia pendiente, para que una persona ponga ahí un caso real.</summary>
+    public bool RequireExperience { get; set; }
 
     /// <summary>Temperatura del modelo (0.0–1.0).</summary>
     public double Temperature { get; set; } = 0.5;

@@ -14,7 +14,7 @@ public sealed class AutomationConfigurationDto
     public int FrequencyHours { get; set; } = 6;
     public int FrequencyMinutePart { get; set; } = 0;
     public bool RoundRobinTopics { get; set; } = true;
-    public string Country { get; set; } = "us";
+    public string Country { get; set; } = "es";
     public string Language { get; set; } = "es";
     public int MaxArticlesPerRun { get; set; } = 5;
     public int TargetWords { get; set; } = 1000;
@@ -23,7 +23,8 @@ public sealed class AutomationConfigurationDto
     // Generación avanzada
     public bool AutoStandards { get; set; } = true;
     public string ArticleTemplate { get; set; } = "news";
-    public string Tone { get; set; } = "informativo";
+    public string Tone { get; set; } = "amigable";
+    public bool RequireExperience { get; set; } = true;
     public int MinBlocks { get; set; } = 5;
     public bool IncludeList { get; set; } = true;
     public bool IncludeTable { get; set; }
@@ -82,6 +83,7 @@ public sealed class AutomationConfigurationDto
             AutoStandards = s.AutoStandards,
             ArticleTemplate = s.ArticleTemplate,
             Tone = s.Tone,
+            RequireExperience = s.RequireExperience,
             MinBlocks = standard?.MinBlocks ?? s.MinBlocks,
             IncludeList = s.IncludeList,
             IncludeTable = s.IncludeTable,
@@ -169,14 +171,15 @@ public sealed class AutomationConfigurationDto
             Paused = existing.Paused,
             FrequencyMinutes = Math.Max(1, FrequencyHours * 60 + FrequencyMinutePart),
             RoundRobinTopics = RoundRobinTopics,
-            Country = string.IsNullOrWhiteSpace(Country) ? "us" : Country.Trim(),
+            Country = string.IsNullOrWhiteSpace(Country) ? "es" : Country.Trim(),
             Language = string.IsNullOrWhiteSpace(Language) ? "es" : Language.Trim(),
             MaxArticlesPerRun = Math.Max(1, MaxArticlesPerRun),
             TargetWords = targetWords,
             MaxTokensPerArticle = maxTokens,
             AutoStandards = AutoStandards,
             ArticleTemplate = string.IsNullOrWhiteSpace(ArticleTemplate) ? "news" : ArticleTemplate.Trim(),
-            Tone = string.IsNullOrWhiteSpace(Tone) ? "informativo" : Tone.Trim(),
+            Tone = string.IsNullOrWhiteSpace(Tone) ? "amigable" : Tone.Trim(),
+            RequireExperience = RequireExperience,
             MinBlocks = minBlocks,
             IncludeList = IncludeList,
             IncludeTable = IncludeTable,

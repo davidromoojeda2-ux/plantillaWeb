@@ -270,4 +270,32 @@ public class McpServerTests(SiteFactory factory)
         Assert.Equal(unknown.StatusCode, response.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/mcp")).StatusCode);
     }
+
+    [Fact]
+    public async Task El_material_de_experiencia_se_guarda_y_solo_lo_lee_quien_puede_escribir()
+    {
+        var title = $"Borrador con caso {Guid.NewGuid():N}";
+        await using var writer = await ConnectAsync(await CreateKeyAsync("con-caso", ApiScopes.ContentRead, ApiScopes.ContentWrite));
+        var draft = NewDraft(title);
+        draft["experience"] = new
+        {
+            situation = "Casa en Getafe con 4 kWp", solution = "Se ajustó el inversor", origin = "lector",
+            attribution = "Marta, lectora de Getafe", permissionConfirmed = true, caseDate = "2026-06-01"
+        };
+
+        var created = await writer.CallToolAsync("articles_create_draft", draft);
+        Assert.True(created.IsError != true, TextOf(created));
+
+        var article = await Db.Articles.Find(a => a.Title == title).SingleAsync();
+        Assert.Equal(ArticleStatus.EnRevision, article.Status);
+        Assert.False(article.Experience!.PermissionConfirmed); // Un agente no puede confirmarlo.
+        Assert.DoesNotContain("Getafe", article.SearchText);
+
+        var read = new Dictionary<string, object?> { ["idOrSlug"] = article.Id };
+        Assert.DoesNotContain("4 kWp", TextOf(await writer.CallToolAsync("articles_get", read)));
+        await Db.Articles.UpdateOneAsync(a => a.Id == article.Id, Builders<Article>.Update.Set("Experience.PermissionConfirmed", true));
+        Assert.Contains("4 kWp", TextOf(await writer.CallToolAsync("articles_get", read)));
+        await using var reader = await ConnectAsync(await CreateKeyAsync("sin-caso", ApiScopes.ContentRead));
+        Assert.DoesNotContain("Getafe", TextOf(await reader.CallToolAsync("articles_get", read)));
+    }
 }

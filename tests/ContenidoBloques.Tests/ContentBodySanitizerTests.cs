@@ -269,7 +269,7 @@ public class ContentBodySanitizerTests
 
         var article = ArticleMapper.ToEntity(articleDto, domain);
         var response = ArticleMapper.ToDto(article);
-        var edit = ArticleMapper.ToEditDto(response);
+        var edit = ArticleMapper.ToEditDto(article);
 
         Assert.Equal(4, response.Blocks.Count);
         Assert.Equal(4, edit.Blocks.Count);

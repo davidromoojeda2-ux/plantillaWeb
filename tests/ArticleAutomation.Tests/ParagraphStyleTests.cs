@@ -271,8 +271,8 @@ public class ParagraphStyleTests
 
     private static GeneratedArticle Article(params ContentBlockDto[] blocks) => new()
     {
-        Title = "Título de prueba",
-        Summary = "Resumen de prueba del artículo.",
+        Title = "Título solar de prueba",
+        Summary = "Resumen de prueba del artículo, con la longitud que pide el panel SEO del sitio.",
         MetaDescription = "Meta descripción de prueba.",
         Tags = ["uno", "dos", "tres"],
         Blocks = [.. blocks]

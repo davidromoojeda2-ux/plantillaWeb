@@ -239,7 +239,7 @@ public class ArticleSaveRulesTests
         var (cover, url, images) = (before.CoverImageId, before.CoverImageUrl, before.ImageIds.ToList());
 
         var result = await Update().HandleAsync(new UpdateArticleCommand(
-            id, Application.Mappers.ArticleMapper.ToEditDto(Application.Mappers.ArticleMapper.ToDto(before)), ExpectedUpdatedAt: before.UpdatedAt));
+            id, Application.Mappers.ArticleMapper.ToEditDto(before), ExpectedUpdatedAt: before.UpdatedAt));
 
         Assert.True(result.IsSuccess, result.Error?.Message);
         Assert.Equal((cover, url), (_store[id].CoverImageId, _store[id].CoverImageUrl));

@@ -136,4 +136,86 @@ public class ArticleTransitionsTests
         Assert.Empty(article.DomainEvents);
         Assert.Equal(fecha, article.ScheduledAt);
     }
+
+    // ─── Marcas pendientes (cambio redaccion-con-experiencia) ──────────────────
+
+    private const string Pending = "[EXPERIENCIA PENDIENTE: caso de una avería del inversor]";
+
+    private static Article WithPendingMarker()
+    {
+        var article = NewArticle();
+        article.Blocks.Add(new ContentParagraphBlock { Text = RichText.Create(Pending, Pending) });
+        return article;
+    }
+
+    [Fact]
+    public void Con_una_marca_pendiente_no_se_puede_aprobar_y_el_error_la_cita()
+    {
+        var article = WithPendingMarker();
+        article.MarcarGeneradoPorIa(null, publicarAlAprobar: false, Now);
+
+        var ex = Assert.Throws<DomainValidationException>(() => article.Aprobar("editora", Now));
+
+        Assert.Contains(Pending, ex.Message);
+        Assert.Equal(nameof(Article.Blocks), ex.PropertyName);
+        Assert.Equal(ArticleStatus.EnRevision, article.Status);
+        Assert.Null(article.ReviewedAt);
+    }
+
+    [Fact]
+    public void Con_una_marca_pendiente_no_se_puede_publicar_ni_programar()
+    {
+        var article = WithPendingMarker();
+
+        Assert.Contains(Pending, Assert.Throws<DomainValidationException>(() => article.Publicar(Now)).Message);
+        Assert.Contains(Pending, Assert.Throws<DomainValidationException>(() => article.Programar(Now.AddDays(1), Now)).Message);
+        Assert.Equal(ArticleStatus.Borrador, article.Status);
+        Assert.Null(article.PublishedAt);
+        Assert.Empty(article.DomainEvents);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Una_marca_en_el_titulo_o_el_resumen_tambien_bloquea(bool inTitle)
+    {
+        var article = NewArticle();
+        if (inTitle) article.Title = Pending; else article.Summary = Pending;
+
+        Assert.Throws<DomainValidationException>(() => article.Publicar(Now));
+    }
+
+    [Fact]
+    public void Un_articulo_publicado_o_programado_no_admite_una_marca_nueva()
+    {
+        var published = NewArticle();
+        published.Publicar(Now);
+        published.Blocks = WithPendingMarker().Blocks;
+        var scheduled = NewArticle();
+        scheduled.Programar(Now.AddDays(1), Now);
+        scheduled.Blocks = WithPendingMarker().Blocks;
+
+        Assert.Throws<DomainValidationException>(published.ValidarInvariantes);
+        Assert.Throws<DomainValidationException>(scheduled.ValidarInvariantes);
+    }
+
+    [Fact]
+    public void Un_borrador_o_un_articulo_en_revision_si_admite_marcas()
+    {
+        var article = WithPendingMarker();
+        article.ValidarInvariantes();
+        article.EnviarARevision(Now);
+        article.ValidarInvariantes();
+    }
+
+    [Fact]
+    public void Otros_corchetes_no_impiden_publicar()
+    {
+        var article = NewArticle();
+        article.Blocks.Add(new ContentParagraphBlock { Text = RichText.Create("Precio [sic]", "Precio [sic]") });
+
+        article.Publicar(Now);
+
+        Assert.Equal(ArticleStatus.Publicado, article.Status);
+    }
 }

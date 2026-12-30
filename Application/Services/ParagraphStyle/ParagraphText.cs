@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Domain.Content;
 
 namespace Application.Services;
 
@@ -17,6 +18,9 @@ internal static class ParagraphText
     /// <summary>Indica si el texto trae marcado inline (enlaces, negritas) que no conviene partir.</summary>
     public static bool HasInlineMarkup(string? text) =>
         !string.IsNullOrEmpty(text) && text.Contains('<');
+
+    /// <summary>El párrafo es solo una marca pendiente: no se mide ni se une a otro, porque lo escribirá una persona.</summary>
+    public static bool IsPending(string? text) => PendingMarkers.IsOnly(StripTags(text));
 
     public static int CountWords(string? text)
     {

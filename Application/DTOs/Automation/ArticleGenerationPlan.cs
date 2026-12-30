@@ -1,3 +1,4 @@
+using Application.Services;
 using Domain.Entities;
 
 namespace Application.DTOs.Automation;
@@ -23,7 +24,15 @@ public sealed record ArticleGenerationPlan(
     bool IncludeCta,
     bool IncludeLinks,
     IReadOnlyDictionary<string, ParagraphStyleSetting>? ParagraphStyles = null,
-    string Language = "es");
+    string Language = "es",
+    bool RequireExperience = false)
+{
+    /// <summary>El artículo debe llevar una marca para un caso real. La plantilla «Caso práctico» la lleva siempre.</summary>
+    public bool NeedsExperienceGap => RequireExperience || NeedsCase;
+
+    /// <summary>La plantilla gira en torno a un caso real.</summary>
+    public bool NeedsCase => ParagraphStyleDefaults.Normalize(Template) == "case";
+}
 
 /// <summary>Construye el plan efectivo a partir de la configuración de automatización.</summary>
 public static class ArticleGenerationPlanner
@@ -54,6 +63,7 @@ public static class ArticleGenerationPlanner
             IncludeCta: settings.IncludeCta,
             IncludeLinks: settings.IncludeLinks,
             ParagraphStyles: settings.ParagraphStyles,
-            Language: settings.Language);
+            Language: settings.Language,
+            RequireExperience: settings.RequireExperience);
     }
 }

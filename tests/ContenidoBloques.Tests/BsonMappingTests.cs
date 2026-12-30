@@ -215,4 +215,25 @@ public class BsonMappingTests
         Assert.Null(old.DataReview);
         Assert.Empty(old.LinkPlacementNotes);
     }
+
+    [Fact]
+    public void AutomationSettings_guardada_conserva_su_tono_y_su_pais_y_exige_experiencia_si_no_dice_nada()
+    {
+        var stored = new AutomationSettings { Tone = "informativo", Country = "us" }.ToBsonDocument();
+        stored.Remove(nameof(AutomationSettings.RequireExperience));
+
+        var settings = BsonSerializer.Deserialize<AutomationSettings>(stored);
+
+        Assert.Equal(("informativo", "us", true), (settings.Tone, settings.Country, settings.RequireExperience));
+    }
+
+    [Fact]
+    public void AutomationDecision_guarda_los_avisos_y_lee_las_anteriores_sin_ellos()
+    {
+        var saved = new AutomationDecision { ValidationWarnings = ["Cifras sin fuente"] }.ToBsonDocument();
+        Assert.Equal(["Cifras sin fuente"], BsonSerializer.Deserialize<AutomationDecision>(saved).ValidationWarnings);
+
+        saved.Remove(nameof(AutomationDecision.ValidationWarnings));
+        Assert.Empty(BsonSerializer.Deserialize<AutomationDecision>(saved).ValidationWarnings);
+    }
 }

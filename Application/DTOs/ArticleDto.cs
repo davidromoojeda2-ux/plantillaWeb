@@ -43,4 +43,7 @@ public class ArticleDto
 
     /// <summary>Fecha/hora de publicación cuando el estado es "Programado".</summary>
     public DateTime? ScheduledAt { get; set; }
+
+    /// <summary>Caso real que aporta una persona. Privado. Sin valor, el artículo se queda sin material.</summary>
+    public ExperienceMaterialDto? Experience { get; set; }
 }

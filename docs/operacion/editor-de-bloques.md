@@ -57,6 +57,25 @@ La imagen de Docker lo compila siempre, y la compilación falla si no encuentra 
 - Las páginas Quiénes somos, Contacto, privacidad y cookies no cambian de dirección ni se eliminan: el sitio las enlaza siempre.
 - Un campo nuevo necesita `data-draft-field` (cuenta como cambio y entra en la copia local), su caso en `ApplyDraftFields` y, si el servidor puede rechazarlo, en `FocusFirstErrorAsync`.
 
+### Experiencia propia
+
+El panel «Experiencia propia» del artículo guarda un caso real para que la IA lo redacte: situación, problema, diagnóstico, solución, resultado, lección, origen, atribución, permiso y fecha.
+
+- **Es privado.** No sale en la web, en la búsqueda ni en los datos estructurados. Solo se publica lo que quede escrito en el cuerpo. No pongas datos personales: la IA recibe los textos del caso. Lo único personal que puede citar es la atribución («Marta, lectora de Getafe»).
+- **La IA solo lo usa si está completo:** la situación y, además, la solución o el resultado. Si el caso es de un lector o de un instalador, hace falta marcar «Tengo permiso para publicar este caso». El panel dice qué falta.
+- **Añadir hueco de experiencia**, en la barra del editor, pone `[EXPERIENCIA PENDIENTE: …]` después del bloque seleccionado. Con el material listo, «Corregir con IA» cambia la marca por una sección con el caso; sin material, la deja como está.
+- «Reescribir con IA» usa el material guardado y lo copia al artículo nuevo.
+- «Corregir con IA» no escribe en preguntas frecuentes, botones, pies de imagen, documentos ni vídeos: ahí, la marca la sustituyes tú.
+- **No está en el historial de versiones.** Si alguien retira su permiso, vacía el panel y guarda: no queda copia en ese artículo. Mira también los que se crearon a partir de él con «Reescribir con IA», y el cuerpo si ya se había contado.
+
+Un artículo con una marca pendiente se puede guardar, pero no aprobar, publicar ni programar. Hay tres, siempre en mayúsculas y con dos puntos:
+
+| Marca | Qué falta |
+|---|---|
+| `[EXPERIENCIA PENDIENTE: …]` | Un caso real |
+| `[DATO PENDIENTE: …]` | Una cifra o un dato comprobado |
+| `[FUENTE PENDIENTE: …]` | El enlace a la fuente |
+
 Las redes de la barra «Compartir» se eligen en Inicio, porque valen para todo el sitio.
 
 ## Bloques con reglas propias

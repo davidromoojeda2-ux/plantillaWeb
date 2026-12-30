@@ -1,5 +1,6 @@
 using Application.DTOs.Automation;
 using Application.DTOs.ContentBlocks;
+using Domain.Content;
 using Domain.Entities;
 
 namespace Application.Interfaces;
@@ -28,6 +29,12 @@ public sealed class ArticleRewriteRequest
     public bool IncludeLinks { get; set; }
 
     public List<InternalLinkCandidate> InternalLinks { get; set; } = [];
+
+    /// <summary>Caso real con el que redactar la experiencia; <c>null</c> si no hay o no se puede usar.</summary>
+    public ExperienceMaterial? Experience { get; set; }
+
+    /// <summary>Lo que no cumplió el intento anterior, para corregirlo en este.</summary>
+    public string? CorrectionHint { get; set; }
 
     public double Temperature { get; set; } = 0.5;
 

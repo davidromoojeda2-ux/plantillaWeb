@@ -27,6 +27,25 @@ Usa una clave distinta por persona y equipo: así puedes revocar una sin cortar 
 
 Ninguna herramienta publica, programa, aprueba ni borra. `comments_list` no devuelve datos de quien comenta.
 
+### Experiencia propia
+
+`articles_create_draft` y `articles_update_draft` aceptan `experience`, el caso real de una persona (guía
+`editor-de-bloques.md`). Un agente no debe inventarlo ni suponerlo.
+
+| Campo | Qué lleva |
+|---|---|
+| `situation`, `problem`, `diagnosis`, `solution`, `outcome`, `lesson` | El caso, sin datos personales |
+| `origin` | `propia`, `lector`, `instalador`, `documento` o `calculadora` |
+| `attribution` | Cómo se puede citar a quien lo cuenta: «Marta, lectora de Getafe» |
+| `permissionConfirmed` | Permiso de quien lo cuenta, obligatorio para usar casos de `lector` e `instalador`. Lo confirma una persona en el admin: lo que envíe un agente no cuenta |
+| `caseDate` | Fecha del caso (`2025-06-14`) |
+
+Al editar, lo que se envía sustituye el material entero; si no se envía, se conserva el que haya. Un permiso ya
+confirmado se mantiene mientras el caso no cambie.
+
+Como es privado, `articles_get` solo lo devuelve a las claves que también tienen `content:write`, en artículos en
+borrador o en revisión y si el caso se puede usar. Si le falta algo, devuelve el motivo en `experienceNotice`.
+
 ### Cifras de la calculadora
 
 Un agente con `solar:read` y `solar:propose` puede vigilar las cifras de la calculadora y proponer cambios (ADR-013):

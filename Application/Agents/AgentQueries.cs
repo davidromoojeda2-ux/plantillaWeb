@@ -3,6 +3,7 @@ using Application.DTOs;
 using Application.DTOs.ContentBlocks;
 using Application.Interfaces;
 using Application.Mappers;
+using Application.Security;
 using Application.Services;
 using Domain.Common;
 using Domain.Entities;
@@ -20,7 +21,8 @@ public sealed record AgentArticlePage(IReadOnlyList<AgentArticleSummary> Items, 
 public sealed record AgentArticle(
     string Id, string Title, string Slug, string Status, string Summary, IReadOnlyList<ContentBlockDto> Blocks,
     string Author, string? CategoryId, string? SubcategoryId, IReadOnlyList<string> Tags, string? CoverImageId,
-    string Origin, bool RequiresReview, DateTime? PublishedAt, DateTime? ScheduledAt, DateTime UpdatedAt)
+    string Origin, bool RequiresReview, DateTime? PublishedAt, DateTime? ScheduledAt, DateTime UpdatedAt,
+    ExperienceMaterialDto? Experience = null, string? ExperienceNotice = null)
 {
     public static AgentArticle From(ArticleResponseDto a) => new(
         a.Id, a.Title, a.Slug, a.Status, a.Summary, a.Blocks, a.Author, a.CategoryId, a.SubcategoryId, a.Tags,
@@ -79,7 +81,7 @@ internal sealed class SearchAgentArticlesHandler(IAgentArticleSearch search)
     }
 }
 
-internal sealed class GetAgentArticleHandler(IArticleRepository articles) : IQueryHandler<GetAgentArticleQuery, AgentArticle>
+internal sealed class GetAgentArticleHandler(IArticleRepository articles, ICurrentActor currentActor) : IQueryHandler<GetAgentArticleQuery, AgentArticle>
 {
     public async Task<Result<AgentArticle>> HandleAsync(GetAgentArticleQuery query, CancellationToken ct = default)
     {
@@ -88,9 +90,20 @@ internal sealed class GetAgentArticleHandler(IArticleRepository articles) : IQue
             : EntityId.IsValid(key) ? await articles.GetByIdAsync(key)
             : await articles.GetBySlugAsync(key);
 
-        return article is null
-            ? Error.NotFound("El artículo no existe.")
-            : AgentArticle.From(ArticleMapper.ToDto(article));
+        if (article is null)
+            return Error.NotFound("El artículo no existe.");
+
+        var result = AgentArticle.From(ArticleMapper.ToDto(article));
+
+        // El material puede llevar datos de otras personas y quien lee es una IA: solo si puede editar el artículo y el caso se puede usar.
+        var actor = await currentActor.GetAsync(ct);
+        if (article.Experience is not { } material || !actor.Can(Permission.ArticlesWrite)
+            || article.Status is not (ArticleStatus.Borrador or ArticleStatus.EnRevision))
+            return result;
+
+        return material.UnusableReason is { } reason
+            ? result with { ExperienceNotice = $"Hay un caso guardado que no se puede usar todavía. {reason}" }
+            : result with { Experience = ExperienceMapper.ToDto(material) };
     }
 }
 

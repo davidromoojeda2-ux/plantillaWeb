@@ -12,7 +12,7 @@ public class RestosDeLaIaTests
 {
     private static GeneratedArticle With(string paragraph)
     {
-        var article = TestArticles.Valid("Noticia de prueba");
+        var article = TestArticles.Valid("Noticia solar de prueba");
         article.Blocks.Add(new ContentParagraphBlockDto { Text = paragraph });
         return article;
     }
@@ -64,7 +64,7 @@ public class RestosDeLaIaTests
         var harness = new AutomationHarness();
         harness.Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()))
             .Callback<TopicGenerationRequest, CancellationToken>((request, _) => requests.Add(request))
-            .ReturnsAsync(() => requests.Count == 1 ? With("Espero que te sirva.") : TestArticles.Valid("Noticia de prueba"));
+            .ReturnsAsync(() => requests.Count == 1 ? With("Espero que te sirva.") : TestArticles.Valid("Noticia solar de prueba"));
 
         var run = await harness.CreateService().RunOnceAsync(AutomationTrigger.Manual, CancellationToken.None);
 

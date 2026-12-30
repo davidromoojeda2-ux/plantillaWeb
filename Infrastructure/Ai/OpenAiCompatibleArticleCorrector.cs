@@ -59,10 +59,10 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
     public static List<ContentBlockDto> MergePreservedBlocks(
         IReadOnlyList<ContentBlockDto> original, IReadOnlyList<ContentBlockDto> corrected)
     {
-        var textBlocks = corrected.Where(block => !IsPreserved(block)).ToList();
+        var textBlocks = corrected.Where(block => !CorrectionScope.IsPreserved(block)).ToList();
         var preserved = original
             .Select((block, index) => (block, index))
-            .Where(item => IsPreserved(item.block))
+            .Where(item => CorrectionScope.IsPreserved(item.block))
             .ToList();
 
         // De atrás hacia delante para que cada inserción no desplace los índices
@@ -70,23 +70,18 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
         for (var i = preserved.Count - 1; i >= 0; i--)
         {
             var (block, index) = preserved[i];
-            var textBefore = original.Take(index).Count(candidate => !IsPreserved(candidate));
+            var textBefore = original.Take(index).Count(candidate => !CorrectionScope.IsPreserved(candidate));
             textBlocks.Insert(Math.Min(textBefore, textBlocks.Count), block);
         }
 
         return textBlocks;
     }
 
-    private static bool IsPreserved(ContentBlockDto block) =>
-        block is ContentImageBlockDto or ContentDocumentBlockDto or ContentDividerBlockDto
-            or ContentFaqBlockDto or ContentCtaBlockDto or ContentVideoBlockDto or ContentAdBlockDto
-            or ContentQuoteBlockDto { SourceUrl: not null };
-
     internal static string BuildPrompt(ArticleCorrectionRequest request)
     {
         var language = OpenAiCompatibleArticleGenerator.DescribeLanguage(request.Language);
         var source = OpenAiCompatibleArticleRewriter.RenderBlocks(
-            request.Blocks, includeBlockNumbers: true, skip: IsPreserved);
+            request.Blocks, includeBlockNumbers: true, skip: CorrectionScope.IsPreserved);
         var profile = ParagraphStyleProfile.Resolve(
             request.Template, request.ParagraphStyles, request.Language);
 
@@ -131,9 +126,11 @@ public sealed class OpenAiCompatibleArticleCorrector : IAiArticleCorrector
             $"{profile.MinWords} y {profile.MaxWords}; divide los largos y amplía los cortos. " +
             "Reglas: primer bloque \"paragraph\"; sin encabezados de nivel 1; sin dos encabezados seguidos; tipos permitidos heading (2/3), paragraph, bullet-list, ordered-list, quote, callout, table y code. " +
             "No incluyas bloques image ni document: las imágenes, documentos, preguntas frecuentes, vídeos, botones y citas con fuente del artículo original se conservan automáticamente. " +
+            "\n" + EditorialPrompt.TitleAndSummary +
+            EditorialPrompt.Experience(request.Experience, hasText: true) +
             "Mantén el contenido 100% original y atribuye los datos a sus fuentes.";
     }
 
-    private const string SystemPrompt =
-        "Eres un editor SEO senior. Reescribes artículos existentes para corregir sus problemas editoriales, mantienes su voz y respondes únicamente con JSON válido y sin comentarios.";
+    private static readonly string SystemPrompt =
+        EditorialPrompt.System("un editor que corrige los problemas de artículos ya escritos sin cambiar su voz");
 }

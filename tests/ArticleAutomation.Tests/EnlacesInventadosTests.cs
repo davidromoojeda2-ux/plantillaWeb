@@ -30,7 +30,7 @@ public class EnlacesInventadosTests
 
     private static GeneratedArticle WithParagraph(string html)
     {
-        var article = TestArticles.Valid("Noticia con enlaces");
+        var article = TestArticles.Valid("Noticia solar con enlaces");
         article.Blocks.Insert(1, new ContentParagraphBlockDto { Text = html });
         return article;
     }
@@ -137,7 +137,7 @@ public class EnlacesInventadosTests
         harness.Ai.Setup(a => a.GenerateAsync(It.IsAny<TopicGenerationRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() =>
             {
-                var article = TestArticles.Valid("Noticia con anuncio");
+                var article = TestArticles.Valid("Noticia solar con anuncio");
                 var first = article.Blocks.FindIndex(b => b is ContentParagraphBlockDto);
                 article.Blocks.Insert(first + 1, new ContentParagraphBlockDto { Text = "Lee: <a href=\"/articulos/uno\">la guía uno</a>" });
                 return article;

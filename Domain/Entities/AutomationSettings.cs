@@ -34,7 +34,7 @@ public class AutomationSettings
     public bool DiscoverWithSerper { get; set; } = true;
 
     /// <summary>País (código gl) para las consultas de Serper.</summary>
-    public string Country { get; set; } = "us";
+    public string Country { get; set; } = "es";
 
     /// <summary>Idioma (código hl) para las consultas y la generación.</summary>
     public string Language { get; set; } = "es";
@@ -61,11 +61,14 @@ public class AutomationSettings
     /// <summary>Si es true, los estándares (bloques, tokens y tolerancia) se derivan de TargetWords.</summary>
     public bool AutoStandards { get; set; } = true;
 
-    /// <summary>Plantilla de estructura: "news", "informative", "comparative", "analysis", "guide", "tutorial", "faq", "ppa" o "job".</summary>
+    /// <summary>Plantilla de estructura: "news", "informative", "comparative", "analysis", "guide", "tutorial", "faq", "ppa", "job" o "case".</summary>
     public string ArticleTemplate { get; set; } = "news";
 
     /// <summary>Tono editorial: "informativo", "analitico", "cronica", "divulgativo" o "amigable".</summary>
-    public string Tone { get; set; } = "informativo";
+    public string Tone { get; set; } = "amigable";
+
+    /// <summary>Cada artículo sale con un hueco para un caso real, y no se puede aprobar hasta que una persona lo ponga.</summary>
+    public bool RequireExperience { get; set; } = true;
 
     /// <summary>Número mínimo de bloques del artículo (no se impone un máximo).</summary>
     public int MinBlocks { get; set; } = 5;

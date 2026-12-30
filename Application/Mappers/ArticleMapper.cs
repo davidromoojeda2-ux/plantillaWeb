@@ -32,7 +32,8 @@ public static class ArticleMapper
             CoverImageUrl = NullIfEmpty(dto.CoverImageUrl),
             ImageIds = DeriveImageIds(dto.CoverImageId, blocks),
             DocumentIds = MergeDocumentIds(dto.DocumentIds, blocks),
-            Featured = dto.Featured ?? false
+            Featured = dto.Featured ?? false,
+            Experience = ExperienceMapper.ToEntity(dto.Experience)
         };
     }
 
@@ -54,6 +55,7 @@ public static class ArticleMapper
         existing.ImageIds = DeriveImageIds(dto.CoverImageId, blocks);
         existing.DocumentIds = MergeDocumentIds(dto.DocumentIds, blocks);
         existing.Featured = dto.Featured ?? existing.Featured;
+        existing.Experience = ExperienceMapper.ToEntity(dto.Experience, existing.Experience);
         existing.UpdatedAt = DateTime.UtcNow;
 
         return existing;
@@ -117,9 +119,16 @@ public static class ArticleMapper
             .Distinct()
             .ToList();
 
-    public static ArticleDto ToEditDto(Article article) => ToEditDto(ToDto(article));
+    /// <summary>El artículo tal como está, listo para cambiar algo y volver a guardarlo.</summary>
+    public static ArticleDto ToEditDto(Article article)
+    {
+        var dto = ToEditDto(ToDto(article));
+        dto.Experience = ExperienceMapper.ToDto(article.Experience);
+        return dto;
+    }
 
-    public static ArticleDto ToEditDto(ArticleResponseDto article) => new()
+    // Sin el material de experiencia, que ese DTO no lleva: guardarlo así lo borraría.
+    private static ArticleDto ToEditDto(ArticleResponseDto article) => new()
     {
         Title = article.Title,
         Slug = article.Slug,

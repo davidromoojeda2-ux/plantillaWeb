@@ -7,6 +7,24 @@ public static class ArticleIssueSeverity
     public const string Warning = "warning";
 }
 
+/// <summary>Códigos de los hallazgos sobre experiencia y fuentes.</summary>
+public static class ArticleIssueCode
+{
+    /// <summary>Hay un hueco de experiencia y un caso real con el que la IA puede redactarlo.</summary>
+    public const string ExperiencePending = "experience-pending";
+
+    /// <summary>Hay un hueco de experiencia y falta el caso real, o no se puede usar.</summary>
+    public const string ExperienceMissing = "experience-missing";
+
+    /// <summary>El texto cuenta experiencia y el artículo no tiene ningún caso aportado.</summary>
+    public const string ExperienceClaim = "experience-claim";
+
+    public const string UnsourcedFigures = "unsourced-figures";
+
+    /// <summary>Solo lo resuelve una persona: la IA se inventaría el caso o la fuente.</summary>
+    public static bool NeedsPerson(string? code) => code is ExperienceMissing or ExperienceClaim or UnsourcedFigures;
+}
+
 /// <summary>
 /// Hallazgo accionable de la validación. Incluye el campo o los bloques a los que
 /// apunta para que el editor pueda llevar al usuario al punto observado.

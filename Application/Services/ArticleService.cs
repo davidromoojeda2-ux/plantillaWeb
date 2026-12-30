@@ -17,6 +17,9 @@ public interface IArticleService
     Task<List<ArticleResponseDto>> GetFeaturedAsync(int take = ArticleDisplayLimits.HeroFeaturedLimit);
     Task<ArticleResponseDto?> GetBySlugAsync(string slug);
     Task<ArticleResponseDto?> GetByIdAsync(string id);
+
+    /// <summary>Material de experiencia del artículo. Va aparte porque es privado: el artículo que devuelve este servicio también lo leen las páginas públicas.</summary>
+    Task<ExperienceMaterialDto?> GetExperienceAsync(string id);
     Task<List<ArticleResponseDto>> GetAllAdminAsync(int page = 1, int pageSize = 50);
     Task IncrementViewCountAsync(string id);
     Task<List<ArticleResponseDto>> GetRecommendedAsync(string currentArticleId, string? categoryId, int take = 3);
@@ -79,6 +82,9 @@ public class ArticleService(IArticleRepository repo) : IArticleService
         var article = await _repo.GetByIdAsync(id);
         return article is not null ? ArticleMapper.ToDto(article) : null;
     }
+
+    public async Task<ExperienceMaterialDto?> GetExperienceAsync(string id) =>
+        ExperienceMapper.ToDto((await _repo.GetByIdAsync(id))?.Experience);
 
     public async Task<List<ArticleResponseDto>> GetAllAdminAsync(int page = 1, int pageSize = 50) =>
         ArticleMapper.ToDtoList(await _repo.GetAllAsync((page - 1) * pageSize, pageSize));

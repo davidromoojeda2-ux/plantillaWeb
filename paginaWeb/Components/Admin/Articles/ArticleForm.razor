@@ -191,6 +191,8 @@
                     <ArticleCoverField Value="_cover" ValueChanged="CoverChanged" ArticleId="@Id" InheritedUrl="@_inheritedCover"
                                        CanManageMedia="_options.Permissions.CanManageMedia" Pick="PickCoverAsync" />
 
+                    <ArticleExperienceField @bind-Value="_experience" Error="@ErrorFor("Experience")" />
+
                     @if (_ready)
                     {
                         <section aria-label="SEO" class="admin-card overflow-hidden">

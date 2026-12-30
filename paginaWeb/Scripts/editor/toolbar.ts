@@ -8,6 +8,8 @@ import { openShortcuts } from './menus.ts';
 export class Toolbar {
   readonly element = element('div', 'cbe-toolbar');
   private readonly add: HTMLButtonElement;
+  /** Solo en los artículos. */
+  private readonly gap: HTMLButtonElement | null;
   private readonly undo: HTMLButtonElement;
   private readonly redo: HTMLButtonElement;
   private readonly counter = element('span', 'cbe-toolbar-counter');
@@ -19,6 +21,10 @@ export class Toolbar {
     this.add = actionButton('cbe-toolbar-btn cbe-toolbar-btn-primary', `${ICONS.plus}<span>Añadir bloque</span>`,
       () => editor.openInserterAfter(editor.selected, this.add));
     this.add.title = 'Insertar un bloque después del bloque seleccionado';
+    this.gap = editor.config.articleBlocks
+      ? actionButton('cbe-toolbar-btn', '<span>Añadir hueco de experiencia</span>', () => editor.insertExperienceGap())
+      : null;
+    if (this.gap) this.gap.title = 'Marca dónde irá un caso real, después del bloque seleccionado. No se podrá publicar hasta sustituirla';
     this.undo = iconAction(`Deshacer (${keyHint(MOD, 'Z')})`, ICONS.undo, () => editor.undo());
     this.redo = iconAction(`Rehacer (${keyHint(MOD, 'Y')})`, ICONS.redo, () => editor.redo());
     this.counter.setAttribute('aria-live', 'polite');
@@ -26,7 +32,7 @@ export class Toolbar {
 
     const history = element('div', 'cbe-toolbar-group');
     history.append(this.undo, this.redo);
-    this.element.append(this.add, element('span', 'cbe-toolbar-separator'), history,
+    this.element.append(this.add, ...(this.gap ? [this.gap] : []), element('span', 'cbe-toolbar-separator'), history,
       element('span', 'cbe-toolbar-spacer'), this.counter, help);
   }
 
@@ -36,6 +42,7 @@ export class Toolbar {
     this.undo.disabled = !history.canUndo;
     this.redo.disabled = !history.canRedo;
     this.add.disabled = isFull;
+    if (this.gap) this.gap.disabled = isFull;
     this.counter.textContent = `${count} / ${config.maxBlocks} bloque${config.maxBlocks === 1 ? '' : 's'}`;
     this.counter.title = isFull
       ? 'Has alcanzado el máximo de bloques'

@@ -49,6 +49,9 @@ public sealed record SeoContent(
     /// <summary>Lo que el resumen repite de otros publicados; <c>null</c> si es propio.</summary>
     public SummaryRepetition? Repetition { get; init; }
 
+    /// <summary>Marcas «[… PENDIENTE: …]» que quedan en el cuerpo.</summary>
+    public int PendingMarkers { get; init; }
+
     /// <summary>Enlaces internos que incumplen el reparto.</summary>
     public IReadOnlyList<LinkPlacementIssue> LinkPlacement { get; init; } = [];
 
@@ -67,7 +70,7 @@ public sealed record SeoContent(
             article.Blocks.OfType<ContentHeadingBlock>().Any(),
             WordsIn(article.SearchText),
             article.UpdatedAt,
-            links);
+            links) { PendingMarkers = article.GetPendingMarkers().Count };
     }
 
     public static SeoContent From(
@@ -86,7 +89,11 @@ public sealed record SeoContent(
             blocks.OfType<ContentHeadingBlockDto>().Any(),
             CountWords(blocks),
             updatedAt,
-            links);
+            links)
+        {
+            PendingMarkers = blocks.Sum(block => GeneratedArticleText.MarkersOf(block).Count)
+                + Domain.Content.PendingMarkers.In(draft.Title).Count + Domain.Content.PendingMarkers.In(draft.Summary).Count
+        };
     }
 
     /// <summary>Mide el texto que se publica, con la misma regla que la página: <see cref="ImageAlt"/>.</summary>

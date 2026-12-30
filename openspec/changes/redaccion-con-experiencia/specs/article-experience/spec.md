@@ -47,6 +47,16 @@ considerarlo utilizable. Un material sin el permiso que necesita MUST NOT llegar
   permiso confirmado
 - **THEN** la petición a la IA no incluye el material y las marcas de experiencia pendiente se conservan
 
+#### Scenario: Un agente marca el permiso
+
+- **WHEN** un agente envía por MCP un material de origen «lector» con el permiso confirmado
+- **THEN** el material se guarda sin permiso, y no se puede usar hasta que una persona lo confirme en el admin
+
+#### Scenario: El lector retira su permiso
+
+- **WHEN** una editora vacía el panel «Experiencia propia» y guarda, y después restaura una versión anterior
+- **THEN** el historial no contiene el material y la restauración no lo recupera
+
 ### Requirement: El material de experiencia es privado
 
 El material de experiencia MUST NOT aparecer en las páginas públicas, en los datos estructurados, en los
@@ -67,8 +77,8 @@ la atribución publicable.
 ### Requirement: Marcas de contenido pendiente
 
 El sistema SHALL reconocer como marca pendiente un texto entre corchetes que empiece por «EXPERIENCIA
-PENDIENTE», «DATO PENDIENTE» o «FUENTE PENDIENTE», seguido de dos puntos y una explicación. Un artículo con al
-menos una marca pendiente en cualquiera de sus bloques MUST NOT poder aprobarse, publicarse ni programarse, por
+PENDIENTE», «DATO PENDIENTE» o «FUENTE PENDIENTE», seguido de dos puntos y una explicación, aunque falte el
+corchete de cierre. Un artículo con al menos una marca pendiente en el título, el resumen o cualquiera de sus bloques MUST NOT poder aprobarse, publicarse ni programarse, por
 ningún camino (admin, MCP ni automatización). El rechazo MUST indicar qué marcas quedan.
 
 #### Scenario: Aprobar un artículo con un hueco de experiencia
@@ -128,6 +138,11 @@ intactas las marcas de experiencia pendiente.
 - **THEN** la validación pide rellenar el panel «Experiencia propia» y la propuesta conserva la marca sin
   cambios
 
+#### Scenario: La IA borra la marca sin escribir el caso
+
+- **WHEN** hay material utilizable y la IA devuelve el artículo sin la marca y sin contar el caso
+- **THEN** el sistema lo pide otra vez y, si persiste, repone la marca y avisa
+
 #### Scenario: Reescribir con IA con material
 
 - **WHEN** una editora usa «Reescribir con IA» en un artículo con material utilizable
@@ -162,6 +177,11 @@ aviso.
 #### Scenario: Ejemplo hipotético permitido
 
 - **WHEN** el texto generado dice «Supongamos una casa en Madrid con 80 € de luz al mes…»
+- **THEN** la validación no lo trata como experiencia inventada
+
+#### Scenario: Noticia con nombre o con fuente
+
+- **WHEN** el texto dice «La empresa Iberdrola instaló 500 MW en 2023» o cita la fuente con «según…»
 - **THEN** la validación no lo trata como experiencia inventada
 
 #### Scenario: Una persona escribe su propia experiencia en el editor

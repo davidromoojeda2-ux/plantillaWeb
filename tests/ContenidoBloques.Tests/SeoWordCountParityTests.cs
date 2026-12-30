@@ -63,6 +63,51 @@ public class SeoWordCountParityTests
         Assert.Equal(panel, WordsInForm(block));
     }
 
+    // Cada campo de texto de cada bloque, con una marca pendiente.
+    public static TheoryData<ContentBlockDto, int> Marked()
+    {
+        const string m = "[DATO PENDIENTE: precio medio con fuente]";
+        return new()
+        {
+            { new ContentParagraphBlockDto { Text = $"Cuesta <strong>{m}</strong>." }, 1 },
+            { new ContentParagraphBlockDto { Text = "Cuesta [<strong>DATO PENDIENTE:</strong> precio]." }, 1 },
+            { new ContentParagraphBlockDto { Text = "Cuesta [DATO&nbsp;PENDIENTE: precio]." }, 1 },
+            { new ContentHeadingBlockDto { Level = 2, Text = m }, 1 },
+            { new ContentBulletListBlockDto { Items = [m, "dos", m] }, 2 },
+            { new ContentOrderedListBlockDto { Items = [m] }, 1 },
+            { new ContentQuoteBlockDto { Text = m, Attribution = m }, 2 },
+            { new ContentCalloutBlockDto { Variant = "info", Title = m, Text = m }, 2 },
+            { new ContentImageBlockDto { Url = "/uploads/a.webp", Alt = m, Caption = m, Credit = m }, 3 },
+            { new ContentDocumentBlockDto { DocumentId = "b00000000000000000000001", Title = m, Description = m }, 2 },
+            { new ContentTableBlockDto { Headers = [m], Rows = [[m]], Caption = m }, 3 },
+            { new ContentCodeBlockDto { Code = m }, 1 },
+            { new ContentFaqBlockDto { Questions = [new() { Question = m, Answer = m }] }, 2 },
+            { new ContentCtaBlockDto { Title = m, Text = m, ButtonText = m, Url = "/calculadora" }, 3 },
+            { new ContentVideoBlockDto { VideoId = "dQw4w9WgXcQ", Title = m }, 1 }
+        };
+    }
+
+    [Theory]
+    [MemberData(nameof(Marked), DisableDiscoveryEnumeration = true)]
+    public void Las_marcas_pendientes_se_cuentan_igual_en_el_formulario_y_una_vez_guardadas(ContentBlockDto block, int expected)
+    {
+        var sanitizer = new ContentBodySanitizer(Sanitizer, Options.Create(new ContentSecurityOptions()));
+        var saved = new Article { Blocks = [.. sanitizer.Sanitize([block])] };
+
+        Assert.Equal(expected, SeoContent.From(saved, NoLinks, NoImages).PendingMarkers);
+        Assert.Equal(expected, SeoContent.From(
+            new ArticleSeoDraft("Título", "Resumen", "slug", null, null, null), [block], null, NoLinks, NoImages).PendingMarkers);
+    }
+
+    [Fact]
+    public void Las_marcas_del_titulo_y_del_resumen_tambien_se_cuentan()
+    {
+        const string m = "[DATO PENDIENTE: precio]";
+
+        Assert.Equal(2, SeoContent.From(new Article { Title = m, Summary = m }, NoLinks, NoImages).PendingMarkers);
+        Assert.Equal(2, SeoContent.From(new ArticleSeoDraft(m, m, "slug", null, null, null), [], null, NoLinks, NoImages).PendingMarkers);
+    }
+
     private static readonly InternalLinks NoLinks = new([], [], null);
     private static readonly Dictionary<string, ImageMetadataResponseDto> NoImages = [];
 

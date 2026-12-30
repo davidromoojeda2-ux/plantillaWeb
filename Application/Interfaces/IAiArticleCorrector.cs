@@ -1,5 +1,6 @@
 using Application.DTOs.Automation;
 using Application.DTOs.ContentBlocks;
+using Domain.Content;
 using Domain.Entities;
 
 namespace Application.Interfaces;
@@ -25,6 +26,9 @@ public sealed class ArticleCorrectionRequest
 
     /// <summary>Enlaces internos con los que sustituir enlaces caídos.</summary>
     public List<InternalLinkCandidate> InternalLinks { get; set; } = [];
+
+    /// <summary>Caso real con el que redactar la experiencia; <c>null</c> si no hay o no se puede usar.</summary>
+    public ExperienceMaterial? Experience { get; set; }
 
     public double Temperature { get; set; } = 0.3;
     public int MaxTokens { get; set; } = 4000;

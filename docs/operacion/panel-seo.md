@@ -4,12 +4,14 @@
 de artículo repite las mismas comprobaciones sobre lo que estás escribiendo. La herramienta MCP `content_health` usa las
 mismas reglas (`Application/Seo/SeoRules.cs`), así que los tres dan los mismos avisos.
 
-Ningún aviso impide guardar ni publicar.
+Ningún aviso impide guardar. Tampoco publicar, salvo el de contenido pendiente: un artículo con marcas no se puede aprobar,
+publicar ni programar.
 
 ## Qué comprueba
 
 | Aviso | Cuándo sale | Gravedad |
 |---|---|---|
+| Contenido pendiente | Queda alguna marca `[EXPERIENCIA PENDIENTE: …]`, `[DATO PENDIENTE: …]` o `[FUENTE PENDIENTE: …]` en el cuerpo; dice cuántas (ver `editor-de-bloques.md`) | Error |
 | Título corto / largo | Menos de 20 o más de 65 caracteres | Aviso |
 | Título con el nombre del sitio | Con « - unautonomo» no cabe en unos 600 píxeles, igual que en la vista previa | Información |
 | Sin resumen | Está vacío | Error |
@@ -29,6 +31,9 @@ Ningún aviso impide guardar ni publicar.
 | Nadie lo enlaza | Ningún artículo publicado lo enlaza | Información |
 
 Las medidas son recomendaciones propias, no límites de Google.
+
+Las medidas del título y del resumen también se le exigen a la IA cuando genera, reescribe o corrige: salen de `SeoRules`, así
+que cambiar un límite ahí cambia el panel y la automatización a la vez.
 
 ## Enlaces internos
 
@@ -67,7 +72,7 @@ El título y el resumen se muestran con los recortes habituales. Google puede en
 
 ## Por dónde empezar
 
-1. «Con errores»: enlaces rotos y artículos sin resumen.
+1. «Con errores»: contenido pendiente, enlaces rotos y artículos sin resumen.
 2. «Nadie lo enlaza»: añade un enlace desde un artículo relacionado.
 3. «Desactualizado»: revisa cifras, ayudas y normativa antes de volver a guardar.
 

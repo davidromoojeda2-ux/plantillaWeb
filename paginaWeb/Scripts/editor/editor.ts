@@ -198,6 +198,13 @@ export class Editor implements BlockContext {
     openInserter(this, anchor, (option) => this.insert(index, option.type, { level: option.level }));
   }
 
+  /** Deja una marca donde irá un caso real. El servidor no deja aprobar ni publicar mientras quede alguna. */
+  insertExperienceGap(): void {
+    const index = this.selected ? this.blocks.indexOf(this.selected) + 1 : this.blocks.length;
+    const gap = this.insert(index, 'paragraph', { text: EXPERIENCE_GAP });
+    gap?.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
   move(block: EditorBlock, delta: number): void {
     const to = this.blocks.indexOf(block) + delta;
     if (to < 0 || to >= this.blocks.length) return;
@@ -466,6 +473,10 @@ export class Editor implements BlockContext {
     }
   }
 }
+
+/** La forma de la marca la reconoce `PendingMarkers` en el servidor. */
+const EXPERIENCE_GAP =
+  '[EXPERIENCIA PENDIENTE: caso real con la situación, el problema, la solución, el resultado y la lección]';
 
 /** Bloques que no pueden guardar el texto de otro. */
 const WITHOUT_TEXT: readonly BlockType[] = ['divider', 'ad', 'video'];
