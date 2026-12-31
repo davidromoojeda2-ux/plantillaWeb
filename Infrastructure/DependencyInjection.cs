@@ -23,6 +23,7 @@ using Infrastructure.Solar.Report;
 using Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Infrastructure;
 
@@ -109,10 +110,9 @@ public static class DependencyInjection
         services.AddHttpClient<IAiArticleRewriter, OpenAiCompatibleArticleRewriter>();
         services.AddHttpClient<IAiArticleCorrector, OpenAiCompatibleArticleCorrector>();
         services.AddHttpClient<IProviderBalanceService, ProviderBalanceService>();
-        services.AddHttpClient<IArticleLinkChecker, ArticleLinkChecker>(client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(10);
-        });
+        services.AddHttpClient<IArticleLinkChecker, ArticleLinkChecker>()
+            .ConfigurePrimaryHttpMessageHandler(services => ArticleLinkChecker.CreateHandler(
+                allowLoopback: services.GetRequiredService<IHostEnvironment>().IsDevelopment()));
 
         // Casos de uso para agentes (ADR-008)
         services.AddScoped<IAgentArticleSearch, AgentArticleSearch>();

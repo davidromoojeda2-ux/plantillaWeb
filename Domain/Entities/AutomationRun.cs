@@ -91,6 +91,9 @@ public class GeneratedArticleInfo
     /// <summary>Enlaces internos que se quitaron por el reparto (demasiados, seguidos, repetidos…), con el motivo.</summary>
     public List<string> LinkPlacementNotes { get; set; } = [];
 
+    /// <summary>Lo que conviene mirar antes de aprobarlo: cifras sin fuente y datos personales en el texto.</summary>
+    public List<string> Warnings { get; set; } = [];
+
     /// <summary>Revisión de datos independiente. <c>null</c> en las corridas anteriores a esta comprobación.</summary>
     public AutomationDataReview? DataReview { get; set; }
 }

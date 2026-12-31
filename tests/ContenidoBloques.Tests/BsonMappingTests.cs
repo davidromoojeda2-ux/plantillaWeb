@@ -214,6 +214,7 @@ public class BsonMappingTests
         var old = BsonSerializer.Deserialize<GeneratedArticleInfo>(new BsonDocument { { "ArticleId", "a1" }, { "Title", "t" } });
         Assert.Null(old.DataReview);
         Assert.Empty(old.LinkPlacementNotes);
+        Assert.Empty(old.Warnings);
     }
 
     [Fact]

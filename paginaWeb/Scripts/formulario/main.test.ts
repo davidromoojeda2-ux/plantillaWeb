@@ -12,11 +12,12 @@ const options = (extra: Partial<FormOptions> = {}): FormOptions =>
 const stream = (json: string) => ({ arrayBuffer: async () => new TextEncoder().encode(json).buffer as ArrayBuffer });
 const stored = () => window.localStorage.getItem('borrador:articulo:7:ana');
 
-function page(): { host: HTMLElement; title: HTMLInputElement; featured: HTMLInputElement } {
+function page(extra = ''): { host: HTMLElement; title: HTMLInputElement; featured: HTMLInputElement } {
   document.body.innerHTML = `
     <form>
       <input id="title" data-draft-field="title" value="Mi título">
       <input id="featured" type="checkbox" data-draft-field="featured">
+      ${extra}
       <div id="host" data-article-id="7" data-article-blocks="true"></div>
     </form>`;
   return {
@@ -51,8 +52,8 @@ const type = (input: HTMLInputElement, value: string) => {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 };
 
-async function open(body: unknown[], extra: Partial<FormOptions> = {}, ref = dotNet()) {
-  const dom = page();
+async function open(body: unknown[], extra: Partial<FormOptions> = {}, ref = dotNet(), html = '') {
+  const dom = page(html);
   await mountForm(dom.host, stream(JSON.stringify(body)), ref, options(extra));
   return { ...dom, ref, cards: () => [...dom.host.querySelectorAll<HTMLElement>('.cbe-block')] };
 }
@@ -65,6 +66,7 @@ const beforeUnload = () => {
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-01T10:00:00Z'));
   document.execCommand = vi.fn(() => true);
@@ -251,6 +253,83 @@ describe('copia local', () => {
     type(title, 'Otro');
     beforeUnload();
     expect(JSON.parse(stored()!).fields.title).toBe('Otro');
+  });
+
+  describe('campos privados', () => {
+    const html = '<textarea id="caso" data-draft-field="caso" data-draft-private>Guardado</textarea>';
+    const caso = () => document.getElementById('caso') as HTMLInputElement;
+    const tab = () => window.sessionStorage.getItem('borrador:articulo:7:ana');
+    const openPrivate = () => open([paragraph('uno')], {}, dotNet(), html);
+
+    test('no se escriben en localStorage: solo en la pestaña, y se recuperan al volver', async () => {
+      const { title } = await openPrivate();
+      type(title, 'Otro');
+      type(caso(), 'Chalet de Marta');
+      vi.advanceTimersByTime(DELAY_MS);
+      expect(stored()).not.toContain('Marta');
+      expect(stored()).not.toContain('caso');
+      expect(tab()).toContain('Marta');
+      unmountForm();
+      await openPrivate();
+      expect(findDraft()?.fields).toMatchObject({ title: 'Otro', caso: 'Chalet de Marta' });
+    });
+
+    test('al cerrar la pestaña se pierden y lo demás se recupera, sin tocar lo guardado', async () => {
+      const { title } = await openPrivate();
+      type(title, 'Otro');
+      type(caso(), 'Chalet de Marta');
+      unmountForm();
+      window.sessionStorage.clear();
+      await openPrivate();
+      const draft = findDraft();
+      expect(draft?.fields.title).toBe('Otro');
+      expect(draft?.fields).not.toHaveProperty('caso');
+    });
+
+    test('si se sale en otra pestaña, lo que se siga escribiendo aquí ya no guarda lo privado', async () => {
+      const { title } = await openPrivate();
+      type(caso(), 'Chalet de Marta');
+      vi.advanceTimersByTime(DELAY_MS);
+      window.localStorage.setItem('panel:salida', String(Date.now()));
+      type(title, 'Otro');
+      vi.advanceTimersByTime(DELAY_MS);
+      expect(stored()).toContain('Otro');
+      expect(tab()).toBeNull();
+    });
+
+    test('si solo cambió lo privado y ya no está, no se ofrece nada', async () => {
+      await openPrivate();
+      type(caso(), 'Chalet de Marta');
+      unmountForm();
+      window.sessionStorage.clear();
+      await openPrivate();
+      expect(findDraft()).toBeNull();
+      expect(stored()).toBeNull();
+    });
+
+    test('se borran al guardar y al descartar', async () => {
+      await openPrivate();
+      type(caso(), 'Chalet de Marta');
+      vi.advanceTimersByTime(DELAY_MS);
+      readForSave();
+      markSaved('v2');
+      expect(tab()).toBeNull();
+      type(caso(), 'Otro caso');
+      unmountForm();
+      await openPrivate();
+      expect(findDraft()).not.toBeNull();
+      discardDraft();
+      expect(tab()).toBeNull();
+    });
+
+    test('al abrir un formulario se quitan de las copias antiguas, de cualquier artículo', async () => {
+      const old = (title: string) => JSON.stringify({ fields: { title, caso: 'Chalet de Marta' }, body: '[]', version: 'v1', savedAt: Date.now() });
+      window.localStorage.setItem('borrador:articulo:8:ana', old('Ocho'));
+      await openPrivate();
+      const left = window.localStorage.getItem('borrador:articulo:8:ana');
+      expect(left).not.toContain('Marta');
+      expect(JSON.parse(left!).fields).toEqual({ title: 'Ocho' });
+    });
   });
 
   test('sin clave no hay copia', async () => {

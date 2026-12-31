@@ -4,13 +4,14 @@ const DANGEROUS_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 
 const LINK_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
 
 export function plainText(html: string): string {
-  const container = document.createElement('div');
   // Los saltos de línea y cierres de bloque separan palabras: sin esto, «contacto<br>Titular»
   // acaba como «contactoTitular» al convertir un párrafo en encabezado.
-  container.innerHTML = html
+  const text = html
     .replace(/<\s*br\s*\/?>/gi, ' ')
     .replace(/<\s*\/\s*(p|div|li|h[1-6]|blockquote)\s*>/gi, ' ');
-  return (container.textContent ?? '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  // En un documento aparte, donde un `onerror` no se ejecuta ni una imagen se pide.
+  const { body } = new DOMParser().parseFromString(`<body>${text}</body>`, 'text/html');
+  return (body.textContent ?? '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 export function isSafeHref(value: string): boolean {

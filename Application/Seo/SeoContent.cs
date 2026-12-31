@@ -158,7 +158,7 @@ public sealed record SeoContent(
         : WebUtility.HtmlDecode(InlineTag.Replace(BlockTag.Replace(html, " "), string.Empty));
 
     private static readonly Regex BlockTag = new(
-        @"<\s*/?\s*(br|p|div|li|h[1-6]|blockquote|tr|td|th|table|ul|ol|pre)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        @"<\s*/?\s*(br|p|div|li|h[1-6]|blockquote|tr|td|th|table|ul|ol|pre)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
 
-    private static readonly Regex InlineTag = new(@"</?[a-zA-Z][^>]*>", RegexOptions.Compiled);
+    private static readonly Regex InlineTag = new(@"</?[a-zA-Z][^>]*>", RegexOptions.NonBacktracking);
 }

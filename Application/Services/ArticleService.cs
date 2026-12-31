@@ -1,9 +1,11 @@
+using Application.Articles;
 using Application.Configuration;
 using Application.DTOs;
 using Application.DTOs.Automation;
 using Application.Interfaces;
 using Application.Mappers;
 using Application.PublicSite;
+using Application.Security;
 using Domain.Entities;
 
 namespace Application.Services;
@@ -18,8 +20,8 @@ public interface IArticleService
     Task<ArticleResponseDto?> GetBySlugAsync(string slug);
     Task<ArticleResponseDto?> GetByIdAsync(string id);
 
-    /// <summary>Material de experiencia del artículo. Va aparte porque es privado: el artículo que devuelve este servicio también lo leen las páginas públicas.</summary>
-    Task<ExperienceMaterialDto?> GetExperienceAsync(string id);
+    /// <summary>Material de experiencia del artículo. Va aparte porque es privado: el artículo que devuelve este servicio también lo leen las páginas públicas. Solo lo da a quien puede editar el artículo; si no, <c>null</c>.</summary>
+    Task<ExperienceMaterialDto?> GetExperienceAsync(string id, Actor actor);
     Task<List<ArticleResponseDto>> GetAllAdminAsync(int page = 1, int pageSize = 50);
     Task IncrementViewCountAsync(string id);
     Task<List<ArticleResponseDto>> GetRecommendedAsync(string currentArticleId, string? categoryId, int take = 3);
@@ -83,8 +85,8 @@ public class ArticleService(IArticleRepository repo) : IArticleService
         return article is not null ? ArticleMapper.ToDto(article) : null;
     }
 
-    public async Task<ExperienceMaterialDto?> GetExperienceAsync(string id) =>
-        ExperienceMapper.ToDto((await _repo.GetByIdAsync(id))?.Experience);
+    public async Task<ExperienceMaterialDto?> GetExperienceAsync(string id, Actor actor) =>
+        await _repo.GetByIdAsync(id) is { } article && ArticleAccess.CanEdit(actor, article) ? ExperienceMapper.ToDto(article.Experience) : null;
 
     public async Task<List<ArticleResponseDto>> GetAllAdminAsync(int page = 1, int pageSize = 50) =>
         ArticleMapper.ToDtoList(await _repo.GetAllAsync((page - 1) * pageSize, pageSize));

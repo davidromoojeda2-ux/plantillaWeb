@@ -84,7 +84,8 @@
             <p class="mt-1.5 px-3 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-brand-ink">@site</p>
         </div>
 
-        <nav aria-label="Menú del panel" class="flex-1 px-5 py-2 overflow-y-auto">
+        @* relative: si no, los textos sr-only de dentro se colocan respecto a la página y la alargan más allá de la pantalla. *@
+        <nav aria-label="Menú del panel" class="relative flex-1 px-5 py-2 overflow-y-auto">
             @foreach (var group in groups)
             {
                 var items = group.Items.Where(i => i.Required is not { } required || User.Can(required)).ToList();

@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using Application.Agents;
 using Application.Common;
 using Microsoft.Extensions.Logging;
@@ -23,7 +21,7 @@ public sealed class SafeImageDownloader(HttpClient http, ILogger<SafeImageDownlo
         AllowAutoRedirect = false,
         UseProxy = false,
         UseCookies = false,
-        ConnectCallback = ConnectToPublicAddressAsync
+        ConnectCallback = (context, ct) => PublicAddress.ConnectAsync(context.DnsEndPoint, allowLoopback: false, ct)
     };
 
     public async Task<Result<RemoteImage>> DownloadAsync(Uri url, CancellationToken ct = default)
@@ -85,25 +83,5 @@ public sealed class SafeImageDownloader(HttpClient http, ILogger<SafeImageDownlo
         var name = Path.GetFileName(Uri.UnescapeDataString(url.AbsolutePath));
         name = string.Concat(name.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '-')).Trim('.', '-');
         return name.Length == 0 ? "imagen" : name[..Math.Min(name.Length, 120)];
-    }
-
-    private static async ValueTask<Stream> ConnectToPublicAddressAsync(SocketsHttpConnectionContext context, CancellationToken ct)
-    {
-        var addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, ct);
-        var allowed = addresses.Where(PublicAddress.IsPublic).ToArray();
-        if (allowed.Length == 0)
-            throw new HttpRequestException("La dirección no es pública.");
-
-        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-        try
-        {
-            await socket.ConnectAsync(allowed, context.DnsEndPoint.Port, ct);
-            return new NetworkStream(socket, ownsSocket: true);
-        }
-        catch
-        {
-            socket.Dispose();
-            throw;
-        }
     }
 }

@@ -6,7 +6,7 @@ using Domain.Content;
 namespace Application.Services;
 
 /// <summary>
-/// Lo que el editor avisa sobre la experiencia propia y las fuentes. Nunca impide guardar: quien escribe puede contar algo que vivió.
+/// Lo que el editor avisa sobre la experiencia propia, las fuentes y los datos personales. Nunca impide guardar: quien escribe puede contar algo que vivió.
 /// </summary>
 internal static class ExperienceReview
 {
@@ -41,6 +41,9 @@ internal static class ExperienceReview
         var figures = UnsourcedFigures.In(blocks);
         if (UnsourcedFigures.Describe(figures) is { } message)
             yield return Warning(ArticleIssueCode.UnsourcedFigures, message, figures);
+
+        if (PersonalDataReview.Describe(title, summary, blocks) is { } personal)
+            yield return Warning(ArticleIssueCode.PersonalData, personal.Message, personal.Blocks);
     }
 
     private static ArticleValidationIssue Warning(string code, string message, IReadOnlyList<int>? blocks) =>

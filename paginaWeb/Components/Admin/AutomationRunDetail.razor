@@ -65,6 +65,10 @@
                         {
                             <p class="text-xs text-slate-500 mt-1">Reparto de enlaces internos: @string.Join(" ", article.LinkPlacementNotes)</p>
                         }
+                        @if (article.Warnings.Count > 0)
+                        {
+                            <p class="text-xs text-amber-700 mt-1">@string.Join(" ", article.Warnings)</p>
+                        }
                         @if (article.DataReview is { } review)
                         {
                             if (!review.Completed)

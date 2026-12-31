@@ -13,8 +13,8 @@ public sealed record TextFinding(string Place, string Quote, int? BlockIndex);
 /// <summary>El texto visible de un artículo generado, sin HTML y con el sitio donde está. Sin los bloques de código.</summary>
 internal static class GeneratedArticleText
 {
-    private static readonly Regex LineBreak = new(@"<\s*br\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex Tag = new(@"</?[a-zA-Z][^>]*>", RegexOptions.Compiled);
+    private static readonly Regex LineBreak = new(@"<\s*br\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
+    private static readonly Regex Tag = new(@"</?[a-zA-Z][^>]*>", RegexOptions.NonBacktracking);
 
     private const int MaxQuote = 200;
 

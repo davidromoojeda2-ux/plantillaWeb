@@ -13,7 +13,7 @@ public static class LinkNormalizer
 {
     private static readonly Regex HrefInAnchor = new(
         "(<a\\b[^>]*?\\bhref\\s*=\\s*)(?:\"([^\"]*)\"|'([^']*)')",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
 
     /// <summary>Normaliza el <c>href</c> de cada enlace de un fragmento HTML.</summary>
     /// <param name="site">Dirección pública del sitio; sin ella solo se normalizan los servidores locales.</param>

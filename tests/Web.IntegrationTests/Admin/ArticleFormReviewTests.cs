@@ -418,6 +418,26 @@ public partial class ArticleFormTests
     }
 
     [Fact]
+    public async Task Tras_corregir_con_un_caso_solo_se_visitan_los_enlaces_de_antes_hasta_que_la_persona_valida()
+    {
+        const string known = "https://fuente.example/a";
+        var correct = new CommandDouble<CorrectArticleWithAiCommand, ArticleCorrectionProposal>(_ => Proposal() with { KnownLinks = [known] });
+        var validate = new RecordingQuery<ValidateArticleQuery, ArticleValidationReport>(_ => WithIssues);
+        var setup = await OpenAsync(Article(), tools: All(With(validate), With(correct)));
+        setup.Module.Results["replaceBody"] = true;
+        setup.Form.Js.Confirm = true;
+        await setup.Form.ClickAsync("validate");
+
+        await setup.Form.ClickAsync("correctAi");
+        await setup.Form.ClickAsync("correctAi");
+        await setup.Form.ClickAsync("validate");
+
+        Assert.Null(correct.Received[0].KnownLinks);
+        Assert.Equal([known], correct.Received[1].KnownLinks);
+        Assert.Equal([null, 1, 1, null], validate.Received.Select(q => q.KnownLinks?.Count));
+    }
+
+    [Fact]
     public async Task Validar_y_corregir_llevan_el_caso_que_hay_en_pantalla_sin_guardar()
     {
         var validate = new RecordingQuery<ValidateArticleQuery, ArticleValidationReport>(_ => Report([

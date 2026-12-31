@@ -8,7 +8,7 @@ namespace Application.Services;
 /// <summary>Utilidades de texto compartidas por reglas, normalizador y validadores.</summary>
 internal static class ParagraphText
 {
-    private static readonly Regex TagRegex = new("<[^>]+>", RegexOptions.Compiled);
+    private static readonly Regex TagRegex = new("<[^>]+>", RegexOptions.NonBacktracking);
     private static readonly Regex WordRegex = new(@"\S+", RegexOptions.Compiled);
     private static readonly Regex SentenceRegex = new(@"(?<=[\.!\?…])\s+", RegexOptions.Compiled);
 

@@ -66,7 +66,18 @@ formulario del admin y, con límites, `articles_get` del MCP.
   material se puede usar. Si no se puede, recibe solo el motivo. Un agente no confirma permisos: lo que envíe
   en `permissionConfirmed` no cuenta; se conserva el que dio una persona mientras el caso no cambie.
 - **Enlaces nuevos de la IA:** al corregir con material, el servidor no visita direcciones que no estaban en el
-  artículo. Una de ellas podría llevar el caso escrito.
+  artículo. Una de ellas podría llevar el caso escrito. Tampoco lo hace la validación automática que sigue a la
+  corrección: salen como «sin comprobar» hasta que la persona pulsa «Validar». Se pasa la lista de los enlaces que ya
+  estaban (`KnownLinks`), no la de los nuevos: el editor rehace el HTML, y un enlace nuevo escrito de forma rara se leía
+  distinto después y pasaba por conocido.
+- **Sin guardar, dura lo que la pestaña.** Los campos con `data-draft-private` van a `sessionStorage`, no a la copia de
+  `localStorage`, y se borran al salir del panel (`Scripts/acceso`). Las demás pestañas los borran al pasar por la página de
+  acceso o abrir otro artículo; una que se quede con el formulario abierto conserva lo escrito en pantalla, pero ya no lo
+  guarda. Si la sesión caduca sin salir,
+  no se borran, para poder recuperarlos. Algún navegador los restaura al reabrir una pestaña recién cerrada.
+- **Datos personales reconocibles** (correo, teléfono, DNI o NIE, CUPS): el caso que lleve alguno no se envía a la IA ni se
+  devuelve por MCP. En el texto del artículo son un aviso, porque el contacto de un organismo puede ser correcto. El
+  aviso dice el tipo, nunca el dato. No se detectan nombres ni direcciones.
 
 - *Por qué:* puede contener nombres o datos de lectores. Solo lo publicable (lo que la IA redacta a partir
   de él y una persona aprueba) llega al HTML.

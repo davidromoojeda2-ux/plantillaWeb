@@ -23,6 +23,7 @@ public partial class ArticleValidationPanel
     private string _working = string.Empty;
     private bool _stale;
     private bool _edited;
+    private IReadOnlyCollection<string>? _known;
 
     /// <summary>Lo que hay ahora en el formulario; <c>null</c> si todavía no se puede leer.</summary>
     [Parameter, EditorRequired] public Func<Task<ArticleSnapshot?>> Read { get; set; } = () => Task.FromResult<ArticleSnapshot?>(null);
@@ -119,6 +120,7 @@ public partial class ArticleValidationPanel
     private Task ValidateClickedAsync() => GuardedAsync(() =>
     {
         _working = "Validando el artículo y comprobando los enlaces. Puede tardar unos segundos.";
+        _known = null; // ha visto el resultado: pedir la validación es pedir que se comprueben todos
         return ValidateCoreAsync();
     });
 
@@ -132,7 +134,7 @@ public partial class ArticleValidationPanel
 
         var result = await ValidateArticle.HandleAsync(new ValidateArticleQuery(
             snapshot.Title, snapshot.Summary, snapshot.Slug, snapshot.Author, snapshot.CategoryId, snapshot.CoverUrl, snapshot.Status,
-            snapshot.BlocksJson, BaseUri, snapshot.Experience));
+            snapshot.BlocksJson, BaseUri, snapshot.Experience) { KnownLinks = _known });
         if (result.IsFailure)
         {
             (_report, _shown) = (null, []);
@@ -202,7 +204,8 @@ public partial class ArticleValidationPanel
 
             var issues = Correctable.Select(i => new ArticleCorrectionIssue(i.Code, i.Message, i.Severity, i.Url)).ToList();
             var proposal = await CorrectArticle.HandleAsync(new CorrectArticleWithAiCommand(
-                snapshot.Title, snapshot.Summary, snapshot.BlocksJson, issues, BaseUri, ArticleId, snapshot.Experience));
+                snapshot.Title, snapshot.Summary, snapshot.BlocksJson, issues, BaseUri, ArticleId, snapshot.Experience)
+                { KnownLinks = _known });
             if (proposal.IsFailure) return proposal.Error;
 
             // Tarda, y mientras tanto se puede seguir escribiendo: lo escrito después no se sustituye sin preguntar.
@@ -218,6 +221,7 @@ public partial class ArticleValidationPanel
             var fix = proposal.Value;
             if (!await editor.ReplaceAsync(fix.BlocksJson))
                 return Error.Failure("La IA devolvió un cuerpo que el editor no puede leer. No se ha cambiado nada.");
+            _known = fix.KnownLinks;
             if (ApplyTexts is not null) await ApplyTexts(fix.Title, fix.Summary);
 
             done = $"Corrección aplicada{(fix.Attempts > 1 ? $" tras {fix.Attempts} intentos" : null)}."

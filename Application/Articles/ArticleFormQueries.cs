@@ -108,7 +108,7 @@ internal sealed class GetArticleForEditHandler(
             await options.GetAsync(actor, article.AuthorId, ct),
             article.UpdatedAt,
             await InheritedCoverAsync(article),
-            await articles.GetExperienceAsync(article.Id));
+            await articles.GetExperienceAsync(article.Id, actor));
     }
 
     /// <summary>Sin portada propia, la primera imagen vinculada o la primera del cuerpo: es la que el formulario enseña.</summary>

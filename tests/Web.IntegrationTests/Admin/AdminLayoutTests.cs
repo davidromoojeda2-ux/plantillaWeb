@@ -35,6 +35,12 @@ public class AdminLayoutTests(SiteFactory factory)
         var sidebar = page.QuerySelector("aside")!;
         Assert.DoesNotContain("min-h-screen", sidebar.ClassList);
         Assert.Contains("md:min-h-screen", sidebar.ClassList);
+
+        // El menú tiene su propio scroll. Sin «relative», sus textos solo para lectores de pantalla se colocan respecto a la página y la
+        // alargan: al bajar aparecía un hueco vacío bajo el panel.
+        var nav = menu.QuerySelector("nav")!;
+        Assert.Contains("overflow-y-auto", nav.ClassList);
+        Assert.Contains("relative", nav.ClassList);
     }
 
     [Fact]

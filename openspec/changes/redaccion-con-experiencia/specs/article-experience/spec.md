@@ -74,6 +74,47 @@ la atribución publicable.
 - **WHEN** la IA redacta una sección a partir de un material con atribución «Marta, lectora de Getafe»
 - **THEN** el texto atribuye el caso con esa atribución y no incluye otros datos personales del material
 
+### Requirement: Datos personales en el caso y en el texto
+
+Un material que contenga un correo electrónico, un teléfono, un DNI o NIE o un CUPS MUST NOT enviarse a la IA ni
+devolverse por MCP, y el panel MUST decir qué tipo de dato sobra sin repetirlo. Lo escrito en el panel sin guardar MUST
+quedar solo en su pestaña, y MUST borrarse de ella al salir del panel.
+
+#### Scenario: Caso con un teléfono
+
+- **WHEN** una editora escribe «Chalet de Marta, 612 345 678» en la situación
+- **THEN** el panel pide quitar el teléfono y la IA no recibe el material hasta que se quite
+
+#### Scenario: Salir sin guardar
+
+- **WHEN** una editora escribe un caso, no lo guarda y sale del panel
+- **THEN** el navegador no conserva ningún campo del caso, aunque sí la copia del título, el resumen y el cuerpo
+
+#### Scenario: Salir con la sesión cerrada desde otra pestaña
+
+- **WHEN** una editora sale del panel en una pestaña y pulsa «Salir» en otra donde tenía un caso sin guardar
+- **THEN** la segunda pestaña tampoco conserva el caso
+
+#### Scenario: Teléfono en el texto del artículo
+
+- **WHEN** se valida un artículo cuyo cuerpo contiene un teléfono o un enlace `mailto:`
+- **THEN** sale un aviso con el bloque y el tipo de dato, sin repetirlo, y se puede guardar
+
+### Requirement: Enlaces nuevos tras corregir con un caso
+
+El servidor MUST NOT visitar un enlace que la IA añadió con un caso privado delante hasta que una persona lo haya visto
+y pida validar. Mientras tanto, la validación MUST avisar de que está sin comprobar.
+
+#### Scenario: La IA añade un enlace al corregir
+
+- **WHEN** la IA corrige un artículo con un caso y añade un enlace que no estaba
+- **THEN** el panel lo muestra como «sin comprobar» y el servidor no lo visita hasta que se pulsa «Validar»
+
+#### Scenario: Enlace nuevo escrito para que se lea de dos formas
+
+- **WHEN** la IA añade un enlace con el `href` repetido, con entidades poco corrientes o con la forma `~//otra-web`
+- **THEN** el servidor tampoco lo visita, aunque el editor lo reescriba antes de validar
+
 ### Requirement: Marcas de contenido pendiente
 
 El sistema SHALL reconocer como marca pendiente un texto entre corchetes que empiece por «EXPERIENCIA
