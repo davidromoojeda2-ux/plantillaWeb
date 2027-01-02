@@ -71,6 +71,7 @@ builder.Services.AddAdminSecurity();
 builder.Services.AddCmsMcpServer(builder.Configuration);
 
 builder.Services.AddAntiforgery();
+builder.Services.AddStrictTransportSecurity(builder.Configuration);
 
 // Kestrel limita el cuerpo a ~30 MB por defecto. Si la configuración de
 // documentos supera ese valor, se amplía el límite de la petición y del
@@ -111,9 +112,14 @@ var forwardedHeaders = new ForwardedHeadersOptions
 forwardedHeaders.KnownIPNetworks.Clear();
 forwardedHeaders.KnownProxies.Clear();
 app.UseForwardedHeaders(forwardedHeaders);
+app.UseSecurityHeaders(); // antes que nada que responda: archivos, errores y redirecciones
 
 if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
+
+// Después de la página de error, que borra las cabeceras y repite lo que sigue.
+if (app.Environment.IsProduction())
+    app.UseHsts();
 
 app.UseResponseCompression();
 

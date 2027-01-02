@@ -195,6 +195,8 @@ Prioridad según el efecto en lectores y buscadores y el esfuerzo. Clasificació
 - **Acción:** añadirlo en el proxy o con `UseHsts()`, empezando con `max-age=300`, subiendo por fases a un año
   y sin `preload` hasta confirmar que todos los subdominios usan HTTPS. Responsable: `devops-agent` con
   revisión de `security-reviewer`.
+- **Estado (02/01/2027):** hecho en la aplicación con `max-age=300`, pendiente de despliegue. Las fases están en
+  `docs/operacion/cabeceras-seguridad.md`.
 
 ### T9. Detalles de la plantilla pública — baja
 
@@ -263,7 +265,7 @@ Decisiones pendientes:
 |---|---|---|
 | DT1 | ¿TA1 va como corrección directa o dentro de TA2? | Corrección directa: hoy da un 500, no cambia el HTML de ninguna página válida y deja TA2 sin prisa |
 | DT2 | ¿Se acepta que el contador de lecturas no cuente las visitas sin JavaScript a cambio de cachear el artículo? | Sí: lo que mide el contador es interés, no hace falta exactitud |
-| DT3 | ¿HSTS en Traefik o en la aplicación? | En Traefik, junto a la regla de `www`: una sola configuración para todo el tráfico |
+| DT3 | ¿HSTS en Traefik o en la aplicación? | Decidido (02/01/2027): en la aplicación, para que viaje con la imagen y se pruebe en local |
 | DT4 | ¿Mostrar anuncios en la página 404 nueva? | No: las políticas de AdSense no permiten anuncios en pantallas sin contenido del editor, y nombran las páginas de error |
 
 ## 6. Verificación tras cada cambio
