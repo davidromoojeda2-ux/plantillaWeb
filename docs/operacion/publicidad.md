@@ -70,7 +70,8 @@ en el formulario; falta revisarla y guardarla.
 
 ## Activar la política de seguridad (CSP)
 
-Empieza desactivada. Solo permite los scripts que pone el sitio y los que estos cargan; no se aplica al panel.
+Empieza desactivada. Solo permite los scripts que pone el sitio y los que estos cargan; no se aplica al panel. Las demás
+cabeceras, y la protección contra marcos de otros sitios, van siempre: ver [Cabeceras de seguridad](cabeceras-seguridad.md).
 
 1. Guarda **Solo informe** y déjalo unos días.
 2. Abre la portada y un artículo con la consola del navegador (F12) y acepta las cookies. Busca avisos de

@@ -198,8 +198,8 @@ explicarlas aparte. El IBI y otras ayudas municipales se enlazan, no se calculan
 - La lista de localidades y sus coordenadas sale de `ISolarProductionCatalog` y viaja en la propia página: no se
   copia en TypeScript. La búsqueda de la más cercana no es una fórmula de energía, así que cumple la regla de la
   sección 3.
-- La ubicación exige HTTPS. Hoy el código no define `Permissions-Policy`; si se añade, debe permitir
-  `geolocation=(self)`.
+- La ubicación exige HTTPS. `Permissions-Policy` permite `geolocation=(self)`
+  (`docs/operacion/cabeceras-seguridad.md`).
 - El controlador se añade a la lista vigilada por `VistasPublicasTests`.
 - Tres ADR, con el siguiente número libre: motor en el dominio con datos incrustados, parámetros con vigencia y
   biblioteca de PDF.

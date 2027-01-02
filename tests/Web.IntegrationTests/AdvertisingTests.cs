@@ -197,12 +197,13 @@ public sealed partial class AdvertisingTests(SiteFactory factory) : IAsyncLifeti
     }
 
     [Fact]
-    public async Task Sin_CSP_no_hay_cabecera_ni_nonce()
+    public async Task Sin_CSP_no_hay_politica_de_scripts_ni_nonce()
     {
         using var client = factory.CreatePublicClient();
         using var response = await client.GetAsync("/");
 
-        Assert.False(response.Headers.Contains("Content-Security-Policy"));
+        // Queda la protección contra marcos, que no depende de este ajuste (cabeceras-seguridad).
+        Assert.Equal("frame-ancestors 'self'", Assert.Single(response.Headers.GetValues("Content-Security-Policy")));
         Assert.DoesNotContain("nonce", await response.Content.ReadAsStringAsync());
     }
 
@@ -222,6 +223,7 @@ public sealed partial class AdvertisingTests(SiteFactory factory) : IAsyncLifeti
         foreach (var response in new[] { first, second })
         {
             var policy = Assert.Single(response.Headers.GetValues(header));
+            Assert.EndsWith("frame-ancestors 'self'", Assert.Single(response.Headers.GetValues("Content-Security-Policy")));
             var nonce = NonceInPolicy().Match(policy).Groups[1].Value;
             nonces.Add(nonce);
 
@@ -284,7 +286,7 @@ public sealed partial class AdvertisingTests(SiteFactory factory) : IAsyncLifeti
         using var response = await admin.GetAsync("/admin/publicidad");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False(response.Headers.Contains("Content-Security-Policy"));
+        Assert.DoesNotContain("script-src", Assert.Single(response.Headers.GetValues("Content-Security-Policy")));
         Assert.Contains("Publicidad y scripts", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
     }
 
